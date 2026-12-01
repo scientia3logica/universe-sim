@@ -11,5 +11,12 @@ Set the laws of physics yourself and watch one universe's life from the Big Bang
 Settings → Pages → Source: **Deploy from a branch**, Branch: **main** / **(root)** → Save.
 몇 분 뒤 `https://<사용자명>.github.io/<저장소명>/` 에서 열립니다.
 
+## 구성
+- `index.html` — 평행우주 시뮬레이션 (아티팩트 https://claude.ai/artifact/F35FUrDRaUV11UC2QBskxt 그대로)
+- `life/` — 생명 진화 시뮬레이션 (아티팩트 https://claude.ai/artifact/KvXDboG7UQFqAT2RmxA9Gq 의 `index.html`, `engine.js`, `draw.js`, `ui.js` 그대로)
+
 ## 사이트 전용 조정
-아티팩트의 '코멘트'와 '관리자 코드' 기능은 Claude 저장소를 쓰므로 사이트에서는 `site-overrides.js`로 숨깁니다. 아티팩트를 새 버전으로 바꿀 때는 `index.html`의 `</body>` 바로 앞에 `<script src="site-overrides.js"></script>`를 다시 넣습니다.
+- `site-overrides.js` — 우주 시뮬에서 Claude 저장소를 쓰는 '코멘트'·'관리자 코드'를 숨기고, 위쪽 메뉴와 시작 화면에 '생명 진화 시뮬 →' 버튼을 넣습니다.
+- `life/site-overrides.js` — 생명 진화 시뮬의 설정 화면과 시뮬 화면에 '← 우주 시뮬' 버튼을 넣습니다.
+
+아티팩트를 새 버전으로 바꿀 때는 각 `index.html`의 `</body>` 바로 앞에 `<script src="site-overrides.js"></script>`를 다시 넣습니다.
