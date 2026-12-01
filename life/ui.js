@@ -49,7 +49,9 @@ const SIM_P=[
  {k:'seeds',n:'처음 개체군 수',min:1,max:60,int:1,d:'같은 유전체로 시작하는 개체군(점) 수',f:v=>Math.round(v)+'개'},
  {k:'start',n:'처음 나타날 장소',sel:[['auto','가장 살기 좋은 곳'],['vent','해저 열수구'],['shallow','얕은 바다'],['deep','깊은 바다'],['land','육지']],d:'고른 지형 중에서 첫 생명에게 가장 맞는 곳에 놓는다'},
  {k:'cap',n:'최대 개체군 수',min:500,max:5000,int:1,d:'동시에 존재할 수 있는 점의 상한. 높으면 기기가 느려질 수 있다',f:v=>Math.round(v)+'개'},
- {k:'impact',n:'소행성 대충돌 빈도',min:0,max:5,d:'1억 년당 평균 횟수',f:v=>fx(v,2)+'회/1억 년'},
+ {k:'impact',n:'큰 소행성 충돌 빈도',min:0,max:5,d:'지름 2 km 이상 소행성이 1억 년당 떨어지는 평균 횟수. 큰 것일수록 드물다(10 km급은 약 10번에 1번). 생태계를 흔드는 것만 세므로 실제 지구보다 훨씬 드물게 단순화했다',f:v=>fx(v,2)+'회/1억 년',x:[['planet.pres','두꺼운 대기는 작은 소행성만 부수고 태운다(지구 대기는 약 50 m, 금성 대기는 약 1.5 km 미만). 수 km 이상은 막지 못한다']]},
+ {k:'inter',n:'선택 사건 빈도',min:0,max:3,d:'가끔 시뮬레이션이 멈추고 상황과 선택지가 나타납니다. 고른 선택에 따라 행성과 생물의 조건이 바뀝니다(0이면 끔)',f:v=>v<0.01?'끔':fx(v,2)+'×'},
+ {k:'power',n:'신의 힘 제한',tog:1,d:'켜면 사건 일으키기·유전자 조작·선택지 개입에 "신의 힘"이 듭니다. 힘은 1억 년마다 10씩 차오르고 업적을 달성하면 더 생깁니다(최대 200). 끄면 제한 없이 개입합니다. 도전 과제에서는 항상 켜집니다.'},
  {k:'events',n:'자연 사건 빈도',min:0,max:3,d:'화산 대분화·감마선 폭발·빙하기·전염병 등 자연 사건의 빈도 배율(0이면 끔)',f:v=>fx(v,2)+'×'},
  {k:'evo',n:'진화 속도 배율',min:0.2,max:5,log:1,d:'돌연변이 크기·빈도에 곱하는 값',f:v=>fx(v,2)+'×'},
  {k:'spec',n:'새 종으로 보는 유전 거리',min:0.05,max:0.3,d:'작을수록 종이 잘게 나뉜다',f:v=>fx(v,3)},
@@ -75,15 +77,29 @@ const GENOME_PRE=[
  ['육상 식물형',{photo:1,chemo:0,hetero:0.05,oxygenic:1,pigment:670,cell:1,multicell:0.85,size:0.4,skeleton:3,habitat:0.85,aerobic:2,o2tol:0.7,topt:293,ttol:25,saltopt:5,radres:0.6,dispersal:0.7,repro:4|32,fecund:500,motility:0,symmetry:1}],
  ['무작위 유전체',null],
 ];
+const CHALLENGES=[
+ {id:'first',n:'첫걸음',lv:1,star:0,planet:'원시 지구형',limit:30e8,type:'reach',goal:s=>!!s.ms.multi,g:'30억 년 안에 다세포 생물 탄생',d:'태양 같은 별, 원시 지구 같은 행성. 가장 쉬운 도전입니다. 힌트: 진핵형 세포로 시작하면 다세포로 가는 길이 짧아집니다.'},
+ {id:'desert',n:'사막의 기적',lv:2,star:0,planet:'사막 행성',limit:15e8,type:'reach',goal:s=>s.alive.length>=60,g:'15억 년 안에 살아있는 종 60종',d:'바다가 12%뿐인 짠 행성. 좁은 바다에서 다양성을 키워야 합니다. 힌트: 높은 염도를 견디게 하세요.'},
+ {id:'ice',n:'얼음 밑의 생명',lv:2,star:0,planet:'얼음 바다 위성형',limit:30e8,type:'hold',goal:s=>s.alive.length>=20,g:'30억 년 뒤에도 살아있는 종 20종 이상',d:'햇빛이 약해 바다 표면이 얼어붙은 위성. 열수구가 유일한 오아시스입니다. 힌트: 깊은 물의 화학합성.'},
+ {id:'red',n:'붉은 태양의 정원',lv:3,star:2,planet:'조석 고정 바다 행성',limit:30e8,type:'reach',goal:s=>!!s.ms.land,g:'30억 년 안에 생명을 육지에 올리기',d:'어둡고 붉은 적색왜성, 한쪽만 낮인 행성. 플레어가 잦고 물속엔 빛이 부족합니다. 힌트: 붉은 별빛에 맞는 색소와 방사선 대비.'},
+ {id:'giant',n:'거인의 행성',lv:3,star:0,planet:'슈퍼지구',limit:35e8,type:'reach',goal:s=>!!s.ms.big,g:'35억 년 안에 몸길이 1 m 생물',d:'중력이 지구의 2배가 넘는 슈퍼지구. 큰 몸에는 튼튼한 골격과 산소가 필요합니다. 힌트: 내골격과 호기성 호흡.'},
+ {id:'stars',n:'별을 향하여',lv:5,star:0,planet:'원시 지구형',limit:50e8,type:'reach',goal:s=>!!s.civWin,g:'50억 년 안에 항성 간 문명',d:'지적이고 사회적인 종을 키워 문명을 세우고, 붕괴를 피해 다른 별까지 보내야 합니다. 힌트: 문명의 선택이 생사를 가릅니다.'},
+ {id:'mind',n:'지성을 향해',lv:4,star:0,planet:'원시 지구형',limit:45e8,type:'reach',goal:s=>!!s.ms.smart,g:'45억 년 안에 지적 생명체',d:'가장 어려운 도전. 산소, 다세포, 큰 뇌까지 모든 단계를 거쳐야 합니다. 힌트: 산소를 빨리 쌓을수록 유리합니다.'},
+];
+const CH=id=>CHALLENGES.find(c=>c.id===id);
 function genomeFromPreset(v){const base={};G.forEach(g=>base[g.k]=g.def);return E.genomeFromReal(Object.assign(base,v));}
 
 /* ---------- 상태 ---------- */
 const LSK='evo-life-sim-v2',TOURK='evo-life-tour-seen';
 let cfg=defaultCfg();
-function defaultCfg(){const c={star:Object.assign({flare:E.flareAuto(1)},STAR_PRE[0][1]),planet:{},sim:{tick:1e6,seeds:12,start:'auto',cap:2200,impact:0.15,events:1,evo:1,spec:0.12,seed:Math.floor(Math.random()*1e6)},genome:genomeFromPreset(GENOME_PRE[0][1])};applyPlanetPreset(c,PLANET_PRE[0][1]);return c;}
+function defaultCfg(){const c={star:Object.assign({flare:E.flareAuto(1)},STAR_PRE[0][1]),planet:{},sim:{tick:1e6,seeds:12,start:'auto',cap:2200,impact:0.4,events:1,inter:1,power:1,ch:'',evo:1,spec:0.12,seed:Math.floor(Math.random()*1e6)},genome:genomeFromPreset(GENOME_PRE[0][1])};applyPlanetPreset(c,PLANET_PRE[0][1]);return c;}
 function starL(c){return E.starAt(E.starBase(c.star.mass),c.star.age0).L;}
 function applyPlanetPreset(c,v){const o=Object.assign({},v);const S=o.S;delete o.S;Object.assign(c.planet,o);c.planet.a=clamp(Math.sqrt(starL(c)/S),0.01,30);}
 try{const raw=localStorage.getItem(LSK);if(raw){const o=JSON.parse(raw);const g=E.fromDNA(o.dna);if(g&&o.star&&o.planet&&o.sim)cfg={star:Object.assign(cfg.star,o.star),planet:Object.assign(cfg.planet,o.planet),sim:Object.assign(cfg.sim,o.sim),genome:g};}}catch(e){}
+function applyChallenge(id){const c=CH(id);if(!c){cfg.sim.ch='';return;}cfg.sim.ch=id;Object.assign(cfg.star,STAR_PRE[c.star][1]);cfg.star.flare=E.flareAuto(cfg.star.mass);applyPlanetPreset(cfg,PLANET_PRE.find(x=>x[0]===c.planet)[1]);cfg.sim.power=1;cfg.sim.tick=1e6;}
+function renderModes(){const el=$('modes');if(!el)return;const c=CH(cfg.sim.ch);
+ el.innerHTML=`<div class="chips"><button type="button" class="chip${!c?' on':''}" data-mode="">자유 실험</button>${CHALLENGES.map(x=>`<button type="button" class="chip${c&&c.id===x.id?' on':''}" data-mode="${x.id}">${esc(x.n)} <span class="lv">${'★'.repeat(x.lv)}</span></button>`).join('')}</div><p class="chdesc">${c?`<b>도전: ${esc(c.g)}</b> — ${esc(c.d)} 항성·행성은 고정되고, 유전체 설계와 선택으로 도전합니다.`:'항성·행성·유전체를 마음대로 정하는 실험 모드입니다. 위의 도전 과제를 고르면 목표와 제한 시간이 생깁니다.'}</p>`;
+ el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{applyChallenge(b.dataset.mode);save();renderModes();renderStage();});}
 function save(){try{localStorage.setItem(LSK,JSON.stringify({star:cfg.star,planet:cfg.planet,sim:cfg.sim,dna:E.toDNA(cfg.genome)}));}catch(e){}}
 const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};const lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 
@@ -103,7 +119,7 @@ const toN=(p,v)=>p.log?(Math.log(v)-Math.log(p.min))/(Math.log(p.max)-Math.log(p
 const fromN=(p,t)=>{let v=p.log?Math.exp(Math.log(p.min)+t*(Math.log(p.max)-Math.log(p.min))):p.min+t*(p.max-p.min);if(p.int)v=Math.round(v);return v;};
 function paramRow(p,obj,ns,nav){
  const id=`p_${ns}_${p.k}`,ii=`${ns}_i_${p.k}`,oo=`${ns}_o_${p.k}`;const xs=xChips(p.x,nav);
- if(p.tog)return `<div class="row" id="${id}"><button class="tgl" type="button" data-tog="${p.k}" aria-pressed="${obj[p.k]>0.5}"><span><span style="font-weight:500">${esc(p.n)}</span><small>${esc(p.d)}</small></span><i></i></button>${xs}</div>`;
+ if(p.tog)return `<div class="row" id="${id}"><button class="tgl" type="button" data-tog="${p.k}" aria-pressed="${obj[p.k]>0.5}"${ns==='sim'&&p.k==='power'&&cfg.sim.ch?' disabled':''}><span><span style="font-weight:500">${esc(p.n)}</span><small>${esc(p.d)}</small></span><i></i></button>${xs}</div>`;
  if(p.sel)return `<div class="row" id="${id}"><div class="rl"><label for="${ii}">${esc(p.n)}</label></div><select id="${ii}" data-sel="${p.k}">${p.sel.map(([v,t])=>`<option value="${v}"${obj[p.k]===v?' selected':''}>${esc(t)}</option>`).join('')}</select><small>${esc(p.d)}</small></div>`;
  if(p.num)return `<div class="row" id="${id}"><div class="rl"><label for="${ii}">${esc(p.n)}</label></div><input class="inp mono" id="${ii}" data-num="${p.k}" inputmode="numeric" value="${obj[p.k]}"><small>${esc(p.d)}</small></div>`;
  return `<div class="row" id="${id}"><div class="rl"><label for="${ii}">${esc(p.n)}</label><output id="${oo}">${esc(p.f(obj[p.k]))}</output></div><input type="range" id="${ii}" data-k="${p.k}" min="0" max="1" step="0.001" value="${toN(p,obj[p.k])}"><small>${esc(p.d)}</small>${xs}</div>`;
@@ -181,6 +197,7 @@ function renderStage(){
   P.innerHTML=`<div class="fig" style="aspect-ratio:16/10"><canvas id="cvStar"></canvas></div><div class="stats" id="stStar"></div><p class="note">스펙트럼의 초록 세로선은 지금 유전체의 광합성 색소가 흡수하는 파장, 아래 초록 띠는 물이 액체로 있을 수 있는 생명 가능 지대입니다.</p>`;
   C.innerHTML=`<div class="grp" id="grpStarPre"><h3>항성 종류</h3><p>프리셋을 고른 뒤 세부 값을 조정하세요. ↔ 표시는 그 값과 연결된 다른 요인입니다(누르면 이동).</p>${chipsHTML(STAR_PRE,'sp')}</div><div class="grp"><h3>항성 성질</h3>${STAR_P.map(p=>paramRow(p,cfg.star,'star',true)).join('')}</div>`;
   C.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{Object.assign(cfg.star,STAR_PRE[+b.dataset.sp][1]);cfg.star.flare=E.flareAuto(cfg.star.mass);renderStage();changed();});
+  lockIfChallenge(C);
   bindParams(C,STAR_P,cfg.star,k=>{if(k==='mass'){cfg.star.flare=E.flareAuto(cfg.star.mass);$('star_i_flare').value=cfg.star.flare;$('star_o_flare').textContent=STAR_P[3].f(cfg.star.flare);}changed();},'star');
  }else if(step===1){
   P.innerHTML=`<div class="fig" style="aspect-ratio:1/1;max-width:420px;align-self:center;width:100%"><canvas id="cvGlobe"></canvas></div><div class="legend"><span><i style="background:#2a6f96"></i>바다</span><span><i style="background:#d6e6ef"></i>얼음·눈</span><span><i style="background:#8d7656"></i>육지(더울수록 황토색, 추울수록 회색)</span></div><div class="stats" id="stPlanet"></div><div id="climNote" class="note"></div>`;
@@ -189,6 +206,7 @@ function renderStage(){
   C.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{applyPlanetPreset(cfg,PLANET_PRE[+b.dataset.pp][1]);renderStage();changed();});
   $('bHZ').onclick=()=>{cfg.planet.a=clamp(Math.sqrt(starL(cfg)/0.85),0.01,30);renderStage();changed();};
   bindParams(C,PLANET_P,cfg.planet,()=>changed(),'planet');
+  lockIfChallenge(C);
  }else if(step===2){
   P.innerHTML=`<canvas class="crea" id="cvCrea" style="margin:0"></canvas><div id="phTxt"></div><div id="verd"></div><div class="dnabox"><div class="dnah"><span>유전체 코드 · 152 염기 (유전자 하나 = 염기 4개 = 256단계)</span><span style="display:flex;gap:6px"><button class="btn sm" type="button" id="bCopy">복사</button><button class="btn sm" type="button" id="bPaste">붙여넣기</button></span></div><div class="dna" id="dna"></div><div id="pasteBox" hidden style="margin-top:8px"><textarea class="inp mono" id="pasteTa" rows="3" placeholder="ACGT로 된 152자 유전체 코드" style="font-size:13px"></textarea><div style="display:flex;gap:6px;margin-top:6px;align-items:center"><button class="btn sm pri" type="button" id="bApply">적용</button><span class="note" id="pasteMsg"></span></div></div></div><div class="legend">${Object.entries(E.CATS).map(([k,n])=>`<span><i style="background:${CATC[k]}"></i>${n}</span>`).join('')}</div>`;
   const cats=Object.keys(E.CATS);
@@ -209,6 +227,7 @@ function renderStage(){
  bindXChips(C);
  changed(true);
 }
+function lockIfChallenge(C){const c=CH(cfg.sim.ch);C.classList.toggle('locked',!!c);if(!c)return;C.insertAdjacentHTML('afterbegin',`<div class="lockmsg"><span>도전 과제 <b>${esc(c.n)}</b> 진행 중 — 항성·행성 조건은 고정됩니다.</span><button class="btn sm" type="button" id="bUnlock">자유 실험으로 바꾸기</button></div>`);$('bUnlock').onclick=()=>{applyChallenge('');save();renderModes();renderStage();};}
 function changed(now){save();clearTimeout(diagT);diagT=setTimeout(updatePreview,now?0:140);updateFootSum();}
 function updateFootSum(){const b=E.starBase(cfg.star.mass);$('fsum').textContent=`${E.specType(b.T)} · ${fx(cfg.planet.a,2)} AU · ${fx(cfg.planet.mass,2)} M⊕ · ${E.describe(E.decode(cfg.genome))}`;}
 function updatePreview(){
@@ -286,9 +305,9 @@ function drawCreaturePrev(){const cv=$('cvCrea');if(!cv)return;const {ctx,W,H}=f
 function fmtGen(y){return y<1/365?fx(y*8760,1)+'시간':y<1?fx(y*365,1)+'일':fx(y,1)+'년';}
 function verdict(){
  const el=$('verd');if(!el)return;const d=diag;const parts=Object.entries(d.parts).filter(([k,v])=>v>0.05).sort((a,b)=>b[1]-a[1]).slice(0,3);
- let cls,title;const ok=d.via>0.6&&d.net>0.01;
+ let cls,title;const ok=d.via>0.6&&d.net>0.045;
  if(d.s.evap){cls='bad';title='이 행성은 바다가 끓고 있어 생존이 불가능합니다';}
- else if(ok&&d.viable>0.08){cls='ok';title='살아남을 수 있습니다';}else if(d.via>0.25&&d.net>-0.02){cls='warn';title='아슬아슬합니다';}else{cls='bad';title='금방 멸종할 가능성이 큽니다';}
+ else if(ok&&d.viable>0.08){cls='ok';title='살아남을 수 있습니다';}else if(d.via>0.25&&d.net>-0.01){cls='warn';title='아슬아슬합니다';}else{cls='bad';title='금방 멸종할 가능성이 큽니다';}
  const ps=parts.length?'주요 부담: '+parts.map(([k])=>E.SNAMES[k]+(k==='temp'?` (최적 ${fmtGene(GI.topt,d.ph.V.topt)}, 그곳 ${fx(d.s.cell.T[d.best]-273.15,0)}°C)`:'')).join(', '):'환경 스트레스 없음';
  const tips=[];const V=d.ph.V,ph=d.ph;
  if(d.net<0.01&&ph.wP>0.25){const tb=E.pigTables(d.s.star.T);const oc=d.s.cell.ocean[d.best];let bq=0,bv=0;for(let q=0;q<256;q++){const v=oc?tb.aq[q*E.ZL+ph.zi]:tb.land[q];if(v>bv){bv=v;bq=q;}}const cur=oc?tb.aq[ph.pig*E.ZL+ph.zi]:tb.land[ph.pig];if(bv>cur*1.3)tips.push(`이 별빛과 수심에는 색소 파장 약 ${Math.round(380+bq/255*720)} nm가 유리합니다(효율 ${Math.round(cur*100)}% → ${Math.round(bv*100)}%).`);if(oc&&V.depth>0.3)tips.push('얕은 곳으로 올라오면 빛을 더 받습니다.');}
@@ -313,8 +332,8 @@ let S=null,running=false,acc=0,speedIdx=6,layer='terrain',viewGlobe=false,colorM
 let spSort='n-',spFilt='all',spQuery='',treeMode='alive';
 const SPEEDS=[0.05,0.1,0.2,0.35,0.5,1,2,3,5,8,12,20,40];
 function startSim(){
- save();S=E.init({star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome});
- firstG=E.normShare(new Float32Array(cfg.genome));D.clearThumbs();gCache=null;overShown=false;hiSp=-1;acc=0;lastTexT=-1;dustA=0;
+ save();S=E.init({star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome});S.noInteract=tourI>=0;decShown=false;
+ firstG=E.normShare(new Float32Array(cfg.genome));anims=[];D.clearThumbs();gCache=null;overShown=false;hiSp=-1;acc=0;lastTexT=-1;dustA=0;
  $('setup').hidden=true;$('sim').hidden=false;cancelAnimationFrame(prevRAF);
  buildSimUI();running=true;updPlay();window.scrollTo({top:0});
  if(!loopOn){loopOn=true;requestAnimationFrame(frame);}
@@ -335,7 +354,7 @@ function buildSimUI(){
  $('bCol').onclick=()=>{colorMode=colorMode==='troph'?'species':'troph';buildSimUI();};
  $('mlegend').innerHTML=(colorMode==='troph'?'<span><i style="background:rgb(60,220,90)"></i>광합성</span><span><i style="background:rgb(255,150,40)"></i>화학합성</span><span><i style="background:rgb(240,70,120)"></i>섭취·포식</span>':'<span>점 색 = 종(가까운 친척일수록 비슷한 색)</span>')+'<span>점 크기 = 몸 크기 · 지도를 누르면 그곳 정보</span>'+(hiSp>=0?`<button class="chip" id="bUnhi" style="min-height:30px;padding:3px 10px">강조 해제</button>`:'');
  const u=$('bUnhi');if(u)u.onclick=()=>{hiSp=-1;buildSimUI();};
- const TABS=[['species','종'],['tree','계통수'],['charts','기록'],['events','사건'],['planet','행성·항성'],['act','개입'],['about','원리']];
+ const TABS=[['species','종'],['tree','계통수'],['charts','기록'],['events','사건'],['civ','문명'],['goals','목표'],['planet','행성·항성'],['act','개입'],['about','원리']];
  $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab${k===tab?' on':''}" role="tab" aria-selected="${k===tab}" data-tab="${k}">${n}</button>`).join('');
  $('tabs').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
  $('speed').value=speedIdx;updSpd();renderHUD();renderPanel(true);
@@ -343,15 +362,17 @@ function buildSimUI(){
 function setTab(t){tab=t;$('tabs').querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-selected',b.dataset.tab===t);});renderPanel(true);}
 function frame(){
  if(S&&!$('sim').hidden){
-  if(running&&!S.over){acc+=SPEEDS[speedIdx];let n=0;const t0=performance.now();while(acc>=1&&performance.now()-t0<13){E.step(S);acc-=1;n++;if(S.over)break;}if(acc>2)acc=Math.min(acc,SPEEDS[speedIdx]+1);if(n)afterSteps();}
+  if(running&&!S.over&&!S.pending){acc+=SPEEDS[speedIdx];let n=0;const t0=performance.now();while(acc>=1&&performance.now()-t0<13){E.step(S);acc-=1;n++;if(S.over||S.pending)break;}if(acc>2)acc=Math.min(acc,SPEEDS[speedIdx]+1);if(n)afterSteps();}
   const now=performance.now();if(now-lastRateT>1000){yrsRate=(S.years-lastRateY)/((now-lastRateT)/1000);lastRateT=now;lastRateY=S.years;updSpd();}
   drawMap();
  }
  requestAnimationFrame(frame);
 }
 function afterSteps(){
- if(S.newEv.length){for(const e of S.newEv)if(e.kind!=='event'&&e.kind!=='birth')toast(e);S.newEv.length=0;}
+ if(S.newEv.length){for(const e of S.newEv)if(e.kind!=='event'&&e.kind!=='birth'&&e.kind!=='era')toast(e);S.newEv.length=0;}
  const now=performance.now();if(now-lastPanel>600){lastPanel=now;renderHUD();renderPanel(false);}
+ checkChallenge();
+ if(S.pending&&!decShown&&tourI<0&&!S.over&&$('sheetbg').hidden)showDecision();
  if(S.over&&!overShown){overShown=true;running=false;updPlay();renderHUD();renderPanel(true);if(tourI<0)showEnding();}
 }
 /* ---------- 지도 ---------- */
@@ -367,18 +388,34 @@ function drawMap(){
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(texCv,0,0,W,H);
   if(S.p.lock>0.5){const g=ctx.createLinearGradient(0,0,W,0);g.addColorStop(0,'rgba(0,0,10,.55)');g.addColorStop(0.25,'rgba(0,0,10,0)');g.addColorStop(0.75,'rgba(0,0,10,0)');g.addColorStop(1,'rgba(0,0,10,.55)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
   const cw=W/sw,ch=H/sh;
-  for(const a of A)dot(ctx,a,((a.c%sw)+0.15+a.jx*0.7)*cw,(Math.floor(a.c/sw)+0.15+a.jy*0.7)*ch,W);
+  for(const a of A){glide(a,sw);dot(ctx,a,a.dx*cw,a.dy*ch,W);}
  }else{
   if(!texData)texData=texCv.getContext('2d').getImageData(0,0,texCv.width,texCv.height);
   if(!dragging&&S.p.lock<0.5)rot+=running?0.3:0.1;
   const R=Math.min(W,H)*0.46,cx=W/2,cy=H/2;stars(ctx,W,H,5);
   const rr=S.p.lock>0.5?rotOff:rot;drawGlobe(ctx,texData,cx,cy,R,rr,18,S,S.p.lock>0.5);
-  for(const a of A){const la=S.cell.lat[a.c]+(0.5-a.jy)*180/sh*0.8,lo=S.cell.lon[a.c]+(a.jx-0.5)*360/sw*0.8;const pr=projGlobe(la,lo,rr,18);if(pr[2]<=0.02)continue;dot(ctx,a,cx+pr[0]*R,cy-pr[1]*R,W);}
+  for(const a of A){glide(a,sw);const la=90-a.dy/sh*180,lo=a.dx/sw*360-180;const pr=projGlobe(la,lo,rr,18);if(pr[2]<=0.02)continue;dot(ctx,a,cx+pr[0]*R,cy-pr[1]*R,W);}
  }
  if(dustA>0.01){ctx.fillStyle=`rgba(70,52,34,${dustA.toFixed(3)})`;ctx.fillRect(0,0,W,H);}
+ drawAnims(ctx,W,H);
 }
-function dot(ctx,a,x,y,W){const sz=(1.1+(a.ph.ls+6)/7.5*2.6)*(W<500?0.85:1);let c=a.rgb;if(!c||a.rgbMode!==colorMode){c=a.rgb=D.agentRGB(a,S,colorMode);a.rgbMode=colorMode;}
- const al=hiSp>=0?(a.sp===hiSp?1:0.12):0.92;ctx.fillStyle=D.rgb(c,al);ctx.beginPath();ctx.arc(x,y,sz,0,7);ctx.fill();if(hiSp===a.sp){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1;ctx.stroke();}}
+function glide(a,sw){const tx=(a.c%sw)+0.15+a.jx*0.7,ty=Math.floor(a.c/sw)+0.15+a.jy*0.7;if(a.dx==null||Math.abs(tx-a.dx)>sw/2){a.dx=tx;a.dy=ty;}else{a.dx+=(tx-a.dx)*0.16;a.dy+=(ty-a.dy)*0.16;}a.fa=Math.min(1,(a.fa||0)+0.06);}
+let anims=[],bannerT=0;
+function animPos(c,W,H){const sw=S.W,sh=S.H;if(!viewGlobe)return [((c%sw)+0.5)/sw*W,(Math.floor(c/sw)+0.5)/sh*H];const R=Math.min(W,H)*0.46;const pr=projGlobe(S.cell.lat[c],S.cell.lon[c],S.p.lock>0.5?rotOff:rot,18);if(pr[2]<=0.05)return null;return [W/2+pr[0]*R,H/2-pr[1]*R];}
+function drawAnims(ctx,W,H){const now=performance.now();
+ while(S.anim.length){const a=S.anim.shift();if(a.k==='era'){showBanner(a.txt);continue;}a.t0=now;anims.push(a);}
+ anims=anims.filter(a=>{const t=(now-a.t0)/1000;
+  if(a.k==='impact'){if(t>3)return false;const p=animPos(a.c,W,H);if(!p)return t<3;const [x,y]=p;
+   if(t<0.7){const k=t/0.7;const sx=x+W*0.3*(1-k),sy=y-H*0.6*(1-k);const g=ctx.createLinearGradient(sx+W*0.08,sy-H*0.16,sx,sy);g.addColorStop(0,'rgba(255,220,160,0)');g.addColorStop(1,'rgba(255,240,210,.95)');ctx.strokeStyle=g;ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sx+W*0.08,sy-H*0.16);ctx.lineTo(sx,sy);ctx.stroke();ctx.fillStyle='#fff6e0';ctx.beginPath();ctx.arc(sx,sy,3.5,0,7);ctx.fill();}
+   else{const k=(t-0.7)/2.3;const R=W*0.03+W*0.22*Math.sqrt(k);ctx.strokeStyle=`rgba(255,200,140,${(0.7*(1-k)).toFixed(3)})`;ctx.lineWidth=2+4*(1-k);ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.stroke();
+    const g=ctx.createRadialGradient(x,y,0,x,y,W*0.06+W*0.08*k);g.addColorStop(0,`rgba(255,170,90,${(0.55*(1-k)).toFixed(3)})`);g.addColorStop(1,'rgba(120,70,40,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,W*0.06+W*0.08*k,0,7);ctx.fill();}
+   return true;}
+  if(a.k==='volc'){if(t>3)return false;const p=animPos(a.c,W,H);if(!p)return true;const [x,y]=p;const al=Math.sin(Math.PI*t/3)*0.6;const r=W*0.025*(1+0.25*Math.sin(t*6));const g=ctx.createRadialGradient(x,y,0,x,y,r*2.2);g.addColorStop(0,`rgba(255,120,40,${al.toFixed(3)})`);g.addColorStop(1,'rgba(255,60,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*2.2,0,7);ctx.fill();return true;}
+  if(a.k==='glow'){if(t>2.8)return false;const al=Math.sin(Math.PI*t/2.8)*0.22;const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.75);g.addColorStop(0,`rgba(${a.col},0)`);g.addColorStop(1,`rgba(${a.col},${al.toFixed(3)})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);return true;}
+  return false;});}
+function showBanner(txt){const b=$('banner');if(!b)return;b.innerHTML=`<small>새 시대</small>${esc(txt)}`;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('show'),3600);}
+function dot(ctx,a,x,y,W){if(a.civ&&S.civ&&S.civ.stage>=1){const st=S.civ.stage;const r=(2.5+st*1.3)*(W<500?0.8:1);const g=ctx.createRadialGradient(x,y,0,x,y,r*2.2);g.addColorStop(0,`rgba(255,230,150,${(0.35+0.08*st).toFixed(2)})`);g.addColorStop(1,'rgba(255,190,90,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*2.2,0,7);ctx.fill();}const sz=(1.1+(a.ph.ls+6)/7.5*2.6)*(W<500?0.85:1);let c=a.rgb;if(!c||a.rgbMode!==colorMode){c=a.rgb=D.agentRGB(a,S,colorMode);a.rgbMode=colorMode;}
+ const al=(hiSp>=0?(a.sp===hiSp?1:0.12):0.92)*(a.fa==null?1:a.fa);ctx.fillStyle=D.rgb(c,al);ctx.beginPath();ctx.arc(x,y,sz,0,7);ctx.fill();if(hiSp===a.sp){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1;ctx.stroke();}}
 {const cv=$('map');let down=null;
  cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,r:rot,ro:rotOff};if(viewGlobe){dragging=down;cv.setPointerCapture(e.pointerId);}});
  cv.addEventListener('pointermove',e=>{if(dragging&&viewGlobe){const dx=e.clientX-dragging.x;if(S.p.lock>0.5)rotOff=dragging.ro-dx*0.5;else rot=dragging.r-dx*0.5;}});
@@ -391,8 +428,10 @@ function dot(ctx,a,x,y,W){const sz=(1.1+(a.ph.ls+6)/7.5*2.6)*(W<500?0.85:1);let 
 /* ---------- HUD ---------- */
 function renderHUD(){
  if(!S)return;$('hTime').textContent=E.fmtYears(S.years);
- const st=S.star;$('hSub').innerHTML=`생명 탄생 후 · 항성 <b>${esc(st.phase)}</b> 나이 ${fmtGyr(S.starAge)} · 광도 ${fx(st.L,st.L<0.1?4:2)} L☉`;
- const T=S.clim.Ts-273.15;const k=[['개체군',S.agents.length.toLocaleString()],['살아있는 종',S.alive.length],['표면 기온',fx(T,1)+'°C'],['산소',fmtP(S.atm.O2)],['CO₂',fmtP(S.atm.CO2)],['기압',fx(S.P,2)+' bar']];
+const st=S.star;$('hSub').innerHTML=(S.civ?`<b class="civc">${esc(S.civ.name)} ${Math.round(S.years-S.civ.born).toLocaleString()}년째 · ${esc(E.CIV_ST[S.civ.stage].n)}</b> · `:'')+`생명 탄생 후 · 항성 <b>${esc(st.phase)}</b> 나이 ${fmtGyr(S.starAge)} · 광도 ${fx(st.L,st.L<0.1?4:2)} L☉`;
+ $('hEra').textContent=S.era?'시대 · '+S.era:'';
+ const c=CH(S.cfg.ch);const hg=$('hGoal');if(c){hg.hidden=false;hg.innerHTML=S.chRes?(S.chRes.res==='win'?`<b>도전 성공</b> · ${esc(c.n)}`:`<b class="bad">도전 실패</b> · ${esc(c.n)}`):`<b>도전 · ${esc(c.n)}</b> ${esc(c.g)} · 남은 시간 ${E.fmtYears(Math.max(0,c.limit-S.years))}`;}else hg.hidden=true;
+ const T=S.clim.Ts-273.15;const k=[...(S.civ?[['문명',E.CIV_ST[S.civ.stage].n]]:[]),...(S.cfg.power?[['신의 힘',Math.floor(S.power)+' / '+E.POWER_MAX]]:[]),['점수',S.score.toLocaleString()],['개체군',S.agents.length.toLocaleString()],['살아있는 종',S.alive.length],['표면 기온',fx(T,1)+'°C'],['산소',fmtP(S.atm.O2)],['CO₂',fmtP(S.atm.CO2)],['기압',fx(S.P,2)+' bar']];
  $('kpis').innerHTML=k.map(([a,b])=>`<div class="kpi"><small>${a}</small><b>${b}</b></div>`).join('');
 }
 function fmtP(p){return p<1e-6?'≈0':p<0.001?fx(p*1e6,0)+' µbar':p<0.1?fx(p*1000,1)+' mbar':fx(p,2)+' bar';}
@@ -406,6 +445,9 @@ function renderPanel(force){
  else if(tab==='planet')panePlanet(P,force);
  else if(tab==='act'){if(force)paneAct(P);else updSelList();}
  else if(tab==='about'){if(force)paneAbout(P);}
+ else if(tab==='goals')paneGoals(P);
+ else if(tab==='civ')paneCiv(P);
+ if(tab==='act'&&!force)updCosts();
 }
 const spV=sp=>sp._V||(sp._V=E.decode(sp.ref));
 function spIcon(sp){return D.iconURL(sp.id+'_'+(sp.ver||0),spV(sp));}
@@ -534,14 +576,50 @@ function panePlanet(P,force){
  $('fxN').textContent=fl.length?fl.join(' · '):'없음';
 }
 const LIVE=[{k:'volc',n:'화산·지각 활동',min:0,max:3,f:v=>fx(v,2)+'×',d:'CO₂ 방출과 열수구 에너지'},{k:'mag',n:'자기장',min:0,max:5,f:v=>fx(v,2)+'×',d:'방사선 차폐, 대기 보존'},{k:'cloud',n:'구름양',min:0,max:1,f:v=>Math.round(v*100)+'%',d:'반사율과 지표의 빛'}];
+function paneCiv(P){
+ const c=S.civ,R=E.CIV_REQ;
+ if(!c){const cand=E.civCandidate(S);const bar=(v,need,lbl,fmt)=>{const k=Math.min(1,v/need);return `<div class="creq"><span>${lbl}</span><div class="bar"><b style="width:${k*100}%;background:${k>=1?'var(--acc)':'var(--star)'}"></b></div><em>${fmt}</em></div>`;};
+  const hist=(S.civHist||[]).map(h=>`<li><span class="tm">${esc(E.fmtYears(h.to))}</span><span>${esc(h.name)} — ${h.win?'항성 간 문명이 되어 별들로 떠났다':esc(E.CIV_ST[h.stage].n)+'까지 갔다가 사라짐'}</span></li>`).join('');
+  P.innerHTML=S.civWin?`<div class="ccard"><div class="dectag">${esc(E.fmtYears(S.civWin.y))}</div><h3 style="margin:2px 0 4px;font-size:20px">${esc(S.civWin.name||'문명')}이(가) 별들로 떠났다</h3><p class="note" style="margin:0">이 행성에서 태어난 문명이 항성 간 문명이 되었습니다. 남은 생물들의 진화는 계속됩니다.</p></div>${hist?`<h4>문명의 역사</h4><ul class="ev">${hist}</ul>`:''}`:`<h4>아직 문명이 없습니다</h4><p class="note">지능(신경 복잡도)과 사회성을 모두 높이 갖춘 다세포 진핵 동물이 나타나면 문명이 세워집니다. 지구에서는 생명 탄생 후 약 38억 년이 걸렸습니다.</p>
+  ${cand?`<div class="ccard"><div class="dectag">가장 가까운 후보</div><button class="lk" data-sp="${cand.sp.id}">${esc(E.spName(cand.sp))}</button> <span class="mut">${esc(cand.sp.desc)}</span>
+  ${bar(cand.V.neural,R.neural,'신경 복잡도',Math.round(cand.V.neural*100)+'% / '+R.neural*100+'%')}${bar(cand.V.social,R.social,'사회성',Math.round(cand.V.social*100)+'% / '+R.social*100+'%')}
+  ${bar(Math.log10(cand.V.size/1e-6),Math.log10(R.size/1e-6),'몸 크기',fmtGene(GI.size,cand.V.size)+' / 1 cm')}${bar(cand.sp.n,R.n,'개체군 수',cand.sp.n+' / '+R.n)}
+  ${bar(cand.V.cell_i&&cand.V.multicell>0.5?1:0,1,'다세포 진핵',cand.V.cell_i&&cand.V.multicell>0.5?'충족':'미충족')}</div>
+  <p class="note">조작 탭의 인공 선택으로 신경 복잡도·사회성을 끌어올릴 수도 있습니다.</p>`:''}
+  <h4>문명이 생긴 뒤에는</h4><p class="note">시간 흐름이 자동으로 1단계 = 500년으로 늦춰지고, 수렵·채집 → 농업 → 고대 → 산업 → 정보 → 우주 → 항성 간 문명으로 나아갑니다. 단계마다 선택이 주어지고, 전쟁·기후 변화·핵전쟁으로 무너질 수도 있습니다. 물속 문명은 불을 쓸 수 없어 농업 단계에서 멈추고, 대기 산소가 0.1 bar보다 적어도 불이 잘 붙지 않아 금속 시대로 갈 수 없습니다.</p>
+  ${hist?`<h4>사라진 문명</h4><ul class="ev">${hist}</ul>`:''}`;
+  P.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>showSpecies(+b.dataset.sp));return;}
+ const sp=S.species[c.sp];const rk=c.risk||{war:0,clim:0,nuke:0};const pk=x=>Math.min(99,Math.round((1-Math.exp(-x))*100));
+ P.innerHTML=`<div class="ccard"><div class="dectag">${esc(E.fmtYears(c.born))}에 탄생 · ${Math.round(S.years-c.born).toLocaleString()}년째</div><h3 style="margin:2px 0 4px;font-size:20px">${esc(c.name)}</h3><div>세운 종: <button class="lk" data-sp="${c.sp}">${esc(E.spName(sp))}</button>${c.aquatic?' <span class="mut">(수중 문명)</span>':''}</div></div>
+ <div class="cst">${E.CIV_ST.map((st,i)=>`<div class="${i<c.stage?'done':i===c.stage?'on':''}"><b>${esc(st.n)}</b><small>${esc(st.d)}</small></div>`).join('')}</div>
+ ${c.block?`<div class="verdict warn"><b>정체</b>${esc(c.block)}</div>`:''}
+ <dl class="kv" style="margin-top:10px"><dt>문명 개체군</dt><dd>${c.pop||0}개 (최대 ${c.peak||0})</dd><dt>온실가스 배출</dt><dd>${c.co2rate?(c.co2rate*1e6/S.P).toFixed(1)+' ppm/100년':'없음'}${c.emit!==1?' · 배출 '+c.emit+'배':''}</dd><dt>문명 탄생 뒤 기온 변화</dt><dd>${(S.clim.Ts-c.T0>=0?'+':'')+fx(S.clim.Ts-c.T0,1)}°C</dd><dt>행성 방어</dt><dd>${c.defense?'자연 소행성의 '+Math.round(c.defense*100)+'%를 막음':'없음'}</dd><dt>핵무기</dt><dd>${c.nukes?'보유':'없음'}</dd><dt>붕괴 횟수</dt><dd>${c.collapses}</dd></dl>
+ <h4>1000년 안에 무너질 위험</h4><div class="risk"><span>전쟁 <b>${pk(rk.war)}%</b></span><span>기후·기근 <b>${pk(rk.clim)}%</b></span><span>핵전쟁 <b>${pk(rk.nuke)}%</b></span></div>
+ <p class="note">공격성이 높은 종일수록 전쟁이 잦고, 기온이 문명 탄생 때보다 2°C 넘게 오르면 기후 위험이 커집니다.</p>
+ <h4>연대기</h4><ul class="ev">${c.log.slice().reverse().map(e=>`<li class="civ"><span class="tm">+${Math.round(e.y-c.born).toLocaleString()}년</span><span>${esc(e.txt)}</span></li>`).join('')}</ul>`;
+ P.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>showSpecies(+b.dataset.sp));
+}
+function paneGoals(P){
+ const c=CH(S.cfg.ch);const sc=S.score;const nxt=E.RANKS.find(r=>r[0]>sc);const done=E.ACH.filter(a=>S.ach[a.k]).length;
+ P.innerHTML=`${c?`<div class="chcard ${S.chRes?S.chRes.res:''}"><div class="dectag">도전 과제 ${'★'.repeat(c.lv)}</div><b>${esc(c.n)}</b><div>${esc(c.g)}</div><div class="mut">${S.chRes?(S.chRes.res==='win'?'성공 — '+E.fmtYears(S.chRes.y):'실패 — '+E.fmtYears(S.chRes.y)):'남은 시간 '+E.fmtYears(Math.max(0,c.limit-S.years))}</div></div>`:''}
+ <div class="score"><div><small>점수</small><b>${sc.toLocaleString()}</b></div><div><small>칭호</small><b>${esc(E.rankOf(sc))}</b></div><div><small>업적</small><b>${done} / ${E.ACH.length}</b></div></div>
+ ${nxt?`<div class="bar" style="margin:8px 0 2px"><b style="width:${Math.min(100,sc/nxt[0]*100)}%;background:var(--acc)"></b></div><p class="note">다음 칭호 "${esc(nxt[1])}"까지 ${nxt[0]-sc}점</p>`:''}
+ ${S.cfg.power?`<p class="note">신의 힘 ${Math.floor(S.power)} / ${E.POWER_MAX} — 1억 년마다 10씩 차오르고, 업적을 달성하면 점수의 절반만큼 더 생깁니다. 사건 일으키기, 유전자 조작, 선택지 개입에 씁니다.</p>`:'<p class="note">신의 힘 제한이 꺼져 있어 자유롭게 개입할 수 있습니다.</p>'}
+ <h4>업적</h4><div class="achs">${E.ACH.map(a=>{const d=S.ach[a.k];return `<div class="ach${d?' done':''}"><b>${esc(a.n)}</b><small>${esc(a.d)}</small><span>${d?E.fmtYears(d.y):'+'+a.pts+'점'}</span></div>`;}).join('')}</div>`;
+}
+function updCosts(){const P=$('pane');if(!P||!S)return;P.querySelectorAll('[data-a]').forEach(b=>{b.disabled=!E.canSpend(S,E.EVCOST[b.dataset.a]||0);});const bi=$('bInter');if(bi)bi.disabled=!E.canSpend(S,E.COST.interCall);}
+const costTag=c=>S&&S.cfg.power&&c?`<span class="cost">힘 ${c}</span>`:'';
 function paneAct(P){
  const keys=Object.keys(E.EV);
- P.innerHTML=`<h4>사건 일으키기</h4><div class="acts">${keys.map(k=>`<button class="act ${E.EV[k].kind}" data-a="${k}"><b>${esc(E.EV[k].n)}</b><small>${esc(E.EV[k].d)}</small></button>`).join('')}</div>
+ P.innerHTML=`<h4>사건 일으키기</h4><div class="acts">${keys.map(k=>`<button class="act ${E.EV[k].kind}" data-a="${k}"><b>${esc(E.EV[k].n)}${costTag(E.EVCOST[k])}</b><small>${esc(E.EV[k].d)}</small></button>`).join('')}</div>
+ <h4>선택 사건</h4><div class="acts"><button class="act choice" id="bInter"><b>선택 사건 일으키기${costTag(E.COST.interCall)}</b><small>지금 상황에 맞는 결정 상황을 하나 불러옵니다</small></button></div>
  <h4>행성 환경 실시간 조절</h4><div class="grp" style="padding:4px 12px">${LIVE.map(p=>paramRow(p,S.live,'live',false)).join('')}</div>
  <h4>진행 중인 인공 선택</h4><div id="selList"></div><p class="note">종을 누른 뒤 '조작' 탭에서 유전자를 직접 고치거나 인공 선택을 걸 수 있습니다. 개입 기록은 사건 탭에 파란색으로 남습니다.</p>`;
- P.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{if(S.over)return;E.trigger(S,b.dataset.a,true);lastTexT=-1;afterSteps();});
- bindParams(P,LIVE,S.live,()=>{E.updateClimate(S);lastTexT=-1;},'live');updSelList();
+ P.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{if(S.over)return;if(!E.spend(S,E.EVCOST[b.dataset.a]||0)){noPower();return;}E.trigger(S,b.dataset.a,true);lastTexT=-1;afterSteps();renderHUD();updCosts();});
+ $('bInter').onclick=()=>{if(S.over||S.pending)return;if(!E.spend(S,E.COST.interCall)){noPower();return;}const nb=S.noInteract;S.noInteract=false;E.interCheck(S,true);S.noInteract=nb;if(S.pending)showDecision();};
+ bindParams(P,LIVE,S.live,()=>{E.updateClimate(S);lastTexT=-1;},'live');updSelList();updCosts();
 }
+function noPower(){toast({kind:'bad',text:'신의 힘이 부족합니다. 시간이 지나거나 업적을 달성하면 차오릅니다.',y:S.years});}
 function updSelList(){const el=$('selList');if(!el)return;const on=S.sel.filter(x=>x.on);el.innerHTML=on.length?on.map(se=>`<div class="selrow"><span><b>${esc(E.spName(S.species[se.root]))}</b> 계통 · ${esc(G[se.gi].n)} ${se.dir>0?'↑':'↓'} · 세기 ${fx(se.str,1)} · 계통 평균 ${esc(fmtGene(se.gi,E.toReal(se.gi,se.mean||0)))}</span><button class="btn sm" data-stop="${se.id}">중지</button></div>`).join(''):'<p class="note">없음</p>';
  el.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>{E.stopSelection(S,+b.dataset.stop);updSelList();});}
 function paneAbout(P){P.innerHTML=`<div class="about">
@@ -553,13 +631,16 @@ function paneAbout(P){P.innerHTML=`<div class="about">
 <p><b>생물</b> — 점 하나는 같은 유전형의 개체군입니다. 각 칸의 빛·화학에너지·유기물을 나눠 먹고, 온도·pH·염도·자외선·산소·중력이 맞지 않으면 스트레스를 받아 죽기 쉬워집니다. 에너지가 충분하면 돌연변이를 지닌 새 개체군을 퍼뜨립니다. 연속 형질은 조금씩, 버튼형 형질(세포 구조·호흡·골격·생식 방식 등)은 드물게 통째로 바뀝니다.</p>
 <p><b>생식</b> — 이분법은 작은 생물에게 빠르고, 포자는 멀리 퍼지며 휴면을 돕고, 체외수정은 물이 있어야 하며, 체내수정은 새끼 생존율을 높입니다. 유성생식은 짝이 있어야 하지만 밀집했을 때 질병에 강하고 좋은 변이를 합칩니다.</p>
 <p><b>광합성 색소</b> — 흑체 스펙트럼에서 색소의 흡수띠에 들어오는 광자 수를 계산합니다. 물은 붉은빛과 적외선을 빨리 흡수하므로 깊이 사는 광합성 생물은 파란빛·초록빛 쪽 색소가 유리합니다.</p>
+<p><b>문명</b> — 신경 복잡도 85%, 사회성 75% 이상인 다세포 진핵 동물(1 cm 이상, 개체군 5개 이상)이 나타나면 문명이 세워집니다. 시간이 1단계 = 500년으로 늦춰지고 수렵·채집부터 항성 간 문명까지 나아갑니다. 불을 쓰려면 육지와 0.1 bar 이상의 산소가 필요합니다. 산업 이후에는 CO₂를 내뿜어 기후를 바꾸고, 전쟁·기후 재앙·핵전쟁으로 무너질 수 있으며, 우주 시대에는 소행성을 막아 냅니다.</p>
+<p><b>선택 사건</b> — 가끔 시뮬레이션이 멈추고 소행성 접근, 한 종의 독주, 산소 급증, 혹독한 냉각, 운석 속 미생물, 지성의 갈림길 같은 상황이 나타납니다. 각 선택지 아래에 예상되는 결과가 적혀 있고, 고른 쪽이 실제로 대기·기후·유전자·개체군에 반영됩니다. 결정은 사건 탭에 보라색으로 남습니다.</p>
 <p><b>종</b> — 유전체가 그 종의 기준 유전체에서 일정 거리 이상 벌어지면 새 종으로 기록하고 조상과 연결해 계통수를 만듭니다.</p>
 <h4>한계</h4><p>실제 행성 과학과 진화 생물학의 핵심 원리를 단순화한 교육용 모형입니다. 수치는 대략적인 규모를 맞춘 것이며, 결과는 예측이 아니라 "이런 조건이면 이런 일이 일어날 수 있다"는 사고 실험으로 보아 주세요.</p></div>`;
  $('bTour3').onclick=()=>askTour(true);}
 
 /* ---------- 시트 ---------- */
-function openSheet(html,bind){$('sheet').innerHTML=`<button class="x" aria-label="닫기">×</button>`+html;$('sheetbg').hidden=false;$('sheet').querySelector('.x').onclick=closeSheet;if(bind)bind($('sheet'));}
-function closeSheet(){$('sheetbg').hidden=true;}
+let sheetLock=false;
+function openSheet(html,bind,lock){sheetLock=!!lock;$('sheet').innerHTML=(lock?'':`<button class="x" aria-label="닫기">×</button>`)+html;$('sheetbg').hidden=false;const x=$('sheet').querySelector('.x');if(x)x.onclick=closeSheet;if(bind)bind($('sheet'));$('sheet').scrollTop=0;}
+function closeSheet(){if(sheetLock)return;$('sheetbg').hidden=true;}
 $('sheetbg').addEventListener('click',e=>{if(e.target===$('sheetbg'))closeSheet();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheetbg').hidden)closeSheet();if(e.key===' '&&!$('sim').hidden&&$('sheetbg').hidden&&e.target===document.body){e.preventDefault();$('play').click();}});
 let spTab='over',editG=null,editFor=-1;
@@ -613,17 +694,17 @@ function showSpecies(id,keepTab){
      <div class="rl" style="margin-top:6px"><label for="selG">형질</label></div><select id="selG">${G.filter(x=>x.type==='cont'&&!x.share).map(x=>`<option value="${x.i}">${esc(E.CATS[x.c])} · ${esc(x.n)}</option>`).join('')}</select>
      <div class="seg" id="selDir" style="margin-top:8px"><button type="button" data-d="1" class="on">높은 쪽 우대 ↑</button><button type="button" data-d="-1">낮은 쪽 우대 ↓</button></div>
      <div class="rl" style="margin-top:8px"><label for="selS">선택 세기</label><output id="selSo">0.6</output></div><input type="range" id="selS" min="0.1" max="1" step="0.05" value="0.6">
-     <button class="btn pri" id="selGo" style="margin-top:6px">인공 선택 시작</button>
+     <button class="btn pri" id="selGo" style="margin-top:6px">인공 선택 시작${costTag(E.COST.select)}</button>
      ${sels.length?`<div style="margin-top:10px">${sels.map(se=>`<div class="selrow"><span>${esc(G[se.gi].n)} ${se.dir>0?'↑':'↓'} · 세기 ${fx(se.str,2)}</span><button class="btn sm" data-stop="${se.id}">중지</button></div>`).join('')}</div>`:''}</div>
      <div class="grp" style="margin-bottom:10px"><h3>유전자 직접 편집</h3><p>아래 값을 바꾼 뒤 적용하세요. "전체에 적용"은 이 종의 모든 개체군을 바꾸고, "절반을 새 종으로"는 절반만 바꿔 새 종으로 갈라 비교 실험을 할 수 있습니다.</p>
-     <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn pri sm" id="edAll">이 종 전체에 적용</button><button class="btn sm" id="edSplit">절반을 새 종으로 분리</button><button class="btn sm" id="edReset">편집 되돌리기</button></div><p class="note" id="edMsg"></p></div>
+     <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn pri sm" id="edAll">이 종 전체에 적용${costTag(E.COST.editAll)}</button><button class="btn sm" id="edSplit">절반을 새 종으로 분리${costTag(E.COST.editSplit)}</button><button class="btn sm" id="edReset">편집 되돌리기</button></div><p class="note" id="edMsg"></p></div>
      <div id="edBox">${geneEditorHTML(editG,'ed_',false)}</div>`;
     let dir=1;B.querySelectorAll('#selDir button').forEach(b=>b.onclick=()=>{dir=+b.dataset.d;B.querySelectorAll('#selDir button').forEach(x=>x.classList.toggle('on',x===b));});
     $('selS').oninput=()=>$('selSo').textContent=(+$('selS').value).toFixed(2);
-    $('selGo').onclick=()=>{E.addSelection(S,id,+$('selG').value,dir,+$('selS').value);body();updSelList();};
+    $('selGo').onclick=()=>{if(!E.spend(S,E.COST.select)){noPower();return;}renderHUD();E.addSelection(S,id,+$('selG').value,dir,+$('selS').value);body();updSelList();};
     B.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>{E.stopSelection(S,+b.dataset.stop);body();updSelList();});
     bindGeneEditor($('edBox'),editG,'ed_',()=>{$('edMsg').textContent='편집 중 — 적용을 눌러야 반영됩니다. 유전 거리 '+fx(E.gdist(editG,g),3);});
-    const apply=mode=>{const t=E.editSpecies(S,id,editG,mode);if(!t)return;sp.ver=(sp.ver||0)+1;sp._V=null;t._V=null;t.ver=(t.ver||0)+1;editFor=-1;lastTexT=-1;afterSteps();renderPanel(true);showSpecies(mode==='split'?t.id:id,false);toast({kind:'ms',text:mode==='split'?'새 종으로 분리했습니다':'유전체를 다시 썼습니다',y:S.years});};
+    const apply=mode=>{if(!E.spend(S,mode==='split'?E.COST.editSplit:E.COST.editAll)){noPower();return;}renderHUD();const t=E.editSpecies(S,id,editG,mode);if(!t)return;sp.ver=(sp.ver||0)+1;sp._V=null;t._V=null;t.ver=(t.ver||0)+1;editFor=-1;lastTexT=-1;afterSteps();renderPanel(true);showSpecies(mode==='split'?t.id:id,false);toast({kind:'ms',text:mode==='split'?'새 종으로 분리했습니다':'유전체를 다시 썼습니다',y:S.years});};
     $('edAll').onclick=()=>apply('all');$('edSplit').onclick=()=>apply('split');$('edReset').onclick=()=>{editFor=-1;showSpecies(id,true);};
    }
   }
@@ -637,22 +718,37 @@ function showCell(c){
  <dl class="kv" style="margin-top:12px"><dt>${oc?'수면 온도':'지표 온도'}</dt><dd>${fx(C.T[c]-273.15,1)}°C (연교차 ±${fx(C.rng[c]/2,0)})</dd>${oc?`<dt>깊은 물 온도</dt><dd>${fx(C.Tdeep[c]-273.15,1)}°C</dd><dt>수심</dt><dd>${fx(-C.elev[c],1)} km${C.ice[c]?' · 얼음 덮임':''}</dd>`:`<dt>고도</dt><dd>${fx(C.elev[c],1)} km</dd><dt>토양 pH</dt><dd>${fx(C.soil[c],1)}</dd>`}<dt>빛(지구 적도≈1)</dt><dd>${fx(C.light[c],2)}</dd><dt>화학에너지</dt><dd>${fx(C.chem[c],2)}</dd><dt>유기물(사체)</dt><dd>${fx(C.D[c],2)}</dd><dt>개체군</dt><dd>${here.length}개</dd></dl>
  <h5>여기 사는 종</h5>${sps.length?sps.map(sp=>spRow(sp,0,`<b>${cnt[sp.id]}</b>이곳`)).join(''):'<p class="note">아무도 살지 않습니다.</p>'}`,sh=>bindSp(sh));
 }
+function checkChallenge(){const c=CH(S.cfg.ch);if(!c||S.chRes)return;let res=null;
+ if(S.over)res='fail';else if(c.type==='reach'){if(c.goal(S))res='win';else if(S.years>=c.limit)res='fail';}else if(S.years>=c.limit)res=c.goal(S)?'win':'fail';
+ if(!res)return;S.chRes={res,y:S.years};if(res==='win'){S.score+=150;E.logEv(S,'ach','도전 성공 — '+c.n+' (+150점)');}else E.logEv(S,'bad','도전 실패 — '+c.n);S.newEv.length=0;
+ if(!S.over&&tourI<0){running=false;updPlay();showChallengeResult();}}
+function showChallengeResult(){const c=CH(S.cfg.ch),r=S.chRes;const win=r.res==='win';
+ openSheet(`<div class="dectag">도전 과제 ${'★'.repeat(c.lv)}</div><h2 class="np${win?' wint':' failt'}">${win?'도전 성공!':'도전 실패'}</h2><p class="sdesc"><b>${esc(c.n)}</b> — ${esc(c.g)}<br>${win?E.fmtYears(r.y)+' 만에 해냈습니다.':'제한 시간 '+E.fmtYears(c.limit)+' 안에 목표에 닿지 못했습니다.'}</p>
+ <div class="score"><div><small>점수</small><b>${S.score.toLocaleString()}</b></div><div><small>칭호</small><b>${esc(E.rankOf(S.score))}</b></div><div><small>업적</small><b>${Object.keys(S.ach).length} / ${E.ACH.length}</b></div></div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px"><button class="btn" id="cKeep">계속 관측</button><button class="btn" id="cAgain">같은 도전 다시</button><button class="btn pri" id="cOther">다른 도전 고르기</button></div>`,
+ sh=>{sh.querySelector('#cKeep').onclick=()=>{closeSheet();running=true;updPlay();};sh.querySelector('#cAgain').onclick=()=>{closeSheet();$('bRestart').click();};sh.querySelector('#cOther').onclick=()=>{closeSheet();$('bSetup').click();window.scrollTo({top:0});};});}
+let decShown=false,decWasRunning=false;
+function showDecision(){const p=S.pending;decShown=true;$('toast').innerHTML='';decWasRunning=running;running=false;updPlay();
+ openSheet(`<div class="dectag">결정의 순간 · ${esc(E.fmtYears(p.y))}</div><h2 class="np">${esc(p.t)}</h2><p class="sdesc">${esc(p.text)}</p><div class="decs">${E.IEV[p.key].ch.map((c,i)=>`<button type="button" class="dec" data-i="${i}"${c.cost&&!E.canSpend(S,c.cost)?' disabled':''}><b>${esc(c.l)}${costTag(c.cost)}${c.p?`<span class="prob">성공 ${Math.round(c.p*100)}%</span>`:''}</b><small>${esc(c.d)}</small></button>`).join('')}${S.cfg.power?`<p class="note">지금 신의 힘 ${Math.floor(S.power)}</p>`:''}</div><label class="decoff"><input type="checkbox" id="decOff"> 앞으로 선택 사건 끄기 <span class="mut">(시뮬레이션 설정에서 다시 켤 수 있음)</span></label>`,
+ sh=>sh.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;const lab=p.ch[i].l;if($('decOff').checked){S.cfg.inter=0;cfg.sim.inter=0;save();}const txt=E.resolve(S,i);if(txt===null){noPower();return;}sheetLock=false;decShown=false;lastTexT=-1;S.newEv.length=0;
+  const out=S.lastOutcome||{ok:true};renderHUD();renderPanel(true);
+  openSheet(`<div class="dectag">${out.ok?'결과':'뜻밖의 결과'}</div><h2 class="np${out.ok?'':' failt'}">${esc(lab)}</h2><p class="sdesc">${esc(txt)}</p><button class="btn pri" id="decGo">계속</button>`,s2=>{s2.querySelector('#decGo').onclick=()=>{sheetLock=false;closeSheet();running=decWasRunning&&!S.over;updPlay();};},true);}),true);}
 function showEnding(){
  const o=S.over;const ms=Object.keys(S.ms).length;const peakSp=S.hist.reduce((m,h)=>Math.max(m,h.sp),0),peakN=S.hist.reduce((m,h)=>Math.max(m,h.n),0);
  const big=S.events.filter(e=>e.kind==='big'||e.kind==='ms');
  openSheet(`<h2 class="np">${o.kind==='engulf'?'행성의 최후':'생명의 끝'}</h2><div class="ds" style="color:var(--bad)">${esc(o.text)}</div>
- <dl class="kv" style="margin-top:12px"><dt>생명이 이어진 시간</dt><dd>${E.fmtYears(S.years)}</dd><dt>출현한 종</dt><dd>${S.species.length}종</dd><dt>동시에 살았던 최대 종 수</dt><dd>${peakSp}종</dd><dt>최대 개체군</dt><dd>${peakN}개</dd><dt>도달한 이정표</dt><dd>${ms}개</dd></dl>
+ <dl class="kv" style="margin-top:12px"><dt>생명이 이어진 시간</dt><dd>${E.fmtYears(S.years)}</dd><dt>출현한 종</dt><dd>${S.species.length}종</dd><dt>동시에 살았던 최대 종 수</dt><dd>${peakSp}종</dd><dt>최대 개체군</dt><dd>${peakN}개</dd>${S.civ||S.civHist?`<dt>문명</dt><dd>${S.civWin?'항성 간 문명 달성':S.civ?esc(S.civ.name)+' · '+esc(E.CIV_ST[S.civ.stage].n):'모두 사라짐'}</dd>`:''}<dt>도달한 이정표</dt><dd>${ms}개</dd><dt>점수 · 칭호</dt><dd>${S.score.toLocaleString()} · ${esc(E.rankOf(S.score))}</dd><dt>업적</dt><dd>${Object.keys(S.ach).length} / ${E.ACH.length}</dd>${S.chRes?`<dt>도전 과제</dt><dd>${esc(CH(S.cfg.ch).n)} ${S.chRes.res==='win'?'성공':'실패'}</dd>`:''}</dl>
  ${big.length?`<h5>주요 이정표</h5><ul class="ev">${big.map(e=>`<li class="${e.kind}"><span class="tm">${esc(E.fmtYears(e.y))}</span><span>${esc(e.text)}</span></li>`).join('')}</ul>`:''}
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px"><button class="btn" id="eLook">기록 살펴보기</button><button class="btn" id="eAgain">새 시드로 다시</button><button class="btn pri" id="eSet">설정 바꾸기</button></div>`,
  sh=>{sh.querySelector('#eLook').onclick=()=>{closeSheet();setTab('charts');};sh.querySelector('#eAgain').onclick=()=>{closeSheet();$('bRestart').click();};sh.querySelector('#eSet').onclick=()=>{closeSheet();$('bSetup').click();};});
 }
-function toast(e){const box=$('toast');const el=document.createElement('div');el.className='tst'+(e.kind==='bad'?' bad':e.kind==='star'?' star':e.kind==='good'?' good':'');el.innerHTML=`<small>${esc(E.fmtYears(e.y))}</small>${esc(e.text)}`;box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>el.remove(),e.kind==='big'?6000:4000);}
+function toast(e){const box=$('toast');const el=document.createElement('div');el.className='tst'+(e.kind==='bad'?' bad':e.kind==='star'?' star':e.kind==='good'?' good':e.kind==='choice'?' choice':e.kind==='ach'?' ach':e.kind==='civ'?' civ':'');el.innerHTML=`<small>${esc(E.fmtYears(e.y))}</small>${esc(e.text)}`;box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>el.remove(),e.kind==='big'?6000:4000);}
 
 /* ================= 튜토리얼 ================= */
 let tourI=-1,tourTimer=0,tourSaved=null;
-const TUT_CFG=()=>{const c=defaultCfg();c.sim.seed=2026;c.sim.evo=1.6;c.sim.events=1;c.sim.impact=0.15;c.genome=genomeFromPreset(GENOME_PRE[0][1]);return c;};
+const TUT_CFG=()=>{const c=defaultCfg();c.sim.seed=2026;c.sim.evo=1.6;c.sim.events=1;c.sim.impact=0.4;c.genome=genomeFromPreset(GENOME_PRE[0][1]);return c;};
 const TOUR=[
- {page:'setup',sel:null,t:'생명 진화 시뮬레이션에 오신 것을 환영합니다',h:'모항성과 행성을 직접 고르고, 최초 생명체의 유전체를 써 넣은 뒤, 수십억 년 동안 어떻게 진화하는지 관측하는 시뮬레이션입니다.<br><br>이 튜토리얼은 <b>예시 행성</b>(태양형 별 + 원시 지구형 행성 + 원시 바다 미생물)을 만들어 함께 살펴봅니다. 지금 설정은 잠시 보관했다가 끝나면 되돌릴 수 있습니다. 화면을 직접 만져 보셔도 됩니다.'},
+ {page:'setup',sel:null,t:'생명 진화 시뮬레이션에 오신 것을 환영합니다',h:'모항성과 행성을 직접 고르고, 최초 생명체의 유전체를 써 넣은 뒤, 수십억 년 동안 어떻게 진화하는지 관측하는 시뮬레이션입니다.<br><br>처음 화면 위쪽에서 <b>자유 실험</b>과 목표·제한 시간이 있는 <b>도전 과제</b> 중 하나를 고를 수 있습니다.<br><br>이 튜토리얼은 <b>예시 행성</b>(태양형 별 + 원시 지구형 행성 + 원시 바다 미생물)을 만들어 함께 살펴봅니다. 지금 설정은 잠시 보관했다가 끝나면 되돌릴 수 있습니다. 화면을 직접 만져 보셔도 됩니다.'},
  {page:'setup',pre:()=>goStep(0),sel:'#steps',t:'설정은 네 단계',h:'<b>항성 → 행성 → 유전체 → 시뮬레이션</b> 순서로 정합니다. 위쪽 탭이나 아래 "이전·다음"으로 오갈 수 있고, 어느 단계에서든 "생명 탄생"을 누르면 바로 시작합니다. 설정은 이 브라우저에 자동 저장됩니다.'},
  {page:'setup',pre:()=>goStep(0),sel:'#grpStarPre',t:'1단계 · 항성 고르기',h:'프리셋으로 별의 종류를 고르고, 아래 레버로 질량·나이·금속 함량·플레어를 조정합니다.<br><br>별의 <b>질량</b>이 모든 것을 정합니다: 무거울수록 밝고 뜨겁고 파랗지만 수명이 짧습니다(청백색 B형은 수천만 년). 가벼운 적색왜성은 수천억 년을 살지만 어둡고 붉으며 플레어가 잦습니다.'},
  {page:'setup',pre:()=>goStep(0),sel:'#prev',t:'별빛 스펙트럼과 생명 가능 지대',h:'위는 별빛의 <b>색깔별 광자 수</b>입니다. 초록 세로선이 첫 생명의 광합성 색소가 흡수하는 파장인데, 별빛이 센 곳과 맞을수록 광합성 효율이 높습니다.<br><br>아래 띠는 거리(AU)이고, 초록 구간이 물이 액체로 있을 수 있는 <b>생명 가능 지대</b>, 흰 점이 행성입니다.'},
@@ -674,11 +770,12 @@ const TOUR=[
  {page:'sim',pre:()=>{const top=S.alive.map(i=>S.species[i]).sort((a,b)=>b.n-a.n)[0];if(top)showSpecies(top.id);},sel:'#sheet',t:'종 상세 정보',h:'종을 누르면 이 창이 열립니다. <b>개요</b>에는 어떤 생물인지 설명, 지구의 비슷한 생물, 분포 지도, 개체군 추이, 먹이 관계, 계보가 있습니다. <b>형질·유전체</b> 탭에서 자세한 값을 봅니다.<br><br>이름 옆 ✎로 <b>이름을 바꿀 수</b> 있고, <b>조작</b> 탭에서 유전자를 직접 고치거나 인공 선택으로 원하는 방향으로 진화시킬 수 있습니다.'},
  {page:'sim',pre:()=>{closeSheet();setTab('tree');},sel:'#side',t:'계통수',h:'가로축이 시간입니다. <b>살아있는 종의 계통</b>은 지금 사는 종들이 어떻게 갈라져 왔는지만 보여 주고, <b>전체 계통</b>은 멸종한 종(회색)까지 보여 줍니다. 선을 누르면 그 종이 열립니다.'},
  {page:'sim',pre:()=>setTab('charts'),sel:'#side',t:'기록 그래프',h:'기온, 대기 성분, 개체군·종 수, 영양 방식 구성, 그리고 형질 하나를 골라 그 평균이 시간에 따라 어떻게 진화했는지 볼 수 있습니다.'},
- {page:'sim',pre:()=>setTab('act'),sel:'#side',t:'사건과 개입',h:'소행성 충돌, 범람 현무암, 메탄 분출, 감마선 폭발, 초신성, 자기장 역전, 빙하기, 해양 무산소, 전염병, 혜성 유기물 비 등을 직접 일으키고, 화산 활동·자기장·구름을 실시간으로 바꿀 수 있습니다. 자연 사건도 저절로 일어납니다.'},
+ {page:'sim',pre:()=>setTab('act'),sel:'#side',t:'사건과 개입',h:'소행성 충돌, 범람 현무암, 메탄 분출, 감마선 폭발, 초신성, 자기장 역전, 빙하기, 해양 무산소, 전염병, 혜성 유기물 비 등을 직접 일으키고, 화산 활동·자기장·구름을 실시간으로 바꿀 수 있습니다. 자연 사건도 저절로 일어납니다.<br><br>가끔은 <b>선택 사건</b>이 나타나 시뮬레이션이 멈춥니다. 상황과 선택지별 예상 결과를 읽고 하나를 고르면, 그 결정이 실제로 행성과 생물에 반영됩니다.'},
+ {page:'sim',pre:()=>setTab('goals'),sel:'#side',t:'목표·업적과 신의 힘',h:'지적이고 사회적인 종이 생기면 <b>문명</b> 탭에서 문명의 발전과 붕괴를 지켜볼 수 있습니다.<br><br><b>업적</b> 24가지를 달성하면 점수와 칭호가 올라갑니다(떠도는 관찰자 → 생명의 창조주). 시대가 바뀌면 지도 위에 "새 시대" 표시가 뜹니다.<br><br><b>신의 힘</b>은 개입에 드는 자원입니다. 1억 년마다 10씩 차오르고 업적으로도 생깁니다. 선택 사건의 적극적인 선택지에는 힘이 들고, 일부는 <b>실패할 확률</b>도 있습니다.'},
  {page:'sim',sel:null,final:true,t:'이제 직접 해 보세요',h:'추천 실험:<br>· 적색왜성 + 조석 고정 행성에서 생명이 어디에 모이는지<br>· 시아노박테리아형으로 시작해 대산화 사건 관찰하기<br>· 한 종을 골라 인공 선택으로 크게 키워 보기<br>· 같은 설정에서 시드만 바꿔 역사가 얼마나 달라지는지<br><br>튜토리얼은 "원리" 탭이나 설정 화면 위쪽에서 다시 볼 수 있습니다.'},
 ];
 function askTour(again){
- openSheet(`<h2 class="np">${again?'튜토리얼을 시작할까요?':'처음이신가요?'}</h2><p class="sdesc" style="margin-top:10px">예시 행성을 하나 만들어 설정부터 관측, 종 조작까지 약 24단계로 함께 살펴봅니다. 언제든 끝낼 수 있습니다.${S&&!$('sim').hidden?' 지금 진행 중인 시뮬레이션은 예시 행성으로 바뀝니다.':''}</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn pri" id="tYes">예, 예시 행성으로 배울게요</button><button class="btn" id="tNo">${again?'아니오':'아니오, 바로 시작'}</button></div>`,sh=>{
+ openSheet(`<h2 class="np">${again?'튜토리얼을 시작할까요?':'처음이신가요?'}</h2><p class="sdesc" style="margin-top:10px">예시 행성을 하나 만들어 설정부터 관측, 종 조작까지 ${TOUR.length}단계로 함께 살펴봅니다. 언제든 끝낼 수 있습니다.${S&&!$('sim').hidden?' 지금 진행 중인 시뮬레이션은 예시 행성으로 바뀝니다.':''}</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn pri" id="tYes">예, 예시 행성으로 배울게요</button><button class="btn" id="tNo">${again?'아니오':'아니오, 바로 시작'}</button></div>`,sh=>{
   sh.querySelector('#tYes').onclick=()=>{closeSheet();tourStart();};sh.querySelector('#tNo').onclick=()=>{closeSheet();lsSet(TOURK,'1');};});
 }
 function tourStart(){lsSet(TOURK,'1');tourSaved={star:Object.assign({},cfg.star),planet:Object.assign({},cfg.planet),sim:Object.assign({},cfg.sim),genome:new Float32Array(cfg.genome)};
@@ -686,7 +783,7 @@ function tourStart(){lsSet(TOURK,'1');tourSaved={star:Object.assign({},cfg.star)
 function tourEnd(mode){clearInterval(tourTimer);$('coach').hidden=true;tourI=-1;
  if(mode==='stay'&&tourSaved){cfg=tourSaved;save();goStep(step);return;}
  if(mode==='own'&&tourSaved){cfg=tourSaved;save();running=false;updPlay();closeSheet();$('sim').hidden=true;$('setup').hidden=false;goStep(0);}
- else if(mode==='keep'){running=true;updPlay();}}
+ else if(mode==='keep'){if(S)S.noInteract=false;running=true;updPlay();}}
 function tourShow(){const st=TOUR[tourI];
  if(st.page==='sim'&&(!S||$('sim').hidden))startSim();
  if(st.page==='sim'){running=true;updPlay();}
@@ -711,6 +808,6 @@ function tourPlace(){if(tourI<0)return;const st=TOUR[tourI];if(st.wait&&st._wait
 let rzT=0;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{gCache=null;if(!$('setup').hidden)updatePreview();else renderPanel(true);},150);});
 
 /* 시작 */
-renderSteps();renderStage();
+renderSteps();renderModes();renderStage();
 if(!lsGet(TOURK))setTimeout(()=>askTour(false),400);
 }
