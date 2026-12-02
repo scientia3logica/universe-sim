@@ -274,6 +274,37 @@ button.xc{cursor:pointer}button.xc:hover{border-color:var(--t);color:var(--ink)}
 .risk{display:flex;gap:8px;flex-wrap:wrap}.risk span{border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:13px}.risk b{font-family:var(--mono)}
 
 .ev li.ach span{color:var(--star)}.ev li.era span{color:var(--acc)}
+.fxrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+@media(max-width:700px){.fxrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.fxc{font-size:11px;padding:1px 8px}}
+.fxc{font-size:12px;border-radius:99px;padding:2px 9px;border:1px solid var(--line);white-space:nowrap}
+.fxc.bad{color:#ffb0a6;border-color:rgba(255,122,107,.45);background:rgba(255,122,107,.07)}
+.fxc.good{color:#9ff0c8;border-color:rgba(79,227,176,.45);background:rgba(79,227,176,.07)}
+.sslist{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.sslist span{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:7px;padding:2px 7px}
+.sslist .ok{color:#9ff0c8;border-color:rgba(79,227,176,.5)}.sslist .warn{color:var(--warn)}.sslist .bad{color:#ffb0a6}
+.cmpsel{display:grid;gap:6px}
+.cmpslot{display:flex;align-items:center;gap:8px}.cmpslot i{width:14px;height:4px;border-radius:2px;background:var(--c);flex:none}.cmpslot select{flex:1;min-width:0}
+.cmpq{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:8px;padding-bottom:2px}.cmpq .chip{flex:none;white-space:nowrap;min-height:34px;padding:5px 11px;font-size:12.5px}
+.cmpttl{font-size:12.5px;margin-top:6px}
+.cmpread{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin-top:2px;align-items:center}.cmpread span{display:inline-flex;align-items:center;gap:5px}.cmpread i{width:10px;height:3px;background:var(--c);border-radius:2px}.cmpread em{color:var(--mut,#8fa2b0);font-style:normal;font-size:12px}
+.ecok{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.ek{border:1px solid var(--line);border-radius:10px;padding:7px 9px;background:rgba(255,255,255,.02)}.ek small{color:#8fa2b0;font-size:11.5px}.ek>div:nth-child(2){font-size:15px;margin:2px 0 5px}.ek b{font-family:var(--mono)}.ek .bar{height:4px}.ek .bar b{background:var(--acc)}
+.ecoleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#b8c6d0;margin-top:6px}.ecoleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}.ecoleg i.key{border:2px dashed #fff;width:8px;height:8px}
+.pyr{display:grid;grid-template-columns:118px minmax(0,1fr) 46px;gap:8px;align-items:center;font-size:12.5px;margin:3px 0}.pyr .pb{display:flex;justify-content:center;background:rgba(255,255,255,.03);border-radius:4px;height:16px}.pyr .pb b{display:block;height:100%;border-radius:4px}.pyr .pv{font-family:var(--mono);text-align:right}.pyr .pl{color:#b8c6d0}
+.grp{margin:7px 0}.grp .gh{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13.5px}.grp .gh i{width:10px;height:10px;border-radius:50%}.grp .bar{height:5px;margin:4px 0 2px}.grp small{color:#8fa2b0;font-size:12px}
+.habbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.04)}.habbar b{display:block;height:100%}
+.keyb{display:block;width:100%;text-align:left;margin:4px 0;line-height:1.5}
+.ecodx{padding-left:18px;margin:4px 0;font-size:13.5px;line-height:1.55}.ecodx li{margin:4px 0}.ecodx .bad::marker{color:#ff7a6b}.ecodx .warn::marker{color:var(--warn)}.ecodx .good::marker{color:var(--acc)}
+.tst.tip{border-color:#c9a7ff;background:rgba(22,12,34,.96)}
+.ev li.tip .tm,.ev li.tip{color:#d9c6ff}
+.fxc.tip{color:#ffd9a0;border-color:rgba(255,179,107,.6);background:rgba(255,179,107,.1)}
+.bal,.tipc{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:rgba(255,255,255,.02)}
+.bal .gh,.tipc .gh{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13.5px}
+.bal .bar{height:4px;margin:6px 0 5px}.bal small,.tipc small{color:#8fa2b0;font-size:12px;line-height:1.5;display:block}
+.sgn{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-weight:700;font-size:13px}.sgn.neg{background:rgba(79,227,176,.15);color:var(--acc)}
+.loop{display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;font-size:12px;margin:2px 0 5px}.loop span{background:rgba(255,255,255,.05);border-radius:6px;padding:2px 6px}.loop i{color:#8fa2b0;font-style:normal}
+.tbad{font-size:11.5px;border-radius:99px;padding:1px 8px;border:1px solid var(--line)}.tbad.good{color:var(--acc);border-color:rgba(79,227,176,.5)}.tbad.warn{color:var(--warn);border-color:var(--warn)}.tbad.bad{color:#ffb0a6;border-color:rgba(255,122,107,.6)}.tbad.tip{color:#d9c6ff;border-color:#c9a7ff}.tbad.mut{color:#8fa2b0}
+.tipb{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;align-items:start;margin-top:6px}.fold{width:118px;height:84px;display:block;background:#02050a;border-radius:8px}
 </style>
 </head>
 <body>
@@ -304,6 +335,7 @@ button.xc{cursor:pointer}button.xc:hover{border-color:var(--t);color:var(--ink)}
     <div class="sub" id="hSub"></div>
     <div class="era" id="hEra"></div>
     <div class="goal" id="hGoal" hidden></div>
+    <div class="fxrow" id="hFx" hidden></div>
    </div>
    <div style="display:flex;gap:6px">
     <button class="btn sm" id="bSetup">설정으로</button>

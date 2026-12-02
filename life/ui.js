@@ -55,6 +55,7 @@ const SIM_P=[
  {k:'events',n:'자연 사건 빈도',min:0,max:3,d:'화산 대분화·감마선 폭발·빙하기·전염병 등 자연 사건의 빈도 배율(0이면 끔)',f:v=>fx(v,2)+'×'},
  {k:'evo',n:'진화 속도 배율',min:0.2,max:5,log:1,d:'돌연변이 크기·빈도에 곱하는 값',f:v=>fx(v,2)+'×'},
  {k:'spec',n:'새 종으로 보는 유전 거리',min:0.05,max:0.3,d:'작을수록 종이 잘게 나뉜다',f:v=>fx(v,3)},
+ {k:'autoSeed',n:'번성 가능한 시드 자동 찾기',tog:1,d:'시작하기 전에 시드 8개로 처음 1억~1.5억 년을 미리 돌려 보고, 첫 생명이 가장 번성한 시드로 시작한다. 모두 실패하면 이유와 함께 경고한다. 끄면 아래 시드를 그대로 쓴다.'},
  {k:'seed',n:'무작위 시드',num:1,d:'같은 시드와 설정이면 같은 지형과 같은 역사가 재현된다'},
 ];
 const STAR_PRE=[['태양형 G2V',{mass:1,age0:0.6,metal:0}],['주황 왜성 K',{mass:0.75,age0:1,metal:0}],['적색 왜성 M',{mass:0.15,age0:1,metal:0}],['초저온 왜성(트라피스트-1형)',{mass:0.09,age0:2,metal:0.04}],['황백색 F형',{mass:1.3,age0:0.5,metal:0}],['백색 A형',{mass:2,age0:0.1,metal:0}],['청백색 B형',{mass:4,age0:0.02,metal:0}]];
@@ -92,7 +93,7 @@ function genomeFromPreset(v){const base={};G.forEach(g=>base[g.k]=g.def);return 
 /* ---------- 상태 ---------- */
 const LSK='evo-life-sim-v2',TOURK='evo-life-tour-seen';
 let cfg=defaultCfg();
-function defaultCfg(){const c={star:Object.assign({flare:E.flareAuto(1)},STAR_PRE[0][1]),planet:{},sim:{tick:1e6,seeds:12,start:'auto',cap:2200,impact:0.4,events:1,inter:1,power:1,ch:'',evo:1,spec:0.12,seed:Math.floor(Math.random()*1e6)},genome:genomeFromPreset(GENOME_PRE[0][1])};applyPlanetPreset(c,PLANET_PRE[0][1]);return c;}
+function defaultCfg(){const c={star:Object.assign({flare:E.flareAuto(1)},STAR_PRE[0][1]),planet:{},sim:{tick:1e6,seeds:12,start:'auto',cap:2200,impact:0.4,events:1,inter:1,power:1,autoSeed:1,ch:'',evo:1,spec:0.12,seed:Math.floor(Math.random()*1e6)},genome:genomeFromPreset(GENOME_PRE[0][1])};applyPlanetPreset(c,PLANET_PRE[0][1]);return c;}
 function starL(c){return E.starAt(E.starBase(c.star.mass),c.star.age0).L;}
 function applyPlanetPreset(c,v){const o=Object.assign({},v);const S=o.S;delete o.S;Object.assign(c.planet,o);c.planet.a=clamp(Math.sqrt(starL(c)/S),0.01,30);}
 try{const raw=localStorage.getItem(LSK);if(raw){const o=JSON.parse(raw);const g=E.fromDNA(o.dna);if(g&&o.star&&o.planet&&o.sim)cfg={star:Object.assign(cfg.star,o.star),planet:Object.assign(cfg.planet,o.planet),sim:Object.assign(cfg.sim,o.sim),genome:g};}}catch(e){}
@@ -331,15 +332,36 @@ function copyText(t,btn){const done=m=>{if(btn){const o=btn.textContent;btn.text
 let S=null,running=false,acc=0,speedIdx=6,layer='terrain',viewGlobe=false,colorMode='species',hiSp=-1,tab='species',lastPanel=0,texCv=null,texData=null,lastTexT=-1,lastTexTime=0,rot=0,rotOff=55,overShown=false,yrsRate=0,lastRateT=0,lastRateY=0,firstG=null,dragging=null,dustA=0,loopOn=false;
 let spSort='n-',spFilt='all',spQuery='',treeMode='alive';
 const SPEEDS=[0.05,0.1,0.2,0.35,0.5,1,2,3,5,8,12,20,40];
-function startSim(){
- save();S=E.init({star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome});S.noInteract=tourI>=0;decShown=false;
+function startSim(skipSearch){
+ save();if(cfg.sim.autoSeed&&tourI<0&&!skipSearch){seedSearch();return;}S=E.init({star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome});S.noInteract=tourI>=0;decShown=false;
  firstG=E.normShare(new Float32Array(cfg.genome));anims=[];D.clearThumbs();gCache=null;overShown=false;hiSp=-1;acc=0;lastTexT=-1;dustA=0;
  $('setup').hidden=true;$('sim').hidden=false;cancelAnimationFrame(prevRAF);
  buildSimUI();running=true;updPlay();window.scrollTo({top:0});
  if(!loopOn){loopOn=true;requestAnimationFrame(frame);}
 }
 $('bSetup').onclick=()=>{running=false;updPlay();$('sim').hidden=true;$('setup').hidden=false;goStep(step);};
-$('bRestart').onclick=()=>{cfg.sim.seed=(cfg.sim.seed+1)%1e7;startSim();toast({kind:'ms',text:'같은 조건, 새 무작위 시드('+cfg.sim.seed+')로 다시 시작',y:0});};
+$('bRestart').onclick=()=>{cfg.sim.seed=(cfg.sim.seed+1)%1e7;running=false;startSim();if(!cfg.sim.autoSeed)toast({kind:'ms',text:'같은 조건, 새 무작위 시드('+cfg.sim.seed+')로 다시 시작',y:0});};
+function seedSearch(){
+ const base=cfg.sim.seed,N=8,T=E.seedTicks(cfg.sim.tick),res=[];let i=0;
+ const c={star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome};
+ openSheet(`<div class="dectag">시드 찾기</div><h2 class="np">번성할 수 있는 시드를 찾는 중</h2><p class="sdesc" id="ssTxt">시드마다 처음 ${E.fmtYears(T*cfg.sim.tick)}을 미리 돌려 첫 생명이 살아남는지 시험합니다.</p><div class="bar" style="height:9px"><b id="ssBar" style="width:0%;background:var(--acc)"></b></div><div class="sslist" id="ssList"></div>`,null,true);
+ const next=()=>{if(i>=N){done();return;}const sd=(base+i*7919)%1e7;let r;try{r=E.trySeed(c,sd,T);}catch(e){r={seed:sd,n:0,sp:0,dead:String(e)};}res.push(r);i++;
+  const b=$('ssBar');if(b)b.style.width=(i/N*100)+'%';const l=$('ssList');if(l)l.innerHTML=res.map(x=>`<span class="${x.n>=12?'ok':x.n>0?'warn':'bad'}">시드 ${x.seed} · ${x.n?'개체군 '+x.n:'멸종'}</span>`).join('');
+  setTimeout(next,0);};
+ setTimeout(next,40);
+ function done(){res.sort((a,b)=>b.n-a.n||b.sp-a.sp);const best=res[0];const yrs=E.fmtYears(T*cfg.sim.tick);
+  if(best.n>=Math.max(12,cfg.sim.seeds)){cfg.sim.seed=best.seed;save();sheetLock=false;closeSheet();startSim(true);toast({kind:'ms',text:`시드 ${N}개 중 가장 번성한 ${best.seed}번으로 시작 (${yrs} 뒤 개체군 ${best.n}개)`,y:0});return;}
+  const d=E.diagnose(c);const parts=Object.entries(d.parts).filter(([k,v])=>v>0.05).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>E.SNAMES[k]);
+  const causes=[...new Set(res.filter(x=>x.dead).map(x=>x.dead.replace(/^.*주요 사인: /,'')))];
+  const weak=best.n>0;
+  sheetLock=false;openSheet(`<div class="dectag">시드 찾기 결과</div><h2 class="np ${weak?'wint':'failt'}">${weak?'살아남지만 위태롭습니다':'이 생명체는 이 환경에서 살아남기 어렵습니다'}</h2>
+  <p class="sdesc">시드 ${N}개를 시험했습니다. ${weak?`가장 나은 시드(${best.seed})에서도 ${yrs} 뒤 개체군이 ${best.n}개뿐입니다.`:`모든 시드에서 ${yrs} 안에 멸종했습니다.`}</p>
+  <dl class="kv">${causes.length?`<dt>멸종 원인</dt><dd>${esc(causes.join(', '))}</dd>`:''}<dt>환경 부담</dt><dd>${esc(parts.join(', ')||'뚜렷하지 않음')}</dd><dt>에너지 수지</dt><dd>${d.net>0?'흑자':'적자'} (${d.net>=0?'+':''}${fx(d.net*100,1)}%/단계)</dd><dt>살 수 있는 면적</dt><dd>${Math.round(d.viable*100)}%</dd></dl>
+  <p class="note">유전체 단계의 판정 칸에 고칠 방향이 자세히 나옵니다.</p>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="ssGenome">유전체 고치기</button><button class="btn" id="ssPlanet">행성 고치기</button><button class="btn" id="ssGo">${weak?'그래도 시작('+best.seed+'번)':'그래도 시작'}</button></div>`,
+  sh=>{sh.querySelector('#ssGenome').onclick=()=>{closeSheet();goStep(2);};sh.querySelector('#ssPlanet').onclick=()=>{closeSheet();goStep(1);};sh.querySelector('#ssGo').onclick=()=>{closeSheet();cfg.sim.seed=best.seed;save();startSim(true);};});
+  if(!$('setup').hidden)return;$('sim').hidden=true;$('setup').hidden=false;}
+}
 $('bTour2').onclick=()=>askTour(true);
 $('play').onclick=()=>{if(S&&S.over)return;running=!running;updPlay();};
 $('stepB').onclick=()=>{if(S&&!S.over){E.step(S);afterSteps();}};
@@ -354,7 +376,7 @@ function buildSimUI(){
  $('bCol').onclick=()=>{colorMode=colorMode==='troph'?'species':'troph';buildSimUI();};
  $('mlegend').innerHTML=(colorMode==='troph'?'<span><i style="background:rgb(60,220,90)"></i>광합성</span><span><i style="background:rgb(255,150,40)"></i>화학합성</span><span><i style="background:rgb(240,70,120)"></i>섭취·포식</span>':'<span>점 색 = 종(가까운 친척일수록 비슷한 색)</span>')+'<span>점 크기 = 몸 크기 · 지도를 누르면 그곳 정보</span>'+(hiSp>=0?`<button class="chip" id="bUnhi" style="min-height:30px;padding:3px 10px">강조 해제</button>`:'');
  const u=$('bUnhi');if(u)u.onclick=()=>{hiSp=-1;buildSimUI();};
- const TABS=[['species','종'],['tree','계통수'],['charts','기록'],['events','사건'],['civ','문명'],['goals','목표'],['planet','행성·항성'],['act','개입'],['about','원리']];
+ const TABS=[['species','종'],['tree','계통수'],['charts','기록'],['eco','생태계'],['events','사건'],['civ','문명'],['goals','목표'],['planet','행성·항성'],['act','개입'],['about','원리']];
  $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab${k===tab?' on':''}" role="tab" aria-selected="${k===tab}" data-tab="${k}">${n}</button>`).join('');
  $('tabs').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
  $('speed').value=speedIdx;updSpd();renderHUD();renderPanel(true);
@@ -431,6 +453,7 @@ function renderHUD(){
 const st=S.star;$('hSub').innerHTML=(S.civ?`<b class="civc">${esc(S.civ.name)} ${Math.round(S.years-S.civ.born).toLocaleString()}년째 · ${esc(E.CIV_ST[S.civ.stage].n)}</b> · `:'')+`생명 탄생 후 · 항성 <b>${esc(st.phase)}</b> 나이 ${fmtGyr(S.starAge)} · 광도 ${fx(st.L,st.L<0.1?4:2)} L☉`;
  $('hEra').textContent=S.era?'시대 · '+S.era:'';
  const c=CH(S.cfg.ch);const hg=$('hGoal');if(c){hg.hidden=false;hg.innerHTML=S.chRes?(S.chRes.res==='win'?`<b>도전 성공</b> · ${esc(c.n)}`:`<b class="bad">도전 실패</b> · ${esc(c.n)}`):`<b>도전 · ${esc(c.n)}</b> ${esc(c.g)} · 남은 시간 ${E.fmtYears(Math.max(0,c.limit-S.years))}`;}else hg.hidden=true;
+ {const F=S.fx,el=$('hFx');const on=Object.keys(E.FXN).filter(k=>F[k]>0.03);const T=S.tip,tp=[T.eux.on&&'해양 황화',T.col.on&&'생태계 붕괴',T.soil.state==='desert'&&'사막화'].filter(Boolean);el.innerHTML=tp.map(t=>`<span class="fxc tip">⚠ ${t} 상태</span>`).join('')+on.map(k=>`<span class="fxc ${E.FXN[k][1]}">${esc(E.FXN[k][0])} ${Math.round(F[k]*100)}% · ${E.fmtYears(E.fxLeft(k,F[k]))}</span>`).join('');el.hidden=!on.length&&!tp.length;}
  const T=S.clim.Ts-273.15;const k=[...(S.civ?[['문명',E.CIV_ST[S.civ.stage].n]]:[]),...(S.cfg.power?[['신의 힘',Math.floor(S.power)+' / '+E.POWER_MAX]]:[]),['점수',S.score.toLocaleString()],['개체군',S.agents.length.toLocaleString()],['살아있는 종',S.alive.length],['표면 기온',fx(T,1)+'°C'],['산소',fmtP(S.atm.O2)],['CO₂',fmtP(S.atm.CO2)],['기압',fx(S.P,2)+' bar']];
  $('kpis').innerHTML=k.map(([a,b])=>`<div class="kpi"><small>${a}</small><b>${b}</b></div>`).join('');
 }
@@ -441,6 +464,7 @@ function renderPanel(force){
  if(tab==='species')paneSpecies(P,force);
  else if(tab==='tree'){if(force||running)paneTree(P,force);}
  else if(tab==='charts'){if(force||running)paneCharts(P,force);}
+ else if(tab==='eco'){if(force||running)paneEco(P,force);}
  else if(tab==='events')paneEvents(P);
  else if(tab==='planet')panePlanet(P,force);
  else if(tab==='act'){if(force)paneAct(P);else updSelList();}
@@ -520,24 +544,202 @@ function paneTree(P,force){
  if(!rows.length){ctx.fillStyle='#8fa2b0';ctx.font='13px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';ctx.fillText('표시할 종이 없습니다',W/2,60);}
 }
 /* 기록 그래프 */
-let traitSel=GI.size;
+const pctF=v=>fx(v,v<10?1:0)+'%';
+const MET=[
+ {k:'T',n:'표면 기온',g:'환경',f:r=>r.T-273.15,fmt:v=>fx(v,1)+'°C'},
+ {k:'O2',n:'산소',g:'환경',f:r=>Math.max(1e-7,r.O2),log:1,fmt:v=>fmtP(v)},
+ {k:'CO2',n:'이산화탄소',g:'환경',f:r=>Math.max(1e-7,r.CO2),log:1,fmt:v=>fmtP(v)},
+ {k:'CH4',n:'메탄',g:'환경',f:r=>Math.max(1e-7,r.CH4),log:1,fmt:v=>fmtP(v)},
+ {k:'P',n:'기압',g:'환경',f:r=>r.P,fmt:v=>fx(v,2)+' bar'},
+ {k:'L',n:'항성 광도',g:'환경',f:r=>r.L,fmt:v=>fx(v,3)+' L☉'},
+ {k:'n',n:'개체군 수',g:'생물',f:r=>r.n,fmt:v=>Math.round(v)},
+ {k:'sp',n:'종 수',g:'생물',f:r=>r.sp,fmt:v=>Math.round(v)},
+ {k:'bio',n:'총 생물량',g:'생물',f:r=>r.bio,fmt:v=>fx(v,0)},
+ {k:'land',n:'육지 개체군 비율',g:'생물',f:r=>r.land*100,fmt:pctF},
+ {k:'fP',n:'광합성 생물량 비율',g:'생물',f:r=>r.fP*100,fmt:pctF},
+ {k:'fC',n:'화학합성 생물량 비율',g:'생물',f:r=>r.fC*100,fmt:pctF},
+ {k:'fH',n:'섭취(소비자) 생물량 비율',g:'생물',f:r=>r.fH*100,fmt:pctF},
+ {k:'stab',n:'생태계 안정성',g:'생태계',f:r=>r.stab*100,fmt:v=>fx(v,0)+'점'},
+ {k:'H',n:'다양성 지수(섀넌 H)',g:'생태계',f:r=>r.H,fmt:v=>fx(v,2)},
+ {k:'J',n:'균등도',g:'생태계',f:r=>r.J*100,fmt:pctF},
+ {k:'mTL',n:'평균 영양 단계',g:'생태계',f:r=>r.mTL,fmt:v=>fx(v,2)},
+ {k:'xTL',n:'최고 영양 단계(먹이사슬 길이)',g:'생태계',f:r=>r.xTL,fmt:v=>fx(v,2)},
+ {k:'conn',n:'먹이 관계 밀도(종당)',g:'생태계',f:r=>r.conn,fmt:v=>fx(v,2)},
+ {k:'prd',n:'포식자 생물량 비율',g:'생태계',f:r=>r.prd*100,fmt:pctF},
+ {k:'dec',n:'분해자 생물량 비율',g:'생태계',f:r=>r.dec*100,fmt:pctF},
+ {k:'rec',n:'영양분 재순환율',g:'생태계',f:r=>r.rec*100,fmt:pctF},
+ {k:'hum',n:'토양 발달(육지 평균)',g:'생태계',f:r=>r.hum*100,fmt:pctF},
+ {k:'res',n:'생태계 회복력',g:'생태계',f:r=>r.res*100,fmt:v=>fx(v,0)+'점'},
+ {k:'eux',n:'해양 산소 부족 지수',g:'생태계',f:r=>r.eux,fmt:v=>fx(v,2)},
+ ...G.filter(g=>!g.mask).map(ge=>{const i=ge.i,k=ge.opt?ge.opt.length-1:0;return ge.opt?{k:'g'+i,n:ge.n,g:'형질 · '+E.CATS[ge.c],gi:i,f:r=>r.mean[i]*k,fmt:v=>ge.opt[Math.round(clamp(v,0,k))]+' 쪽 ('+fx(v/k*100,0)+'%)'}:
+  {k:'g'+i,n:ge.n,g:'형질 · '+E.CATS[ge.c],gi:i,log:ge.log,f:r=>E.toReal(i,r.mean[i]),band:r=>[E.toReal(i,clamp(r.mean[i]-r.sd[i],0,1)),E.toReal(i,clamp(r.mean[i]+r.sd[i],0,1))],fmt:v=>fmtGene(i,v)};})];
+const METK={};MET.forEach(m=>METK[m.k]=m);
+const CMPC=['#ffd27a','#6cc6ff','#ff86c8'];
+const CMPQ=[['산소 · 몸 크기 · 다세포성',['O2','g'+GI.size,'g'+GI.multicell]],['기온 · CO₂ · 종 수',['T','CO2','sp']],['포식자 · 먹이사슬 · 다양성',['prd','xTL','H']],['신경 · 사회성 · 몸 크기',['g'+GI.neural,'g'+GI.social,'g'+GI.size]],['광도 · 기온 · 광합성',['L','T','fP']],['안정성 · 다양성 · 대멸종',['stab','sp','n']],['회복력 · 재순환 · 종 수',['res','rec','sp']],['토양 · CO₂ · 기온',['hum','CO2','T']],['산소 부족 · 산소 · 기온',['eux','O2','T']]];
+let cmpSel=['O2','g'+GI.size,'sp'],cmpMode='over',cmpHov=-1;
+try{const v=JSON.parse(localStorage.getItem('evo-cmp')||'null');if(v&&v.sel)cmpSel=v.sel.map(k=>k&&METK[k]?k:'');if(v&&v.mode)cmpMode=v.mode;}catch(e){}
+const saveCmp=()=>{try{localStorage.setItem('evo-cmp',JSON.stringify({sel:cmpSel,mode:cmpMode}));}catch(e){}};
+function metOpts(sel,none){const gs=[];MET.forEach(m=>{if(!gs.includes(m.g))gs.push(m.g);});
+ return (none?`<option value="">— 없음 —</option>`:'')+gs.map(g=>`<optgroup label="${esc(g)}">${MET.filter(m=>m.g===g).map(m=>`<option value="${m.k}"${m.k===sel?' selected':''}>${esc(m.n)}</option>`).join('')}</optgroup>`).join('');}
 function paneCharts(P,force){
- if(force||!$('chT')){
-  P.innerHTML=`<h4>표면 평균 기온</h4><div class="chart"><canvas id="chT"></canvas></div>
+ if(force||!$('cmpBox')){
+  P.innerHTML=`<h4>비교 그래프 — 최대 3개를 시간에 따라</h4>
+  <div class="cmpsel">${[0,1,2].map(j=>`<label class="cmpslot" style="--c:${CMPC[j]}"><i></i><select data-cs="${j}" aria-label="비교 항목 ${j+1}">${metOpts(cmpSel[j],j>0)}</select></label>`).join('')}</div>
+  <div class="cmpq">${CMPQ.map((q,i)=>`<button type="button" class="chip" data-cq="${i}">${esc(q[0])}</button>`).join('')}</div>
+  <div class="seg" id="cmpMode"><button type="button" data-m="over" class="${cmpMode==='over'?'on':''}">한 그래프에 겹쳐 보기</button><button type="button" data-m="split" class="${cmpMode==='split'?'on':''}">따로 보기(실제 눈금)</button></div>
+  <div id="cmpBox" style="margin-top:8px"></div><div class="cmpread" id="cmpRead"></div><p class="note" id="cmpNote"></p>
+  <h4>표면 평균 기온</h4><div class="chart"><canvas id="chT"></canvas></div>
   <h4>대기 — <span style="color:#6cc6ff">산소</span> · <span style="color:#ffb36b">이산화탄소</span> · <span style="color:#c9a7ff">메탄</span> (로그 눈금)</h4><div class="chart"><canvas id="chA"></canvas></div>
   <h4>생물 — <span style="color:#4fe3b0">개체군 수</span> · <span style="color:#ff86c8">종 수</span>(오른쪽 눈금)</h4><div class="chart"><canvas id="chN"></canvas></div>
-  <h4>영양 방식 구성(생물량 비율) — <span style="color:${SHC[0]}">광합성</span> · <span style="color:${SHC[1]}">화학합성</span> · <span style="color:${SHC[2]}">섭취</span></h4><div class="chart"><canvas id="chF"></canvas></div>
-  <h4>형질 진화 — 전체 평균과 ±표준편차</h4><select id="trSel">${G.filter(g=>!g.mask).map(g=>`<option value="${g.i}"${g.i===traitSel?' selected':''}>${esc(E.CATS[g.c])} · ${esc(g.n)}</option>`).join('')}</select><div class="chart" style="margin-top:8px"><canvas id="chG"></canvas></div><p class="note" id="trNote"></p>`;
-  $('trSel').onchange=()=>{traitSel=+$('trSel').value;paneCharts(P,false);};}
+  <h4>영양 방식 구성(생물량 비율) — <span style="color:${SHC[0]}">광합성</span> · <span style="color:${SHC[1]}">화학합성</span> · <span style="color:${SHC[2]}">섭취</span></h4><div class="chart"><canvas id="chF"></canvas></div>`;
+  P.querySelectorAll('[data-cs]').forEach(el=>el.onchange=()=>{cmpSel[+el.dataset.cs]=el.value;saveCmp();cmpBuild();cmpDraw();});
+  P.querySelectorAll('[data-cq]').forEach(b=>b.onclick=()=>{cmpSel=CMPQ[+b.dataset.cq][1].slice();saveCmp();P.querySelectorAll('[data-cs]').forEach((el,j)=>el.value=cmpSel[j]||'');cmpBuild();cmpDraw();});
+  P.querySelectorAll('#cmpMode button').forEach(b=>b.onclick=()=>{cmpMode=b.dataset.m;saveCmp();P.querySelectorAll('#cmpMode button').forEach(x=>x.classList.toggle('on',x===b));cmpBuild();cmpDraw();});
+  cmpBuild();}
  const h=S.hist;if(h.length<2)return;
+ cmpDraw();
  line($('chT'),[{d:h.map(r=>[r.y,r.T-273.15]),c:'#ffd27a'}],{fmt:v=>fx(v,0)+'°'});
  line($('chA'),[{d:h.map(r=>[r.y,Math.max(1e-7,r.O2)]),c:'#6cc6ff'},{d:h.map(r=>[r.y,Math.max(1e-7,r.CO2)]),c:'#ffb36b'},{d:h.map(r=>[r.y,Math.max(1e-7,r.CH4)]),c:'#c9a7ff'}],{log:1,fmt:v=>fmtP(v)});
  line($('chN'),[{d:h.map(r=>[r.y,r.n]),c:'#4fe3b0'},{d:h.map(r=>[r.y,r.sp]),c:'#ff86c8',right:1}],{fmt:v=>Math.round(v)});
  stack($('chF'),h,[['fP',SHC[0]],['fC',SHC[1]],['fH',SHC[2]]]);
- const i=traitSel,ge=G[i];
- if(ge.opt){const k=ge.opt.length-1;line($('chG'),[{d:h.map(r=>[r.y,r.mean[i]*k]),c:CATCx[ge.c]}],{fmt:v=>ge.opt[Math.round(clamp(v,0,k))]});}
- else line($('chG'),[{d:h.map(r=>[r.y,E.toReal(i,r.mean[i])]),c:CATCx[ge.c],band:h.map(r=>[E.toReal(i,clamp(r.mean[i]-r.sd[i],0,1)),E.toReal(i,clamp(r.mean[i]+r.sd[i],0,1))])}],{log:ge.log,fmt:v=>fmtGene(i,v)});
- const last=h[h.length-1];$('trNote').textContent=ge.opt?`처음 ${ge.opt[E.toReal(i,firstG[i])]} → 지금 평균 선택값 ${fx(last.mean[i]*(ge.opt.length-1),2)}. ${ge.d}`:`처음 ${fmtGene(i,E.toReal(i,firstG[i]))} → 지금 평균 ${fmtGene(i,E.toReal(i,last.mean[i]))}. ${ge.d}`;
+}
+const cmpList=()=>{const out=[];cmpSel.forEach((k,j)=>{if(k&&METK[k]&&!out.some(o=>o.m.k===k))out.push({m:METK[k],c:CMPC[j]});});return out;};
+function cmpBuild(){const B=$('cmpBox');if(!B)return;cmpHov=-1;const L=cmpList();
+ B.innerHTML=cmpMode==='over'?`<div class="chart" style="height:210px"><canvas id="cvCmp0"></canvas></div>`:L.map((o,j)=>`<div class="cmpttl" style="color:${o.c}">${esc(o.m.n)}</div><div class="chart" style="height:118px"><canvas id="cvCmp${j}"></canvas></div>`).join('');
+ B.querySelectorAll('canvas').forEach(cv=>{const pick=ev=>{const h=S.hist;if(h.length<2)return;const r=cv.getBoundingClientRect();const pl=58,pr=8;const f=clamp((ev.clientX-r.left-pl)/Math.max(1,r.width-pl-pr),0,1);const y=h[0].y+f*(h[h.length-1].y-h[0].y);let lo=0,hi=h.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(h[m].y<y)lo=m;else hi=m;}cmpHov=Math.abs(h[lo].y-y)<Math.abs(h[hi].y-y)?lo:hi;cmpDraw();};
+  cv.addEventListener('pointerdown',pick);cv.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse'||ev.buttons)pick(ev);});cv.style.touchAction='pan-y';});}
+function cmpVals(m,h){return h.map(r=>{const v=m.f(r);return Number.isFinite(v)?v:NaN;});}
+function cmpDraw(){const h=S.hist;if(!$('cmpBox')||h.length<2)return;const L=cmpList();const hi=cmpHov>=0&&cmpHov<h.length?cmpHov:-1;
+ if(cmpMode==='over'){const cv=$('cvCmp0');if(!cv)return;const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);const pl=58,pr=8,pt=8,pb=18;const x0=h[0].y,x1=h[h.length-1].y;const X=x=>pl+(x-x0)/Math.max(1,x1-x0)*(W-pl-pr);const Yn=v=>pt+(1-v)*(H-pt-pb);
+  ctx.strokeStyle='rgba(255,255,255,.08)';ctx.fillStyle='#8fa2b0';ctx.font='10.5px IBM Plex Mono, monospace';ctx.textAlign='right';
+  [['최대',0],['',0.5],['최소',1]].forEach(([t,k])=>{const y=pt+k*(H-pt-pb);ctx.beginPath();ctx.moveTo(pl,y);ctx.lineTo(W-pr,y);ctx.stroke();if(t)ctx.fillText(t,pl-4,y+3);});
+  ctx.textAlign='left';ctx.fillText(E.fmtYears(x0),pl,H-4);ctx.textAlign='right';ctx.fillText(E.fmtYears(x1),W-pr,H-4);
+  for(const o of L){const vs=cmpVals(o.m,h),tf=o.m.log?v=>Math.log10(v):v=>v;let lo=Infinity,hv=-Infinity;for(const v of vs)if(!isNaN(v)){const t=tf(v);if(t<lo)lo=t;if(t>hv)hv=t;}if(lo===Infinity)continue;if(hv-lo<1e-9){lo-=0.5;hv+=0.5;}
+   ctx.strokeStyle=o.c;ctx.lineWidth=1.8;ctx.beginPath();let pen=false;vs.forEach((v,j)=>{if(isNaN(v)){pen=false;return;}const x=X(h[j].y),y=Yn((tf(v)-lo)/(hv-lo));pen?ctx.lineTo(x,y):ctx.moveTo(x,y);pen=true;});ctx.stroke();
+   if(hi>=0&&!isNaN(vs[hi])){ctx.fillStyle=o.c;ctx.beginPath();ctx.arc(X(h[hi].y),Yn((tf(vs[hi])-lo)/(hv-lo)),3.5,0,7);ctx.fill();}}
+  if(hi>=0)cursor(ctx,X(h[hi].y),pt,H-pb);}
+ else L.forEach((o,j)=>{const cv=$('cvCmp'+j);if(!cv)return;const vs=cmpVals(o.m,h);const d=[],band=[];vs.forEach((v,k)=>{if(!isNaN(v)){d.push([h[k].y,v]);if(o.m.band)band.push(o.m.band(h[k]));}});if(d.length<2)return;
+  line(cv,[{d,c:o.c,band:o.m.band?band:null}],{log:o.m.log,fmt:o.m.fmt});
+  if(hi>=0){const {ctx,W,H}=fit2(cv);const x0=h[0].y,x1=h[h.length-1].y;cursor(ctx,58+(h[hi].y-x0)/Math.max(1,x1-x0)*(W-66),6,H-18);}});
+ // 읽기 칸: 고른 시점(없으면 지금)의 값과 처음 대비 변화
+ const k=hi>=0?hi:h.length-1;const r=h[k];
+ $('cmpRead').innerHTML=`<b>${hi>=0?esc(E.fmtYears(r.y)):'지금 · '+esc(E.fmtYears(r.y))}</b>`+L.map(o=>{const v=o.m.f(r);return `<span style="--c:${o.c}"><i></i>${esc(o.m.n)} <b>${Number.isFinite(v)?esc(String(o.m.fmt(v))):'—'}</b></span>`;}).join('')+(hi<0?'<em>그래프를 누르면 그 시점의 값을 읽습니다</em>':'');
+ // 함께 움직임: 피어슨 상관계수
+ const notes=[];for(let a=0;a<L.length;a++)for(let b=a+1;b<L.length;b++){const ra=corr(cmpVals(L[a].m,h).map(v=>L[a].m.log?Math.log10(v):v),cmpVals(L[b].m,h).map(v=>L[b].m.log?Math.log10(v):v));if(ra===null)continue;
+  const w=Math.abs(ra)>0.7?'강하게':Math.abs(ra)>0.4?'어느 정도':Math.abs(ra)>0.2?'약하게':null;notes.push(`${esc(L[a].m.n)} ↔ ${esc(L[b].m.n)}: r = ${fx(ra,2)} — ${w?(ra>0?'같은 방향으로 ':'반대 방향으로 ')+w+' 함께 움직였다':'뚜렷한 관계가 없다'}`);}
+ $('cmpNote').innerHTML=(cmpMode==='over'?'겹쳐 보기는 단위가 다른 값들을 비교하려고 각 선을 자기 최소~최대 사이로 늘려 그립니다(산소·CO₂·메탄은 로그 눈금). 실제 값은 아래 읽기 칸이나 "따로 보기"에서 확인하세요.<br>':'')+(notes.length?'<b>상관계수 r</b>(−1~1, 1이면 완전히 같이 오르내림): <br>'+notes.join('<br>')+'<br><span class="mut">함께 움직였다고 해서 하나가 다른 하나의 원인이라는 뜻은 아닙니다. 둘 다 제3의 요인(예: 시간, 별의 밝기)을 따라갈 수도 있습니다.</span>':'');
+}
+function fit2(cv){const r=cv.getBoundingClientRect(),d=DPR();const ctx=cv.getContext('2d');ctx.setTransform(d,0,0,d,0,0);return {ctx,W:Math.round(r.width),H:Math.round(r.height)};}
+function cursor(ctx,x,y0,y1){ctx.save();ctx.strokeStyle='rgba(255,255,255,.55)';ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();ctx.restore();}
+function corr(a,b){let n=0,sa=0,sb=0;for(let i=0;i<a.length;i++)if(Number.isFinite(a[i])&&Number.isFinite(b[i])){n++;sa+=a[i];sb+=b[i];}if(n<6)return null;const ma=sa/n,mb=sb/n;let cab=0,caa=0,cbb=0;for(let i=0;i<a.length;i++)if(Number.isFinite(a[i])&&Number.isFinite(b[i])){const x=a[i]-ma,y=b[i]-mb;cab+=x*y;caa+=x*x;cbb+=y*y;}return caa>0&&cbb>0?cab/Math.sqrt(caa*cbb):null;}
+/* 생태계 */
+const TLN=['','생산자','1차 소비자','2차 소비자','3차 소비자','4차 이상'];
+function paneEco(P,force){const e=S.eco;
+ if(!e||!e.S){P.innerHTML='<p class="note">아직 분석할 생태계가 없습니다. 잠시 진행한 뒤 다시 보세요.</p>';return;}
+ if(force||!$('cvWeb')){
+  P.innerHTML=`<div class="ecok" id="ecoK"></div>
+  <h4>스스로 균형 잡기 — 음의 되먹임</h4><p class="note" style="margin-top:0">한쪽으로 치우치면 거꾸로 밀어내는 고리입니다. 생태계가 출렁여도 원래 상태로 돌아오게 합니다.</p><div id="ecoBal"></div>
+  <h4>티핑포인트 — 양의 되먹임</h4><p class="note" style="margin-top:0">문턱을 넘으면 변화가 스스로를 키워 다른 상태로 굴러떨어집니다. 되돌아오려면 넘어간 문턱보다 훨씬 좋은 조건이 필요합니다(이력 현상). 그림의 점이 지금 위치입니다.</p><div id="ecoTip"></div>
+  <h4>먹이 그물</h4><p class="note" style="margin-top:0">위로 갈수록 높은 영양 단계 · 원 크기 = 생물량 · 선 굵기 = 최근에 실제로 먹은 양(아래 종 → 위 종). 원을 누르면 종 정보(이름은 큰 종·핵심종만 표시).</p>
+  <div class="fig" style="aspect-ratio:4/3;max-height:480px"><canvas id="cvWeb"></canvas></div><div class="ecoleg">${Object.entries(E.ROLES).map(([k,[n,c]])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i class="key"></i>핵심종</span></div>
+  <h4>에너지 피라미드</h4><div id="ecoPyr"></div><p class="note">먹고 먹힐 때 에너지의 일부만 다음 단계로 넘어갑니다(이 모델에서 포식 효율 약 16%, 실제 생태계는 약 10%). 그래서 위 단계로 갈수록 생물량이 급격히 줄고, 먹이사슬은 보통 4~5단계를 넘기 어렵습니다.</p>
+  <h4>기능 그룹 — 누가 어떤 일을 하나</h4><div id="ecoGrp"></div>
+  <h4>서식 공간</h4><div id="ecoHab"></div>
+  <h4>핵심종</h4><div id="ecoKey"></div>
+  <h4>생태계 진단</h4><ul class="ecodx" id="ecoDx"></ul>
+  <details class="det"><summary>지표가 뜻하는 것</summary><div class="note" style="line-height:1.65">
+  <p><b>영양 단계</b> — 먹이사슬에서의 높이. 생산자 1, 생산자를 먹으면 2, 그걸 먹으면 3… 여러 먹이를 먹으면 먹은 양으로 평균 내므로 2.4처럼 소수가 됩니다. 분해자는 죽은 유기물(1단계 취급)을 먹으므로 약 2입니다.</p>
+  <p><b>섀넌 다양성 지수 H</b> = −Σ pᵢ·ln pᵢ (pᵢ는 종 i의 개체군 비율). 종이 많고 고르게 퍼질수록 커집니다. e^H는 "실효 종 수" — 모든 종이 똑같이 흔하다면 몇 종에 해당하는지를 뜻합니다.</p>
+  <p><b>균등도 J</b> = H / ln S. 1에 가까우면 모든 종이 비슷하게 흔하고, 0에 가까우면 한두 종이 독차지합니다.</p>
+  <p><b>먹이 관계 밀도</b> — 종 하나가 평균 몇 개의 먹이 관계로 이어져 있는지. 촘촘할수록 한 먹이가 사라져도 다른 먹이로 버틸 수 있습니다.</p>
+  <p><b>핵심종</b> — 생물량은 적은데 먹이 관계로 많은 종과 이어진 종. 사라지면 몸집에 비해 훨씬 큰 연쇄 반응이 일어납니다(예: 해달이 사라지면 성게가 늘고 다시마 숲이 무너진다).</p>
+  <p><b>음의 되먹임과 양의 되먹임</b> — 온도조절기처럼 "너무 뜨거우면 끈다"는 고리가 음의 되먹임(균형), 마이크 하울링처럼 "커질수록 더 커진다"는 고리가 양의 되먹임(티핑)입니다. 실제 생태계는 둘이 함께 작동합니다.</p>
+  <p><b>이력 현상</b> — 상태가 지금 조건뿐 아니라 지나온 길에도 달려 있는 현상. 그림에서 위쪽 길(좋은 상태)은 오른쪽 문턱에서 끊기고, 아래쪽 길(나쁜 상태)은 왼쪽 문턱까지 이어집니다. 그래서 같은 조건이라도 어느 길에 있느냐에 따라 상태가 다르고, 한 번 떨어지면 조건을 문턱 조금 아래로 되돌리는 것만으로는 회복되지 않습니다.</p>
+  <p><b>생태계 안정성</b> — 같은 일을 하는 종이 여럿일수록(기능 중복성), 종들이 고르게 퍼질수록, 먹이 관계가 촘촘할수록 높게 매긴 점수입니다. 높을수록 사건이 닥쳐도 생태계 기능(생산·분해·포식)이 유지될 가능성이 큽니다.</p></div></details>`;
+  const cv=$('cvWeb');cv.onclick=ev=>{const r=cv.getBoundingClientRect();const x=ev.clientX-r.left,y=ev.clientY-r.top;let best=null,bd=1e9;for(const nd of webNodes){const d=Math.hypot(nd.x-x,nd.y-y);if(d<Math.max(16,nd.r+6)&&d<bd){bd=d;best=nd;}}if(best)showSpecies(best.id);};}
+ const st=e.stab,grade=st>0.75?['매우 안정','#4fe3b0']:st>0.55?['안정','#9ff0c8']:st>0.35?['보통','#ffd27a']:st>0.18?['불안정','#ffb36b']:['매우 불안정','#ff7a6b'];
+ $('ecoK').innerHTML=[['생태계 안정성',`<b style="color:${grade[1]}">${Math.round(st*100)}점</b> <small>${grade[0]}</small>`,st],['다양성 H',`<b>${fx(e.H,2)}</b> <small>실효 ${fx(Math.exp(e.H),0)}종</small>`,Math.min(1,e.H/4.5)],['균등도',`<b>${Math.round(e.J*100)}%</b>`,e.J],['먹이사슬 길이',`<b>${fx(e.xTL,1)}</b> <small>단계</small>`,Math.min(1,(e.xTL-1)/3.5)],['먹이 관계 밀도',`<b>${fx(e.conn,1)}</b> <small>종당</small>`,Math.min(1,e.conn/4)],['평균 영양 단계',`<b>${fx(e.mTL,2)}</b>`,Math.min(1,(e.mTL-1)/2)]].map(([t,v,f])=>`<div class="ek"><small>${t}</small><div>${v}</div><div class="bar"><b style="width:${Math.round(clamp(f,0,1)*100)}%"></b></div></div>`).join('');
+ drawWeb(e);
+ balTip();
+ // 피라미드: 소수 영양 단계는 위아래 정수 단계로 나눠 담는다
+ const lv=[0,0,0,0,0,0];for(const m of e.list){const t=clamp(m.TL,1,5),f=Math.floor(t),w=t-f;lv[f]+=m.bio*(1-w);if(f<5)lv[f+1]+=m.bio*w;}
+ const mx=Math.max(...lv);$('ecoPyr').innerHTML=[5,4,3,2,1].filter(i=>i<=Math.max(2,Math.ceil(e.xTL))).map(i=>{const f=lv[i]/e.totB;return `<div class="pyr"><span class="pl">${i}단계 · ${TLN[i]}</span><div class="pb"><b style="width:${Math.max(0.6,lv[i]/mx*100)}%;background:${['','#7ddc6a','#6cc6ff','#c9a7ff','#ff6b8a','#ff6b8a'][i]}"></b></div><span class="pv">${f<0.001&&f>0?'<0.1':fx(f*100,f<0.1?1:0)}%</span></div>`;}).join('')+(lv[2]>lv[1]*1.2?'<p class="note" style="color:var(--warn)">지금은 소비자 생물량이 생산자보다 많은 <b>뒤집힌 피라미드</b>입니다. 생산자가 빨리 자라고 그만큼 빨리 먹히면 이렇게 됩니다(지구 바다의 플랑크톤도 그렇습니다). 에너지 흐름 자체는 여전히 아래가 넓지만, 생산자가 조금만 줄어도 소비자가 크게 흔들릴 수 있습니다.</p>':'');
+ const RD={prodP:'햇빛으로 양분을 만들어 생태계 전체에 에너지를 공급한다',prodC:'열수구·암석의 화학물질로 양분을 만든다. 햇빛 없는 곳의 기초',mix:'스스로 만들기도 하고 먹기도 한다. 환경 변화에 유연하다',dec:'죽은 생물을 분해해 영양분을 되돌린다. 물질 순환의 마지막 고리',cons:'생산자·미생물을 먹는다. 에너지를 위 단계로 옮긴다',top:'다른 소비자를 사냥한다. 먹잇감의 수를 조절해 한 종의 독주를 막는다'};
+ $('ecoGrp').innerHTML=Object.entries(E.ROLES).map(([k,[n,c]])=>`<div class="grp"><div class="gh"><i style="background:${c}"></i><b>${n}</b><span class="mut">${e.nr[k]}종 · 생물량 ${fx(e.fr[k]*100,e.fr[k]<0.1?1:0)}%</span></div><div class="bar"><b style="width:${Math.round(e.fr[k]*100)}%;background:${c}"></b></div><small>${RD[k]}</small></div>`).join('');
+ const hb=e.hab;$('ecoHab').innerHTML=`<div class="habbar"><b style="width:${hb.deep*100}%;background:#2b5f9e"></b><b style="width:${hb.shallow*100}%;background:#5fb4d9"></b><b style="width:${hb.land*100}%;background:#b39a5e"></b></div><div class="ecoleg"><span><i style="background:#2b5f9e"></i>깊은 바다 ${Math.round(hb.deep*100)}%</span><span><i style="background:#5fb4d9"></i>얕은 바다 ${Math.round(hb.shallow*100)}%</span><span><i style="background:#b39a5e"></i>육지 ${Math.round(hb.land*100)}%</span></div>`;
+ $('ecoKey').innerHTML=e.key.length?e.key.map(id=>{const m=e.sp[id],sp=S.species[id];return `<button class="lk keyb" data-sp="${id}"><b>${esc(E.spName(sp))}</b> <span class="mut">${E.ROLES[m.role][0]} · 영양 단계 ${fx(m.TL,1)} · 먹이 ${m.prey}종 / 천적 ${m.preds}종 · 생물량 ${fx(m.bio/e.totB*100,1)}%</span></button>`;}).join('')+'<p class="note">이 종이 사라지면 이어진 종들이 연쇄적으로 흔들립니다. 종 정보의 "조작" 탭에서 보호하거나 강화할 수 있습니다.</p>':'<p class="note">아직 먹이 관계가 충분히 얽히지 않아 핵심종이 없습니다.</p>';
+ $('ecoKey').querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>showSpecies(+b.dataset.sp));
+ $('ecoDx').innerHTML=ecoDiag(e).map(([k,t])=>`<li class="${k}">${t}</li>`).join('');
+}
+function ecoDiag(e){const d=[];const top=e.list.slice().sort((a,b)=>b.bio-a.bio)[0];let prod=0;for(const m of e.list)prod+=m.bio*(m.wP+m.wC);prod/=e.totB;
+ if(top&&top.bio/e.totB>0.5)d.push(['bad',`한 종(${esc(E.spName(S.species[top.id]))})이 생물량의 ${Math.round(top.bio/e.totB*100)}%를 차지합니다. 이 종에 맞는 질병·환경 변화가 오면 생태계 전체가 무너질 수 있습니다.`]);
+ if(prod<0.3)d.push(['bad','생산자가 적어 에너지 기반이 약합니다. 먹이사슬 위쪽이 굶주리기 쉽습니다.']);
+ if(e.nr.dec===0)d.push(['warn','전문 분해자가 없습니다. 죽은 유기물은 혼합영양 생물이 처리하지만, 분해자가 생기면 물질 순환이 빨라집니다.']);
+ if(e.fr.top+e.fr.cons<0.02)d.push(['warn','포식자가 거의 없어 먹이사슬이 짧습니다. 포식은 군비 경쟁(갑옷·속도·감각)을 일으켜 복잡한 몸의 진화를 이끕니다.']);
+ else if(e.fr.top>0.25)d.push(['warn','상위 포식자 비중이 높습니다. 먹잇감이 줄면 포식자도 함께 급감할 수 있습니다.']);
+ if(e.xTL>=3.2)d.push(['good',`먹이사슬이 ${fx(e.xTL,1)}단계까지 이어졌습니다. 에너지 효율을 생각하면 매우 발달한 생태계입니다.`]);
+ if(e.J>0.75&&e.S>=15)d.push(['good','종들이 고르게 퍼져 있어 한 종의 몰락이 전체로 번지기 어렵습니다.']);
+ const red=Object.entries(e.nr).filter(([k,v])=>v===1&&e.fr[k]>0.05).map(([k])=>E.ROLES[k][0]);
+ if(red.length)d.push(['warn',`${red.join(', ')} 역할을 한 종이 혼자 맡고 있습니다. 그 종이 사라지면 그 기능 자체가 사라집니다.`]);
+ if(e.hab.land<0.01&&S.oceanFrac<0.97)d.push(['warn','아직 육지가 거의 비어 있습니다. 육지에 오르려면 서식지·건조 내성·자외선 저항이 필요합니다.']);
+ const T=S.tip;if(T.eux.on)d.push(['bad','바다가 황화 상태입니다. 산소가 필요한 바다 생물이 크게 고통받고, 황화수소가 땅 위 생물에게도 번집니다.']);if(T.col.on)d.push(['bad','생태계가 붕괴 상태입니다. 영양분 순환이 끊겨 생산력이 20% 줄어 있습니다.']);if(T.soil.state==='desert')d.push(['bad','육지가 사막화되었습니다. 흙이 사라져 식물이 절반의 힘밖에 못 냅니다.']);
+ if(!d.length)d.push(['good','뚜렷한 약점이 보이지 않습니다.']);return d;}
+function balTip(){const g=S.reg,T=S.tip,e=S.eco,rk=E.tipRisk(S);const top=e.list.slice().sort((a,b)=>b.n-a.n)[0];const shTop=top?top.n/Math.max(1,S.agents.length):0;
+ const hasPred=e.links.length>0;
+ const B=[['포식–피식 조절',hasPred?Math.min(1,g.refuge*1.6):0,hasPred?`드문 먹이 보호 ${Math.round(g.refuge*100)}%`:'포식이 없어 쉬는 중','먹이가 줄어든다 → 드문 먹이는 찾기 어려워진다 → 포식자가 굶주린다 → 먹이가 회복된다','포식자는 흔한 먹이를 주로 먹고, 드문 먹이는 찾기 어렵습니다(홀링 3형 반응). 그래서 포식자가 먹이를 완전히 없애기 어렵습니다.'],
+  ['흔한 종 견제',Math.min(1,g.jc*80),`가장 흔한 종 ${Math.round(shTop*100)}% · 병사율 ${fx(g.jc*100,2)}%/단계`,'한 종이 너무 흔해진다 → 전용 병원체·천적이 퍼진다 → 그 종이 줄어든다 → 다른 종이 자리를 얻는다','종이 셋 이상일 때, 개체군의 15%를 넘게 차지하는 종은 넘는 만큼 병으로 더 죽습니다(얀젠–코넬 효과). 열대우림에 수많은 나무 종이 공존하는 이유 중 하나입니다.'],
+  ['영양분 재순환',clamp(g.rec,0,1),`재순환 ${Math.round(g.rec*100)}% → 생산력 ×${fx(g.nut*(T.col.on?0.8:1),2)}`,'생산자가 늘어난다 → 죽은 유기물이 쌓인다 → 분해자가 늘어 영양분을 되돌린다 → 생산자가 그만큼만 더 자란다','죽은 유기물 중 분해자가 되돌린 비율입니다. 높을수록 생산자가 쓸 영양분(인·질소)이 많아집니다. 분해자가 사라지면 영양분이 묻혀 버립니다.'],
+  ['생물 풍화 온도조절',Math.min(1,S.humMean),`토양 발달 ${Math.round(S.humMean*100)}% → 풍화 ×${fx(g.bw,2)}`,'행성이 따뜻해진다 → 뿌리·토양이 암석을 더 빨리 녹인다 → CO₂가 바다에 묻힌다 → 행성이 식는다','육상 식물의 뿌리와 토양은 규산염 암석의 풍화를 빠르게 해 CO₂를 줄입니다. 지구에서는 데본기 숲이 퍼진 뒤 CO₂가 크게 줄고 빙하기가 왔습니다.']];
+ $('ecoBal').innerHTML=B.map(([n,v,val,loop,d])=>`<div class="bal"><div class="gh"><span class="sgn neg">−</span><b>${n}</b><span class="mut">${val}</span></div><div class="bar"><b style="width:${Math.round(v*100)}%;background:var(--acc)"></b></div><div class="loop">${loop.split(' → ').map(x=>`<span>${esc(x)}</span>`).join('<i>→</i>')}</div><small>${d}</small></div>`).join('');
+ const st=(r,pre)=>pre?['대기','mut']:r.on?['넘어감','bad']:r.v>0.85?['위험','bad']:r.v>0.6?['주의','warn']:['안전','good'];
+ const so=T.soil,eu=T.eux,co=T.col;
+ const L=[{k:'goe',n:'대산화 사건',r:rk.goe,pre:false,st:T.goe.done?['넘어감 · 되돌릴 수 없음','tip']:null,lab:['환원 대기','산화 대기'],irr:1,xT:0.62,xR:0,x:T.goe.done?0.9:Math.min(0.6,S.atm.O2/E.TIP.goe*0.62),
+   val:T.goe.done?`${E.fmtYears(T.goe.y)}에 일어남`:`산소 ${fmtP(S.atm.O2)} / 문턱 3 mbar`,
+   d:'산소 광합성으로 산소가 쌓이다가 화산 기체 같은 환원성 물질이 감당할 수 있는 양을 넘으면, 오존층이 생겨 산소가 더 오래 남고, 메탄이 사라져 행성이 식습니다. 지구에서는 약 24억 년 전에 일어났고, 이후 산소 없는 대기로 돌아간 적이 없습니다.'},
+  {k:'soil',n:'토양–식생 (녹화 ↔ 사막화)',r:rk.soil,pre:so.state==='none',lab:['녹지','사막'],xT:0.55,xR:0.2,x:so.state==='none'?0.05:clamp(1-so.gf/Math.max(1e-6,so.peak),0,1),
+   val:so.state==='none'?`토양 발달 ${Math.round(S.humMean*100)}% — 아직 녹지 체계가 없음`:`녹지 ${Math.round(so.gf*100)}% (최고 ${Math.round(so.peak*100)}%)`,
+   d:'식물은 흙을 만들고 흙은 식물을 키웁니다. 식생이 일정 수준 아래로 줄면(더위·추위·충돌) 비가 흙을 씻어 내고, 맨땅에선 식물이 절반의 힘밖에 못 내 다시 자리 잡기 어렵습니다. 사하라가 약 5천 년 전 초원에서 사막으로 빠르게 바뀐 것이 대표적인 예입니다.'},
+  {k:'eux',n:'해양 황화',r:rk.eux,pre:!eu.armed,lab:['산소 바다','황화 바다'],xT:1/1.6,xR:0.28/1.6,x:clamp((eu.on?eu.D/1.8:eu.D)/1.6,0,1),
+   val:eu.armed?`산소 부족 지수 ${fx(eu.D,2)} (문턱 ${eu.on?'0.5 아래로 회복':'1'})`:`산소가 적은 시대 — 깊은 바다는 원래 무산소(정상). 대기 산소가 50 mbar를 넘으면 감시 시작 (지금 ${fmtP(S.atm.O2)})`,
+   d:'영양분이 넘치고 수온이 빨리 오르면 바닷속 산소 소비가 공급을 넘습니다. 그러면 황산염 환원균이 황화수소를 뿜고, 황화수소가 산소를 더 빼앗아 스스로 지속됩니다. 페름기 말 대멸종(약 2.5억 년 전)의 유력한 원인 중 하나입니다.'},
+  {k:'col',n:'생태계 붕괴',r:rk.col,pre:!co.armed,lab:['건강','붕괴'],xT:0.8,xR:0.55,x:clamp(1-co.R,0,1),
+   val:co.armed?`회복력 ${Math.round(co.R*100)}점 (붕괴 20 · 회복 45)`:`생태계가 아직 성숙하지 않음 (회복력 ${Math.round(co.R*100)}점, 50점이 되면 감시 시작)`,
+   d:'종이 갑자기 줄거나 같은 일을 하는 종이 사라지면 회복력이 빠르게 떨어집니다. 바닥나면 영양분 순환이 끊겨 생산력이 20% 줄고, 회복력은 아주 천천히(수천만 년) 돌아옵니다. 대멸종 뒤 생태계가 회복되는 데 1천만 년 가까이 걸렸던 것과 같습니다.'}];
+ $('ecoTip').innerHTML=L.map(o=>{const [t,c]=o.st||st(o.r,o.pre);return `<div class="tipc"><div class="gh"><b>${o.n}</b><span class="tbad ${c}">${t}</span></div><div class="tipb"><canvas class="fold" data-k="${o.k}" width="10" height="10"></canvas><div><div class="mut" style="font-size:12.5px">${esc(o.val)}</div><small>${o.d}</small></div></div></div>`;}).join('');
+ L.forEach(o=>{const cv=$('ecoTip').querySelector(`[data-k="${o.k}"]`);drawFold(cv,o);});}
+function drawFold(cv,o){const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);const pl=6,pr=6,pt=12,pb=14;const X=x=>pl+x*(W-pl-pr),hi=pt+6,lo=H-pb-6;
+ const up=x=>hi+Math.pow(x/Math.max(0.01,o.xT),3)*(H*0.18),dn=x=>lo-Math.pow((1-x)/Math.max(0.01,1-o.xR),3)*(H*0.18);
+ ctx.lineWidth=2;ctx.strokeStyle='#4fe3b0';ctx.beginPath();for(let i=0;i<=40;i++){const x=o.xT*i/40;i?ctx.lineTo(X(x),up(x)):ctx.moveTo(X(x),up(x));}ctx.stroke();
+ ctx.strokeStyle=o.irr?'#c9a7ff':'#ff7a6b';ctx.beginPath();for(let i=0;i<=40;i++){const x=o.xR+(1-o.xR)*i/40;i?ctx.lineTo(X(x),dn(x)):ctx.moveTo(X(x),dn(x));}ctx.stroke();
+ if(!o.irr){ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(o.xT),up(o.xT));ctx.bezierCurveTo(X(o.xT),H/2,X(o.xR),H/2,X(o.xR),dn(o.xR));ctx.stroke();ctx.setLineDash([]);}
+ ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(o.xT),up(o.xT)+3);ctx.lineTo(X(o.xT),dn(o.xT)-5);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.moveTo(X(o.xT)-3,dn(o.xT)-7);ctx.lineTo(X(o.xT)+3,dn(o.xT)-7);ctx.lineTo(X(o.xT),dn(o.xT)-2);ctx.fill();
+ if(!o.irr&&o.xR>0){ctx.beginPath();ctx.moveTo(X(o.xR),dn(o.xR)-3);ctx.lineTo(X(o.xR),up(o.xR)+5);ctx.stroke();ctx.beginPath();ctx.moveTo(X(o.xR)-3,up(o.xR)+7);ctx.lineTo(X(o.xR)+3,up(o.xR)+7);ctx.lineTo(X(o.xR),up(o.xR)+2);ctx.fill();}
+ ctx.font='10px IBM Plex Sans KR, sans-serif';ctx.fillStyle='#4fe3b0';ctx.textAlign='left';ctx.fillText(o.lab[0],pl,pt-2);ctx.fillStyle=o.irr?'#c9a7ff':'#ff7a6b';ctx.textAlign='right';ctx.fillText(o.lab[1],W-pr,H-2);
+ const on=o.r.on||(o.irr&&o.x>o.xT);const x=clamp(o.x,0,1);const y=on?dn(Math.max(x,o.xR)):up(Math.min(x,o.xT));
+ ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X(on?Math.max(x,o.xR):Math.min(x,o.xT)),y,4.5,0,7);ctx.fill();ctx.stroke();}
+let webNodes=[];
+function drawWeb(e){const cv=$('cvWeb');if(!cv)return;const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);
+ const keyS=new Set(e.key);let nodes=e.list.slice().sort((a,b)=>b.bio-a.bio).slice(0,16);for(const id of e.key)if(!nodes.some(n=>n.id===id))nodes.push(e.sp[id]);
+ // 먹이 관계가 있는 상위 포식자도 끼워 넣는다
+ const tops=e.list.filter(m=>m.TL>=2.3&&!nodes.includes(m)).sort((a,b)=>b.bio-a.bio).slice(0,4);nodes=nodes.concat(tops);
+ const tlo=Math.min(...nodes.map(n=>n.TL)),thi=Math.max(...nodes.map(n=>n.TL));const tmin=tlo-0.1,tmax=Math.max(tlo+0.45,thi+0.1);const pt=26,pb=30;const Y=t=>pt+(1-(t-tmin)/(tmax-tmin))*(H-pt-pb);
+ ctx.font='10px IBM Plex Mono, monospace';ctx.fillStyle='rgba(143,162,176,.7)';ctx.textAlign='left';ctx.strokeStyle='rgba(255,255,255,.06)';
+ const stp=tmax-tmin>2?1:0.5;for(let t=Math.ceil(tmin/stp)*stp;t<=tmax;t+=stp){const y=Y(t);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.fillText((t%1?fx(t,1):t)+'단계',4,y-3);}
+ const bins={};for(const n of nodes){const b=Math.round(n.TL*3);(bins[b]||(bins[b]=[])).push(n);}
+ webNodes=[];for(const b in bins){const arr=bins[b].sort((a,c)=>a.id-c.id);arr.forEach((n,i)=>{const x=W*(0.08+0.84*(i+0.5)/arr.length)+(+b%2?W*0.03:0);const y=Y(n.TL);webNodes.push({id:n.id,m:n,x,y,y0:y,r:4+Math.sqrt(n.bio/e.totB)*Math.min(34,W*0.07)});});}
+ // 겹치지 않게 살살 밀어낸다(세로는 제 영양 단계 근처에 머문다)
+ for(let it=0;it<80;it++)for(let i=0;i<webNodes.length;i++)for(let j=i+1;j<webNodes.length;j++){const a=webNodes[i],c=webNodes[j];let dx=c.x-a.x,dy=c.y-a.y;const d=Math.hypot(dx,dy)||0.01,need=a.r+c.r+10;if(d<need){const f=(need-d)/2/d;dx*=f;dy*=f;a.x-=dx;c.x+=dx;a.y-=dy*0.5;c.y+=dy*0.5;}}
+ for(const n of webNodes){n.x=clamp(n.x,n.r+4,W-n.r-4);n.y=clamp(n.y,Math.max(n.r+4,n.y0-H*0.07),Math.min(H-pb+8,n.y0+H*0.07));}
+ const labS=new Set(nodes.slice().sort((a,c)=>c.bio-a.bio).slice(0,4).map(n=>n.id).concat(e.key,tops.slice(0,2).map(t=>t.id)));
+ const pos={};webNodes.forEach(n=>pos[n.id]=n);
+ const ls=e.links.filter(l=>pos[l[0]]&&pos[l[1]]);const fm=Math.max(1e-9,...ls.map(l=>l[2]));
+ for(const [a,b,f] of ls){const A=pos[a],B=pos[b];if(a===b)continue;const w=0.6+3.4*Math.sqrt(f/fm);ctx.strokeStyle=`rgba(255,${B.m.role==='top'?120:200},${B.m.role==='top'?140:120},${0.18+0.5*Math.sqrt(f/fm)})`;ctx.lineWidth=w;
+  const mx=(A.x+B.x)/2+(A.y-B.y)*0.15,my=(A.y+B.y)/2;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.quadraticCurveTo(mx,my,B.x,B.y);ctx.stroke();
+  const ang=Math.atan2(B.y-my,B.x-mx),ex=B.x-Math.cos(ang)*(B.r+2),ey=B.y-Math.sin(ang)*(B.r+2);ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-Math.cos(ang-0.45)*7,ey-Math.sin(ang-0.45)*7);ctx.lineTo(ex-Math.cos(ang+0.45)*7,ey-Math.sin(ang+0.45)*7);ctx.fill();}
+ for(const n of webNodes){const sp=S.species[n.id];ctx.fillStyle=E.ROLES[n.m.role][1];ctx.globalAlpha=0.9;ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,7);ctx.fill();ctx.globalAlpha=1;
+  ctx.strokeStyle=keyS.has(n.id)?'#fff':'rgba(0,0,0,.5)';ctx.lineWidth=keyS.has(n.id)?2.4:1;if(keyS.has(n.id))ctx.setLineDash([3,2]);ctx.stroke();ctx.setLineDash([]);
+  if(labS.has(n.id)){ctx.font='10.5px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';const nm=sp.custom||sp.name.replace(/^(\S)\S*\s+/,'$1. '),t=nm.length>15?nm.slice(0,14)+'…':nm;ctx.lineWidth=3;ctx.strokeStyle='rgba(2,5,10,.85)';ctx.strokeText(t,n.x,n.y+n.r+11);ctx.fillStyle='#e6eef3';ctx.fillText(t,n.x,n.y+n.r+11);}}
+ if(!ls.length){ctx.fillStyle='#8fa2b0';ctx.font='12.5px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';ctx.fillText('아직 포식 관계가 없습니다 — 모두 스스로 양분을 만들거나 분해해 먹습니다',W/2,H-6);}
 }
 function line(cv,series,o){if(!cv)return;const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);const pl=58,pr=series.some(s=>s.right)?40:8,pt=6,pb=18;
  const xs=series[0].d;const x0=xs[0][0],x1=xs[xs.length-1][0]||1;const X=x=>pl+(x-x0)/Math.max(1,x1-x0)*(W-pl-pr);
@@ -572,7 +774,7 @@ function panePlanet(P,force){
  const c=S.clim;const kv=[['항성 단계',st.phase],['항성 나이',fmtGyr(S.starAge)+' / 수명 '+fmtGyr(S.starB.tau)],['광도',fx(L,L<0.1?4:3)+' L☉'],['표면 온도',Math.round(st.T).toLocaleString()+' K'],['받는 빛(지구=1)',fx(S.S,3)],['표면 평균 기온',fx(c.Ts-273.15,1)+'°C'],['얼음 면적',Math.round(c.ice*100)+'%'],['반사율',fx(c.A,2)],['바다',S.evap?'증발함':Math.round(S.oceanFrac*100)+'%'],['기압',fx(S.P,3)+' bar'],['질소',fmtP(S.atm.N2)],['산소',fmtP(S.atm.O2)],['이산화탄소',fmtP(S.atm.CO2)],['메탄',fmtP(S.atm.CH4)],['수증기',fmtP(S.atm.H2O)],['자기장 차폐',Math.round(S.rad.mshield*100)+'%']];
  $('pkv').innerHTML=kv.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
  $('radN').textContent=`지표 자외선 ${fx(S.rad.uv,2)} (원시 지구 ≈ 0.6, 현재 지구 ≈ 0.003). 산소가 오존층을 만들면 크게 줄어 육상 진출이 쉬워집니다. 입자 방사선 ${fx(S.rad.part,3)}.`;
- const F=S.fx,fl=[['dust','먼지 겨울(햇빛↓, 냉각)'],['cold','빙하기 냉각'],['heat','온난화'],['uv','오존층 파괴'],['mag','자기장 약화'],['anox','해양 무산소'],['acid','바다 산성화']].filter(([k])=>F[k]>0.01).map(([k,n])=>`${n} ${Math.round(F[k]*100)}%`);
+ const F=S.fx,fl=Object.keys(E.FXN).filter(k=>F[k]>0.01).map(k=>`${E.FXN[k][0]} ${Math.round(F[k]*100)}% (약 ${E.fmtYears(E.fxLeft(k,F[k]))} 남음)`);
  $('fxN').textContent=fl.length?fl.join(' · '):'없음';
 }
 const LIVE=[{k:'volc',n:'화산·지각 활동',min:0,max:3,f:v=>fx(v,2)+'×',d:'CO₂ 방출과 열수구 에너지'},{k:'mag',n:'자기장',min:0,max:5,f:v=>fx(v,2)+'×',d:'방사선 차폐, 대기 보존'},{k:'cloud',n:'구름양',min:0,max:1,f:v=>Math.round(v*100)+'%',d:'반사율과 지표의 빛'}];
@@ -632,6 +834,8 @@ function paneAbout(P){P.innerHTML=`<div class="about">
 <p><b>생식</b> — 이분법은 작은 생물에게 빠르고, 포자는 멀리 퍼지며 휴면을 돕고, 체외수정은 물이 있어야 하며, 체내수정은 새끼 생존율을 높입니다. 유성생식은 짝이 있어야 하지만 밀집했을 때 질병에 강하고 좋은 변이를 합칩니다.</p>
 <p><b>광합성 색소</b> — 흑체 스펙트럼에서 색소의 흡수띠에 들어오는 광자 수를 계산합니다. 물은 붉은빛과 적외선을 빨리 흡수하므로 깊이 사는 광합성 생물은 파란빛·초록빛 쪽 색소가 유리합니다.</p>
 <p><b>문명</b> — 신경 복잡도 85%, 사회성 75% 이상인 다세포 진핵 동물(1 cm 이상, 개체군 5개 이상)이 나타나면 문명이 세워집니다. 시간이 1단계 = 500년으로 늦춰지고 수렵·채집부터 항성 간 문명까지 나아갑니다. 불을 쓰려면 육지와 0.1 bar 이상의 산소가 필요합니다. 산업 이후에는 CO₂를 내뿜어 기후를 바꾸고, 전쟁·기후 재앙·핵전쟁으로 무너질 수 있으며, 우주 시대에는 소행성을 막아 냅니다.</p>
+<p><b>사건 효과의 지속</b> — 사건이 남기는 효과(먼지 겨울, 빙하기, 영양분 풍부, 진화의 대폭발 등)는 수백만~수천만 년에 걸쳐 서서히 약해집니다. 화면 위쪽에 진행 중인 효과와 남은 시간이 표시됩니다.</p>
+<p><b>시드 자동 찾기</b> — 같은 생물이라도 지형과 우연에 따라 처음에 살아남는지가 달라집니다. 시작 전에 시드 8개로 처음 1억~1.5억 년을 미리 돌려 보고 가장 번성한 시드로 시작합니다. 시뮬레이션은 결정적이어서 미리 돌린 결과가 실제 시작과 똑같이 재현됩니다.</p>
 <p><b>선택 사건</b> — 가끔 시뮬레이션이 멈추고 소행성 접근, 한 종의 독주, 산소 급증, 혹독한 냉각, 운석 속 미생물, 지성의 갈림길 같은 상황이 나타납니다. 각 선택지 아래에 예상되는 결과가 적혀 있고, 고른 쪽이 실제로 대기·기후·유전자·개체군에 반영됩니다. 결정은 사건 탭에 보라색으로 남습니다.</p>
 <p><b>종</b> — 유전체가 그 종의 기준 유전체에서 일정 거리 이상 벌어지면 새 종으로 기록하고 조상과 연결해 계통수를 만듭니다.</p>
 <h4>한계</h4><p>실제 행성 과학과 진화 생물학의 핵심 원리를 단순화한 교육용 모형입니다. 수치는 대략적인 규모를 맞춘 것이며, 결과는 예측이 아니라 "이런 조건이면 이런 일이 일어날 수 있다"는 사고 실험으로 보아 주세요.</p></div>`;
@@ -666,7 +870,7 @@ function showSpecies(id,keepTab){
     const ph=E.pheno(g,S);
     B.innerHTML=`<p class="sdesc">${esc(ld.text)}<br><span class="mut">지구에서 비슷한 생물:</span> ${esc(ld.analog)}</p>
     <details class="det"><summary>자세한 모습 보기</summary><canvas class="crea" id="cvSp"></canvas></details>
-    <dl class="kv"><dt>상태</dt><dd>${alive?`생존 · 개체군 ${sp.n}개 (최대 ${sp.peak})`:`멸종 · ${E.fmtYears(sp.diedY)} (최대 ${sp.peak})`}</dd><dt>출현</dt><dd>${E.fmtYears(sp.bornY)}${alive?' · '+E.fmtYears(S.years-sp.bornY)+'째':''}</dd><dt>세대 길이</dt><dd>${fmtGen(ph.genY)}</dd><dt>최초 생명과의 유전 거리</dt><dd>${fx(E.gdist(g,firstG),3)}</dd><dt>갈라져 나온 종</dt><dd>${kids.length}종 (생존 ${ak.length})</dd>${mem.length?`<dt>서식지</dt><dd>바다 ${Math.round(oc/mem.length*100)}% · 육지 ${100-Math.round(oc/mem.length*100)}%</dd><dt>위도 범위</dt><dd>${fx(lmin,0)}° ~ ${fx(lmax,0)}°</dd><dt>사는 곳 평균 기온</dt><dd>${fx(tsum/mem.length-273.15,1)}°C</dd>`:''}</dl>
+    <dl class="kv"><dt>상태</dt><dd>${alive?`생존 · 개체군 ${sp.n}개 (최대 ${sp.peak})`:`멸종 · ${E.fmtYears(sp.diedY)} (최대 ${sp.peak})`}</dd>${alive&&S.eco&&S.eco.sp[id]?`<dt>생태적 역할</dt><dd>${E.ROLES[S.eco.sp[id].role][0]} · 영양 단계 ${fx(S.eco.sp[id].TL,1)}${S.eco.key.includes(id)?' · <b style="color:var(--acc)">핵심종</b>':''}</dd>`:''}<dt>출현</dt><dd>${E.fmtYears(sp.bornY)}${alive?' · '+E.fmtYears(S.years-sp.bornY)+'째':''}</dd><dt>세대 길이</dt><dd>${fmtGen(ph.genY)}</dd><dt>최초 생명과의 유전 거리</dt><dd>${fx(E.gdist(g,firstG),3)}</dd><dt>갈라져 나온 종</dt><dd>${kids.length}종 (생존 ${ak.length})</dd>${mem.length?`<dt>서식지</dt><dd>바다 ${Math.round(oc/mem.length*100)}% · 육지 ${100-Math.round(oc/mem.length*100)}%</dd><dt>위도 범위</dt><dd>${fx(lmin,0)}° ~ ${fx(lmax,0)}°</dd><dt>사는 곳 평균 기온</dt><dd>${fx(tsum/mem.length-273.15,1)}°C</dd>`:''}</dl>
     ${alive?`<h5>분포</h5><div class="fig" style="aspect-ratio:2/1"><canvas id="cvDist"></canvas></div>`:''}
     <h5>개체군 추이</h5><div class="chart" style="height:120px"><canvas id="cvSpH"></canvas></div>
     <h5>먹는 종(사냥 횟수)</h5><div class="lin">${rel(sp.eats)}</div><h5>이 종을 먹는 종</h5><div class="lin">${rel(sp.eatenBy)}</div>
@@ -742,7 +946,7 @@ function showEnding(){
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px"><button class="btn" id="eLook">기록 살펴보기</button><button class="btn" id="eAgain">새 시드로 다시</button><button class="btn pri" id="eSet">설정 바꾸기</button></div>`,
  sh=>{sh.querySelector('#eLook').onclick=()=>{closeSheet();setTab('charts');};sh.querySelector('#eAgain').onclick=()=>{closeSheet();$('bRestart').click();};sh.querySelector('#eSet').onclick=()=>{closeSheet();$('bSetup').click();};});
 }
-function toast(e){const box=$('toast');const el=document.createElement('div');el.className='tst'+(e.kind==='bad'?' bad':e.kind==='star'?' star':e.kind==='good'?' good':e.kind==='choice'?' choice':e.kind==='ach'?' ach':e.kind==='civ'?' civ':'');el.innerHTML=`<small>${esc(E.fmtYears(e.y))}</small>${esc(e.text)}`;box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>el.remove(),e.kind==='big'?6000:4000);}
+function toast(e){const box=$('toast');const el=document.createElement('div');el.className='tst'+(e.kind==='bad'?' bad':e.kind==='star'?' star':e.kind==='good'?' good':e.kind==='choice'?' choice':e.kind==='ach'?' ach':e.kind==='civ'?' civ':e.kind==='tip'?' tip':'');el.innerHTML=`<small>${esc(E.fmtYears(e.y))}</small>${esc(e.text)}`;box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>el.remove(),e.kind==='big'?6000:4000);}
 
 /* ================= 튜토리얼 ================= */
 let tourI=-1,tourTimer=0,tourSaved=null;
@@ -769,7 +973,8 @@ const TOUR=[
  {page:'sim',pre:()=>setTab('species'),sel:'#side',t:'종 목록',h:'살아있는 모든 종이 나옵니다. <b>개체군 수·출현 시간·몸 크기·이름</b>으로 오름/내림차순 정렬하고, 미생물·식물형·동물형·육상·수생으로 걸러 보고, 이름으로 검색할 수 있습니다.',wait:()=>S.alive.length>=3,wt:'종이 갈라지기를 기다리는 중… (시뮬레이션이 진행됩니다)'},
  {page:'sim',pre:()=>{const top=S.alive.map(i=>S.species[i]).sort((a,b)=>b.n-a.n)[0];if(top)showSpecies(top.id);},sel:'#sheet',t:'종 상세 정보',h:'종을 누르면 이 창이 열립니다. <b>개요</b>에는 어떤 생물인지 설명, 지구의 비슷한 생물, 분포 지도, 개체군 추이, 먹이 관계, 계보가 있습니다. <b>형질·유전체</b> 탭에서 자세한 값을 봅니다.<br><br>이름 옆 ✎로 <b>이름을 바꿀 수</b> 있고, <b>조작</b> 탭에서 유전자를 직접 고치거나 인공 선택으로 원하는 방향으로 진화시킬 수 있습니다.'},
  {page:'sim',pre:()=>{closeSheet();setTab('tree');},sel:'#side',t:'계통수',h:'가로축이 시간입니다. <b>살아있는 종의 계통</b>은 지금 사는 종들이 어떻게 갈라져 왔는지만 보여 주고, <b>전체 계통</b>은 멸종한 종(회색)까지 보여 줍니다. 선을 누르면 그 종이 열립니다.'},
- {page:'sim',pre:()=>setTab('charts'),sel:'#side',t:'기록 그래프',h:'기온, 대기 성분, 개체군·종 수, 영양 방식 구성, 그리고 형질 하나를 골라 그 평균이 시간에 따라 어떻게 진화했는지 볼 수 있습니다.'},
+ {page:'sim',pre:()=>setTab('charts'),sel:'#side',t:'기록 그래프',h:'환경·생물·생태계 지표와 모든 형질 중 최대 3개를 골라 시간에 따라 한 그래프에서 비교합니다. 그래프를 누르면 그 시점의 값을 읽고, 두 지표가 얼마나 함께 움직였는지(상관계수)도 알려 줍니다.'},
+ {page:'sim',pre:()=>setTab('eco'),sel:'#side',t:'생태계',h:'생태계가 스스로 균형을 잡는 고리 4개와, 넘으면 되돌리기 어려운 티핑포인트 4개(대산화·사막화·해양 황화·생태계 붕괴)의 현재 위치를 보여 줍니다. 아래에는 먹이 그물, 에너지 피라미드, 핵심종, 진단이 있습니다.'},
  {page:'sim',pre:()=>setTab('act'),sel:'#side',t:'사건과 개입',h:'소행성 충돌, 범람 현무암, 메탄 분출, 감마선 폭발, 초신성, 자기장 역전, 빙하기, 해양 무산소, 전염병, 혜성 유기물 비 등을 직접 일으키고, 화산 활동·자기장·구름을 실시간으로 바꿀 수 있습니다. 자연 사건도 저절로 일어납니다.<br><br>가끔은 <b>선택 사건</b>이 나타나 시뮬레이션이 멈춥니다. 상황과 선택지별 예상 결과를 읽고 하나를 고르면, 그 결정이 실제로 행성과 생물에 반영됩니다.'},
  {page:'sim',pre:()=>setTab('goals'),sel:'#side',t:'목표·업적과 신의 힘',h:'지적이고 사회적인 종이 생기면 <b>문명</b> 탭에서 문명의 발전과 붕괴를 지켜볼 수 있습니다.<br><br><b>업적</b> 24가지를 달성하면 점수와 칭호가 올라갑니다(떠도는 관찰자 → 생명의 창조주). 시대가 바뀌면 지도 위에 "새 시대" 표시가 뜹니다.<br><br><b>신의 힘</b>은 개입에 드는 자원입니다. 1억 년마다 10씩 차오르고 업적으로도 생깁니다. 선택 사건의 적극적인 선택지에는 힘이 들고, 일부는 <b>실패할 확률</b>도 있습니다.'},
  {page:'sim',sel:null,final:true,t:'이제 직접 해 보세요',h:'추천 실험:<br>· 적색왜성 + 조석 고정 행성에서 생명이 어디에 모이는지<br>· 시아노박테리아형으로 시작해 대산화 사건 관찰하기<br>· 한 종을 골라 인공 선택으로 크게 키워 보기<br>· 같은 설정에서 시드만 바꿔 역사가 얼마나 달라지는지<br><br>튜토리얼은 "원리" 탭이나 설정 화면 위쪽에서 다시 볼 수 있습니다.'},
