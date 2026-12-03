@@ -413,7 +413,7 @@ E.longDesc=function(V){
  return {text:`${where}에 사는 크기 약 ${size}의 ${body} 생물. ${eat}.${traits.length?' 특징: '+traits.join(', ')+'.':''} 번식: ${rp.join(', ')}.`,analog:an};
 };
 
-function logEv(s,kind,text){const e={t:s.t,y:s.years,kind,text};s.events.push(e);s.newEv.push(e);if(s.events.length>500)s.events.shift();}
+function logEv(s,kind,text,key){const e={t:s.t,y:s.years,kind,text,key};s.events.push(e);s.newEv.push(e);if(s.events.length>500)s.events.shift();}
 E.logEv=logEv;
 
 /* ---------- 기후 갱신 ---------- */
@@ -596,7 +596,7 @@ E.step=function(s){
  const k=1.4e-6*tk;const at=s.atm;const volc=s.live.volc;
  const dO2=k*1.8*(0.35*(gPox+2*gPoxL)/* 육상 식물은 썩기 어려운 목질을 땅에 묻어 산소를 더 남긴다 */-0.08*gAer)-2.5e-5*volc*tk*Math.min(1,at.O2/0.002)*(s.tip.goe.done?0.55:1)-0.012*s.tip.eux.e*Math.min(1,tk)*at.O2-1e-4*Math.min(1,tk)*at.O2;
  at.O2=Math.max(0,at.O2+dO2);
- if(!s.tip.goe.done&&at.O2>0.003){s.tip.goe.done=true;s.tip.goe.y=s.years;at.CH4*=0.3;logEv(s,'tip','티핑포인트: 대산화 사건 — 산소가 환원성 기체를 이기자 오존층이 생기고 산소가 스스로 불어나기 시작했다. 메탄이 사라져 행성이 식는다(되돌릴 수 없음)');}
+ if(!s.tip.goe.done&&at.O2>0.003){s.tip.goe.done=true;s.tip.goe.y=s.years;at.CH4*=0.3;logEv(s,'tip','티핑포인트: 대산화 사건 — 산소가 환원성 기체를 이기자 오존층이 생기고 산소가 스스로 불어나기 시작했다. 메탄이 사라져 행성이 식는다(되돌릴 수 없음)','tip_goe');}
  const weath=tk*weathF(s)*(s.evap?0.05:1);
  const dCO2=1.2e-4*volc*tk-weath-k*0.35*gP+k*0.18*gTot;
  at.CO2=Math.max(1e-7,at.CO2+clamp(dCO2,-at.CO2*0.3,0.05));
@@ -935,11 +935,11 @@ function civCandidate(s){let best=null,bs=-1;for(const id of s.alive){const sp=s
 E.civCandidate=civCandidate;
 function civMembers(s){const m=[];for(const a of s.agents)if(a.civ)m.push(a);return m;}
 E.civMembers=civMembers;
-function civLog(s,kind,txt){s.civ.log.push({y:s.years,txt});logEv(s,kind,txt);}
+function civLog(s,kind,txt,key){s.civ.log.push({y:s.years,txt});logEv(s,kind,txt,key);}
 function civForm(s,sp){
  const c={sp:sp.id,T0:s.clim.Ts,name:civName(s.rng)+' 문명',stage:0,since:s.years,born:s.years,emit:1,growth:1,nukes:false,defense:0,collapses:0,peak:0,log:[],aquatic:false};
  s.civ=c;for(const a of s.agents)if(a.sp===sp.id)a.civ=1;
- civLog(s,'civ',`문명의 새벽 — ${E.spName(sp)}이(가) 불을 다루고 무리를 이루어 ${c.name}을 세웠다`);
+ civLog(s,'civ',`문명의 새벽 — ${E.spName(sp)}이(가) 불을 다루고 무리를 이루어 ${c.name}을 세웠다`,'civ');
  s.anim.push({k:'era',txt:c.name+' 탄생'});
  // 문명은 수천 년 단위로 바뀌므로 시간 흐름을 자동으로 늦춘다(문명이 사라지거나 별로 떠나면 되돌아간다)
  if(s.cfg.tick>1000){s.baseTick=s.cfg.tick;E.setTick(s,500);logEv(s,'event','문명을 관찰하기 위해 시간 흐름을 늦췄다(1단계 = 500년, 문명이 발전할수록 더 촘촘해진다)');}
@@ -1038,14 +1038,14 @@ function tipTick(s,lfill,tk){const C=s.cell,N=s.W*s.H,dt=s.cfg.tick,T=s.tip,TP=E
   S=v>0.03?(S+g*v)/(1+g*v+e*Math.max(0,1-v/TP.soilVc)):S/(1+e);C.hum[c]=S;const ar=C.area[c];hm+=S*ar;la+=ar;if(S>0.4)gr+=ar;}
  s.humMean=la?hm/la:0;const so=T.soil;so.gf=la?gr/la:0;so.peak=Math.max(so.peak*Math.exp(-dt/3e8),so.gf);
  const dwell=so.y==null||s.years-so.y>1e8; // 짧은 출렁임은 상태 전환으로 치지 않는다
- if(so.state!=='green'&&so.gf>0.25&&(so.state==='none'||(so.gf>0.8*so.peak&&dwell))){if(so.state==='desert'){logEv(s,'good','토양·식생이 되살아났다 — 사막화를 되돌렸다');}else logEv(s,'tip','티핑포인트: 육지 녹화 — 식물과 토양이 서로를 키우는 체계가 자리 잡았다. 풍화가 빨라져 CO₂가 줄고 행성이 식는다');so.state='green';so.y=s.years;}
- else if(so.state==='green'&&so.gf<0.45*so.peak&&so.peak>0.25&&dwell){so.state='desert';so.y=s.years;so.n++;logEv(s,'tip','티핑포인트: 사막화 — 식생이 무너지자 흙이 씻겨 나가 식물이 다시 자리 잡기 어려워졌다');}
+ if(so.state!=='green'&&so.gf>0.25&&(so.state==='none'||(so.gf>0.8*so.peak&&dwell))){if(so.state==='desert'){logEv(s,'good','토양·식생이 되살아났다 — 사막화를 되돌렸다');}else logEv(s,'tip','티핑포인트: 육지 녹화 — 식물과 토양이 서로를 키우는 체계가 자리 잡았다. 풍화가 빨라져 CO₂가 줄고 행성이 식는다','tip_green');so.state='green';so.y=s.years;}
+ else if(so.state==='green'&&so.gf<0.45*so.peak&&so.peak>0.25&&dwell){so.state='desert';so.y=s.years;so.n++;logEv(s,'tip','티핑포인트: 사막화 — 식생이 무너지자 흙이 씻겨 나가 식물이 다시 자리 잡기 어려워졌다','tip_desert');}
  // ② 해양 황화: 산소 공급보다 소비(영양분·수온)가 커지면 황산염 환원균이 황화수소를 뿜고, 그것이 산소를 더 빼앗는다
  s.Tbase+=(s.clim.Ts-s.Tbase)*(1-Math.exp(-dt/5e7));
  const eu=T.eux;const raw=0.01*(1+2.5*s.fx.bloom)*(1+Math.max(0,s.clim.Ts-s.Tbase)/6)/Math.max(1e-4,s.atm.O2);
  const D=raw*(eu.on?1.8:1);eu.D+=(D-eu.D)*Math.min(1,dt/1e6*0.5);
  if(s.atm.O2>0.05)eu.armed=true; // 바다 전체에 산소가 퍼진 뒤에야 '산소 바다'가 무너질 수 있다
- if(eu.armed){if(!eu.on&&eu.D>TP.euxOn){eu.on=true;eu.y=s.years;eu.n++;logEv(s,'tip','티핑포인트: 해양 황화 — 바다가 산소를 잃고 황화수소로 가득 찼다. 황화수소가 산소를 더 빼앗아 스스로 지속된다');}
+ if(eu.armed){if(!eu.on&&eu.D>TP.euxOn){eu.on=true;eu.y=s.years;eu.n++;logEv(s,'tip','티핑포인트: 해양 황화 — 바다가 산소를 잃고 황화수소로 가득 찼다. 황화수소가 산소를 더 빼앗아 스스로 지속된다','tip_eux');}
   else if(eu.on&&eu.D<TP.euxOff){eu.on=false;eu.y=s.years;logEv(s,'good','바다에 산소가 돌아왔다 — 해양 황화가 끝났다');}}
  eu.e+=((eu.on?1:0)-eu.e)*Math.min(1,dt/2e6);if(eu.e<0.003)eu.e=0;
  // ③ 생태계 붕괴: 다양성·기능이 무너지면 회복력이 빠르게 줄고, 되살아나는 데는 훨씬 오래 걸린다
@@ -1053,7 +1053,7 @@ function tipTick(s,lfill,tk){const C=s.cell,N=s.W*s.H,dt=s.cfg.tick,T=s.tip,TP=E
  const co=T.col,Sn=s.alive.length;co.Smax=Math.max(co.Smax*Math.exp(-dt/5e7),Sn);
  const tgt=(s.eco?s.eco.stab:0)*Math.min(1,Sn/(0.5*co.Smax));co.R+=(tgt-co.R)*(1-Math.exp(-dt/(tgt<co.R?1e6:1e7)));
  if(co.R>0.5)co.armed=true;
- if(co.armed&&!co.on&&co.R<TP.colOn){co.on=true;co.y=s.years;co.n++;logEv(s,'tip','티핑포인트: 생태계 붕괴 — 기능 그룹이 무너져 영양분 순환이 끊겼다. 회복에 수천만 년이 걸릴 수 있다');}
+ if(co.armed&&!co.on&&co.R<TP.colOn){co.on=true;co.y=s.years;co.n++;logEv(s,'tip','티핑포인트: 생태계 붕괴 — 기능 그룹이 무너져 영양분 순환이 끊겼다. 회복에 수천만 년이 걸릴 수 있다','tip_col');}
  else if(co.on&&co.R>TP.colOff){co.on=false;co.y=s.years;logEv(s,'good','생태계가 회복됐다 — 먹이그물과 영양분 순환이 다시 이어졌다');}
 }
 E.tipRisk=function(s){const T=s.tip,TP=E.TIP;return {
@@ -1103,7 +1103,7 @@ function record(s){
 }
 function milestones(s){
  const m=s.ms;const A=s.agents;if(s.t%5!==0||!A.length)return;
- const once=(k,txt,kind)=>{if(!m[k]){m[k]={t:s.t,y:s.years};logEv(s,kind||'ms',txt);}};
+ const once=(k,txt,kind)=>{if(!m[k]){m[k]={t:s.t,y:s.years};logEv(s,kind||'ms',txt,k);}};
  let multi=0,pred=0,oxy=0,land=0,big=0,smart=0,endo=0,sex=0,euk=0;
  for(const a of A){const p=a.ph,V=p.V;if(p.euk)euk++;if(p.multi>0.5&&V.size>1e-4)multi++;if(p.pred>0.4)pred++;if(p.wP>0.4&&V.oxygenic)oxy++;if(!s.cell.ocean[a.c]&&V.habitat>0.5)land++;if(V.size>1)big++;if(p.neural>0.85&&V.size>0.01)smart++;if(p.thermo>0.6)endo++;if(p.sex)sex++;}
  const n=A.length,th=Math.max(3,n*0.01);
@@ -1122,7 +1122,7 @@ function milestones(s){
  if(s.alive.length>=200)once('div200','종 다양성 200종 돌파');
  if(s.clim.ice>0.85)once('snow','눈덩이 행성 — 표면 대부분이 얼어붙었다','bad');
  s.recentPeak=Math.max(s.recentPeak*0.995,n);
- if(n<s.recentPeak*0.45&&s.recentPeak>60&&(!s.lastMass||s.t-s.lastMass>60)){s.lastMass=s.t;s.massPeak=s.recentPeak;logEv(s,'bad','대멸종 — 개체군이 최근 정점의 '+Math.round(n/s.recentPeak*100)+'%로 줄었다');s.recentPeak=n;}
+ if(n<s.recentPeak*0.45&&s.recentPeak>60&&(!s.lastMass||s.t-s.lastMass>60)){s.lastMass=s.t;s.massPeak=s.recentPeak;logEv(s,'bad','대멸종 — 개체군이 최근 정점의 '+Math.round(n/s.recentPeak*100)+'%로 줄었다','mass');s.recentPeak=n;}
 }
 
 /* ---------- 미리보기 진단 ---------- */
