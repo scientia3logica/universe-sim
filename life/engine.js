@@ -65,6 +65,11 @@ E.CATS={m:'대사·생화학',t:'환경 내성',b:'신체 구조',r:'생식·생
 const SHARE=[GI.photo,GI.chemo,GI.hetero];E.SHARE=SHARE;
 
 // 정규화 값(0..1) ↔ 실제 값. opt는 선택 번호, mask는 비트 묶음
+// 극한 환경 잠금해제: 물리량 유전자의 범위를 넓힌다(계산식은 그대로 — 생화학의 한계는 스트레스 식이 계속 적용한다)
+const GX={pigment:[300,1500],topt:[150,600],ttol:[1,150],phopt:[0,14],saltopt:[0,400],size:[2e-7,200],fecund:[1,1e7],mutrate:[1e-12,1e-4]};
+for(const g of GENES)if(GX[g.k]){g.min0=g.min;g.max0=g.max;}
+E.GX=GX;E.geneExt=false;
+E.setGeneExt=function(on){on=!!on;E.geneExt=on;for(const g of GENES)if(GX[g.k]){g.min=on?GX[g.k][0]:g.min0;g.max=on?GX[g.k][1]:g.max0;}};
 function toReal(i,v){const g=GENES[i];if(g.opt)return Math.round(v*(g.opt.length-1));if(g.mask)return Math.round(v*255)&127;return g.log?Math.exp(Math.log(g.min)+v*(Math.log(g.max)-Math.log(g.min))):g.min+v*(g.max-g.min);}
 function toNorm(i,x){const g=GENES[i];if(g.opt)return clamp(x,0,g.opt.length-1)/(g.opt.length-1);if(g.mask)return (x&127)/255;const v=g.log?(Math.log(x)-Math.log(g.min))/(Math.log(g.max)-Math.log(g.min)):(x-g.min)/(g.max-g.min);return clamp(v,0,1);}
 E.toReal=toReal;E.toNorm=toNorm;
@@ -84,11 +89,12 @@ E.fromDNA=function(str){const s=(str||'').toUpperCase().replace(/[^ACGT]/g,'');i
 
 /* ---------- 항성 ---------- */
 E.starBase=function(M){
- let L=M<0.43?0.23*Math.pow(M,2.3):M<2?Math.pow(M,4):1.4*Math.pow(M,3.5);
+ let L=M<0.43?0.23*Math.pow(M,2.3):M<2?Math.pow(M,4):Math.min(1.4*Math.pow(M,3.5),32000*M); // 아주 무거운 별은 에딩턴 한계에 막혀 L∝M
  const R=M<1?Math.pow(M,0.8):Math.pow(M,0.57);
  const T=5778*Math.pow(L/(R*R),0.25);
- const tau=10*M/L;
- return {L,R,T,tau};
+ let tau=10*M/L;
+ if(M>8){const T=[[8,0.04],[10,0.025],[20,0.009],[40,0.005],[100,0.003],[150,0.0025],[300,0.002]];for(let i=1;i<T.length;i++)if(M<=T[i][0]||i===T.length-1){const [m0,t0]=T[i-1],[m1,t1]=T[i];tau=Math.exp(Math.log(t0)+(Math.log(M/m0)/Math.log(m1/m0))*(Math.log(t1)-Math.log(t0)));break;}} // 무거운 별의 주계열 수명(Gyr): 관측·모형 값
+ return {L,R,T,tau,M};
 };
 E.specType=function(T){const t=[[30000,'O'],[10000,'B'],[7500,'A'],[6000,'F'],[5200,'G'],[3700,'K'],[0,'M']];for(const[x,c]of t)if(T>=x){
  const r={O:[30000,50000],B:[10000,30000],A:[7500,10000],F:[6000,7500],G:[5200,6000],K:[3700,5200],M:[2300,3700]}[c];
@@ -98,6 +104,7 @@ E.starAt=function(base,age){
  const f=age/base.tau;
  if(f<=1)return {L:base.L*(0.72+0.56*f),T:base.T*(0.985+0.03*f),R:base.R*(0.9+0.25*f),phase:'주계열',f};
  if(f<=1.12){const x=(f-1)/0.12;return {L:base.L*1.3*Math.pow(1500,x*x),T:lerp(base.T,3300,Math.min(1,x*1.6)),R:base.R*1.15*Math.pow(base.L>5?60:200,x),phase:x<0.25?'준거성':'적색거성',f};}
+ if(base.M>8)return {L:1e-7,T:3000,R:1e-5,phase:base.M>25?'블랙홀':'중성자별',sn:true,f}; // 8 M☉보다 무거운 별은 초신성으로 터진다
  return {L:0.0008*Math.pow(base.L,0.2),T:16000,R:0.012,phase:'백색왜성',f};
 };
 function planck(lnm,T){const l=lnm*1e-9;return 1/(Math.pow(l,5)*(Math.exp(0.014388/(l*T))-1));}
@@ -186,12 +193,14 @@ function pheno(g,s){
  p.gain=0.55+0.9*V.growth+(p.euk?0:0.08);
  p.gainMul=p.gain*(1-0.25*p.dorm)*fK; // 클라이버 법칙: 몸이 크면 단위 무게당 유지비와 섭취가 함께 줄어든다
  p.Bmax=2.6+5*V.storage+1.5*p.multi;
- p.pig=Math.round((V.pigment-380)/720*255);p.zi=Math.round(V.depth*(ZL-1));
+ p.pig=clamp(Math.round((V.pigment-380)/720*255),0,255);
+ // 380~1100 nm 밖: 1100 nm보다 긴 빛은 광화학 반응을 일으킬 에너지가 모자라고, 380 nm보다 짧은 자외선은 별빛에 적고 색소를 망가뜨린다
+ p.pigF=V.pigment>1100?Math.exp(-(V.pigment-1100)/60):V.pigment<380?Math.exp(-(380-V.pigment)/35):1;p.zi=Math.round(V.depth*(ZL-1));
  const genY=0.008*Math.pow(V.size/1e-6,0.25)*Math.pow(10,1-2*V.maturity);
  p.genY=genY;
  const gpt=s.cfg.tick/genY;
- p.sigma=0.036*Math.sqrt(V.mutrate/1e-8)*clamp(Math.log10(gpt+1)/9,0.15,1.3)*s.cfg.evo;
- p.mutLoad=Math.max(0,Math.log10(V.mutrate/1e-7))*0.03;
+ p.sigma=Math.min(0.6,0.036*Math.sqrt(V.mutrate/1e-8)*clamp(Math.log10(gpt+1)/9,0.15,1.3)*s.cfg.evo);
+ p.mutLoad=Math.max(0,Math.log10(V.mutrate/1e-7))*0.03+Math.max(0,Math.log10(V.mutrate/1e-6))*0.18; // 오류 문턱(아이겐): 너무 높으면 유전 정보가 무너진다
  let rep=0.1+0.32*V.growth+0.14*Math.log10(V.fecund)/4;
  if(p.fis)rep+=V.size<1e-4?0.1:-0.05;
  if(p.bud)rep+=0.04;
@@ -322,9 +331,9 @@ E.init=function(cfg,opts){
 };
 function placeName(s,c){const C=s.cell;if(!C.ocean[c])return C.chem[c]>0.1?'육지 온천':C.coast[c]?'해안':'육지';if(C.chem[c]>0.3)return '해저 열수구';return C.elev[c]>-1.5?'얕은 바다':'깊은 바다';}
 E.placeName=placeName;
-function aqL(s,p){return s.pig.aq[p.pig*ZL+p.zi];}
+function aqL(s,p){return s.pig.aq[p.pig*ZL+p.zi]*(p.pigF==null?1:p.pigF);}
 function ventIR(s,p,c){const ch=s.cell.chem[c];return ch>0.2?ch*0.5*clamp((p.V.pigment-700)/250,0,1)*p.V.depth:0;}
-function energyAt(p,s,c){const C=s.cell;const ocean=C.ocean[c];const lp=ocean?C.light[c]*aqL(s,p)*(C.ice[c]?0.15:1)+ventIR(s,p,c):C.light[c]*s.pig.land[p.pig];
+function energyAt(p,s,c){const C=s.cell;const ocean=C.ocean[c];const lp=ocean?C.light[c]*aqL(s,p)*(C.ice[c]?0.15:1)+ventIR(s,p,c):C.light[c]*s.pig.land[p.pig]*(p.pigF==null?1:p.pigF);
  const ch=C.chem[c]*(ocean?0.3+0.7*p.V.depth:0.5);return p.wP*lp+p.wC*ch+p.wH*0.03;}
 E.energyAt=energyAt;
 function addAgent(s,g,sp,c,B,ph,sel){const a={g,sp:sp.id,c,B,ph:ph||pheno(g,s),jx:s.rng(),jy:s.rng(),via:1,sel:sel==null?-1:sel};s.agents.push(a);return a;}
@@ -421,7 +430,8 @@ function updateClimate(s){
  const st=s.st,p=s.p,C=s.cell,W=s.W,H=s.H,N=W*H,fx=s.fx;
  s.star=E.starAt(s.starB,s.starAge);
  const star=s.star;
- if(star.phase==='적색거성'&&star.R*0.00465>p.a&&!s.engulfed)s.engulfed=true;
+ if(star.R*0.00465>p.a&&!s.engulfed)s.engulfed=star.phase==='적색거성'?'giant':'inside';
+ if(star.sn&&!s.snDone)s.snDone=true;
  const S=star.L/(p.a*p.a);s.S=S;
  const P=s.atm.N2+s.atm.CO2+s.atm.CH4+s.atm.O2+s.atm.H2O;s.P=P;
  const dust=1-0.4*fx.dust;
@@ -433,7 +443,7 @@ function updateClimate(s){
  const lock=p.lock>0.5;const tilt=p.tilt*Math.PI/180;
  const sqP=Math.sqrt(P);
  const ft=lock?1/(1+1.4*sqP):1/(1+0.55*sqP);const fs=1/(1+0.3*sqP);
- const diurnal=lock?0:7*Math.sqrt(p.rot/24)/(1+sqP);
+ const diurnal=lock?0:Math.min(150,7*Math.sqrt(p.rot/24))/(1+sqP);
  if(!s._q||s._qk!==p.tilt+'|'+p.ecc+'|'+lock){
   const qm=new Float32Array(H),qx=new Float32Array(H),qn=new Float32Array(H);
   if(!lock)for(let y=0;y<H;y++){const phi=(90-(y+0.5)/H*180)*Math.PI/180;let sum=0,mx=0,mn=1e9;
@@ -498,7 +508,7 @@ E.step=function(s){
  const selM={};if(s.sel.length){for(const se of s.sel){se._s=0;se._n=0;}for(const a of A)if(a.sel>=0){const se=s.sel[a.sel];if(se&&se.on){se._s+=a.g[se.gi];se._n++;}}for(const se of s.sel)if(se._n){se.mean=se._s/se._n;selM[se.id]=se;}}
  for(let i=0;i<n;i++){const a=A[i],p=a.ph,c=a.c,ocean=C.ocean[c];
   a.via=stressAt(p,s,c,null);
-  const lp=ocean?C.light[c]*aqL(s,p)*(C.ice[c]?0.15:1)+ventIR(s,p,c):C.light[c]*s.pig.land[p.pig];
+  const lp=ocean?C.light[c]*aqL(s,p)*(C.ice[c]?0.15:1)+ventIR(s,p,c):C.light[c]*s.pig.land[p.pig]*(p.pigF==null?1:p.pigF);
   a.dp=a.B*p.wP*lp*p.gainMul*0.7;a.dpw=a.dp*(1+1.5*p.tall*(ocean?0.35:1));
   a.dc=a.B*p.wC*(ocean?0.3+0.7*p.V.depth:0.5)*p.gainMul*0.7*(C.chem[c]>0?1:0);
   a.dh=a.B*p.detr*p.gainMul*0.5;
@@ -617,7 +627,8 @@ E.step=function(s){
  let active=false;for(const kk in fx)if(fx[kk]>0)active=true;
  if(s.t%4===0||s.flareFlag||active||s._wasActive){const ph0=s.star.phase;updateClimate(s);s.flareFlag=false;if(s.star.phase!==ph0)logEv(s,'star','모항성이 '+s.star.phase+' 단계에 들어섰다');}
  s._wasActive=active;
- if(s.engulfed&&!s.over){s.over={kind:'engulf',text:'적색거성으로 부푼 모항성이 행성을 삼켰다'};logEv(s,'bad',s.over.text);}
+ if(s.engulfed&&!s.over){s.over={kind:'engulf',text:s.engulfed==='inside'?'행성이 모항성의 표면보다 안쪽에 있어 증발했다':'적색거성으로 부푼 모항성이 행성을 삼켰다'};logEv(s,'bad',s.over.text);}
+ if(s.snDone&&!s.over){s.over={kind:'sn',text:'모항성이 초신성으로 폭발했다 — 충격파와 방사선이 행성의 대기와 생명을 날려 버렸다'};logEv(s,'bad',s.over.text);}
  if(s.t%s.histEvery===0)record(s);
  milestones(s);
  if(s.agents.length===0&&!s.over){
@@ -1134,7 +1145,7 @@ E.diagnose=function(cfg){
  const parts={};stressAt(ph,s,best,parts);
  const e=energyAt(ph,s,best);
  const aerF=ph.aerT===2?0.2+2.2*s.rad.o2a:ph.aerT===1?Math.max(1,0.75*(0.2+2.2*s.rad.o2a)):1;
- const C2=s.cell,oc=C2.ocean[best];const lp=oc?C2.light[best]*aqL(s,ph)*(C2.ice[best]?0.15:1)+ventIR(s,ph,best):C2.light[best]*s.pig.land[ph.pig];
+ const C2=s.cell,oc=C2.ocean[best];const lp=oc?C2.light[best]*aqL(s,ph)*(C2.ice[best]?0.15:1)+ventIR(s,ph,best):C2.light[best]*s.pig.land[ph.pig]*(ph.pigF==null?1:ph.pigF);
  const co2f=s.atm.CO2/(s.atm.CO2+3e-4);const eff=ph.wP*Math.min(lp,0.5*C2.area[best]*1.6)*(0.55+0.45*ph.V.oxygenic)*co2f+ph.wC*C2.chem[best]*(oc?0.3+0.7*ph.V.depth:0.5)*0.9+ph.wH*0.03;
  const net=eff*0.7*ph.gainMul*via*aerF-ph.cost-0.02;
  let viable=0;for(let c=0;c<N;c++)if(stressAt(ph,s,c,null)>0.5&&energyAt(ph,s,c)>0.05)viable+=C.area[c];
