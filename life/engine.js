@@ -2,6 +2,7 @@
 'use strict';
 (function(){
 const E = {};
+E.LANG=(typeof window!=='undefined'&&window.EVO_LANG)||'ko';const EN=E.LANG==='en';
 
 /* ---------- 난수 ---------- */
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -419,6 +420,7 @@ E.longDesc=function(V){
   else an=V.motility<0.25?'멍게·조개':'편형동물·민달팽이';
  }
  const size=V.size<1e-3?`${(V.size*1e6).toFixed(V.size<1e-5?1:0)} µm`:V.size<1e-2?`${(V.size*1e3).toFixed(1)} mm`:V.size<1?`${(V.size*100).toFixed(1)} cm`:`${V.size.toFixed(1)} m`;
+ if(EN)return {text:`An organism of the ${where}, about ${size} in size. Body: ${body.toLowerCase()}. ${eat}.${traits.length?' Traits: '+traits.join(', ').toLowerCase()+'.':''} Reproduction: ${rp.join(', ').toLowerCase()}.`,analog:an};
  return {text:`${where}에 사는 크기 약 ${size}의 ${body} 생물. ${eat}.${traits.length?' 특징: '+traits.join(', ')+'.':''} 번식: ${rp.join(', ')}.`,analog:an};
 };
 
@@ -922,7 +924,7 @@ function funTick(s){
  if(s.t%5!==0)return;
  achCheck(s);
  const e=eraOf(s);if(e&&e!==s.era){if(e===s._eraCand){s._eraCnt++;}else{s._eraCand=e;s._eraCnt=1;}
-  if(s._eraCnt>=3||!s.era){const first=!s.era;s.era=e;s.eraY=s.years;if(!first&&!s.civ)logEv(s,'era','새 시대 — '+e);if(!s.civ)s.anim.push({k:'era',txt:e});}}
+  if(s._eraCnt>=3||!s.era){const first=!s.era;s.era=e;s.eraY=s.years;if(!first&&!s.civ)logEv(s,'era','새 시대 — '+e);if(!s.civ){const sn=s.eraSeen||(s.eraSeen={});s.anim.push({k:'era',txt:e,re:!!sn[e]});sn[e]=1;}}}
 }
 E.funTick=funTick;
 
@@ -939,7 +941,8 @@ const CIV_ST=[
 E.CIV_ST=CIV_ST;
 E.CIV_REQ={neural:0.85,social:0.75,size:0.01,n:5};
 const CSYL=['아','바','카','다','라','마','사','타','하','나','에','오','우','이','루','키','소','미','네','테'];
-function civName(r){let n='';const k=2+(r()<0.5?1:0);for(let i=0;i<k;i++)n+=CSYL[Math.floor(r()*CSYL.length)];return n;}
+const CSYL_R=['a','ba','ka','da','ra','ma','sa','ta','ha','na','e','o','u','i','ru','ki','so','mi','ne','te'];
+function civName(r){let n='';const k=2+(r()<0.5?1:0);for(let i=0;i<k;i++){const j=Math.floor(r()*CSYL.length);n+=EN?CSYL_R[j]:CSYL[j];}return EN?n[0].toUpperCase()+n.slice(1):n;}
 function civCandidate(s){let best=null,bs=-1;for(const id of s.alive){const sp=s.species[id];if(sp.n<2)continue;const V=decode(sp.ref);const R=E.CIV_REQ;
   const sc=Math.min(1,V.neural/R.neural)+Math.min(1,V.social/R.social)+Math.min(1,Math.log10(V.size/1e-6)/Math.log10(R.size/1e-6))+Math.min(1,sp.n/R.n)+(V.multicell>0.5&&V.cell_i?1:0);
   if(sc>bs){bs=sc;best={sp,V,score:sc};}}return best;}
@@ -997,7 +1000,7 @@ function civTick(s){
   else{why='기후 재앙과 기근';kill=0.4;drop=Math.min(c.stage,1);}
   let k=0;const out=[];for(const a of s.agents){if(a.civ&&s.rng()<kill){k++;C.D[a.c]+=a.B*0.5;}else out.push(a);}s.agents=out;countSpecies(s);
   c.stage=Math.max(0,c.stage-drop);c.since=s.years;c.collapses++;c.lastCollapse=s.years;c.collapsedFrom=c.stage+drop;
-  civLog(s,'bad',`${c.name} 붕괴 — ${why}${/[가-힣]$/.test(why)&&((why.charCodeAt(why.length-1)-0xac00)%28)?'으로':'로'} 개체군 ${k}개를 잃고 ${CIV_ST[c.stage].n} 단계로 후퇴했다`);updateClimate(s);}}
+  civLog(s,'bad',EN?`${c.name} collapsed (${why}) — lost ${k} populations and fell back to the ${CIV_ST[c.stage].n} stage`:`${c.name} 붕괴 — ${why}${/[가-힣]$/.test(why)&&((why.charCodeAt(why.length-1)-0xac00)%28)?'으로':'로'} 개체군 ${k}개를 잃고 ${CIV_ST[c.stage].n} 단계로 후퇴했다`);updateClimate(s);}}
  if(c.collapses&&c.stage>(c.collapsedFrom||0))c.recovered=true;
 }
 E.civTick=civTick;
@@ -1156,7 +1159,8 @@ E.trySeed=function(cfg,seed,T){const c=Object.assign({},cfg,{sim:Object.assign({
  for(let i=0;i<T&&!s.over;i++){E.step(s);if(s.pending){s.pending=null;}}
  return {seed,n:s.agents.length,sp:s.alive.length,dead:s.over?s.over.text:null};};
 E.seedTicks=tick=>Math.max(30,Math.min(150,Math.floor(3.9e8/tick)));
-E.fmtYears=function(y){if(y<1e4)return Math.round(y)+'년';if(y<1e8){const v=y/1e4;return (v<10?v.toFixed(1):Math.round(v).toLocaleString())+'만 년';}const v=y/1e8;return (v<10?v.toFixed(2):v<100?v.toFixed(1):Math.round(v))+'억 년';};
+E.fmtYears=function(y){if(EN){const a=Math.abs(y);if(a<1e4)return Math.round(y).toLocaleString('en-US')+' yr';if(a<1e6){const v=y/1e3;return (Math.abs(v)<100?v.toFixed(1):Math.round(v))+' kyr';}if(a<1e9){const v=y/1e6;return (Math.abs(v)<10?v.toFixed(2):Math.abs(v)<100?v.toFixed(1):Math.round(v))+' Myr';}const v=y/1e9;return (Math.abs(v)<10?v.toFixed(2):v.toFixed(1))+' Gyr';}
+ if(y<1e4)return Math.round(y)+'년';if(y<1e8){const v=y/1e4;return (v<10?v.toFixed(1):Math.round(v).toLocaleString())+'만 년';}const v=y/1e8;return (v<10?v.toFixed(2):v<100?v.toFixed(1):Math.round(v))+'억 년';};
 
 window.EVO=E;
 })();

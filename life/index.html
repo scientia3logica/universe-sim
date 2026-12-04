@@ -103,7 +103,7 @@ select,.inp{background:#0b1622;border:1px solid var(--line2);border-radius:8px;p
 .hud .sub b{color:var(--star);font-weight:500}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;width:100%}
 .kpi{border:1px solid var(--line);border-radius:9px;padding:5px 8px;background:rgba(255,255,255,.02)}
-.kpi small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.kpi small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi{min-width:0}
 .kpi b{font-family:var(--mono);font-weight:500;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .mapw{position:relative;width:100%;aspect-ratio:2/1;border-radius:12px;overflow:hidden;background:#01040a;border:1px solid var(--line);touch-action:manipulation}
 .mapw canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -275,7 +275,7 @@ button.xc{cursor:pointer}button.xc:hover{border-color:var(--t);color:var(--ink)}
 
 .ev li.ach span{color:var(--star)}.ev li.era span{color:var(--acc)}
 .fxrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-@media(max-width:700px){.fxrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.fxc{font-size:11px;padding:1px 8px}}
+@media(max-width:700px){.fxrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.fxrow>*{flex-shrink:0}.fxc{font-size:11px;padding:1px 8px}}
 .fxc{font-size:12px;border-radius:99px;padding:2px 9px;border:1px solid var(--line);white-space:nowrap}
 .fxc.bad{color:#ffb0a6;border-color:rgba(255,122,107,.45);background:rgba(255,122,107,.07)}
 .fxc.good{color:#9ff0c8;border-color:rgba(79,227,176,.45);background:rgba(79,227,176,.07)}
@@ -358,9 +358,49 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
 .rl label .xbadge{display:none}.row.xv .xbadge{display:inline-block;margin-left:6px;font-size:10.5px;color:#ffc58f;border:1px solid rgba(255,157,92,.6);border-radius:99px;padding:0 6px;vertical-align:1px}
 .row.xv input[type=range]{accent-color:#ff9d5c}
 .xlbtns{display:flex;gap:8px;margin-top:14px}.xlnever{display:block;margin-top:8px;font-size:12.5px}
+.home{position:fixed;inset:0;z-index:60;background:#03070b;display:flex;transition:opacity .35s}.home.out{opacity:0}
+.hmIn{position:relative;flex:1;display:grid;place-items:center;padding:24px;overflow:auto}
+#hmCv{position:absolute;inset:0;width:100%;height:100%}
+.hmCard{position:relative;max-width:560px;width:100%;text-align:center}
+.hmLang{display:inline-flex;gap:2px;margin:0 auto 26px;padding:3px;border:1px solid rgba(255,255,255,.16);border-radius:99px;background:rgba(255,255,255,.04)}
+.hmLang button{background:none;border:0;color:#aab3c8;font:inherit;font-size:13px;padding:7px 18px;border-radius:99px;cursor:pointer;min-height:34px}.hmLang button.on{background:var(--acc);color:#04120c;font-weight:600}.hmLang button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hmTag{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--acc);margin-bottom:10px}
+.hmCard h1{font-size:clamp(28px,6vw,44px);line-height:1.15;margin:0 0 14px;font-weight:600;letter-spacing:-.01em}
+.hmSub{color:#b8c6d0;font-size:15.5px;line-height:1.65;margin:0 auto 34px;max-width:470px}
+.hmQ{font-size:16px;font-weight:500;margin-bottom:14px}
+.hmBtns{display:flex;flex-direction:column;gap:10px;align-items:center;min-height:100px}.hmBtns .btn{width:min(340px,100%);min-height:46px;font-size:15px}
+.hmLoad{color:var(--acc);font-family:var(--mono);padding-top:16px}
+.hmNote{color:#8fa2b0;font-size:12.5px;line-height:1.6;margin-top:18px}.hmNote span{opacity:.75}
+
+/* 레이아웃 고정 + 큰 지도 */
+#banner.re{font-size:clamp(15px,2.2vw,21px);opacity:0}
+#banner.re.show{opacity:.85}
+#banner.re small{font-size:10.5px;color:#9fb3c0}
+.mapfx{position:absolute;left:8px;right:8px;top:8px;margin:0;z-index:3}
+.mapfx .fxc{background-color:rgba(4,10,18,.78)!important;backdrop-filter:blur(3px)}
+.mapfx .fxc.bad{background-color:rgba(40,10,8,.8)!important}.mapfx .fxc.good{background-color:rgba(4,30,22,.8)!important}.mapfx .fxc.tip{background-color:rgba(40,24,6,.85)!important}
+.hud .sub,.hud .era{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.hud>div:first-child{min-width:0}
+.nar:not(.closed) .narb{box-sizing:content-box;height:calc(1.55em*3);overflow-y:auto;overscroll-behavior:contain}
+.narb p{margin:0}
+@media(max-width:999px){.mapw{margin-left:calc(-1*max(12px,env(safe-area-inset-left)));margin-right:calc(-1*max(12px,env(safe-area-inset-right)));width:auto;border-radius:0;border-left:0;border-right:0}
+ .nar:not(.closed) .narb{height:calc(1.55em*4)}}
+@media(min-width:1000px){#sim{grid-template-columns:minmax(0,1fr) 380px}}
+@media(min-width:1600px){#sim{grid-template-columns:minmax(0,1fr) 420px}}
+@media(max-width:999px){
+ .hud{gap:6px 10px}
+ .hud>div:nth-child(2){flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;width:100%;padding-bottom:1px}
+ .hud>div:nth-child(2)::-webkit-scrollbar,.kpis::-webkit-scrollbar{display:none}
+ .hud>div:nth-child(2)>*{flex-shrink:0}
+ .kpis{display:flex;overflow-x:auto;scrollbar-width:none;gap:6px}
+ .kpis .kpi{flex:0 0 auto;min-width:92px}
+ .left{gap:8px}
+}
 </style>
 </head>
 <body>
+<div id="home" class="home"></div>
+<div id="app">
 <div id="setup">
  <div class="shead">
   <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><h1>생명 진화 시뮬레이션</h1><div style="display:flex;gap:6px;flex:none;margin-top:4px"><button class="btn sm bHelp" id="bHelp" type="button">도우미</button><button class="btn sm" id="bTour" type="button">튜토리얼</button></div></div>
@@ -388,7 +428,6 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
     <div class="sub" id="hSub"></div>
     <div class="era" id="hEra"></div>
     <div class="goal" id="hGoal" hidden></div>
-    <div class="fxrow" id="hFx" hidden></div>
    </div>
    <div style="display:flex;gap:6px">
     <button class="btn sm" id="bSetup">설정으로</button>
@@ -401,7 +440,7 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
   </div>
   <div class="kpis" id="kpis"></div>
   <div class="nar" id="hNar"></div>
-  <div class="mapw" id="mapw"><div id="banner" aria-live="polite"></div><canvas id="map" aria-label="행성 지도. 점 하나가 같은 유전형의 개체군"></canvas></div>
+  <div class="mapw" id="mapw"><div id="banner" aria-live="polite"></div><div class="fxrow mapfx" id="hFx" hidden></div><canvas id="map" aria-label="행성 지도. 점 하나가 같은 유전형의 개체군"></canvas></div>
   <div class="mapbar" id="mapbar"></div>
   <div class="legend" id="mlegend"></div>
   <div class="ctl">
@@ -424,10 +463,9 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
 <div id="hlp" class="hlp" role="complementary" aria-label="진화 도우미" hidden></div>
 <div id="coach" hidden><div id="coachHole"></div><div id="coachCard" role="dialog" aria-live="polite"></div></div>
 
-<script src="engine.js"></script>
-<script src="draw.js"></script>
+</div>
 <script src="site-preload.js"></script>
-<script src="ui.js"></script>
+<script src="boot.js"></script>
 <script src="site-overrides.js"></script>
 </body>
 </html>

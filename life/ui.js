@@ -1,14 +1,14 @@
 // 화면 v2: 설정 단계 + 시뮬레이션 관측 + 종 상세·조작 + 튜토리얼
 'use strict';
 {
-const E=window.EVO,D=window.DRAW,G=E.GENES,NG=E.NG,GI=E.GI;
+const E=window.EVO,D=window.DRAW,G=E.GENES,NG=E.NG,GI=E.GI;const LANG=E.LANG,EN=LANG==='en';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=E.clamp;
 const DPR=()=>Math.min(2,window.devicePixelRatio||1);
 const fx=(v,d)=>Number(v).toFixed(d);
 const fpct=v=>v<0.001?fx(v,5):v<0.01?fx(v,4):v<1?fx(v,3):v<10?fx(v,2):fx(v,1);
-function fmtGyr(v){return v<0.1?Math.round(v*1000)/100+'억 년':(v*10<10?fx(v*10,1):Math.round(v*10))+'억 년';}
+function fmtGyr(v){if(EN)return v<1?fx(v*1000,v<0.1?1:0)+' Myr':fx(v,v<10?2:1)+' Gyr';return v<0.1?Math.round(v*1000)/100+'억 년':(v*10<10?fx(v*10,1):Math.round(v*10))+'억 년';}
 
 /* ================= 설정 정의 (x: 상호작용) ================= */
 const STAR_P=[
@@ -516,7 +516,7 @@ function glide(a,sw){const tx=(a.c%sw)+0.15+a.jx*0.7,ty=Math.floor(a.c/sw)+0.15+
 let anims=[],bannerT=0;
 function animPos(c,W,H){const sw=S.W,sh=S.H;if(!viewGlobe)return [((c%sw)+0.5)/sw*W,(Math.floor(c/sw)+0.5)/sh*H];const R=Math.min(W,H)*0.46;const pr=projGlobe(S.cell.lat[c],S.cell.lon[c],S.p.lock>0.5?rotOff:rot,18);if(pr[2]<=0.05)return null;return [W/2+pr[0]*R,H/2-pr[1]*R];}
 function drawAnims(ctx,W,H){const now=performance.now();
- while(S.anim.length){const a=S.anim.shift();if(a.k==='era'){showBanner(a.txt);continue;}a.t0=now;anims.push(a);}
+ while(S.anim.length){const a=S.anim.shift();if(a.k==='era'){showBanner(a.txt,a.re);continue;}a.t0=now;anims.push(a);}
  anims=anims.filter(a=>{const t=(now-a.t0)/1000;
   if(a.k==='impact'){if(t>3)return false;const p=animPos(a.c,W,H);if(!p)return t<3;const [x,y]=p;
    if(t<0.7){const k=t/0.7;const sx=x+W*0.3*(1-k),sy=y-H*0.6*(1-k);const g=ctx.createLinearGradient(sx+W*0.08,sy-H*0.16,sx,sy);g.addColorStop(0,'rgba(255,220,160,0)');g.addColorStop(1,'rgba(255,240,210,.95)');ctx.strokeStyle=g;ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sx+W*0.08,sy-H*0.16);ctx.lineTo(sx,sy);ctx.stroke();ctx.fillStyle='#fff6e0';ctx.beginPath();ctx.arc(sx,sy,3.5,0,7);ctx.fill();}
@@ -526,7 +526,7 @@ function drawAnims(ctx,W,H){const now=performance.now();
   if(a.k==='volc'){if(t>3)return false;const p=animPos(a.c,W,H);if(!p)return true;const [x,y]=p;const al=Math.sin(Math.PI*t/3)*0.6;const r=W*0.025*(1+0.25*Math.sin(t*6));const g=ctx.createRadialGradient(x,y,0,x,y,r*2.2);g.addColorStop(0,`rgba(255,120,40,${al.toFixed(3)})`);g.addColorStop(1,'rgba(255,60,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*2.2,0,7);ctx.fill();return true;}
   if(a.k==='glow'){if(t>2.8)return false;const al=Math.sin(Math.PI*t/2.8)*0.22;const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.75);g.addColorStop(0,`rgba(${a.col},0)`);g.addColorStop(1,`rgba(${a.col},${al.toFixed(3)})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);return true;}
   return false;});}
-function showBanner(txt){const b=$('banner');if(!b)return;b.innerHTML=`<small>새 시대</small>${esc(txt)}`;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('show'),3600);}
+function showBanner(txt,re){const b=$('banner');if(!b)return;b.innerHTML=`<small>${re?'다시 찾아온 시대':'새 시대'}</small>${esc(txt)}`;b.classList.toggle('re',!!re);b.classList.remove('show');void b.offsetWidth;b.classList.add('show');clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('show'),re?1800:3600);}
 function dot(ctx,a,x,y,W){if(a.civ&&S.civ&&S.civ.stage>=1){const st=S.civ.stage;const r=(2.5+st*1.3)*(W<500?0.8:1);const g=ctx.createRadialGradient(x,y,0,x,y,r*2.2);g.addColorStop(0,`rgba(255,230,150,${(0.35+0.08*st).toFixed(2)})`);g.addColorStop(1,'rgba(255,190,90,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*2.2,0,7);ctx.fill();}const sz=(1.1+(a.ph.ls+6)/7.5*2.6)*(W<500?0.85:1);let c=a.rgb;if(!c||a.rgbMode!==colorMode){c=a.rgb=D.agentRGB(a,S,colorMode);a.rgbMode=colorMode;}
  const al=(hiSp>=0?(a.sp===hiSp?1:0.12):0.92)*(a.fa==null?1:a.fa);ctx.fillStyle=D.rgb(c,al);ctx.beginPath();ctx.arc(x,y,sz,0,7);ctx.fill();if(hiSp===a.sp){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1;ctx.stroke();}}
 {const cv=$('map');let down=null;
@@ -1089,13 +1089,14 @@ const GLOSS={
  '지구 대비':'지구의 현재 값(기온 15°C, 산소 0.21 bar, CO₂ 0.42 mbar, 기압 1 bar)과 비교한 값.'
 };
 const GKEYS=Object.keys(GLOSS).sort((a,b)=>b.length-a.length);
-const GRE=new RegExp('('+GKEYS.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')');
+const GRE=new RegExp(EN?'\\b('+GKEYS.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\b':'('+GKEYS.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')',EN?'i':'');
+const GLOOK={};GKEYS.forEach(k=>GLOOK[k.toLowerCase()]=k);
 const GSKIP=new Set(['BUTTON','SELECT','OPTION','TEXTAREA','INPUT','SCRIPT','STYLE','CANVAS','LABEL','A','H2','SUMMARY']);
 function glossify(root){if(!root||!S&&root.id==='pane')return;const used=new Set([...root.querySelectorAll('.gl')].map(x=>x.dataset.g));const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){let p=n.parentNode;while(p&&p!==root){if(GSKIP.has(p.nodeName)||p.classList&&(p.classList.contains('gl')||p.classList.contains('nogl')))return NodeFilter.FILTER_REJECT;p=p.parentNode;}return GRE.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP;}});
  const nodes=[];let n;while((n=w.nextNode()))nodes.push(n);
  for(const t of nodes){let txt=t.nodeValue;const frag=document.createDocumentFragment();let changed=false;
-  while(true){const m=txt.match(GRE);if(!m)break;const k=m[1];const i=m.index;if(used.has(k)){frag.appendChild(document.createTextNode(txt.slice(0,i+k.length)));txt=txt.slice(i+k.length);continue;}
-   used.add(k);changed=true;frag.appendChild(document.createTextNode(txt.slice(0,i)));const sp=document.createElement('span');sp.className='gl';sp.tabIndex=0;sp.dataset.g=k;sp.textContent=k;frag.appendChild(sp);txt=txt.slice(i+k.length);}
+  while(true){const m=txt.match(GRE);if(!m)break;const k=GLOOK[m[1].toLowerCase()]||m[1];const i=m.index+(m[0].length-m[1].length);const mt=m[1];if(used.has(k)){frag.appendChild(document.createTextNode(txt.slice(0,i+mt.length)));txt=txt.slice(i+mt.length);continue;}
+   used.add(k);changed=true;frag.appendChild(document.createTextNode(txt.slice(0,i)));const sp=document.createElement('span');sp.className='gl';sp.tabIndex=0;sp.dataset.g=k;sp.textContent=mt;frag.appendChild(sp);txt=txt.slice(i+mt.length);}
   if(!changed)continue;frag.appendChild(document.createTextNode(txt));t.parentNode.replaceChild(frag,t);}}
 function glPop(el){const k=el.dataset.g,pop=$('gpop');pop.innerHTML=`<b>${esc(k)}</b><p>${esc(GLOSS[k])}</p><button type="button" class="lk" id="gpAll">용어 사전 전체 보기</button>`;pop.hidden=false;
  const r=el.getBoundingClientRect(),W=Math.min(300,window.innerWidth-16);pop.style.width=W+'px';let x=r.left+r.width/2-W/2;x=clamp(x,8,window.innerWidth-W-8);pop.style.left=x+'px';
@@ -1106,7 +1107,7 @@ function showGloss(focus){openSheet(`<h2 class="np">용어 사전</h2><p class="
  sh=>{const q=sh.querySelector('#gq');q.oninput=()=>{const v=q.value.trim();sh.querySelectorAll('#gl>div').forEach(d=>d.hidden=v&&!(d.dataset.k.includes(v)||d.textContent.includes(v)));};if(focus){const el=sh.querySelector('.hl');if(el)setTimeout(()=>el.scrollIntoView({block:'center'}),30);}});}
 /* 지구와 비교, 변화 추세 */
 const EARTH={T:15,O2:0.21,CO2:0.00042,P:1.013};
-function earthCmp(k){if(!S)return '';if(k==='T'){const d=S.clim.Ts-273.15-EARTH.T;return Math.abs(d)<1?'지구와 비슷':'지구 '+(d>0?'+':'−')+fx(Math.abs(d),0)+'°';}
+function earthCmp(k){if(!S)return '';if(EN){if(k==='T'){const d=S.clim.Ts-273.15-EARTH.T;return Math.abs(d)<1?'≈ Earth':(d>0?'+':'−')+fx(Math.abs(d),0)+'° vs Earth';}if(k==='O2'){const r=S.atm.O2/EARTH.O2;return r<0.001?'<0.1% of Earth':fx(r*100,r<0.1?1:0)+'% of Earth';}if(k==='CO2'){const r=S.atm.CO2/EARTH.CO2;return r<0.5?fx(r*100,0)+'% of Earth':(r<10?fx(r,1):fx(r,0))+'× Earth';}if(k==='P'){const r=S.P/EARTH.P;return fx(r,r<10?2:0)+'× Earth';}return '';}if(k==='T'){const d=S.clim.Ts-273.15-EARTH.T;return Math.abs(d)<1?'지구와 비슷':'지구 '+(d>0?'+':'−')+fx(Math.abs(d),0)+'°';}
  if(k==='O2'){const r=S.atm.O2/EARTH.O2;return r<0.001?'지구의 0.1% 미만':r<0.1?'지구의 '+fx(r*100,1)+'%':'지구의 '+fx(r*100,0)+'%';}
  if(k==='CO2'){const r=S.atm.CO2/EARTH.CO2;return r<0.5?'지구의 '+fx(r*100,0)+'%':'지구의 '+(r<10?fx(r,1):fx(r,0))+'배';}
  if(k==='P'){const r=S.P/EARTH.P;return '지구의 '+fx(r,r<10?2:0)+'배';}return '';}
@@ -1180,9 +1181,9 @@ function narrate(){const T=S.clim.Ts-273.15,ice=S.clim.ice,O2=S.atm.O2,A=S.agent
  const R=roadmap();for(const [kk,n,pv,hint] of R){const d=S.ms[kk]||(kk==='tip_goe'&&S.tip.goe.done)||(kk==='civ'&&S.civ);if(!d){out.push(`<span class="nxt">다음 단계 · ${n} ${Math.round(clamp(pv,0,1)*100)}%</span> ${esc(hint.split('. ')[0])}.`);break;}}
  return out;}
 let narY=-1;function renderNar(force){const el=$('hNar');if(!el||!S)return;const now=performance.now();if(!force&&(now-narT<1500||S.years===narY))return;narY=S.years;narT=now;
- el.classList.toggle('closed',!narOpen);const L=narrate();
+ el.classList.toggle('closed',!narOpen);const L=narrate();const nb0=el.querySelector('.narb'),nsc=nb0?nb0.scrollTop:0;
  el.innerHTML=`<button type="button" class="nart" id="narT" aria-expanded="${narOpen}">이 행성은 지금 <span>${narOpen?'접기 ▴':'펼치기 ▾'}</span></button>${narOpen?`<div class="narb">${L.map(x=>`<p>${x}</p>`).join('')}</div>`:''}`;
- $('narT').onclick=()=>{narOpen=!narOpen;try{localStorage.setItem('evo-nar',narOpen?'1':'0');}catch(e){}renderNar(true);};if(narOpen)glossify(el.querySelector('.narb'));}
+ $('narT').onclick=()=>{narOpen=!narOpen;try{localStorage.setItem('evo-nar',narOpen?'1':'0');}catch(e){}renderNar(true);};if(narOpen){const nb=el.querySelector('.narb');glossify(nb);nb.scrollTop=nsc;}}
 /* 중요한 순간: 자동으로 멈추고 설명 */
 let autoPause=true;try{autoPause=localStorage.getItem('evo-autopause')!=='0';}catch(e){}
 const EXPL={
@@ -1372,5 +1373,5 @@ let rzT=0;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout
 
 /* 시작 */
 renderSteps();renderModes();renderStage();
-if(!lsGet(TOURK))setTimeout(()=>askTour(false),400);
+if(window.EVO_TOUR){lsSet(TOURK,'1');setTimeout(()=>tourStart(),200);}else if(window.EVO_TOUR===undefined&&!lsGet(TOURK))setTimeout(()=>askTour(false),400);
 }
