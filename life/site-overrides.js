@@ -1,5 +1,6 @@
 /* 사이트 전용 조정 (생명 진화 시뮬레이션)
-   - 평행우주 시뮬레이션으로 돌아가는 '← 우주 시뮬' 버튼: 설정 화면 머리글(튜토리얼 버튼 옆)과 시뮬 화면 위쪽(설정으로 버튼 옆).
+   - 평행우주 시뮬레이션으로 돌아가는 '← 우주 시뮬' 버튼: 시작 화면(언어 선택) 왼쪽 위와 시뮬 화면 위쪽(설정으로 버튼 옆).
+     항성 설계(첫 설정) 화면에는 넣지 않는다(사용자 요청).
    - 우주 시뮬에서 조건을 가져왔으면, 시작 화면이 닫힌 뒤 안내를 띄운다(site-preload.js 가 남긴 window.__UNI_IMPORT).
    아티팩트를 새 버전으로 바꿀 때마다 life/index.html 의 </body> 바로 앞에 이 파일을 다시 연결한다. */
 (function () {
@@ -15,14 +16,15 @@
   var sync = function () {
     links.forEach(function (a) { a.textContent = en() ? '← Universe sim' : '← 우주 시뮬'; a.title = en() ? 'Go to the parallel universe simulation' : '평행우주 시뮬레이션으로 이동'; });
   };
-  var t = document.getElementById('bTour');
-  if (t && t.parentNode) {
-    var w = document.createElement('div');
-    w.style.cssText = 'display:flex;gap:6px;flex:none;margin-top:4px';
-    t.parentNode.insertBefore(w, t);
-    t.style.marginTop = '0';
-    w.appendChild(mk()); w.appendChild(t);
-  }
+  // 시작 화면(언어·튜토리얼 선택)에서만 왼쪽 위에 보이는 버튼. 시작 화면이 닫히면 함께 사라진다.
+  var hm = mk();
+  hm.id = 'uniGoHome';
+  hm.style.cssText += ';position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:61;' +
+    'background:rgba(8,14,20,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)';
+  document.body.appendChild(hm);
+  var hst = document.createElement('style');
+  hst.textContent = '#uniGoHome{display:none!important}body:has(#home:not([hidden]):not(.out)) #uniGoHome{display:inline-flex!important}';
+  document.head.appendChild(hst);
   var s = document.getElementById('bSetup');
   if (s && s.parentNode) s.parentNode.insertBefore(mk(), s);
   sync();
