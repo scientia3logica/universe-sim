@@ -1,17 +1,17 @@
 /* 홈 화면: 언어(한국어/English)와 튜토리얼 여부를 고른 뒤 앱을 불러온다 */
 (function(){
- const SHELL_EN=/*__SHELL_EN__*/{"생명 진화 시뮬레이션": "Evolution of Life Simulation", "도우미": "Helper", "튜토리얼": "Tutorial", "모항성과 행성을 직접 고르고, 최초 생명체의 유전체 38개 형질을 써 넣은 다음, 수십억 년의 진화를 관측합니다.": "Choose a host star and planet, write 38 traits into the genome of the first organism, then watch billions of years of evolution.", "설정 단계": "Setup steps", "이전": "Back", "다음": "Next", "생명 탄생": "Create life", "0년": "0 yr", "설정으로": "To setup", "다시 시작": "Restart", "용어 사전": "Glossary", "중요 순간 멈춤": "Pause at key moments", "행성 지도. 점 하나가 같은 유전형의 개체군": "Planet map. Each dot is a population of one genotype", "▶ 재생": "▶ Play", "한 단계 진행": "Advance one step", "속도": "Speed", "대산화·대멸종·티핑포인트 같은 순간에 멈추고 설명합니다": "Pauses and explains at moments like the Great Oxidation, mass extinctions and tipping points", "중요한 순간": "Key moments", "멈춤": "Pause", "진화 도우미": "Evolution helper"};
+ const SHELL_EN=/*__SHELL_EN__*/{"생명 진화 시뮬레이션": "Evolution of Life Simulation", "도우미": "Helper", "튜토리얼": "Tutorial", "모항성과 행성을 직접 고르고, 최초 생명체의 유전체 38개 형질을 써 넣은 다음, 수십억 년의 진화를 관측합니다.": "Choose a host star and planet, write 38 traits into the genome of the first organism, then watch billions of years of evolution.", "설정 단계": "Setup steps", "이전": "Back", "다음": "Next", "생명 탄생": "Create life", "0년": "0 yr", "설정으로": "To setup", "다시 시작": "Restart", "용어 사전": "Glossary", "중요 순간 멈춤": "Pause at key moments", "행성 지도. 점 하나가 같은 유전형의 개체군": "Planet map. Each dot is a population of one genotype", "▶ 재생": "▶ Play", "한 단계 진행": "Advance one step", "속도": "Speed", "대산화·대멸종·티핑포인트 같은 순간에 멈추고 설명합니다": "Pauses and explains at moments like the Great Oxidation, mass extinctions and tipping points", "중요한 순간": "Key moments", "멈춤": "Pause", "진화 도우미": "Evolution helper", "🔊 소리": "🔊 Sound", "소리 설정": "Sound settings"};
  const home=document.getElementById('home');let lang='ko';try{lang=localStorage.getItem('evo-lang')==='en'?'en':'ko';}catch(e){}
  const TX={ko:{title:'생명 진화 시뮬레이션',sub:'별과 행성을 직접 고르고, 첫 생명의 유전체를 한 글자씩 써 넣은 뒤, 수십억 년에 걸친 진화를 지켜보세요.',q:'튜토리얼을 보시겠습니까?',yes:'예, 예시 행성으로 배울게요',no:'아니오, 바로 시작',note:'예시 행성을 하나 만들어 설정부터 관측·종 조작까지 함께 살펴봅니다. 언제든 끝낼 수 있습니다.',tag:'항성 · 행성 · 유전체 · 생태계 · 문명',lang:'언어는 시작할 때만 고를 수 있습니다.',load:'불러오는 중…'},
   en:{title:'Evolution of Life Simulation',sub:'Choose a star and a planet, write the genome of the first life letter by letter, and watch evolution unfold over billions of years.',q:'Would you like a tutorial?',yes:'Yes, teach me with an example planet',no:'No, start right away',note:'An example planet is created and we walk through setup, observation and species editing together. You can stop at any time.',tag:'Star · Planet · Genome · Ecosystem · Civilization',lang:'The language can only be chosen at the start.',load:'Loading…'}};
  function render(){const t=TX[lang];
-  home.innerHTML=`<div class="hmIn"><canvas id="hmCv" aria-hidden="true"></canvas><div class="hmCard">
+  home.innerHTML=`<div class="hmIn"><canvas id="hmCv" aria-hidden="true"></canvas>${window.SND?`<button type="button" class="hmSnd" id="hmSnd" aria-label="${lang==='en'?'Sound':'소리'}" aria-pressed="${SND.pref.on}">${SND.pref.on?'🔊':'🔇'}</button>`:''}<div class="hmCard">
   <div class="hmLang" role="group" aria-label="Language / 언어"><button type="button" data-lang="ko" class="${lang==='ko'?'on':''}" aria-pressed="${lang==='ko'}">한국어</button><button type="button" data-lang="en" class="${lang==='en'?'on':''}" aria-pressed="${lang==='en'}">English</button></div>
   <div class="hmTag">${t.tag}</div><h1>${t.title}</h1><p class="hmSub">${t.sub}</p>
   <div class="hmQ">${t.q}</div><div class="hmBtns"><button type="button" class="btn pri" id="hmYes">${t.yes}</button><button type="button" class="btn" id="hmNo">${t.no}</button></div>
   <p class="hmNote">${t.note}<br><span>${t.lang}</span></p></div></div>`;
   home.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;try{localStorage.setItem('evo-lang',lang);}catch(e){}render();});
-  document.getElementById('hmYes').onclick=()=>start(true);document.getElementById('hmNo').onclick=()=>start(false);
+  const sb=document.getElementById('hmSnd');if(sb)sb.onclick=()=>{SND.set('on',!SND.pref.on);sb.textContent=SND.pref.on?'🔊':'🔇';sb.setAttribute('aria-pressed',SND.pref.on);};document.getElementById('hmYes').onclick=()=>start(true);document.getElementById('hmNo').onclick=()=>start(false);
   document.documentElement.lang=lang;document.title=t.title;drawBg();}
  // 배경: 별빛 아래 자라는 세포들(장식)
  let raf=0;function drawBg(){const cv=document.getElementById('hmCv');if(!cv)return;const ctx=cv.getContext('2d');const d=Math.min(2,window.devicePixelRatio||1);
@@ -25,7 +25,7 @@
    ctx.globalAlpha=1;for(const c of cells){const x=(c.x*W+Math.sin(t*0.15+c.p)*20*d),y=c.y*H+Math.cos(t*0.2+c.p)*10*d,r=c.r*d*(1+0.06*Math.sin(t*1.3+c.p));
     const cg=ctx.createRadialGradient(x,y,0,x,y,r);cg.addColorStop(0,`hsla(${c.h},70%,60%,.35)`);cg.addColorStop(0.7,`hsla(${c.h},70%,45%,.12)`);cg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=cg;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
     ctx.strokeStyle=`hsla(${c.h},80%,70%,.25)`;ctx.lineWidth=1*d;ctx.beginPath();ctx.arc(x,y,r*0.62,0,7);ctx.stroke();}
-   raf=requestAnimationFrame(frame);};raf=requestAnimationFrame(frame);}
+   if(window.SND)SND.tick();raf=requestAnimationFrame(frame);};raf=requestAnimationFrame(frame);}
  function tr(root){if(!Object.keys(SHELL_EN).length)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const ns=[];let n;while((n=w.nextNode()))ns.push(n);
   for(const t of ns){const v=t.nodeValue,k=v.trim();if(k&&SHELL_EN[k]!=null)t.nodeValue=v.replace(k,SHELL_EN[k]);}
   root.querySelectorAll('[title],[placeholder],[aria-label]').forEach(el=>{for(const a of ['title','placeholder','aria-label']){const v=el.getAttribute(a);if(v&&SHELL_EN[v.trim()]!=null)el.setAttribute(a,SHELL_EN[v.trim()]);}});}

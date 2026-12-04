@@ -721,7 +721,7 @@ const EV={
   run(s){s.atm.O2+=0.05;return 'Injected 0.05 bar of oxygen into the atmosphere';}},
 };
 E.EV=EV;
-E.trigger=function(s,key,manual){const ev=EV[key];s.lastImpact=null;const txt=ev.run(s,manual);let kind=ev.kind;if(key==='impact'&&s.lastImpact&&(s.lastImpact.blocked||s.lastImpact.frac<0.15))kind='event';if(txt)logEv(s,kind,(manual?'[Intervention] ':'')+txt);updateClimate(s);return txt;};
+E.trigger=function(s,key,manual){const ev=EV[key];s.lastImpact=null;const txt=ev.run(s,manual);let kind=ev.kind;if(key==='impact'&&s.lastImpact&&(s.lastImpact.blocked||s.lastImpact.frac<0.15))kind='event';if(txt){logEv(s,kind,(manual?'[Intervention] ':'')+txt);const L=s.newEv[s.newEv.length-1];if(L)L.ev=key;}updateClimate(s);return txt;};
 function naturalEvents(s){
  const m=s.cfg.events==null?1:s.cfg.events;if(m<=0&&s.cfg.impact<=0)return;
  for(const key in EV){const ev=EV[key];let rate=ev.rate(s);if(!rate)continue;if(key!=='impact')rate*=m;
@@ -949,7 +949,7 @@ function civCandidate(s){let best=null,bs=-1;for(const id of s.alive){const sp=s
 E.civCandidate=civCandidate;
 function civMembers(s){const m=[];for(const a of s.agents)if(a.civ)m.push(a);return m;}
 E.civMembers=civMembers;
-function civLog(s,kind,txt,key){s.civ.log.push({y:s.years,txt});logEv(s,kind,txt,key);}
+function civLog(s,kind,txt,key){s.civ.log.push({y:s.years,txt});logEv(s,kind,txt,key);const L=s.newEv[s.newEv.length-1];if(L)L.civ=1;}
 function civForm(s,sp){
  const c={sp:sp.id,T0:s.clim.Ts,name:civName(s.rng)+' Civilization',stage:0,since:s.years,born:s.years,emit:1,growth:1,nukes:false,defense:0,collapses:0,peak:0,log:[],aquatic:false};
  s.civ=c;for(const a of s.agents)if(a.sp===sp.id)a.civ=1;

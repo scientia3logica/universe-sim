@@ -473,7 +473,13 @@ function buildSimUI(){
  $('speed').value=speedIdx;updSpd();renderHUD();renderPanel(true);
 }
 function setTab(t){tab=t;$('tabs').querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-selected',b.dataset.tab===t);});renderPanel(true);}
+function sndMood(){if(!window.SND)return;if(!S||$('sim').hidden){SND.setMood('home');return;}const T=S.clim.Ts-273.15,tp=S.tip;let m;
+ if(S.over||!S.agents.length)m='void';else if(S.civ)m='civ';else if(S.clim.ice>0.6)m='ice';else if(T>55)m='hot';
+ else if((tp.eux&&tp.eux.on)||(tp.col&&tp.col.on)||(tp.soil&&tp.soil.state==='desert')||(S.lastMass!=null&&S.t-S.lastMass<40))m='crisis';
+ else if(S.ms.smart)m='smart';else if(S.ms.land)m='land';else if(S.ms.multi)m='complex';else if(S.ms.goe)m='oxygen';else m='primordial';SND.setMood(m);}
+let sndSp=-1,sndAl=-1,sndPend=false,sndOver=false,sndMT=0;
 function frame(){
+ if(window.SND){const nw=performance.now();if(nw-sndMT>1000){sndMT=nw;sndMood();}SND.tick();}
  if(S&&!$('sim').hidden){
   if(running&&!S.over&&!S.pending){acc+=SPEEDS[speedIdx];let n=0;const t0=performance.now();while(acc>=1&&performance.now()-t0<13){E.step(S);acc-=1;n++;if(S.over||S.pending)break;}if(acc>2)acc=Math.min(acc,SPEEDS[speedIdx]+1);if(n)afterSteps();}
   const now=performance.now();if(now-lastRateT>1000){yrsRate=(S.years-lastRateY)/((now-lastRateT)/1000);lastRateT=now;lastRateY=S.years;updSpd();}
@@ -482,6 +488,8 @@ function frame(){
  requestAnimationFrame(frame);
 }
 function afterSteps(){
+ if(window.SND){if(sndSp>=0&&S.species.length>sndSp&&S.species.length-sndSp<20)SND.sfx('spec');if(sndAl>=0&&S.alive.length<sndAl&&sndAl-S.alive.length<5&&S.species.length===sndSp)SND.sfx('ext');sndSp=S.species.length;sndAl=S.alive.length;
+  if(S.pending&&!sndPend)SND.sfx('decide',true);sndPend=!!S.pending;if(S.over&&!sndOver)SND.sfx('fade',true);sndOver=!!S.over;for(const e of S.newEv)SND.ev(e);}
  if(S.newEv.length){const ev=S.newEv.slice();for(const e of ev)if(e.kind!=='event'&&e.kind!=='birth'&&e.kind!=='era')toast(e);S.newEv.length=0;checkExplain(ev);}
  const now=performance.now();if(now-lastPanel>600){lastPanel=now;renderHUD();renderPanel(false);}
  checkChallenge();
@@ -526,7 +534,7 @@ function drawAnims(ctx,W,H){const now=performance.now();
   if(a.k==='volc'){if(t>3)return false;const p=animPos(a.c,W,H);if(!p)return true;const [x,y]=p;const al=Math.sin(Math.PI*t/3)*0.6;const r=W*0.025*(1+0.25*Math.sin(t*6));const g=ctx.createRadialGradient(x,y,0,x,y,r*2.2);g.addColorStop(0,`rgba(255,120,40,${al.toFixed(3)})`);g.addColorStop(1,'rgba(255,60,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*2.2,0,7);ctx.fill();return true;}
   if(a.k==='glow'){if(t>2.8)return false;const al=Math.sin(Math.PI*t/2.8)*0.22;const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.75);g.addColorStop(0,`rgba(${a.col},0)`);g.addColorStop(1,`rgba(${a.col},${al.toFixed(3)})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);return true;}
   return false;});}
-function showBanner(txt,re){const b=$('banner');if(!b)return;b.innerHTML=`<small>${re?'An era returns':'New era'}</small>${esc(txt)}`;b.classList.toggle('re',!!re);b.classList.remove('show');void b.offsetWidth;b.classList.add('show');clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('show'),re?1800:3600);}
+function showBanner(txt,re){const b=$('banner');if(!b)return;if(window.SND)SND.sfx(re?'era2':'era');b.innerHTML=`<small>${re?'An era returns':'New era'}</small>${esc(txt)}`;b.classList.toggle('re',!!re);b.classList.remove('show');void b.offsetWidth;b.classList.add('show');clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('show'),re?1800:3600);}
 function dot(ctx,a,x,y,W){if(a.civ&&S.civ&&S.civ.stage>=1){const st=S.civ.stage;const r=(2.5+st*1.3)*(W<500?0.8:1);const g=ctx.createRadialGradient(x,y,0,x,y,r*2.2);g.addColorStop(0,`rgba(255,230,150,${(0.35+0.08*st).toFixed(2)})`);g.addColorStop(1,'rgba(255,190,90,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*2.2,0,7);ctx.fill();}const sz=(1.1+(a.ph.ls+6)/7.5*2.6)*(W<500?0.85:1);let c=a.rgb;if(!c||a.rgbMode!==colorMode){c=a.rgb=D.agentRGB(a,S,colorMode);a.rgbMode=colorMode;}
  const al=(hiSp>=0?(a.sp===hiSp?1:0.12):0.92)*(a.fa==null?1:a.fa);ctx.fillStyle=D.rgb(c,al);ctx.beginPath();ctx.arc(x,y,sz,0,7);ctx.fill();if(hiSp===a.sp){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1;ctx.stroke();}}
 {const cv=$('map');let down=null;
@@ -1374,4 +1382,14 @@ let rzT=0;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout
 /* 시작 */
 renderSteps();renderModes();renderStage();
 if(window.EVO_TOUR){lsSet(TOURK,'1');setTimeout(()=>tourStart(),200);}else if(window.EVO_TOUR===undefined&&!lsGet(TOURK))setTimeout(()=>askTour(false),400);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&window.SND)SND.sfx('click');},true);
+function sndIcon(){const b=$('bSnd');if(!b||!window.SND)return;b.innerHTML=(SND.pref.on?'🔊':'🔇')+' Sound';b.setAttribute('aria-pressed',SND.pref.on);}
+function showSnd(){if(!window.SND)return;const p=SND.pref;
+ openSheet(`<h2>Sound</h2><p class="sdesc">The music changes with the state of the planet — primordial ocean, age of oxygen, multicellular life, life on land, intelligence, civilization, snowball planet, crisis, and a lifeless world. Events have their own sound effects. Every sound is synthesized live in the browser.</p>
+ <label class="chk" style="margin:12px 0"><input type="checkbox" id="sndOn" ${p.on?'checked':''}> Sound on</label>
+ <div class="sndsl"><span>Music</span><input type="range" min="0" max="100" value="${Math.round(p.music*100)}" data-snd="music" aria-label="Music volume"><b>${Math.round(p.music*100)}</b></div>
+ <div class="sndsl"><span>Effects</span><input type="range" min="0" max="100" value="${Math.round(p.sfx*100)}" data-snd="sfx" aria-label="Sound effects volume"><b>${Math.round(p.sfx*100)}</b></div>`,sh=>{
+  sh.querySelector('#sndOn').onchange=e=>{SND.set('on',e.target.checked);sndIcon();};
+  sh.querySelectorAll('[data-snd]').forEach(r=>{r.oninput=()=>{SND.set(r.dataset.snd,+r.value/100);r.nextElementSibling.textContent=r.value;};r.onchange=()=>{if(r.dataset.snd==='sfx')SND.sfx('good',true);};});});}
+if($('bSnd')){$('bSnd').onclick=showSnd;sndIcon();}
 }

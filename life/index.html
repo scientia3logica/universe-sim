@@ -396,6 +396,8 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
  .kpis .kpi{flex:0 0 auto;min-width:92px}
  .left{gap:8px}
 }
+.sndsl{display:grid;grid-template-columns:90px 1fr 36px;align-items:center;gap:10px;margin:10px 0}.sndsl b{font-family:var(--mono,monospace);font-weight:500;text-align:right;color:var(--muted)}
+.hmSnd{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:3;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:inherit;border-radius:999px;width:40px;height:40px;font-size:17px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -434,6 +436,7 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
     <button class="btn sm" id="bRestart">다시 시작</button>
     <button class="btn sm bHelp" id="bHelp2">도우미</button>
     <button class="btn sm" id="bGloss">용어 사전</button>
+    <button class="btn sm" id="bSnd" aria-label="소리 설정">🔊 소리</button>
     <label class="btn sm chk apl2"><input type="checkbox" id="apT2"> 중요 순간 멈춤</label>
     <button class="btn sm" id="bTour2">튜토리얼</button>
    </div>
@@ -464,6 +467,7 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
 <div id="coach" hidden><div id="coachHole"></div><div id="coachCard" role="dialog" aria-live="polite"></div></div>
 
 </div>
+<script src="sound.js"></script>
 <script src="site-preload.js"></script>
 <script src="boot.js"></script>
 <script src="site-overrides.js"></script>
