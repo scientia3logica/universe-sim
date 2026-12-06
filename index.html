@@ -280,7 +280,10 @@ body.bright #era{color:#8a3d00}
 .aChap .sn{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--c);font-weight:700;margin-bottom:3px}
 .aChap .nm{display:block;font-size:13px;font-weight:600}
 @media (max-width:700px){#aCap:not(.center){left:10px;right:10px;width:auto;bottom:128px;padding:12px 14px}.aChap{bottom:64px;gap:6px}.aChap button{flex-basis:96px;padding:7px 9px}.aChap .nm{font-size:12px}}
-#anim:not(.sv) #svHud,#anim:not(.sv) #svBan,#anim:not(.sv) .svCtl{display:none}
+#anim:not(.sv) #svHud,#anim:not(.sv) #svBan,#anim:not(.sv) #svSlo,#anim:not(.sv) .svCtl{display:none}
+#svSlo{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));max-width:min(340px,calc(100vw - 340px));padding:8px 13px;border-radius:999px;background:rgba(10,14,28,.72);border:1px solid rgba(150,190,255,.55);color:#cfe0ff;font-size:12px;line-height:1.45;opacity:0;transform:translateY(-6px);transition:opacity .5s,transform .5s;pointer-events:none;backdrop-filter:blur(8px)}
+#svSlo.on{opacity:1;transform:none}
+#svSloBtn[aria-pressed="false"]{opacity:.6}
 #anim.sv canvas{touch-action:none;cursor:grab}
 #svHud{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:min(290px,62vw);padding:12px 14px;border-radius:12px;background:rgba(8,11,20,.62);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(8px);pointer-events:none}
 #svHud h2{margin:0;font-size:17px;font-weight:650}
@@ -292,7 +295,7 @@ body.bright #era{color:#8a3d00}
 .svCtl button{padding:9px 16px;border-radius:9px;background:rgba(20,24,38,.75);border:1px solid rgba(255,255,255,.14);font-size:13px;color:#e6ebf7}
 .svHint{font-size:11.5px;color:#8f99b3;margin-right:8px}
 .act.img{border-color:rgba(160,190,255,.55);color:#cfe0ff}
-@media (max-width:700px){#svBan{top:auto;bottom:84px;max-width:calc(100vw - 28px)}.svHint{width:100%;text-align:center;margin:0}#svHud{width:min(250px,70vw);padding:10px 12px}}
+@media (max-width:700px){#svSlo{top:auto;bottom:130px;right:14px;max-width:calc(100vw - 28px)}#svBan{top:auto;bottom:84px;max-width:calc(100vw - 28px)}.svHint{width:100%;text-align:center;margin:0}#svHud{width:min(250px,70vw);padding:10px 12px}}
 .sl.xs{padding:5px 12px 5px 22px}.sl.xs span{font-size:11.5px;min-width:86px;color:var(--muted)}.sl.xs b{min-width:92px;font-size:11px}.sl.off,.xcond.off{opacity:.4}
 .fwm{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px}.fwm b,.fwm span{grid-column:1}.fwm button,.fwm em{grid-column:2;grid-row:1/span 2}.undoneTag{font-style:normal;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px}.fwm.undone b{text-decoration:line-through;opacity:.6}.act.sm{font-size:11px;padding:4px 10px}li .act.sm{margin-top:4px}
 .xcond{padding:6px 12px 10px 22px}.xcond>span{display:block;font-size:11.5px;color:var(--muted);margin-bottom:6px}.xcond .chip{font-size:11px}
@@ -411,8 +414,8 @@ body.bright #era{color:#8a3d00}
   <canvas id="animCv"></canvas><div class="aShade"></div>
   <div id="aPrep" hidden><span>고화질 장면 준비 중</span><div><i></i></div></div><div id="aTime"></div><div id="aData"></div><div id="aCnt"></div>
   <div id="aCap"></div>
-  <div id="svHud"></div><div id="svBan" role="status"></div>
-  <div class="svCtl"><span class="svHint">드래그: 회전 · 휠/핀치: 확대 · 천체를 누르면 그 천체로 이동</span><button id="svPause">시간 멈춤</button><button id="svClose">닫기</button></div>
+  <div id="svHud"></div><div id="svBan" role="status"></div><div id="svSlo" aria-live="polite"></div>
+  <div class="svCtl"><span class="svHint">드래그: 회전 · 휠/핀치: 확대 · 천체를 누르면 그 천체로 이동</span><button id="svSloBtn" aria-pressed="true">슬로모션 켬</button><button id="svPause">시간 멈춤</button><button id="svClose">닫기</button></div>
   <div class="aChap" id="aChap"></div>
   <div class="aCtl"><div class="aBar"><i id="aBarI"></i></div>
     <div class="aBtns"><button id="aPrev">이전 장면</button><button id="aPause">일시정지</button><button id="aSkip">다음 장면</button><button id="aClose">닫기</button></div></div>
@@ -4249,7 +4252,8 @@ function frame(now){
     let earlyLog=false;
     if(V.auto&&!V.replay&&!V.ff&&S.Tc>T_RECK()&&S.t<0.002){earlyLog=true;const tp=1e-44/3.156e16,sub1=S.t<1/3.156e16,dps=earlyDps(Math.max(S.t,tp),sub1);
       gyrPerS=Math.max(S.t,tp)*(Math.pow(10,dps*dt)-1)/Math.max(dt,1e-3);V.autoSpd=gyrPerS;}
-    if(V.replay){const r=V.replay,prev=r.t;r.t+=gyrPerS*dt;
+    const SLK=(typeof ANIM!=='undefined'&&ANIM.live&&!V.ff)?ANIM.slowK:1; /* 3D 보기 특수 사건 슬로모션 (1 = 보통 속도) */
+    if(V.replay){const r=V.replay,prev=r.t;r.t+=gyrPerS*SLK*dt;
       if(r.t>=S.t){goLive();}else{const ev=eventsBetween(prev,r.t);countEvents(ev);for(const e of ev)addPopup(e,popNow);}}
     else if(S.t<T_END){
       const KK=V.auto?AUTO_K[V.autoMode==null?1:V.autoMode]:1;
@@ -4257,13 +4261,13 @@ function frame(now){
       if(V.auto){if(S.Tc>T_RECK()*0.95&&!V.ff&&!earlyLog)gyrPerS=Math.min(gyrPerS,COS.tRec/1.2*KK);
         else if(!S.flags.firstStar&&!V.ff)gyrPerS=Math.min(gyrPerS,0.04*KK);V.autoSpd=gyrPerS;}
       const manual=!V.auto&&!V.ff;
-      let d=manual?gyrPerS*rdt+(V.tDebt||0):gyrPerS*dt; /* 수동: 실제 흐른 시간 기준 (프레임이 느려도 속도 유지) */
+      let d=manual?gyrPerS*SLK*rdt+(V.tDebt||0):gyrPerS*SLK*dt; /* 수동: 실제 흐른 시간 기준 (프레임이 느려도 속도 유지) */
       if(V.ff){const rem=V.ff.target-S.t;if(!V.ff.lin)V.ff.lin=Math.max(rem/6,1e-4);d=Math.max(d,rem*dt*1.6,V.ff.lin*dt);d=Math.min(d,rem);}
       if(earlyLog)d=gyrPerS*dt;
       const tB=S.t;if(d>0)advance(d,dt,(V.ff||d>0.05)?26:11);
       /* 한 프레임 계산 예산 안에 다 못 간 시간은 다음 프레임으로 넘김 (최대 1초 분량) → 실제 흐름이 표시 속도와 일치 */
-      V.tDebt=manual&&S.t<T_END?clamp(d-(S.t-tB),0,gyrPerS):0;
-      if(manual&&rdt>0){const r=(S.t-tB)/rdt;V.realRate=V.realRate==null?r:V.realRate+(r-V.realRate)*Math.min(1,dt*1.5);V.realT=now;}
+      V.tDebt=manual&&S.t<T_END?clamp(d-(S.t-tB),0,gyrPerS*SLK):0;
+      if(manual&&rdt>0&&SLK>0.999){const r=(S.t-tB)/rdt;V.realRate=V.realRate==null?r:V.realRate+(r-V.realRate)*Math.min(1,dt*1.5);V.realT=now;}
       if(V.ff&&S.t>=V.ff.target-1e-9){V.ff=null;toast(fmtGyr(S.t)+_t[2693]);}
       if(S.t>=T_END){V.playing=false;V.ff=null;syncPlay();if(!V.ended){V.ended=true;record(now,true);const ft=COS.crunch?'crunch':COS.rip?'rip':'freeze';render(FR,now);fxStart(ft,now);setTimeout(showEnding,FX_DUR[ft]+(ft==='freeze'?500:700));}}
     }
@@ -5130,6 +5134,7 @@ const ANIM=(()=>{
     const m=Math.min(W,H),kind=s.kind;
     C.setTransform(DPR,0,0,DPR,0,0);C.globalCompositeOperation='source-over';C.globalAlpha=1;C.fillStyle='#000';C.fillRect(0,0,W,H);starfield(0.5,0.3);
     if(!sv.drag)sv.yaw+=dt*0.05;sv.zoom+=(sv.zt-sv.zoom)*(1-Math.exp(-dt*4));const z=sv.zoom;
+    const kindChg=kind!==sv.kind;if(kindChg)sloKind(sv.kind,kind,s0);
     if(kind!==sv.kind){if(kind==='wd'&&sv.kind==='star'){sv.pn=elapsed;SND.sfx('cosmo',null,true);}else if(sv.kind==='star'||kind==='gone'){sv.boom=elapsed;sv.boomR=Math.min(sv.lastR||m*0.08,m*0.2);SND.sfx('bigsn',null,true);sv.focus=null;sv.zt=1;}sv.kind=kind;}
     const P=kind==='gone'?null:starProps(s,t),SP=Math.max(0.05,Math.sin(sv.pitch)),CP=Math.cos(sv.pitch),cyw=Math.cos(sv.yaw),syw=Math.sin(sv.yaw);
     sv.ox+=(sv.fx-sv.ox)*(1-Math.exp(-dt*5));sv.oy+=(sv.fy-sv.oy)*(1-Math.exp(-dt*5));
@@ -5148,12 +5153,12 @@ const ANIM=(()=>{
     if(cp){const Pc=starProps(cp,t),Rc=bodyR(cp,Pc,m)*z,rc=Rs+Rc+m*z*(0.035+0.03*Math.log10(1+s.binA)),q=proj(rc,elapsed*0.5/(1+Math.log10(1+s.binA)));
       C.globalCompositeOperation='source-over';C.strokeStyle='rgba(255,215,160,0.22)';C.lineWidth=1;C.setLineDash([4,6]);C.beginPath();C.ellipse(cx,cy,rc,rc*SP,0,0,TAU);C.stroke();C.setLineDash([]);
       bodies.push({d:q[2],x:q[0],y:q[1],R:Rc,o:cp,rel:[q[3],q[4]*SP],lab:cp.name+_t[1179],f:()=>svBody(cp,Pc,q[0],q[1],Rc,1,m)});inner=rc+Rc;}
-    const pl=P?genPlanets(s0):null;let nVis=0;
+    const pl=P?genPlanets(s0):null;let nVis=0;const seen=new Map();
     if(pl){const vis=[];for(const p of pl){const pi=planetInfo(s,p,t);if(pi.status)continue;if(kind==='star'&&P.R*0.00465>pi.a)continue;vis.push([p,pi]);}nVis=vis.length;
       if(nVis){const la=vis.map(v=>Math.log(v[1].a)),l0=Math.min(...la),l1=Math.max(...la),r0=inner*1.2+m*z*0.07,r1=Math.max(r0+m*z*0.12,Math.min(W*0.46,m*0.8)*z),amin=Math.exp(l0);
         vis.forEach(([p,pi],i)=>{const r=nVis===1?(r0+r1)/2:r0+(r1-r0)*(la[i]-l0)/(l1-l0||1),q=proj(r,strH(p.name)*TAU+elapsed*(0.45*Math.pow(amin/pi.a,0.7)+0.035));
           C.globalCompositeOperation='source-over';C.strokeStyle=sv.focus===p?'rgba(255,205,120,0.5)':'rgba(170,185,220,0.2)';C.lineWidth=1;C.beginPath();C.ellipse(cx,cy,r,r*SP,0,0,TAU);C.stroke();
-          const Rp=m*z*clamp(0.007+0.0062*Math.pow(p.r,0.62),0.009,0.036),civ=civs.find(c=>c.planet===p),lk=plLook(p,pi,civ),ln=Math.hypot(q[3],q[4])||1,L=[-q[3]/ln,q[4]*SP/ln,-q[4]*CP/ln];
+          const Rp=m*z*clamp(0.007+0.0062*Math.pow(p.r,0.62),0.009,0.036);seen.set(p,[q[3]/z,q[4]*SP/z,Rp/z,pi.a]);const civ=civs.find(c=>c.planet===p),lk=plLook(p,pi,civ),ln=Math.hypot(q[3],q[4])||1,L=[-q[3]/ln,q[4]*SP/ln,-q[4]*CP/ln];
           bodies.push({d:q[2],x:q[0],y:q[1],R:Rp,o:p,rel:[q[3],q[4]*SP],lab:p.name+(civ?' · '+civ.name:''),civ,f:()=>{if(q[0]<-Rp*3||q[0]>W+Rp*3||q[1]<-Rp*3||q[1]>H+Rp*3)return;
             const ring=()=>{C.globalCompositeOperation='lighter';C.strokeStyle='rgba(235,220,185,0.55)';C.lineWidth=Math.max(1,Rp*0.22);};
             if(lk.ring){ring();C.beginPath();C.ellipse(q[0],q[1],Rp*1.9,Rp*1.9*SP*0.9,0.25,Math.PI,TAU);C.stroke();}
@@ -5170,15 +5175,82 @@ const ANIM=(()=>{
         C.globalCompositeOperation='lighter';for(let i=0;i<500;i++){const a=hash(i*3)*TAU,b=Math.acos(2*hash(i*5)-1),rr=Rr*(0.85+hash(i*11)*0.3);glow(i%3?'orange':i%2?'teal':'pink',cx+Math.sin(b)*Math.cos(a)*rr,cy+Math.cos(b)*rr*0.95,(2+hash(i)*5)*(m/700),0.45*(1-v));}
         C.globalAlpha=0.5*(1-v);C.strokeStyle='#fff2dc';C.lineWidth=2;C.beginPath();C.arc(cx,cy,Rr*1.1,0,TAU);C.stroke();
         if(fl>0){C.globalCompositeOperation='source-over';C.globalAlpha=fl*0.85;C.fillStyle='#fff';C.fillRect(0,0,W,H);}C.globalAlpha=1;}}
+    sloPlanets(seen,kindChg);sloDebris(cx,cy,z);
     bloomK+=((quality>0?1:0)-bloomK)*Math.min(1,dt*1.5);if(bloomK>0.02)bloom(0.9*bloomK);
     C.globalCompositeOperation='source-over';C.globalAlpha=1;const vg=C.createRadialGradient(W/2,H/2,m*0.4,W/2,H/2,Math.hypot(W,H)*0.6);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,0.6)');C.fillStyle=vg;C.fillRect(0,0,W,H);
+    sloBars();
     // 이름표 · 초점
     C.font='500 11px "IBM Plex Sans KR",sans-serif';C.textBaseline='middle';
     let f=null;for(const b of bodies){if(b.x<0||b.y<0||b.x>W||b.y>H)continue;C.fillStyle=b.civ?'hsla('+b.civ.hue+',90%,76%,0.95)':b.o?'rgba(210,218,236,0.8)':'rgba(255,236,200,0.9)';C.fillText(b.lab,b.x+Math.min(b.R,m*0.25)*0.75+7,b.y-Math.min(b.R,m*0.25)*0.75-4);if(b.o&&b.o===sv.focus)f=b;}
     if(sv.focus&&f){sv.fx=f.rel[0]/z;sv.fy=f.rel[1]/z;}else{sv.fx=0;sv.fy=0;if(sv.focus&&!f){sv.focus=null;sv.zt=1;}}
     sv.bodies=bodies;
     if(elapsed-sv.hudT>0.25){sv.hudT=elapsed;svHud(P,civs,pl?pl.length:0,nVis);}
+    sloUpdate(dt,s0,t,P,kind,seen);
   }
+
+  /* ── 특수 사건 슬로모션 ──
+     3D 보기에서 적색거성 팽창 · 초신성 · 행성 파괴 같은 사건이 오면 시간을 느리게 흘린다.
+     ① 시뮬 시간(우주의 나이): 사건 직전에는 남은 시간에 비례해 감속(자동차가 정지선 앞에서 서서히 멈추듯),
+        팽창 단계는 최소 몇 초에 걸쳐 보이도록 늘이고, 사건 직후 몇 초는 가장 느린 속도로 붙든다.
+     ② 화면 연출 시간(elapsed): 폭발·잔해 연출과 자전·공전을 함께 느리게 돌려 '슬로모션'처럼 보이게 한다.
+     둘 다 로그 눈금에서 부드럽게 바뀌고, 사건이 끝나면 원래 속도로 천천히 돌아온다. */
+  const L2=(ko,en)=>EN_FLAG?en:ko;
+  const SLO={on:true,k:1,vis:1,hold:0,whyHold:'',why:'',deb:[],seen:null,txt:'',gone:new Set()};
+  try{SLO.on=localStorage.getItem('uni-slowmo')!=='0';}catch(e){}
+  const SLO_MIN=0.01,SLO_TB=1.0; // 최저 1/100배속 · 감속 거리(현재 속도로 1초 안에 닿을 거리부터 감속)
+  const SLO_LAB={rgb:['적색거성 팽창','Red giant swelling'],rsg:['적색초거성 팽창','Red supergiant swelling'],agb:['점근거성가지 · 외피 팽창','AGB · envelope swelling'],pn:['행성상 성운 방출','Planetary nebula ejection'],
+    lbv:['고광도 청색변광성 분출','LBV eruption'],wr:['울프-레이에 항성풍','Wolf–Rayet wind'],wd:['백색왜성 탄생','White dwarf birth'],ns:['초신성 → 중성자별','Supernova → neutron star'],bh:['초신성 → 블랙홀','Supernova → black hole'],none:['쌍불안정성 초신성','Pair-instability supernova']};
+  const SLO_DUR={rgb:14,rsg:12,agb:12,pn:8,lbv:8,wr:8}; // 그 단계를 실제 시간으로 최소 몇 초에 걸쳐 보여 줄지
+  function sloLab(k,s){if(k==='bh'&&s.fate&&s.fate.sn==='fail')return L2('블랙홀 직접 붕괴','Direct collapse to a black hole');const l=SLO_LAB[k];return l?L2(l[0],l[1]):'';}
+  function sloReset(){SLO.k=1;SLO.vis=1;SLO.hold=0;SLO.deb=[];SLO.seen=null;SLO.gone=new Set();SLO.why='';SLO.txt='';const e=$('svSlo');if(e){e.classList.remove('on');e.textContent='';}sloBtn();}
+  function sloBtn(){const b=$('svSloBtn');if(!b)return;const t=SLO.on?L2('슬로모션 켬','Slow-mo on'):L2('슬로모션 끔','Slow-mo off');if(b.textContent!==t)b.textContent=t;b.setAttribute('aria-pressed',SLO.on);
+    b.title=L2('적색거성·초신성·행성 파괴 같은 사건이 오면 자동으로 느리게 보여 줍니다','Automatically slows time down for red giants, supernovae, planet destruction and similar events');}
+  function sloLive(){return SLO.on&&V.playing&&!V.ff&&!tlDrag;}
+  function sloKind(prev,kind,s){if(!sloLive())return;let w='';
+    if(kind==='wd'&&prev==='star')w=L2('행성상 성운 방출 → 백색왜성 탄생','Planetary nebula → white dwarf');
+    else if(kind==='ns')w=L2('초신성 폭발 → 중성자별','Supernova → neutron star');
+    else if(kind==='bh')w=prev==='star'&&s.fate&&s.fate.sn==='fail'?L2('블랙홀 직접 붕괴','Direct collapse to a black hole'):prev==='star'?L2('초신성 폭발 → 블랙홀','Supernova → black hole'):L2('병합 → 블랙홀','Merger → black hole');
+    else if(kind==='gone')w=prev==='wd'?L2('Ia형 초신성 · 백색왜성 완전 파괴','Type Ia supernova · white dwarf destroyed'):prev==='star'?L2('별의 최후 · 완전히 소멸','The star’s end · completely destroyed'):L2('천체 소멸','Object destroyed');
+    if(!w)return;SLO.hold=kind==='wd'?4:7;SLO.whyHold=w;}
+  function sloPlanets(seen,kindChg){const prev=SLO.seen;SLO.seen=seen;
+    if(!prev||kindChg||!sloLive()||!sv||sv.kind!=='star')return;
+    for(const [p,v] of prev)if(!seen.has(p)&&!SLO.gone.has(p)){SLO.gone.add(p);SLO.deb.push({x:v[0],y:v[1],R:v[2],t0:elapsed,id:(strH(p.name)*997)|0});
+      SLO.hold=Math.max(SLO.hold,4.5);SLO.whyHold=L2('행성 파괴 · ','Planet destroyed · ')+p.name+L2(' (팽창한 별에 삼켜짐)',' (engulfed by the swollen star)');}}
+  function sloDebris(cx,cy,z){if(!SLO.deb.length)return;C.globalCompositeOperation='lighter';
+    SLO.deb=SLO.deb.filter(d=>{const u=(elapsed-d.t0)/5;if(u>=1||u<0)return false;const x=cx+d.x*z,y=cy+d.y*z,R=Math.max(d.R*z,2),fade=1-u;
+      glow('hot',x,y,R*(2+7*easeO(Math.min(1,u*3))),0.9*Math.max(0,1-u*4)); // 섬광
+      glow('orange',x,y,R*(3+6*u),0.45*fade);
+      for(let i=0;i<40;i++){const a=hash(d.id*7+i*13)*TAU,sp=0.5+hash(d.id+i*29)*1.5,r=R*(1+easeO(u)*7*sp); // 흩어지는 파편
+        glow(i%3?'orange':'red',x+Math.cos(a)*r,y+Math.sin(a)*r*0.85,R*(0.22+0.35*hash(i*3+d.id))*(1-u*0.6),0.65*fade);}
+      C.globalAlpha=0.55*fade;C.strokeStyle='rgba(255,190,120,1)';C.lineWidth=1.2;C.beginPath();C.arc(x,y,R*(1.5+easeO(u)*9),0,TAU);C.stroke(); // 충격파 고리
+      return true;});
+    C.globalAlpha=1;C.globalCompositeOperation='source-over';}
+  function sloAmt(){return clamp(Math.log(1/Math.min(SLO.k,SLO.vis))/Math.log(6),0,1);}
+  function sloBars(){const a=sloAmt();if(a<0.01)return;const h=Math.round(H*0.06*sstep(0,1,a));C.globalCompositeOperation='source-over';C.globalAlpha=0.85;C.fillStyle='#000';C.fillRect(0,0,W,h);C.fillRect(0,H-h,W,h);C.globalAlpha=1;} // 영화식 레터박스
+  function sloUpdate(dt,s0,t,P,kind,seen){
+    const base=V.auto?V.autoSpd:speedMyr()/1000,live=SLO.on&&!V.ff&&!tlDrag&&base>0;let tgt=1,why='',vis=1,hard=1; // live: 멈춤 중에도 계산해 두어야 재생 첫 프레임에 사건을 건너뛰지 않음
+    if(live){
+      if(kind==='star'&&s0.st&&t>=s0.tb){const i=stageIdxAt(s0,t-s0.tb),cur=s0.st[i];
+        // ① 지금 진행 중인 팽창·분출 단계를 최소 SLO_DUR초에 걸쳐 보이도록 늘임
+        if(cur.k==='wd'||cur.k==='ns'||cur.k==='bh'||cur.k==='none'){tgt=0;why=sloLab(cur.k,s0)+L2(' 임박',' imminent');} // 최후의 순간이 지났지만 시뮬이 아직 처리하기 전
+        const D=SLO_DUR[cur.k];if(D&&isFinite(cur.b)){const k=(cur.b-cur.a)/D/base;if(k<tgt){tgt=k;why=sloLab(cur.k,s0);}}
+        // ② 다가오는 사건: 남은 시간이 '지금 속도로 SLO_TB초 거리' 안에 들어오면 남은 시간에 비례해 감속
+        for(let j=i+1;j<s0.st.length;j++){const k=s0.st[j].k;if(!SLO_LAB[k])continue;const rem=s0.tb+s0.st[j].a-t;if(rem>0){const kk=rem/(base*SLO_TB);if(kk<tgt){tgt=kk;why=sloLab(k,s0)+L2(' 임박',' imminent');}}break;}
+        // ③ 팽창하는 별의 반지름이 행성 궤도의 70%를 넘으면 감속 (100%가 되면 삼켜짐)
+        if(P)for(const [p,v] of seen){const r=P.R*0.00465/v[3];if(r>0.7){const kk=(1-r)/0.3;if(kk<tgt){tgt=kk;why=L2('행성 삼킴 임박 · ','Planet about to be engulfed · ')+p.name;}}}}
+      hard=tgt; // ①②③은 남은 거리로 이미 부드럽게 변하므로 바로 적용 (늦으면 사건을 지나쳐 버림)
+      // ④ 방금 일어난 사건: 몇 초 동안 가장 느린 속도로 붙듦
+      if(SLO.hold>0){tgt=0;why=SLO.whyHold;}
+    }
+    if(V.playing)SLO.hold=Math.max(0,SLO.hold-dt);
+    if(SLO.on){if(sv.boom!=null){const v=(elapsed-sv.boom)/6;vis=Math.min(vis,0.25+0.75*sstep(0.3,1,v));} // 폭발 앞부분을 1/4배속으로
+      if(sv.pn!=null&&elapsed-sv.pn<4)vis=Math.min(vis,0.45);if(SLO.deb.length)vis=Math.min(vis,0.5);}
+    const a=Math.log(clamp(tgt,SLO_MIN,1)),b=Math.log(SLO.k);SLO.k=Math.min(Math.exp(b+(a-b)*(1-Math.exp(-dt*(a<b?6:1.3)))),Math.max(hard,SLO_MIN)); // 로그 눈금에서 부드럽게: 빨리 느려지고 천천히 돌아옴
+    SLO.vis+=(vis-SLO.vis)*(1-Math.exp(-dt*(vis<SLO.vis?8:1.5)));
+    const e=$('svSlo');if(!e)return;const on=SLO.k<0.93||SLO.vis<0.93;if(why)SLO.why=why;
+    if(on){const f=1/SLO.k,ft=f<1.5?'':' · '+L2('시간 ','time ')+'1/'+(f<10?f.toFixed(1):Math.round(f))+L2('배속','×'),txt='◐ '+L2('슬로모션','Slow motion')+ft+(SLO.why?' — '+SLO.why:'');
+      if(txt!==SLO.txt){e.textContent=txt;SLO.txt=txt;}}else SLO.why='';
+    e.classList.toggle('on',on);}
   function svBanner(txt){const b=$('svBan');b.textContent=txt;b.classList.add('on');clearTimeout(svBanner.t);svBanner.t=setTimeout(()=>b.classList.remove('on'),5000);}
   function svHud(P,civs,nPl,nVis){const s=sv.cur||sv.s,t=sv.t==null?S.t:sv.t,num=v=>v>=1e4||v<0.01?sci(v,2):(+v.toPrecision(3)).toLocaleString('ko-KR');
     if(s.hist&&s.hist.length!==sv.hn){if(sv.hn>=0&&s.hist.length>sv.hn&&!V.replay){const h=s.hist[s.hist.length-1];svBanner(fmtGyr(h.t)+' · '+h.text);}sv.hn=s.hist.length;}
@@ -5192,9 +5264,9 @@ const ANIM=(()=>{
     const h='<h2>'+esc(s.name)+'</h2><div class="svT">'+esc(s.kind==='gone'?_t[79]:starTypeStr(s,t))+'</div>'+R.map(r=>'<div class="svR"><span>'+r[0]+'</span><b>'+esc(r[1])+'</b></div>').join('');
     const el2=$('svHud');if(el2.dataset.h!==h){el2.innerHTML=h;el2.dataset.h=h;}
     const pb=$('svPause'),pt=V.playing?_t[2808]:_t[2809];if(pb.textContent!==pt)pb.textContent=pt;}
-  function svFrame(ts){if(!running||!sv)return;raf=requestAnimationFrame(svFrame);const dt=Math.min(0.05,(ts-last)/1000||0);avgDt=avgDt*0.95+Math.min(0.2,(ts-last)/1000||0)*0.05;if(elapsed>3){quality=avgDt>0.055?0:avgDt<0.03?1:quality;adaptRes();}last=ts;elapsed+=dt;try{svDraw(dt);}catch(e){console.error(e);}}
+  function svFrame(ts){if(!running||!sv)return;raf=requestAnimationFrame(svFrame);const dt=Math.min(0.05,(ts-last)/1000||0);avgDt=avgDt*0.95+Math.min(0.2,(ts-last)/1000||0)*0.05;if(elapsed>3){quality=avgDt>0.055?0:avgDt<0.03?1:quality;adaptRes();}last=ts;elapsed+=dt*SLO.vis;try{svDraw(dt);}catch(e){console.error(e);}}
   function openStar(s,focusP){if(running)return;initRes();WEB_RE=null;ERAC=null;dprCap=3;sphCap=768;slowN=fastN=0;elapsed=0;avgDt=0.016;quality=1;
-    sv={s,kind:s.kind,yaw:0.6,pitch:0.42,zoom:1,zt:1,ox:0,oy:0,fx:0,fy:0,focus:null,dys:0,dyHue:150,hn:-1,hudT:-1,boom:null,pn:null,snr:null,bodies:[],drag:false};
+    sloReset();sv={s,kind:s.kind,yaw:0.6,pitch:0.42,zoom:1,zt:1,ox:0,oy:0,fx:0,fy:0,focus:null,dys:0,dyHue:150,hn:-1,hudT:-1,boom:null,pn:null,snr:null,bodies:[],drag:false};
     if((S.civs||[]).some(c=>c.star===s&&['stellar','galactic'].includes(civState(c,S.t).ph)&&civState(c,S.t).alive))sv.dys=1;
     if(focusP){sv.focus=focusP;sv.zt=5;}
     resize();el.classList.add('sv');el.hidden=false;running=true;paused=false;last=performance.now();raf=requestAnimationFrame(svFrame);}
@@ -5259,16 +5331,17 @@ const ANIM=(()=>{
     initRes();dprCap=3;sphCap=768;slowN=fastN=0;shots=buildShots();si=0;shotT=0;elapsed=0;fired={};totalDur=shots.reduce((a,s)=>a+s.dur,0);buildChaps();syncChap();cam={tx:CX,ty:CY,tz:0,dist:320,yaw:0.3,pitch:0.5,fov:600};
     resize();el.hidden=false;running=true;paused=false;syncBtns();C.setTransform(1,0,0,1,0,0);C.fillStyle='#000';C.fillRect(0,0,cv.width,cv.height);
     prep(()=>{if(!running)return;SND.setAnim(true);avgDt=0.016;last=performance.now();raf=requestAnimationFrame(frame);});}
-  function close(){running=false;prepTok++;$('aPrep').hidden=true;cancelAnimationFrame(raf);el.hidden=true;el.classList.remove('sv');sv=null;SND.setAnim(false);}
+  function close(){running=false;prepTok++;$('aPrep').hidden=true;cancelAnimationFrame(raf);el.hidden=true;el.classList.remove('sv');sv=null;sloReset();SND.setAnim(false);}
   function jump(d){if(d>0){if(si<shots.length-1){elapsed+=shots[si].dur-shotT;si++;shotT=0;}}else{elapsed-=shotT;if(shotT<1&&si>0){si--;elapsed-=shots[si].dur;}shotT=0;elapsed=Math.max(0,elapsed);for(const k in fired)if(k.startsWith(String(si)))delete fired[k];}}
   addEventListener('resize',()=>{if(running)resize();});
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='svClose'){close();return;}if(b.id==='svPause'){V.playing=!V.playing;syncPlay();return;}
+    if(b.id==='svSloBtn'){SLO.on=!SLO.on;try{localStorage.setItem('uni-slowmo',SLO.on?'1':'0');}catch(err){}sloBtn();if(!SLO.on){SLO.hold=0;}return;}
     if(b.id==='aClose')close();else if(b.id==='aPause'){if(paused&&si===shots.length-1&&shotT>=shots[si].dur){si=0;shotT=0;elapsed=0;fired={};}paused=!paused;syncBtns();}
     else if(b.id==='aSkip')jump(1);else if(b.id==='aPrev')jump(-1);
     else if(b.dataset.chap!=null){const c=+b.dataset.chap,i=shots.findIndex(s=>s.ch===c);if(i>=0)goShot(i);}});
   addEventListener('keydown',e=>{if(!running)return;if(sv){if(e.key==='Escape')close();return;}if(e.key==='Escape')close();else if(e.key===' '){e.preventDefault();$('aPause').click();}else if(e.key==='ArrowRight')jump(1);else if(e.key==='ArrowLeft')jump(-1);});
-  return{open,close,openStar,get live(){return!!sv;},_sv:()=>sv,get running(){return running;},_shots:()=>shots,_seek:(i,tt)=>{si=i;shotT=tt||0;},_dbg:()=>({sphPerFr:+(sphMs/Math.max(frN,1)).toFixed(1),drawPerFr:+(frMs/Math.max(frN,1)).toFixed(1),n:sphLastN,_r:(sphMs=frMs=frN=0),prep:!$('aPrep').hidden,tex:Object.keys(TEX).filter(k=>/@hi/.test(k)).length,paused,quality,dprCap:+dprCap.toFixed(2),DPR:+DPR.toFixed(2),avgDt:+avgDt.toFixed(4),sc:shots[si]&&shots[si].sc})};
+  return{open,close,openStar,get live(){return!!sv;},get slowK(){return sv&&SLO.on?SLO.k:1;},_sv:()=>sv,get running(){return running;},_shots:()=>shots,_seek:(i,tt)=>{si=i;shotT=tt||0;},_dbg:()=>({sphPerFr:+(sphMs/Math.max(frN,1)).toFixed(1),drawPerFr:+(frMs/Math.max(frN,1)).toFixed(1),n:sphLastN,_r:(sphMs=frMs=frN=0),prep:!$('aPrep').hidden,tex:Object.keys(TEX).filter(k=>/@hi/.test(k)).length,paused,quality,dprCap:+dprCap.toFixed(2),DPR:+DPR.toFixed(2),avgDt:+avgDt.toFixed(4),sc:shots[si]&&shots[si].sc})};
 })();
 window.__SND=SND;window.__ANIM=ANIM;
 
