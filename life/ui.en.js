@@ -493,6 +493,7 @@ function afterSteps(){
  if(S.newEv.length){const ev=S.newEv.slice();for(const e of ev)if(e.kind!=='event'&&e.kind!=='birth'&&e.kind!=='era')toast(e);S.newEv.length=0;checkExplain(ev);}
  const now=performance.now();if(now-lastPanel>600){lastPanel=now;renderHUD();renderPanel(false);}
  checkChallenge();
+ if(window.TL)try{TL.after(S);}catch(e){console.error(e);}
  if(S.pending&&!decShown&&tourI<0&&!S.over&&$('sheetbg').hidden)showDecision();
  if(S.over&&!overShown){overShown=true;running=false;updPlay();renderHUD();renderPanel(true);if(tourI<0)showEnding();}
 }
@@ -844,10 +845,10 @@ function drawWeb(e){const cv=$('cvWeb');if(!cv)return;const {ctx,W,H}=fit(cv);ct
  if(!ls.length){ctx.fillStyle='#8fa2b0';ctx.font='12.5px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';ctx.fillText('No predation yet — everything makes its own food or feeds on dead matter',W/2,H-6);}
 }
 function line(cv,series,o){if(!cv)return;const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);const pl=58,pr=series.some(s=>s.right)?40:8,pt=6,pb=18;
- const xs=series[0].d;const x0=xs[0][0],x1=xs[xs.length-1][0]||1;const X=x=>pl+(x-x0)/Math.max(1,x1-x0)*(W-pl-pr);
+ const xs=series[0].d;const x0=o.x0!=null?o.x0:xs[0][0],x1=o.x1!=null?o.x1:(xs[xs.length-1][0]||1);const X=x=>pl+(x-x0)/Math.max(1,x1-x0)*(W-pl-pr);
  const rng=arr=>{let lo=Infinity,hi=-Infinity;for(const v of arr){if(v<lo)lo=v;if(v>hi)hi=v;}if(lo===hi){lo-=1;hi+=1;}return [lo,hi];};
  const L=series.filter(s=>!s.right),R=series.filter(s=>s.right);const tf=o.log?v=>Math.log10(Math.max(v,1e-12)):v=>v;
- const vals=[];for(const s of L){for(const p of s.d)vals.push(tf(p[1]));if(s.band)for(const b of s.band){vals.push(tf(b[0]));vals.push(tf(b[1]));}}
+ const vals=[];for(const s of (o.full?o.full.filter(s=>!s.right):L)){for(const p of s.d)vals.push(tf(p[1]));if(s.band)for(const b of s.band){vals.push(tf(b[0]));vals.push(tf(b[1]));}}
  let [lo,hi]=rng(vals);if(!o.log){const pad=(hi-lo)*0.08;const nn=lo>=0;lo-=pad;hi+=pad;if(nn&&lo<0)lo=0;}
  const Y=v=>pt+(1-(tf(v)-lo)/(hi-lo))*(H-pt-pb);
  ctx.strokeStyle='rgba(255,255,255,.08)';ctx.fillStyle='#8fa2b0';ctx.font='10.5px IBM Plex Mono, monospace';ctx.textAlign='right';
@@ -855,10 +856,10 @@ function line(cv,series,o){if(!cv)return;const {ctx,W,H}=fit(cv);ctx.clearRect(0
  ctx.textAlign='left';ctx.fillText(E.fmtYears(x0),pl,H-4);ctx.textAlign='right';ctx.fillText(E.fmtYears(x1),W-pr,H-4);
  for(const s of L){if(s.band){ctx.fillStyle=s.c+'33';ctx.beginPath();s.d.forEach((p,j)=>{const x=X(p[0]),y=Y(s.band[j][1]);j?ctx.lineTo(x,y):ctx.moveTo(x,y);});for(let j=s.d.length-1;j>=0;j--)ctx.lineTo(X(s.d[j][0]),Y(s.band[j][0]));ctx.fill();}
   ctx.strokeStyle=s.c;ctx.lineWidth=1.6;ctx.beginPath();s.d.forEach((p,j)=>{const x=X(p[0]),y=Y(p[1]);j?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}
- if(R.length){let [l2,h2]=rng(R.flatMap(s=>s.d.map(p=>p[1])));l2=Math.min(0,l2);const Y2=v=>pt+(1-(v-l2)/(h2-l2))*(H-pt-pb);ctx.textAlign='left';ctx.fillStyle='#ff86c8';for(let k=0;k<=3;k++){const v=l2+(h2-l2)*k/3;ctx.fillText(Math.round(v),W-pr+4,pt+(1-k/3)*(H-pt-pb)+3);}
+ if(R.length){let [l2,h2]=rng((o.full?o.full.filter(s=>s.right):R).flatMap(s=>s.d.map(p=>p[1])));l2=Math.min(0,l2);const Y2=v=>pt+(1-(v-l2)/(h2-l2))*(H-pt-pb);ctx.textAlign='left';ctx.fillStyle='#ff86c8';for(let k=0;k<=3;k++){const v=l2+(h2-l2)*k/3;ctx.fillText(Math.round(v),W-pr+4,pt+(1-k/3)*(H-pt-pb)+3);}
   for(const s of R){ctx.strokeStyle=s.c;ctx.lineWidth=1.6;ctx.beginPath();s.d.forEach((p,j)=>{const x=X(p[0]),y=Y2(p[1]);j?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}}
 }
-function stack(cv,h,keys){if(!cv)return;const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);const pl=58,pr=8,pt=6,pb=18;const x0=h[0].y,x1=h[h.length-1].y;const X=x=>pl+(x-x0)/Math.max(1,x1-x0)*(W-pl-pr);const Y=v=>pt+(1-v)*(H-pt-pb);
+function stack(cv,h,keys,xr){if(!cv)return;const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);const pl=58,pr=8,pt=6,pb=18;const x0=xr?xr[0]:h[0].y,x1=xr?xr[1]:h[h.length-1].y;const X=x=>pl+(x-x0)/Math.max(1,x1-x0)*(W-pl-pr);const Y=v=>pt+(1-v)*(H-pt-pb);
  const base=h.map(()=>0);
  for(const [k,c] of keys){ctx.fillStyle=c;ctx.globalAlpha=0.8;ctx.beginPath();h.forEach((r,j)=>{const x=X(r.y),y=Y(base[j]+r[k]);j?ctx.lineTo(x,y):ctx.moveTo(x,y);});for(let j=h.length-1;j>=0;j--)ctx.lineTo(X(h[j].y),Y(base[j]));ctx.fill();h.forEach((r,j)=>base[j]+=r[k]);}
  ctx.globalAlpha=1;ctx.fillStyle='#8fa2b0';ctx.font='10.5px IBM Plex Mono, monospace';ctx.textAlign='right';ctx.fillText('100%',pl-4,pt+8);ctx.fillText('0%',pl-4,H-pb);ctx.textAlign='left';ctx.fillText(E.fmtYears(x0),pl,H-4);ctx.textAlign='right';ctx.fillText(E.fmtYears(x1),W-pr,H-4);}
@@ -1048,10 +1049,10 @@ function showEnding(){
  openSheet(`<h2 class="np">${o.kind==='engulf'?'The planet\'s end':'The end of life'}</h2><div class="ds" style="color:var(--bad)">${esc(o.text)}</div>
  <dl class="kv" style="margin-top:12px"><dt>Time life lasted</dt><dd>${E.fmtYears(S.years)}</dd><dt>Species that appeared</dt><dd>${S.species.length}</dd><dt>Most species alive at once</dt><dd>${peakSp}</dd><dt>Peak populations</dt><dd>${peakN}</dd>${S.civ||S.civHist?`<dt>Civilization</dt><dd>${S.civWin?'Reached an interstellar civilization':S.civ?esc(S.civ.name)+' · '+esc(E.CIV_ST[S.civ.stage].n):'All vanished'}</dd>`:''}<dt>Milestones reached</dt><dd>${ms}</dd><dt>Score · title</dt><dd>${S.score.toLocaleString()} · ${esc(E.rankOf(S.score))}</dd><dt>Achievements</dt><dd>${Object.keys(S.ach).length} / ${E.ACH.length}</dd>${S.chRes?`<dt>Challenge</dt><dd>${esc(CH(S.cfg.ch).n)} ${S.chRes.res==='win'?'success':'failed'}</dd>`:''}</dl>
  ${big.length?`<h5>Key milestones</h5><ul class="ev">${big.map(e=>`<li class="${e.kind}"><span class="tm">${esc(E.fmtYears(e.y))}</span><span>${esc(e.text)}</span></li>`).join('')}</ul>`:''}
- <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px"><button class="btn" id="eLook">Look through the records</button><button class="btn" id="eAgain">Again with a new seed</button><button class="btn pri" id="eSet">Change settings</button></div>`,
- sh=>{sh.querySelector('#eLook').onclick=()=>{closeSheet();setTab('charts');};sh.querySelector('#eAgain').onclick=()=>{closeSheet();$('bRestart').click();};sh.querySelector('#eSet').onclick=()=>{closeSheet();$('bSetup').click();};});
+ <div class="endbtns"><button class="btn" id="eTL">Record timelapse</button><button class="btn pri" id="eSet">Create new life in a different environment</button></div>`,
+ sh=>{sh.querySelector('#eTL').onclick=()=>{closeSheet();if(window.TL)TL.open(showEnding);};sh.querySelector('#eSet').onclick=()=>{closeSheet();$('bSetup').click();};});
 }
-function toast(e){const box=$('toast');const el=document.createElement('div');el.className='tst'+(e.kind==='bad'?' bad':e.kind==='star'?' star':e.kind==='good'?' good':e.kind==='choice'?' choice':e.kind==='ach'?' ach':e.kind==='civ'?' civ':e.kind==='tip'?' tip':'');el.innerHTML=`<small>${esc(E.fmtYears(e.y))}</small>${esc(e.text)}`;box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>el.remove(),e.kind==='big'?6000:4000);}
+function toast(e){const box=$('toast');const el=document.createElement('div');el.className='tst'+(e.kind==='bad'?' bad':e.kind==='star'?' star':e.kind==='good'?' good':e.kind==='choice'?' choice':e.kind==='ach'?' ach':e.kind==='civ'?' civ':e.kind==='tip'?' tip':'');el.innerHTML=`<small>${esc(E.fmtYears(e.y))}</small>${esc(e.text)}`;box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>el.remove(),e.kind==='big'?3800:2500);}
 
 /* ================= 이해 돕기: 용어 사전 · 지구 비교 · 해설 · 로드맵 · 중요한 순간 ================= */
 const GLOSS={
@@ -1392,4 +1393,8 @@ function showSnd(){if(!window.SND)return;const p=SND.pref;
   sh.querySelector('#sndOn').onchange=e=>{SND.set('on',e.target.checked);sndIcon();};
   sh.querySelectorAll('[data-snd]').forEach(r=>{r.oninput=()=>{SND.set(r.dataset.snd,+r.value/100);r.nextElementSibling.textContent=r.value;};r.onchange=()=>{if(r.dataset.snd==='sfx')SND.sfx('good',true);};});});}
 if($('bSnd')){$('bSnd').onclick=showSnd;sndIcon();}
+/* 타임랩스(timelapse.js)가 쓰는 연결 고리 */
+window.EVO_UI={get S(){return S;},get running(){return running;},set running(v){running=!!v;updPlay();},get tourI(){return tourI;},
+ openSheet,closeSheet,unlockSheet(){sheetLock=false;},renderPanel,renderHUD,toast,showEnding,paneEco,paneTree,paneCiv,line,stack,MET,SHC,fmtP,fx,esc,
+ withView(v,fn){const o=S,tm=treeMode,cc=E.civCandidate;S=v;treeMode='alive';if('cand' in v)E.civCandidate=()=>v.cand;try{return fn();}finally{S=o;treeMode=tm;E.civCandidate=cc;}}};
 }

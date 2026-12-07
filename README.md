@@ -13,7 +13,7 @@ Settings → Pages → Source: **Deploy from a branch**, Branch: **main** / **(r
 
 ## 구성
 - `index.html` — 평행우주 시뮬레이션 (아티팩트 https://claude.ai/artifact/F35FUrDRaUV11UC2QBskxt 그대로)
-- `life/` — 생명 진화 시뮬레이션 (아티팩트 https://claude.ai/artifact/KvXDboG7UQFqAT2RmxA9Gq 의 모든 파일 그대로: `index.html`, `boot.js`, `sound.js`, 한국어 `engine.js`·`draw.js`·`ui.js`, 영어 `*.en.js`)
+- `life/` — 생명 진화 시뮬레이션 (아티팩트 https://claude.ai/artifact/KvXDboG7UQFqAT2RmxA9Gq 의 모든 파일 그대로: `index.html`, `boot.js`, `sound.js`, `timelapse.js`(엔딩 창·기록 타임랩스), 한국어 `engine.js`·`draw.js`·`ui.js`, 영어 `*.en.js`)
 
 ## 사이트 전용 조정
 - `site-overrides.js` — 우주 시뮬에서 Claude 저장소를 쓰는 '코멘트'·'관리자 코드'를 숨기고, 위쪽 메뉴와 시작 화면에 '생명 진화 시뮬 →' 버튼을 넣습니다.
