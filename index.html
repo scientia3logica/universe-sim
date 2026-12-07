@@ -4539,9 +4539,9 @@ const ANIM=(()=>{
       d[o4]=r*dim;d[o4+1]=g*dim;d[o4+2]=b*dim;d[o4+3]=a;}
     Q.x.putImageData(Q.img,0,0);return Q.cv;}
   let sphMs=0,sphLastN=0,frMs=0,frN=0;
-  const SPH_STEPS=[96,128,192,256,320,384,512,640,768];
-  let sphCap=768;function sphN(R){const want=R*DPR*2*1.05,cap=quality>0?sphCap:384;for(const n of SPH_STEPS)if(n>=want)return Math.min(n,cap);return Math.min(768,cap);}
-  function drawSphere(x,y,R,o){if(R<1)return;const keep=o.n;if(keep==null)o.n=sphN(R);const _t=performance.now();const img=sphere(o);const _d=performance.now()-_t;sphMs+=_d;if(_d>12&&sphCap>384)sphCap=sphCap>512?512:384; // 느린 기기에서는 구 해상도 상한을 낮춤
+  const SPH_STEPS=[96,128,192,256,320,384,512,640,768,896,1024];
+  let sphCap=1024;function sphN(R){const want=R*DPR*2*1.05,cap=quality>0?sphCap:384;for(const n of SPH_STEPS)if(n>=want)return Math.min(n,cap);return cap;}
+  function drawSphere(x,y,R,o){if(R<1)return;const keep=o.n;if(keep==null)o.n=sphN(R);const _t=performance.now();const img=sphere(o);const _d=performance.now()-_t;sphMs+=_d;if(_d>12&&sphCap>384)sphCap=sphCap>768?768:sphCap>512?512:384; // 느린 기기에서는 구 해상도 상한을 낮춤
    sphLastN=o.n;o.n=keep;C.drawImage(img,x-R,y-R,R*2,R*2);}
 
   /* ===== 스프라이트 ===== */
@@ -4685,6 +4685,7 @@ const ANIM=(()=>{
         near.sort((a,b)=>a[0]-b[0]);for(let k=0;k<Math.min(2,near.length);k++)out.push(P[0],near[k][1],near[k][0]/cell);}}
     return F._lk=out;}
   const WSX=new Float32Array(20000),WSY=new Float32Array(20000),WSD=new Float32Array(20000),WSM=new Float32Array(20000);
+  const WFC=document.createElement('canvas'),WFX=WFC.getContext('2d');
   function drawWeb(t,o){o=o||{};const fr=framesAt(t);if(!fr)return;const A=fr.A,B=fr.B,q=fr.q,mB=B?gmap(B):null,gf=A.gf,gi=A.gi;
     const k=(o.k||kScale(t))*(o.shrink==null?1:o.shrink)*(1+(o.blow||0)*3);let fadeA=(o.fade==null?1:o.fade)*(fr.pre?0.35:1);
     const E=eraLook(t),n=Math.min(A.ng,20000);
@@ -4709,9 +4710,14 @@ const ANIM=(()=>{
     /* 3) 필라멘트(우주 거미줄): 암흑 시대엔 희미한 암흑물질 그물, 구조가 자랄수록 밝고 선명하게 */
     const L=webLinks(A),wA=(E.lit<0.3?0.035:0.06+0.32*Math.min(1,E.grow))*(1-0.75*E.dead)*fadeA;
     if(wA>0.004){const col=E.lit<0.3?'200,110,90':E.old>0.6?'255,170,120':'150,190,255';C.lineCap='round';
-      for(let pass=0;pass<2;pass++){C.lineWidth=pass?0.6:2.6;C.strokeStyle='rgba('+col+','+(pass?wA:wA*0.28)+')';C.beginPath();
-        for(let m=0;m<L.length;m+=3){const a=L[m],b=L[m+1];if(a>=n||b>=n||WSD[a]<0||WSD[b]<0)continue;const x1=WSX[a],y1=WSY[a],x2=WSX[b],y2=WSY[b];if((x1<-50&&x2<-50)||(x1>W+50&&x2>W+50)||(y1<-50&&y2<-50)||(y1>H+50&&y2>H+50))continue;C.moveTo(x1,y1);C.lineTo(x2,y2);}
-        C.stroke();}}
+      const seg=ctx=>{ctx.beginPath();for(let m=0;m<L.length;m+=3){const a=L[m],b=L[m+1];if(a>=n||b>=n||WSD[a]<0||WSD[b]<0)continue;const x1=WSX[a],y1=WSY[a],x2=WSX[b],y2=WSY[b];if((x1<-50&&x2<-50)||(x1>W+50&&x2>W+50)||(y1<-50&&y2<-50)||(y1>H+50&&y2>H+50))continue;ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);}};
+      { // 저해상도 버퍼에 굵게 그린 뒤 흐리게 확대 → 성운처럼 번지는 필라멘트 (2겹: 넓은 빛무리 + 좁은 심)
+        const fw=Math.max(2,Math.round(W/3)),fh=Math.max(2,Math.round(H/3));if(WFC.width!==fw||WFC.height!==fh){WFC.width=fw;WFC.height=fh;}
+        WFX.setTransform(1,0,0,1,0,0);WFX.clearRect(0,0,fw,fh);WFX.setTransform(fw/W,0,0,fh/H,0,0);WFX.lineCap='round';WFX.globalCompositeOperation='lighter';
+        try{WFX.filter='blur(4px)';}catch(e){}WFX.lineWidth=12;WFX.strokeStyle='rgba('+col+','+Math.min(1,wA*0.16)+')';seg(WFX);WFX.stroke();
+        try{WFX.filter='blur(1.5px)';}catch(e){}WFX.lineWidth=4;WFX.strokeStyle='rgba('+col+','+Math.min(1,wA*0.42)+')';seg(WFX);WFX.stroke();try{WFX.filter='none';}catch(e){}
+        C.globalCompositeOperation='lighter';C.globalAlpha=1;C.drawImage(WFC,0,0,W,H);}
+      C.lineWidth=0.5;C.strokeStyle='rgba('+col+','+wA*0.45+')';seg(C);C.stroke();}
     /* 4) 은하와 헤일로 */
     for(let i=0;i<n;i++){if(WSD[i]<0)continue;const fl=gi[i*4+1],formed=fl&1,Ms=WSM[i],x=WSX[i],y=WSY[i];if(x<-40||x>W+40||y<-40||y>H+40)continue;const dz=WSD[i];
       if(!formed){glow(E.lit<0.3?'red':'gas',x,y,Math.min(10,3.2*dz*1.1),(0.02+0.03*(1-E.lit))*fadeA);continue;} /* 아직 별이 없는 헤일로: 어두운 붉은 점(중성 수소) */
@@ -4860,6 +4866,12 @@ const ANIM=(()=>{
     const SCN=SCENES[sh.sc];if(SCN)SCN(sh,u,t,dt,cx,cy,m*push);
     C.globalAlpha=1;if(bloomK>0.02)bloom((sh.sc==='credits'||sh.sc==='title'?0.5:1)*bloomK);
     post(sh,u,t);}
+  function streak(x,y,L,a,rgb){if(a<=0)return;C.globalCompositeOperation='lighter';const g=C.createLinearGradient(x-L,y,x+L,y);g.addColorStop(0,'rgba('+rgb+',0)');g.addColorStop(0.5,'rgba('+rgb+',1)');g.addColorStop(1,'rgba('+rgb+',0)');C.fillStyle=g;
+    const h=Math.max(0.8,L*0.004);C.globalAlpha=Math.min(1,a);C.fillRect(x-L,y-h,L*2,h*2);C.globalAlpha=Math.min(1,a)*0.35;C.fillRect(x-L*0.55,y-h*4,L*1.1,h*8);C.globalAlpha=1;} // 아나모픽 렌즈의 가로 빛줄
+  function lensFlare(x,y,a){if(a<=0)return;C.globalCompositeOperation='lighter';const dx=W/2-x,dy=H/2-y,mm=Math.min(W,H);
+    for(const g of[[0.3,0.05,'teal',0.22],[0.55,0.022,'gas',0.4],[0.8,0.09,'blue',0.14],[1.15,0.035,'warm',0.3],[1.45,0.13,'pink',0.1],[1.7,0.018,'white',0.35]])glow(g[2],x+dx*g[0],y+dy*g[0],mm*g[1],a*g[3]);
+    streak(x,y,W*0.55,a*0.45,'200,220,255');C.globalAlpha=1;} // 카메라 렌즈 속 반사광(고스트)
+  function shock(x,y,r,w,a,rgb){if(a<=0||r<=0)return;C.globalCompositeOperation='lighter';C.globalAlpha=Math.min(1,a);C.strokeStyle='rgb('+rgb+')';C.lineWidth=w;C.beginPath();C.arc(x,y,r,0,TAU);C.stroke();C.globalAlpha=Math.min(1,a)*0.3;C.lineWidth=w*4;C.stroke();C.globalAlpha=1;}
   const SCENES={
     title(sh,u){starfield(0.35*sstep(0,0.4,u),0.5);},
     bang(sh,u,t,dt,cx,cy,m){fx('b','bang');const R=m*(0.02+Math.pow(u,1.5)*0.55),fl=Math.max(0,1-u*2.2);
@@ -4949,23 +4961,55 @@ const ANIM=(()=>{
       if(Math.sin(ma)>=0)moon();
       if(p>5){const v=p-5,e=sstep(0,0.07,v)*(1-sstep(0.07,0.45,v));if(e>0){C.globalCompositeOperation='lighter';glow('hot',cx-R*0.3,cy+R*0.1,R*(0.15+0.4*sstep(0,0.4,v)),e);}if(v>0.05)fx('d','sn');}
       C.globalAlpha=1;},
-    civ(sh,u,t,dt,cx,cy,m){starfield(0.6);fx('v','civ');const c=sh.civ,R=m*0.3,L=[0.85,0.15,0.5];const lt=Math.hypot(...L);const LL=L.map(x=>x/lt);const hue=Math.round(c.hue||150);
-      C.globalCompositeOperation='lighter';glow('warm',W*1.0,cy-m*0.1,m*0.55,0.3);
-      drawSphere(cx,cy,R,sh.earth?{tex:getTex('earth'),night:getTex('lights'),nightK:sstep(0.1,0.7,u)*1.5,rot:elapsed*0.03,light:LL,atm:[90,150,255]}:{tex:getTex('alien',hue),night:getTex('alienL',hue),nightK:sstep(0.1,0.7,u)*1.5,rot:elapsed*0.03,light:LL,atm:hsl2rgb((hue+180)%360,0.6,0.55)});
-      C.globalCompositeOperation='lighter';const nf=sstep(0.4,1,u)*40;for(let i=0;i<nf;i++){const a=hash(i*5)*TAU+elapsed*(0.3+hash(i)*0.4),rr=R*(1.15+hash(i*3)*0.5);C.globalAlpha=0.8*clamp(nf-i,0,1);C.fillStyle=sh.earth?'#ffe6b0':'hsl('+((hue+180)%360)+',90%,75%)';C.fillRect(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*0.3,1.6,1.6);}C.globalAlpha=1;},
-    dyson(sh,u,t,dt,cx,cy,m){starfield(0.5);fx('y','civ');const R=m*0.12,cover=sstep(0.05,0.9,u),hue=Math.round(sh.civ.hue||150);
-      C.globalCompositeOperation='lighter';glow('gold',cx,cy,R*4,0.6*(1-cover*0.7));drawSphere(cx,cy,R,{tex:getTex('star','255,215,140'),rot:elapsed*0.03,limb:0.5,dim:1-cover*0.55});
-      const N=Math.floor(6000*cover);C.globalCompositeOperation='source-over';
+    civ(sh,u,t,dt,cx,cy,m){starfield(0.6);fx('v','civ');const c=sh.civ,R=m*0.3,L=[0.85,0.15,0.5],lt=Math.hypot(...L),LL=L.map(x=>x/lt),hue=Math.round(c.hue||150),lc=sh.earth?'255,214,150':hsl2rgb((hue+180)%360,0.9,0.72).map(Math.round).join(','); // 기술 문명: 밤의 불빛이 번지고, 로켓이 궤도로 올라 고리를 이룬다
+      const lit=sstep(0.08,0.6,u),orb=sstep(0.35,0.95,u),sxp=W*0.97,syp=cy-m*0.32;
+      C.globalCompositeOperation='lighter';glow('warm',sxp,syp,m*0.7,0.32);glow('white',sxp,syp,m*0.09,0.6);
+      const ring=front=>{const N=Math.floor(900*orb);for(let i=0;i<N;i++){const th=hash(i*7+1)*TAU+elapsed*(0.12+hash(i*3)*0.06),rr=R*(1.22+hash(i*11)*0.22+(i%5===0?0.18:0)),sn=Math.sin(th);if((sn>0)!==front)continue;
+          const x=cx+Math.cos(th)*rr,y=cy+sn*rr*0.22-Math.cos(th)*rr*0.05;if(!front&&Math.hypot(x-cx,y-cy)<R)continue;const tw=hash(i+((elapsed*6)|0))<0.01;C.globalAlpha=(front?0.9:0.45)*Math.min(1,orb*1.5);C.fillStyle=tw?'#fff':'rgb('+lc+')';const s2=tw?2.2:1.1+hash(i*5)*0.8;C.fillRect(x-s2/2,y-s2/2,s2,s2);
+          if(i%97===0)glow('hot',x,y,m*0.012,0.5*orb);}};
+      ring(false);C.globalCompositeOperation='source-over';C.globalAlpha=1;
+      const o=sh.earth?{tex:getTex('earth'),night:getTex('lights'),nightK:lit*2.2,rot:elapsed*0.03,light:LL,atm:[90,150,255]}:{tex:getTex('alien',hue),night:getTex('alienL',hue),nightK:lit*2.2,rot:elapsed*0.03,light:LL,atm:hsl2rgb((hue+180)%360,0.6,0.55)};
+      drawSphere(cx,cy,R,o);
+      C.globalCompositeOperation='lighter';glow(sh.earth?'blue':'teal',cx,cy,R*1.25,0.12+0.1*lit); // 대기 빛무리
+      C.lineCap='round';for(let i=0;i<16;i++){const ph=((elapsed*0.16+hash(i*13))%1),on=sstep(0.25+hash(i*5)*0.3,0.3+hash(i*5)*0.3,u);if(on<=0)continue; // 발사 궤적: 지표에서 솟아 궤도로 휘어 들어감
+        const a0=Math.PI*0.75+hash(i*17)*Math.PI*0.9,trail=8;let px=null,py=null;for(let k=0;k<=trail;k++){const q=Math.max(0,ph-(trail-k)*0.012),r=R*(1+0.35*Math.pow(q,0.6)),a=a0+q*1.6;const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*(0.35+0.65*(1-q));
+          if(px!=null){C.globalAlpha=on*(1-ph)*k/trail*0.85;C.strokeStyle='rgb(255,'+(200+k*6)+','+(150+k*12)+')';C.lineWidth=0.6+k*0.25;C.beginPath();C.moveTo(px,py);C.lineTo(x,y);C.stroke();}px=x;py=y;}
+        glow('hot',px,py,m*0.01,on*(1-ph));}C.lineCap='butt';
+      ring(true);lensFlare(sxp,syp,0.55);C.globalAlpha=1;},
+    dyson(sh,u,t,dt,cx,cy,m){starfield(0.5);fx('y','civ');const R=m*0.12,cover=sstep(0.05,0.9,u),hue=Math.round(sh.civ.hue||150); // 다이슨 스웜: 항성을 감싸는 수십억 개의 집광판
+      corona(cx,cy,R*3.4,[[0,'rgba(255,240,210,0.9)'],[0.3,'rgba(255,190,90,0.45)'],[0.65,'rgba(255,120,40,0.15)'],[1,'rgba(0,0,0,0)']],0.75*(1-cover*0.6));
+      C.globalCompositeOperation='lighter';glow('gold',cx,cy,R*4.5,0.6*(1-cover*0.65));flareRings(cx,cy,R,'255,200,120',3,0.14,0.28*(1-cover*0.5));
+      C.globalCompositeOperation='source-over';drawSphere(cx,cy,R,{tex:getTex('star','255,215,140'),rot:elapsed*0.03,limb:0.5,dim:1-cover*0.55});
+      const N=Math.floor(7000*cover),pz=R/62,pl=[cx+m*0.42,cy+m*0.16];C.globalCompositeOperation='source-over';const glints=[];
       for(let i=0;i<N;i++){const inc=hash(i*3)*Math.PI,node=hash(i*7)*TAU,rr=R*(1.35+hash(i*11)*0.5),a=hash(i*13)*TAU+elapsed*(0.5/Math.sqrt(rr/R));
-        const x0=Math.cos(a)*rr,y0=Math.sin(a)*rr;const y1=y0*Math.cos(inc),z1=y0*Math.sin(inc);const xr=x0*Math.cos(node)-y1*Math.sin(node),yr=x0*Math.sin(node)+y1*Math.cos(node);
-        const front=z1>0,onDisc=Math.hypot(xr,yr*0.9)<R;if(!front&&onDisc)continue;const gl=hash(i+((elapsed*4)|0))<0.015;C.fillStyle=gl?'#fff':front&&onDisc?'#1c1612':front?'#d8b27a':'#7a6448';C.globalAlpha=front?0.95:0.55;const pz=R/68;C.fillRect(cx+xr-pz,cy+yr*0.9-pz*0.7,pz*2,pz*1.4);}
-      C.globalCompositeOperation='lighter';C.globalAlpha=0.5*cover;C.strokeStyle='hsl('+hue+',80%,65%)';C.lineWidth=1;C.beginPath();C.ellipse(cx,cy,R*2.3,R*0.5,0.2,0,TAU);C.stroke();C.globalAlpha=1;},
+        const x0=Math.cos(a)*rr,y0=Math.sin(a)*rr,y1=y0*Math.cos(inc),z1=y0*Math.sin(inc),xr=x0*Math.cos(node)-y1*Math.sin(node),yr=x0*Math.sin(node)+y1*Math.cos(node);
+        const front=z1>0,onDisc=Math.hypot(xr,yr*0.9)<R;if(!front&&onDisc)continue;const sp=0.5+0.5*Math.sin(a*3+i); // 판의 기울기에 따라 반사광이 달라짐
+        C.fillStyle=front&&onDisc?'#1c1612':front?'rgb('+Math.round(150+100*sp)+','+Math.round(110+80*sp)+','+Math.round(60+40*sp)+')':'#7a6448';C.globalAlpha=front?0.95:0.55;C.fillRect(cx+xr-pz,cy+yr*0.9-pz*0.7,pz*2,pz*1.4);
+        if(front&&!onDisc&&hash(i+((elapsed*5)|0))<0.004)glints.push([cx+xr,cy+yr*0.9]);}
+      C.globalCompositeOperation='lighter';for(const g of glints){glow('hot',g[0],g[1],R*0.12,0.9);streak(g[0],g[1],R*0.5,0.5,'255,230,190');}
+      C.lineCap='round';for(let i=0;i<26;i++){const ph=(elapsed*0.35+hash(i*19))%1,ang=hash(i*23)*TAU,rr=R*(1.4+hash(i*29)*0.4),tx=cx+Math.cos(ang)*rr,ty=cy+Math.sin(ang)*rr*0.6; // 행성 공장에서 날아오는 건설 드론
+        const x=pl[0]+(tx-pl[0])*ph,y=pl[1]+(ty-pl[1])*ph-Math.sin(ph*Math.PI)*m*0.06;C.globalAlpha=0.7*Math.sin(ph*Math.PI)*Math.min(1,cover*3);C.strokeStyle='hsl('+hue+',85%,70%)';C.lineWidth=1;C.beginPath();C.moveTo(x,y);C.lineTo(x-(tx-pl[0])*0.03,y-(ty-pl[1])*0.03);C.stroke();}C.lineCap='butt';
+      {const bw=cover*sstep(0.45,0.7,u);if(bw>0){const g=C.createLinearGradient(cx+R*1.5,cy,pl[0],pl[1]);g.addColorStop(0,'rgba(255,220,150,0)');g.addColorStop(1,'rgba(255,230,170,'+0.5*bw+')');C.globalAlpha=1;C.strokeStyle=g;C.lineWidth=m*0.004;C.beginPath();C.moveTo(cx+R*1.5,cy+R*0.3);C.lineTo(pl[0],pl[1]);C.stroke();glow('gold',pl[0],pl[1],m*0.03,0.8*bw);}} // 모은 에너지를 행성으로 송신
+      C.globalAlpha=0.35*cover;C.strokeStyle='hsl('+hue+',80%,65%)';C.lineWidth=1;C.beginPath();C.ellipse(cx,cy,R*2.3,R*0.5,0.2,0,TAU);C.stroke();C.globalAlpha=1;},
     galciv(sh,u,t,dt,cx,cy,m){starfield(0.45);fx('z','civ');const G=galaxyModel('civhost','spiral',11000);drawGalaxy(G,cx,cy,m*0.45,0.85,0.4,elapsed*0.2,{lights:{hue:Math.round(sh.civ.hue||150),f:sstep(0,1,u)}});},
-    war(sh,u,t,dt,cx,cy,m){starfield(0.5);fx('r','war');const c=sh.civ,R=m*0.22,L=[0.8,0.2,0.55];const lt=Math.hypot(...L);const LL=L.map(x=>x/lt);const hue=Math.round(c.hue||150),h2=Math.round((sh.civ2&&sh.civ2.hue)||10);
-      drawSphere(cx-m*0.18,cy,R,{tex:getTex('alien',hue),night:getTex('alienL',hue),rot:elapsed*0.03,light:LL,atm:hsl2rgb(hue,0.6,0.5)});
-      C.globalCompositeOperation='lighter';for(let i=0;i<60;i++){const ph=(elapsed*0.7+hash(i*3))%1,x0=cx+m*0.45,y0=cy-m*0.25+hash(i*7)*m*0.5,x1=cx-m*0.18+(hash(i*11)-0.5)*R,y1=cy+(hash(i*13)-0.5)*R;
-        C.globalAlpha=0.8*(1-ph);C.strokeStyle='hsl('+h2+',90%,65%)';C.lineWidth=1.2;C.beginPath();C.moveTo(lerp(x0,x1,ph),lerp(y0,y1,ph));C.lineTo(lerp(x0,x1,ph+0.05),lerp(y0,y1,ph+0.05));C.stroke();
-        if(ph>0.93)glow('hot',x1,y1,m*0.02,0.9);}
+    war(sh,u,t,dt,cx,cy,m){starfield(0.5);fx('r','war');const c=sh.civ,R=m*0.22,L=[0.8,0.2,0.55],lt=Math.hypot(...L),LL=L.map(x=>x/lt),hue=Math.round(c.hue||150),h2=Math.round((sh.civ2&&sh.civ2.hue)||10); // 성간 전쟁
+      const px=cx-m*0.2,py=cy+m*0.02,ex=cx+m*0.42,ey=cy-m*0.22,fight=sstep(0.12,0.3,u),big=sstep(0.6,0.63,u)*(1-sstep(0.63,0.8,u));
+      const sk=big*m*0.01;cx+=0;const jx=sk*(hash((elapsed*60)|0)-0.5)*2,jy=sk*(hash(((elapsed*60)|0)+5)-0.5)*2;
+      C.globalCompositeOperation='lighter';glow('red',ex+m*0.1,ey-m*0.05,m*0.35,0.18);
+      C.globalCompositeOperation='source-over';drawSphere(ex+m*0.12,ey-m*0.12,R*0.32,{tex:getTex('alien',h2),night:getTex('alienL',h2),nightK:1.2,rot:elapsed*0.04,light:LL,atm:hsl2rgb(h2,0.6,0.5)}); // 침공군의 모성
+      drawSphere(px+jx,py+jy,R,{tex:getTex('alien',hue),night:getTex('alienL',hue),nightK:1.3,rot:elapsed*0.03,light:LL,atm:hsl2rgb(hue,0.6,0.5)});
+      C.globalCompositeOperation='lighter';{const sa=0.18+0.25*fight+0.6*big,fl=0.7+0.3*Math.sin(elapsed*23); // 방어막 (육각 격자가 피격 지점에서 번쩍)
+        C.globalAlpha=sa*fl*0.5;C.strokeStyle='hsl('+((hue+180)%360)+',90%,70%)';C.lineWidth=1.2;C.beginPath();C.arc(px+jx,py+jy,R*1.12,0,TAU);C.stroke();glow('teal',px+jx,py+jy,R*1.35,sa*0.25);}
+      const ships=[];for(let i=0;i<22;i++){const ph=((elapsed*0.09+hash(i*3))%1),lane=(hash(i*7)-0.5)*m*0.35,s0=[ex,ey+lane*0.6],s1=[px+R*1.6,py+lane*0.9],q=sstep(0,1,ph),x=s0[0]+(s1[0]-s0[0])*q,y=s0[1]+(s1[1]-s0[1])*q+Math.sin(q*Math.PI)*lane*0.3;ships.push([x,y,ph,i]); // 함대: 엔진 불꽃을 끌며 접근
+        C.globalAlpha=Math.min(1,fight*1.5)*Math.sin(ph*Math.PI);C.strokeStyle='hsl('+h2+',95%,62%)';C.lineWidth=1.3;C.beginPath();C.moveTo(x,y);C.lineTo(x+(s0[0]-s1[0])*0.06,y+(s0[1]-s1[1])*0.06);C.stroke();glow('hot',x,y,m*0.006,fight*Math.sin(ph*Math.PI));}
+      C.lineCap='round';for(let i=0;i<ships.length;i++){const sh2=ships[i],fire=Math.sin(elapsed*(2.3+hash(i)*2)+i*1.7);if(fire<0.75||fight<0.3)continue; // 함선 → 행성 광선
+        const ang=hash(i*31+((elapsed*2)|0))*TAU,hx=px+jx+Math.cos(ang)*R*1.12,hy=py+jy+Math.sin(ang)*R*1.12,k=(fire-0.75)*4;
+        C.globalAlpha=k*0.9;C.strokeStyle='hsl('+h2+',100%,72%)';C.lineWidth=2.2;C.beginPath();C.moveTo(sh2[0],sh2[1]);C.lineTo(hx,hy);C.stroke();C.globalAlpha=k;C.strokeStyle='#fff';C.lineWidth=0.8;C.stroke();glow('hot',hx,hy,m*0.025*k,k);glow('teal',hx,hy,m*0.05,k*0.4);}
+      for(let i=0;i<10;i++){const fire=Math.sin(elapsed*1.9+i*2.1);if(fire<0.8||fight<0.3)continue;const t2=ships[(i*3)%ships.length],a=hash(i*41)*TAU,sx2=px+jx+Math.cos(a)*R*0.8,sy2=py+jy+Math.sin(a)*R*0.8,k=(fire-0.8)*5; // 지상 방어 포화
+        C.globalAlpha=k*0.8;C.strokeStyle='hsl('+((hue+180)%360)+',100%,75%)';C.lineWidth=1.4;C.beginPath();C.moveTo(sx2,sy2);C.lineTo(t2[0],t2[1]);C.stroke();if(k>0.6){glow('hot',t2[0],t2[1],m*0.02,k);}}C.lineCap='butt';
+      for(let i=0;i<7;i++){const ph=((elapsed*0.22+hash(i*53))%1),a=hash(i*59+Math.floor(elapsed*0.22+hash(i*53)))*TAU,rr=R*0.75*Math.sqrt(hash(i*61)),x=px+jx+Math.cos(a)*rr,y=py+jy+Math.sin(a)*rr; // 지표 폭발 + 충격파
+        if(fight<0.4)break;glow('hot',x,y,m*0.03*(1-ph),1-ph);glow('orange',x,y,m*0.06*(0.3+ph),(1-ph)*0.6);shock(x,y,m*0.08*ph,1.2,(1-ph)*0.7,'255,200,140');}
+      if(big>0){glow('hot',px,py,R*(1+big),big*0.9);shock(px,py,R*(1.1+(u-0.6)*12),3,big,'255,230,200');C.globalAlpha=big*0.35;C.fillStyle='#ffe9d0';C.fillRect(0,0,W,H);} // 결정타
       C.globalAlpha=1;},
     redgiant(sh,u,t,dt,cx,cy,m){starfield(0.4);const R=m*(0.08+easeO(u)*0.62)*(1+0.025*Math.sin(elapsed*1.5)),L=[-1,0,0.2];const lt=Math.hypot(...L);const LL=L.map(x=>x/lt);const gx=cx-m*0.35;
       corona(gx,cy,R*2.3,[[0,'rgba(255,247,237,0.9)'],[0.28,'rgba(251,146,60,0.55)'],[0.55,'rgba(220,38,38,0.28)'],[1,'rgba(0,0,0,0)']],0.55);
@@ -5047,6 +5091,12 @@ const ANIM=(()=>{
           const x=sx+Rm*Math.cos(phi)+z*Rm*0.22,y=cy+Rm*Math.sin(phi)*Math.cos(psi),pz=R/44,gl=hash(i+((elapsed*3)|0))<0.004;C.globalAlpha=front?0.9:0.75;C.fillStyle=gl?'#fff':front?'#3a3128':'#f1cf8e';C.fillRect(x-pz,y-pz*0.8,pz*1.8,pz*1.5);}};
       C.globalCompositeOperation='source-over';panel(false);drawSphere(sx,cy,R,{tex:getTex('star','255,215,140'),rot:elapsed*0.03,limb:0.5});panel(true);
       C.globalCompositeOperation='lighter';for(let k=0;k<3;k++){const a=elapsed*(0.5-k*0.12)+k*2,rr=R*(3.6+k*1.3);glow(k?'blue':'warm',sx+Math.cos(a)*rr,cy+Math.sin(a)*rr*0.28,m*0.008,0.9);}
+      {const jt=cover*sstep(0.2,0.45,u);if(jt>0){C.globalCompositeOperation='lighter';C.lineCap='round'; // 반대쪽으로 뿜는 플라스마 분사(추력)
+        for(let i=0;i<180;i++){const ph=(elapsed*1.1+hash(i*3))%1,spread=(hash(i*7)-0.5)*(0.04+ph*0.22),L2=m*0.9*ph,x=sx-R*1.05-L2,y=cy+spread*L2*1.4+Math.sin(elapsed*9+i)*ph*m*0.004;
+          C.globalAlpha=jt*(1-ph)*0.8;C.strokeStyle=ph<0.25?'#ffffff':ph<0.6?'#a8d4ff':'#7a7cff';C.lineWidth=1+(1-ph)*2.5;C.beginPath();C.moveTo(x,y);C.lineTo(x+m*0.03*(1-ph),y);C.stroke();}
+        glow('white',sx-R*1.15,cy,R*0.6,jt);glow('blue',sx-R*1.6,cy,R*1.4,jt*0.6);streak(sx-R*1.1,cy,m*0.6,jt*0.6,'170,200,255');C.lineCap='butt';}
+       const bs=cover*sstep(0.35,0.6,u);if(bs>0){C.globalCompositeOperation='lighter';for(let k=0;k<3;k++){C.globalAlpha=bs*(0.35-k*0.09);C.strokeStyle=k?'#ffcf8a':'#fff1d6';C.lineWidth=2.5-k*0.6;C.beginPath(); // 앞쪽 성간 물질과 부딪혀 생기는 활 모양 충격파
+          for(let j=-20;j<=20;j++){const yy=j/20,x=sx+Rm*(1.45+k*0.25)-Math.pow(Math.abs(yy),1.6)*Rm*(0.9+k*0.3)+Math.sin(elapsed*2+j*0.4)*m*0.002,y=cy+yy*Rm*(1.5+k*0.3);j===-20?C.moveTo(x,y):C.lineTo(x,y);}C.stroke();}}}
       C.globalAlpha=0.5*cover;C.strokeStyle='hsl('+hue+',80%,65%)';C.lineWidth=1;C.setLineDash([6,8]);C.beginPath();C.moveTo(sx+Rm*1.2,cy);C.lineTo(sx+Rm*1.2+m*0.25,cy);C.stroke();C.setLineDash([]);C.globalAlpha=1;},
     brain(sh,u,t,dt,cx,cy,m){starfield(0.5);fx('g','civ');const R=m*0.06; // 매트리오시카 브레인: 겹겹의 껍질
       C.globalCompositeOperation='lighter';glow('red',cx,cy,m*0.55,0.25*sstep(0.3,1,u));glow('gold',cx,cy,R*4,0.6*(1-u*0.5));
@@ -5059,7 +5109,10 @@ const ANIM=(()=>{
       C.globalCompositeOperation='lighter';glow('warm',-W*0.02,cy-m*0.1,m*0.5,0.3);C.globalCompositeOperation='source-over';
       drawSphere(cx,cy,R,sh.earth?{tex:getTex('earth'),night:getTex('lights'),nightK:1.6*k,rot:elapsed*0.02,light:LL,atm:[90,150,255]}:{tex:getTex('alien',hue),night:getTex('alienL',hue),nightK:1.6*k,rot:elapsed*0.02,light:LL,atm:hsl2rgb((hue+180)%360,0.6,0.55)});
       C.globalCompositeOperation='lighter';for(let i=0;i<60;i++){const on=clamp(k*60-i,0,1);if(on<=0)continue;const a=hash(i*5)*TAU+elapsed*(0.3+hash(i)*0.4),rr=R*(1.15+hash(i*3)*0.5);C.globalAlpha=0.8*on;C.fillStyle=sh.earth?'#ffe6b0':'hsl('+((hue+180)%360)+',90%,75%)';C.fillRect(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*0.3,1.5,1.5);}
-      for(let i=0;i<14;i++){const ph=(hash(i*9)+elapsed*0.12)%1,a=hash(i*17)*TAU,d=1-k;if(d<=0.1)break;const r0=R*(1.35-ph*0.36),x=cx+Math.cos(a)*r0,y=cy+Math.sin(a)*r0*0.5;C.globalAlpha=d*0.7*Math.sin(ph*Math.PI);C.strokeStyle='#ffb070';C.lineWidth=1.2;C.beginPath();C.moveTo(x,y);C.lineTo(x+Math.cos(a)*R*0.05,y+Math.sin(a)*R*0.025);C.stroke();} // 버려진 궤도 시설의 추락
+      for(let i=0;i<14;i++){const ph=(hash(i*9)+elapsed*0.12)%1,a=hash(i*17)*TAU,d=1-k;if(d<=0.1)break;const r0=R*(1.35-ph*0.36),x=cx+Math.cos(a)*r0,y=cy+Math.sin(a)*r0*0.5;C.globalAlpha=d*0.7*Math.sin(ph*Math.PI);C.strokeStyle='#ffb070';C.lineWidth=1.2;C.beginPath();C.moveTo(x,y);C.lineTo(x+Math.cos(a)*R*0.05,y+Math.sin(a)*R*0.025);C.stroke();glow('orange',x,y,R*0.04,d*0.8*Math.sin(ph*Math.PI));} // 버려진 궤도 시설의 추락
+      {const d=1-k;if(d>0.05){for(let i=0;i<26;i++){const a=hash(i*71)*TAU,rr=R*0.92*Math.sqrt(hash(i*73)),x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;if(x>cx+R*0.25)continue;const f=0.5+0.5*Math.sin(elapsed*(3+hash(i)*4)+i); // 밤 쪽에서 타오르는 불길
+          glow('red',x,y,R*0.07*(0.6+f*0.6),d*0.55*f);glow('orange',x,y,R*0.025,d*0.7*f);}
+        C.globalCompositeOperation='source-over';const vg=C.createRadialGradient(cx,cy,R*0.9,cx,cy,Math.hypot(W,H)*0.6);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(20,4,0,'+0.55*d+')');C.globalAlpha=1;C.fillStyle=vg;C.fillRect(0,0,W,H);C.globalCompositeOperation='lighter';}}
       C.globalAlpha=1;},
     timewarp(sh,u,t,dt,cx,cy,m){const c=sh.civ,R=m*0.24,rev=sstep(0.18,0.45,u)*(1-sstep(0.78,0.95,u)),hue=Math.round(c.hue||150),L=[0.8,0.2,0.55],lt=Math.hypot(...L),LL=L.map(x=>x/lt); // 시간 역행
       starfield(0.6);sh._r=(sh._r==null?0:sh._r)+dt*(0.05-rev*0.7);if(rev>0.3)fx('w','cosmo');
@@ -5157,7 +5210,11 @@ const ANIM=(()=>{
         if(gi>0){const v=clamp((u-0.5)/0.5,0,1);const G=galaxyModel('home','spiral',11000);drawGalaxy(G,cx,cy,m*0.4,0.9,0.3,elapsed*0.2,{scatter:v*1.5,dim:(1-v)*gi});
           C.globalCompositeOperation='source-over';C.globalAlpha=gi;drawSphere(cx,cy,m*0.06,{tex:getTex('star','255,215,140'),limb:0.5,dissolve:v*1.1});C.globalAlpha=1;}}
       else{fx('n','fade');warpStars(0.55*(1-sstep(0.7,1,u))+0.08,0.004*(0.3+u*2)*Math.min(1,dt*60));corona(cx,cy,m*0.6,[[0,'rgba(56,189,248,0.08)'],[1,'rgba(0,0,0,0)']],1);const G=galaxyModel('home','spiral',11000);drawGalaxy(G,cx,cy,m*0.4,0.9,0.3,elapsed*0.1,{dim:0.08*(1-u),red:true});
-        if(u>0.2&&u<0.85&&Math.random()<0.05){C.globalCompositeOperation='lighter';glow('white',Math.random()*W,Math.random()*H,8,0.8);}}
+        C.globalCompositeOperation='lighter';for(let i=0;i<90;i++){const off=0.08+hash(i*7)*0.62,a=1-sstep(off,off+0.04,u),x=hash(i*11)*W,y=hash(i*13)*H;if(a<=0){const f=sstep(off,off+0.015,u)*(1-sstep(off+0.015,off+0.06,u));if(f>0)glow('red',x,y,m*0.012,f*0.7);continue;} // 남은 별들이 하나씩 붉게 식으며 꺼짐
+          const col=hash(i*17)<0.6?'red':'orange';glow(col,x,y,m*(0.004+hash(i*19)*0.006),a*(0.55+0.25*Math.sin(elapsed*0.7+i)));}
+        const last=1-sstep(0.62,0.9,u);if(last>0){const pu=0.85+0.15*Math.sin(elapsed*1.3);glow('red',cx,cy,m*0.12*last,0.5*last*pu);glow('orange',cx,cy,m*0.03,last*pu);streak(cx,cy,W*0.45*last,0.5*last,'255,140,90');} // 우주의 마지막 빛
+        if(u>0.2&&Math.random()<0.04){glow('white',Math.random()*W,Math.random()*H,6,0.6);} // 블랙홀 증발의 호킹 섬광
+        if(u>0.9){C.globalCompositeOperation='source-over';C.globalAlpha=sstep(0.9,1,u)*0.9;C.fillStyle='#000';C.fillRect(0,0,W,H);}}
       C.globalAlpha=1;},
     credits(sh,u){starfield(0.15*(1-u));}
   };
@@ -5345,7 +5402,7 @@ const ANIM=(()=>{
     const el2=$('svHud');if(el2.dataset.h!==h){el2.innerHTML=h;el2.dataset.h=h;}
     const pb=$('svPause'),pt=V.playing?_t[2808]:_t[2809];if(pb.textContent!==pt)pb.textContent=pt;}
   function svFrame(ts){if(!running||!sv)return;raf=requestAnimationFrame(svFrame);const dt=Math.min(0.05,(ts-last)/1000||0);avgDt=avgDt*0.95+Math.min(0.2,(ts-last)/1000||0)*0.05;if(elapsed>3){quality=avgDt>0.055?0:avgDt<0.03?1:quality;adaptRes();}last=ts;elapsed+=dt*SLO.vis;try{svDraw(dt);}catch(e){console.error(e);}}
-  function openStar(s,focusP){if(running)return;initRes();WEB_RE=null;ERAC=null;dprCap=3;sphCap=768;slowN=fastN=0;elapsed=0;avgDt=0.016;quality=1;
+  function openStar(s,focusP){if(running)return;initRes();WEB_RE=null;ERAC=null;dprCap=3;sphCap=1024;slowN=fastN=0;elapsed=0;avgDt=0.016;quality=1;
     sloReset();sv={s,kind:s.kind,yaw:0.6,pitch:0.42,zoom:1,zt:1,ox:0,oy:0,fx:0,fy:0,focus:null,dys:0,dyHue:150,hn:-1,hudT:-1,boom:null,pn:null,snr:null,bodies:[],drag:false};
     if((S.civs||[]).some(c=>c.star===s&&['stellar','galactic'].includes(civState(c,S.t).ph)&&civState(c,S.t).alive))sv.dys=1;
     if(focusP){sv.focus=focusP;sv.zt=5;}
@@ -5408,7 +5465,7 @@ const ANIM=(()=>{
     const on=$('aChap').querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'});}
   function goShot(i){elapsed=shots[i].at;si=i;shotT=0;for(const k in fired)if(parseInt(k,10)>=i)delete fired[k];syncChap();syncBtns();}
   function open(){if(!SNAP.length){toast(_t[2816]);return;}
-    initRes();dprCap=3;sphCap=768;slowN=fastN=0;shots=buildShots();si=0;shotT=0;elapsed=0;fired={};totalDur=shots.reduce((a,s)=>a+s.dur,0);buildChaps();syncChap();cam={tx:CX,ty:CY,tz:0,dist:320,yaw:0.3,pitch:0.5,fov:600};
+    initRes();dprCap=3;sphCap=1024;slowN=fastN=0;shots=buildShots();si=0;shotT=0;elapsed=0;fired={};totalDur=shots.reduce((a,s)=>a+s.dur,0);buildChaps();syncChap();cam={tx:CX,ty:CY,tz:0,dist:320,yaw:0.3,pitch:0.5,fov:600};
     resize();el.hidden=false;running=true;paused=false;syncBtns();C.setTransform(1,0,0,1,0,0);C.fillStyle='#000';C.fillRect(0,0,cv.width,cv.height);
     prep(()=>{if(!running)return;SND.setAnim(true);avgDt=0.016;last=performance.now();raf=requestAnimationFrame(frame);});}
   function close(){running=false;prepTok++;$('aPrep').hidden=true;cancelAnimationFrame(raf);el.hidden=true;el.classList.remove('sv');sv=null;sloReset();SND.setAnim(false);}
