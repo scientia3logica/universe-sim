@@ -991,12 +991,13 @@ function civTick(s){
     s.civHist=(s.civHist||[]).concat([{name:c.name,stage:6,from:c.born,to:s.years,win:true}]);for(const a of mem)a.civ=0;s.civ=null;
     if(s.baseTick&&s.cfg.tick!==s.baseTick){E.setTick(s,s.baseTick);logEv(s,'event','Time returned to geological pace');}return;}}}
  // 붕괴 위험(1000년당): 전쟁·기후·핵
- const war=0.012*aggr*(1+c.stage),clim=Math.max(0,0.45-via)*0.04+(c.stage>=3?Math.max(0,(s.clim.Ts-c.T0)-2)*0.05:0),nuke=c.nukes&&c.stage>=4?0.6*(0.3+aggr):0;
+ const agr=c.stage===1?0.25:1; // 막 농업에 들어선 문명은 수렵·채집으로 잘 되돌아가지 않는다(붕괴 위험 1/4)
+ const war=0.012*aggr*(1+c.stage)*agr,clim=(Math.max(0,0.45-via)*0.04+(c.stage>=3?Math.max(0,(s.clim.Ts-c.T0)-2)*0.05:0))*agr,nuke=c.nukes&&c.stage>=4?0.6*(0.3+aggr):0;
  c.risk={war,clim,nuke};
  if(c.stage>=1&&c.stage<6){let p=1-Math.exp(-(war+clim+nuke)*tk/1000);if(tk>2e4)p=Math.min(p,0.08);if(s.rng()<p){
   const r=s.rng()*(war+clim+nuke);let why,kill,drop;
   if(r<nuke){why='nuclear war';kill=0.75;drop=c.stage;s.fx.dust=Math.min(1,s.fx.dust+0.7);s.fx.uv=Math.max(s.fx.uv,0.4);}
-  else if(r<nuke+war){why='great war';kill=0.45;drop=Math.min(c.stage,2);}
+  else if(r<nuke+war){why='great war';kill=0.45;drop=c.stage>=2?Math.min(c.stage-1,2):c.stage;}
   else{why='climate disaster and famine';kill=0.4;drop=Math.min(c.stage,1);}
   let k=0;const out=[];for(const a of s.agents){if(a.civ&&s.rng()<kill){k++;C.D[a.c]+=a.B*0.5;}else out.push(a);}s.agents=out;countSpecies(s);
   c.stage=Math.max(0,c.stage-drop);c.since=s.years;c.collapses++;c.lastCollapse=s.years;c.collapsedFrom=c.stage+drop;

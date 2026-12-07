@@ -1,7 +1,7 @@
 /* 엔딩(행성 개척 성공 · 생명 멸종)과 기록 타임랩스
    - 시뮬이 도는 동안 장면을 조금씩 적어 둔다: 지도(지형 그림 + 개체군 점), 생태계 분석, 계통(살아 있는 종), 문명 상태.
    - 문명이 다른 별로 이주하면 '행성을 성공적으로 일궈냈습니다' 창을 띄운다.
-   - 기록 타임랩스: 화면을 2×2로 나눠 지도 · 기록 그래프 2개 · 생태계 · 계통수(문명이 생기면 문명)를 시간 순서대로 다시 보여 준다.
+   - 기록 타임랩스: 화면을 2×2로 나눠 지도 · 기록 그래프 2개 · 생태계 · 문명를 시간 순서대로 다시 보여 준다.
    ui.js 가 window.EVO_UI 로 내부 함수를 빌려준다. */
 (function () {
   'use strict';
@@ -344,7 +344,7 @@
   function drawBR(f, full) {
     const P = $('tlBR'), hd = $('tlBRh'); if (!P) return;
     const U = window.EVO_UI;
-    const civMode = !!(f.civ || f.civWin || (f.civHist && f.civHist.length));
+    const civMode = true; // 오른쪽 아래 칸은 처음부터 끝까지 문명 탭(계통수는 쓰지 않음)
     const mode = civMode ? 'civ' : 'tree';
     if (mode !== V.drawn.brMode) { full = true; V.drawn.brMode = mode; P.innerHTML = ''; hd.textContent = civMode ? T('문명', 'Civilization') : T('계통수 — 살아 있는 종의 계통', 'Tree of life — lineages of living species'); }
     if (mode === 'civ') {
