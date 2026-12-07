@@ -4799,7 +4799,12 @@ const ANIM=(()=>{
     {let dk=null;for(const c of civs)for(const d of c.dks||[])if(!dk||d.depth>dk.d.depth)dk={c,d};
       if(dk)add({sc:'darkage',t0:dk.d.t0,t1:dk.d.te,dur:6.5,civ:dk.c,earth:!!dk.c.human,back:!dk.d.die,title:_t[2776]+dk.c.name,sub:dk.d.why+_t[2777]+Math.round(dk.d.depth*100)+_t[807]+fmtYears((dk.d.te-dk.d.t0)*1e9)+_t[1448]+(dk.d.die?_t[2778]:_t[2779])});}
     {let tw=null;for(const c of civs){const h=(c.hist||[]).find(x=>x.tm);if(h&&(!tw||h.t<tw.h.t))tw={c,h};}
-      if(tw)add({sc:'timewarp',t0:tw.h.t,t1:tw.h.t*1.0001+1e-6,dur:6.5,civ:tw.c,earth:!!tw.c.human,title:_t[2780]+tw.c.name,sub:_t[2781]+(tw.h.text||_t[2782])});}
+      let tc=null;for(const c of civs)if(c.tm!=null&&c.tm<=T_END&&(!tc||c.tm<tc.tm))tc=c; // 타임머신 문명 전용 연출 (가장 먼저 개발한 문명)
+      if(tc){const n=(tc.hist||[]).filter(x=>x.tm).length;add({sc:'tmach',t0:tc.tm,t1:tc.tm*1.0001+1e-6,dur:8.5,civ:tc,earth:!!tc.human,title:_t[2222]+' · '+tc.name,sub:_t[2781]+(n?(EN_FLAG?'turned back time '+n+(n>1?' times':' time')+' and rewrote its history':'시간을 '+n+'번 되돌려 역사를 고쳐 씀'):(EN_FLAG?'can now travel back in time':'시간을 거슬러 갈 수 있게 됨'))});}
+      else if(tw)add({sc:'timewarp',t0:tw.h.t,t1:tw.h.t*1.0001+1e-6,dur:6.5,civ:tw.c,earth:!!tw.c.human,title:_t[2780]+tw.c.name,sub:_t[2781]+(tw.h.text||_t[2782])});}
+    {let fc=null;for(const c of civs)if(c.fw!=null&&c.fw<=T_END&&(!fc||c.fw<fc.fw))fc=c; // 트루먼 쇼 문명 전용 연출
+      if(fc){const nh=civHidN(fc,T_END);add({sc:'truman',t0:fc.fw,t1:fc.fw*1.0001+1e-6,dur:9,civ:fc,earth:!!fc.human,title:_t[2234]+' · '+fc.name,
+        sub:(EN_FLAG?'Hypothetical rule "The Truman Show" · realizes the Universe is a simulation and notices the observer beyond the screen':'가상의 규칙 "트루먼 쇼" · 이 우주가 시뮬레이션임을 깨닫고 화면 밖의 관찰자를 알아챔')+(fc.erased!=null?(EN_FLAG?' · eventually deleted its own records':' · 끝내 스스로 기록을 지움'):nh?(EN_FLAG?' · hid '+nh+' kinds of its information':' · 자기 정보 '+nh+'가지를 숨김'):'')});}}
     {const fc2=civs.filter(c=>c.ftl!=null).sort((a,b)=>a.ftl-b.ftl)[0];if(fc2)add({sc:'ftl',t0:fc2.ftl,t1:fc2.ftl*1.0001+1e-6,dur:6,civ:fc2,title:_t[2783]+fc2.name,sub:_t[2784]+cMul(fc2.vF)+_t[2785]});}
     const endK=COS.crunch?'crunch':COS.rip?'rip':'freeze';
     add({sc:'end',end:endK,t0:endK==='freeze'?T_END*0.3:T_END*0.85,t1:T_END,dur:9,title:endK==='crunch'?_t[922]:endK==='rip'?_t[934]:_t[2786],
@@ -5071,6 +5076,81 @@ const ANIM=(()=>{
       glow('blue',cx,cy,m*(0.08+w*0.3),0.55*w);glow('white',cx,cy,m*0.03,0.5*w);
       const sx=cx+m*0.02*Math.sin(elapsed*0.7),sy=cy+m*0.16,S2=m*0.05;C.globalAlpha=0.35+0.4*w;C.strokeStyle='hsl('+hue+',85%,70%)';C.lineWidth=1.5;C.beginPath();C.ellipse(sx,sy,S2*(1.5+w*0.6),S2*(0.6-w*0.15),0,0,TAU);C.stroke(); // 워프 버블
       glow('teal',sx,sy+S2*0.25,S2*(0.5+w*0.5),0.8);C.globalCompositeOperation='source-over';C.globalAlpha=1;C.fillStyle='#10141c';C.beginPath();C.moveTo(sx,sy-S2*0.55);C.lineTo(sx+S2*0.28,sy+S2*0.25);C.lineTo(sx,sy+S2*0.12);C.lineTo(sx-S2*0.28,sy+S2*0.25);C.closePath();C.fill();C.strokeStyle='rgba(200,215,240,0.8)';C.lineWidth=1;C.stroke();C.globalAlpha=1;},
+    tmach(sh,u,t,dt,cx,cy,m){const c=sh.civ,hue=Math.round(c.hue||150),L=[0.8,0.2,0.55],lt=Math.hypot(...L),LL=L.map(x=>x/lt); // 타임머신: 시계 고리 조립 → 시간 소용돌이 → 역사 되감기 → 섬광 → 새로 쓰인 시간선
+      const asm=sstep(0.02,0.24,u),spin=sstep(0.16,0.4,u),vort=sstep(0.32,0.5,u)*(1-sstep(0.74,0.79,u)),fl=sstep(0.74,0.765,u)*(1-sstep(0.765,0.88,u)),aft=sstep(0.79,0.95,u);
+      sh._r=(sh._r==null?0:sh._r)+dt*(0.05-vort*1.4);sh._s=(sh._s||0)+dt*(0.2+spin*2.5+vort*6);sh._q=(sh._q||0)+dt*(0.3+spin*2.2-vort*9);
+      if(spin>0.2)fx('ta','swell');if(vort>0.3)fx('tb','cosmo');if(fl>0.05)fx('tc','bang');
+      const shk=vort*m*0.004*(0.5+0.5*Math.sin(elapsed*37));cx+=shk*Math.sin(elapsed*53);cy+=shk*Math.cos(elapsed*47);
+      const R=m*(0.19-0.025*vort),o=sh.earth?{tex:getTex('earth'),night:getTex('lights'),nightK:1.4,rot:sh._r,light:LL,atm:[90,150,255]}:{tex:getTex('alien',hue),night:getTex('alienL',hue),nightK:1.4,rot:sh._r,light:LL,atm:hsl2rgb((hue+180)%360,0.6,0.55)};
+      starfield(0.55*(1-vort*0.85));C.globalCompositeOperation='lighter';
+      if(vort>0){ // 시간 소용돌이: 안쪽으로 빨려 드는 다각형 터널과 로그 나선 빛줄기 (거꾸로 흐르는 시간)
+        for(let k=0;k<28;k++){const ph=((k/28-sh._s*0.07)%1+1)%1,z=Math.pow(ph,2.2),rr=m*(0.05+z*1.35),rot=sh._s*0.12+ph*3.4;
+          C.globalAlpha=vort*0.5*Math.sin(ph*Math.PI);C.strokeStyle='hsl('+Math.round(285-ph*100)+',90%,'+Math.round(55+ph*20)+'%)';C.lineWidth=0.6+z*3.2;C.beginPath();
+          for(let j=0;j<=12;j++){const a=rot+j/12*TAU,x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*0.86;j?C.lineTo(x,y):C.moveTo(x,y);}C.stroke();}
+        C.lineCap='round';for(let i=0;i<260;i++){const ph=((hash(i*13+1)-sh._s*0.11*(0.6+hash(i*7+2)))%1+1)%1,d=m*(0.03+ph*ph*1.25),a=(i%6)/6*TAU+Math.log(d/m*25+1)*1.9-sh._s*0.3,d2=d*(1.06+ph*0.08),a2=a+0.05+ph*0.06;
+          C.globalAlpha=vort*0.85*ph;C.strokeStyle=ph<0.45?'#c9a8ff':ph<0.8?'#a6ecff':'#fff1c9';C.lineWidth=0.6+ph*2;C.beginPath();C.moveTo(cx+Math.cos(a)*d,cy+Math.sin(a)*d*0.86);C.lineTo(cx+Math.cos(a2)*d2,cy+Math.sin(a2)*d2*0.86);C.stroke();}C.lineCap='butt';
+        glow('gas',cx,cy,m*(0.3+0.4*vort),0.55*vort);glow('blue',cx,cy,m*0.6*vort,0.22*vort);}
+      // 거대한 시계판: 바늘이 처음엔 앞으로, 소용돌이가 열리면 거꾸로 맹렬히 돈다
+      const D=R*2.75,da=asm*(1-fl)*(1-aft*0.7);if(da>0){C.globalAlpha=0.22*da;C.strokeStyle='#d9c2ff';C.lineWidth=m*0.002;C.beginPath();C.arc(cx,cy,D,0,TAU*asm);C.stroke();
+        for(let i=0;i<60;i++){const a=-Math.PI/2+i/60*TAU;if(i/60>asm)break;const l=i%5?0.025:0.06;C.globalAlpha=(i%5?0.25:0.55)*da;C.beginPath();C.moveTo(cx+Math.cos(a)*D,cy+Math.sin(a)*D);C.lineTo(cx+Math.cos(a)*D*(1-l),cy+Math.sin(a)*D*(1-l));C.stroke();}
+        for(const hd of[[0.95,0.0035,1,'#fff1c9'],[0.7,0.006,1/12,'#ffd27a']]){const a=-Math.PI/2+sh._q*hd[2];C.globalAlpha=0.6*da*spin;C.strokeStyle=hd[3];C.lineWidth=m*hd[1];C.lineCap='round';C.beginPath();C.moveTo(cx+Math.cos(a)*R*1.05,cy+Math.sin(a)*R*1.05);C.lineTo(cx+Math.cos(a)*D*hd[0],cy+Math.sin(a)*D*hd[0]);C.stroke();C.lineCap='butt';glow('gold',cx+Math.cos(a)*D*hd[0],cy+Math.sin(a)*D*hd[0],m*0.02,0.6*da*spin);}}
+      // 행성을 감싸는 태엽 고리 (뒤쪽 절반 → 행성 → 앞쪽 절반 순서로 그려 입체감)
+      const RG=[[1.38,0.3,-0.38,'255,210,122',1],[1.64,0.36,0.24,'196,161,255',-1.6],[1.92,0.26,-0.12,'143,208,255',2.3],[2.25,0.4,0.5,'255,170,220',-0.8]];
+      const rings=front=>{const ra=(1-fl)*(1-aft);for(let i=0;i<RG.length;i++){const g=RG[i],a0=sstep(0.02+i*0.04,0.14+i*0.04,u);if(a0<=0||ra<=0)continue;
+          const rx=R*g[0]*(1+0.05*vort),ry=rx*g[1],tl=g[2]+0.12*Math.sin(elapsed*0.4+i),ct=Math.cos(tl),st=Math.sin(tl),s0=front?0:Math.PI;
+          C.globalAlpha=(0.3+0.45*spin+0.25*vort)*ra*(front?1:0.5);C.strokeStyle='rgb('+g[3]+')';C.lineWidth=m*(0.002+0.0025*spin);C.beginPath();C.ellipse(cx,cy,rx,ry,tl,s0,s0+Math.PI*a0);C.stroke();
+          for(let j=0;j<24;j++){const th=j/24*TAU+sh._q*g[4]*0.25,sn=Math.sin(th);if((sn>0)!==front)continue;
+            const px=Math.cos(th)*rx,py=sn*ry,x=cx+px*ct-py*st,y=cy+px*st+py*ct,big=j%6===0;glow(big?'hot':'gold',x,y,m*(big?0.016:0.007)*(1+vort),(big?0.9:0.6)*ra*a0*(front?1:0.5));}}};
+      rings(false);
+      C.globalCompositeOperation='source-over';C.globalAlpha=1;drawSphere(cx,cy,R,o);
+      if(vort>0.05){C.globalCompositeOperation='lighter';const r0=sh._r;for(let k=1;k<=2;k++){const a=sh._s*0.9+k*2.1;C.globalAlpha=0.32*vort/k;o.rot=r0+k*0.06*vort;drawSphere(cx+Math.cos(a)*R*0.12*k*vort,cy+Math.sin(a)*R*0.09*k*vort,R*(1+0.04*k),o);}o.rot=r0;} // 지나간 순간들의 잔상
+      C.globalCompositeOperation='lighter';rings(true);
+      if(vort>0.05){const yb=Math.pow(10,2+7*sstep(0.34,0.74,u));C.globalCompositeOperation='source-over';C.globalAlpha=Math.min(1,vort*1.4);C.textAlign='center';C.font='600 '+Math.round(m*0.034)+'px "IBM Plex Sans KR",sans-serif';
+        C.shadowColor='#b48cff';C.shadowBlur=m*0.03;C.fillStyle='#efe4ff';C.fillText('◀◀  '+(EN_FLAG?fmtYears(yb)+' ago':fmtYears(yb)+' 전'),cx,cy-R*1.75);C.shadowBlur=0;C.textAlign='start';} // 거슬러 가는 시간
+      C.globalCompositeOperation='lighter';
+      if(fl>0){const sw=sstep(0.75,0.95,u);C.globalAlpha=fl*0.65;C.fillStyle='#efe4ff';C.fillRect(0,0,W,H);glow('hot',cx,cy,m*(0.2+sw*1.2),fl);
+        C.globalAlpha=(1-sw)*0.9;C.strokeStyle='#ffe9b0';C.lineWidth=m*0.01*(1-sw)+1;C.beginPath();C.arc(cx,cy,R*(1.1+sw*5),0,TAU);C.stroke();
+        C.lineCap='round';for(let i=0;i<70;i++){const a=hash(i*31+5)*TAU,d=R*(1.3+sw*(2+hash(i*17)*5)),l=R*0.12*(1-sw);C.globalAlpha=(1-sw)*0.9;C.strokeStyle=i%3?'#ffd27a':'#c4a1ff';C.lineWidth=1.6;C.beginPath();C.moveTo(cx+Math.cos(a)*d,cy+Math.sin(a)*d);C.lineTo(cx+Math.cos(a+0.08)*(d+l),cy+Math.sin(a+0.08)*(d+l));C.stroke();}C.lineCap='butt';} // 깨져 흩어지는 시간 고리 파편
+      if(aft>0){const ex=R*1.55,ey=ex*0.3;C.globalAlpha=0.7*aft;C.strokeStyle='#ffe4a0';C.lineWidth=m*0.003;C.beginPath();C.ellipse(cx,cy,ex,ey,-0.18,0,TAU*aft);C.stroke(); // 새로 쓰인 시간선
+        for(let i=0;i<40;i++){const v=((elapsed*0.12+hash(i*7))%1),a=hash(i*11)*TAU,d=R*(1.1+v*1.6);C.globalAlpha=aft*(1-v)*0.8;glow('gold',cx+Math.cos(a)*d,cy+Math.sin(a)*d*0.7,m*0.006,aft*(1-v));}
+        if(u<0.9&&hash(Math.floor(elapsed*20))>0.75){C.globalAlpha=0.25;o.rot=sh._r+0.15;drawSphere(cx+R*0.05,cy,R,o);o.rot=sh._r;}} // 고쳐 쓴 역사의 잔떨림
+      C.globalAlpha=1;},
+    truman(sh,u,t,dt,cx,cy,m){const c=sh.civ,hue=Math.round(c.hue||150),L=[0.8,0.2,0.55],lt=Math.hypot(...L),LL=L.map(x=>x/lt); // 트루먼 쇼: 각성 → 하늘이 무대 세트(격자 돔)로 드러남 → 화면(제4의 벽)을 두드려 금이 감 → "우리는 당신을 봅니다" → 모자이크로 숨어 버림
+      const wake=sstep(0.03,0.2,u),grid=sstep(0.18,0.4,u),hit=[0.44,0.5,0.56].map(x=>sstep(x,x+0.025,u)),crack=(hit[0]+hit[1]+hit[2])/3,msg=sstep(0.56,0.62,u)*(1-sstep(0.74,0.78,u)),hide=sstep(0.74,0.92,u),gone=sh.civ.erased!=null?sstep(0.9,0.99,u):0;
+      if(grid>0.2)fx('ua','swell');for(let i=0;i<3;i++)if(hit[i]>0.05)fx('uk'+i,i===2?'rip':'shadow');if(hide>0.05)fx('uh','crunch');
+      let bump=0;for(let i=0;i<3;i++){const x=u-[0.44,0.5,0.56][i];if(x>0&&x<0.04)bump=Math.max(bump,1-x/0.04);}const sk=bump*m*0.012;cx+=sk*(hash(Math.floor(elapsed*60))-0.5)*2;cy+=sk*(hash(Math.floor(elapsed*60)+7)-0.5)*2;
+      const R=m*0.17,o=sh.earth?{tex:getTex('earth'),night:getTex('lights'),nightK:1+2*wake,rot:elapsed*0.03,light:LL,atm:[90,150,255]}:{tex:getTex('alien',hue),night:getTex('alienL',hue),nightK:1+2*wake,rot:elapsed*0.03,light:LL,atm:hsl2rgb((hue+180)%360,0.6,0.55)};
+      starfield(0.6*(1-grid*0.6));C.globalCompositeOperation='lighter';
+      if(grid>0){const yaw=elapsed*0.05,pitch=0.35,RD=m*0.95,cyw=Math.cos(yaw),syw=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),scan=(u-0.18)/0.22*H*1.3-H*0.15; // 하늘의 정체: 거대한 격자 돔 (무대 세트)
+        const P=(la,lo)=>{let x=Math.cos(la)*Math.cos(lo),z=Math.cos(la)*Math.sin(lo),y=Math.sin(la);const x2=x*cyw-z*syw,z2=x*syw+z*cyw,y2=y*cp-z2*sp,z3=y*sp+z2*cp;return[cx+x2*RD,cy-y2*RD*0.92,z3];};
+        C.lineWidth=1;const seg=(a,b)=>{const ym=(a[1]+b[1])/2,boost=Math.exp(-Math.pow((ym-scan)/(m*0.06),2));const al=grid*(0.12+0.3*(a[2]+b[2]>0?0.4:1))*(ym<scan+m*0.05?1:0)+boost*0.9*(1-sstep(0.4,0.5,u));if(al<=0.01)return;C.globalAlpha=Math.min(1,al);C.strokeStyle=boost>0.3?'#e8fbff':'#5fe3ff';C.beginPath();C.moveTo(a[0],a[1]);C.lineTo(b[0],b[1]);C.stroke();};
+        for(let i=-5;i<=5;i++){const la=i/6*Math.PI/2;let p=P(la,0);for(let j=1;j<=48;j++){const q=P(la,j/48*TAU);seg(p,q);p=q;}}
+        for(let j=0;j<24;j++){const lo=j/24*TAU;let p=P(-Math.PI/2,lo);for(let i=1;i<=24;i++){const q=P(-Math.PI/2+i/24*Math.PI,lo);seg(p,q);p=q;}}
+        for(let i=0;i<70;i++){const la=(hash(i*3+1)-0.5)*Math.PI*0.9,lo=hash(i*5+2)*TAU,p=P(la,lo),on=hash(i*7+Math.floor(elapsed*3))>0.5;if(p[1]>scan)continue;C.globalAlpha=grid*(on?0.9:0.25);C.fillStyle=i%4?'#bff6ff':'#ffd27a';const s=m*0.004*(p[2]<0?1.5:0.9);C.fillRect(p[0]-s,p[1]-s,s*2,s*2);}} // 별이 사실은 무대 조명(픽셀)
+      for(let k=0;k<6;k++){const ph=((elapsed*0.35+k/6)%1),rr=R*(1.05+ph*ph*6);C.globalAlpha=wake*(1-hide)*0.5*(1-ph);C.strokeStyle='hsl('+((hue+180)%360)+',90%,72%)';C.lineWidth=1+3*(1-ph);C.beginPath();C.arc(cx,cy,rr,0,TAU);C.stroke();} // 관찰자를 향해 퍼지는 신호
+      glow('teal',cx,cy,R*(1.6+wake*0.8),0.35*wake*(1-hide));
+      C.globalCompositeOperation='source-over';C.globalAlpha=1-gone;drawSphere(cx,cy,R,o);C.globalAlpha=1;
+      C.globalCompositeOperation='lighter';{const ex=cx+R*0.25,ey=cy-R*0.15;for(let i=0;i<24;i++){const a=i/24*TAU+elapsed*0.2;C.globalAlpha=wake*(1-hide)*0.35*(0.5+0.5*Math.sin(elapsed*3+i));C.strokeStyle='#e9fdff';C.lineWidth=1;C.beginPath();C.moveTo(ex,ey);C.lineTo(ex+Math.cos(a)*m*0.6,ey+Math.sin(a)*m*0.6*0.7);C.stroke();}} // 행성에서 화면 쪽으로 겨눈 탐지 광선
+      if(hide>0&&gone<1){const S=R*2.6,x0=cx-S/2,y0=cy-S/2,blk=Math.max(1,R*0.32*hide),n=Math.max(3,Math.round(S/blk)),cvs=C.canvas; // 정보 은폐: 행성이 모자이크로 가려짐
+        const pc=sh._pc||(sh._pc=document.createElement('canvas'));pc.width=pc.height=n;const px=pc.getContext('2d');px.imageSmoothingEnabled=true;px.drawImage(cvs,Math.max(0,x0*DPR),Math.max(0,y0*DPR),S*DPR,S*DPR,0,0,n,n);
+        C.globalCompositeOperation='source-over';C.imageSmoothingEnabled=false;C.globalAlpha=sstep(0,0.15,hide)*(1-gone);C.drawImage(pc,0,0,n,n,x0,y0,S,S);C.imageSmoothingEnabled=true;
+        const keys=HIDE_KEYS.slice(0,6);C.font='600 '+Math.round(m*0.022)+'px "IBM Plex Sans KR",sans-serif';C.textAlign='left';
+        for(let i=0;i<keys.length;i++){const k=sstep(0.76+i*0.025,0.8+i*0.025,u);if(k<=0)continue;const y=cy-R*1.1+i*R*0.44,bw=R*2.3*k,bx=cx-R*1.15;C.globalAlpha=0.92*(1-gone);C.fillStyle='#050608';C.fillRect(bx,y,bw,R*0.3);
+          if(k>0.9){C.globalAlpha=0.9*(1-gone);C.fillStyle='#ff6b6b';C.fillText(keys[i][1]+'  ???',bx+R*0.08,y+R*0.22);}}C.textAlign='start';}
+      if(gone>0){C.globalCompositeOperation='source-over';C.globalAlpha=gone;C.textAlign='center';C.font='700 '+Math.round(m*0.05)+'px "IBM Plex Sans KR",sans-serif';C.fillStyle='#ff6b6b';C.fillText(EN_FLAG?'[ DELETED ]':'[ 삭제됨 ]',cx,cy+m*0.015);C.textAlign='start';}
+      if(crack>0){const ox=cx+m*0.36,oy=cy-m*0.2;if(!sh._cr){sh._cr=[];for(let b=0;b<16;b++){let a=b/16*TAU+hash(b*9+1)*0.3,x=0,y=0;const pts=[[0,0]],ln=0.25+hash(b*5+3)*0.75;for(let s=0;s<9;s++){a+=(hash(b*41+s*7)-0.5)*0.6;const st2=m*0.07*ln*(0.6+hash(b*13+s));x+=Math.cos(a)*st2;y+=Math.sin(a)*st2;pts.push([x,y]);}sh._cr.push(pts);}}
+        C.globalCompositeOperation='source-over'; // 화면(제4의 벽) 유리에 간 금: 문명이 안쪽에서 두드림
+        for(let w=0;w<2;w++){C.strokeStyle=w?'rgba(235,250,255,0.95)':'rgba(0,0,0,0.6)';C.lineWidth=w?1.2:3;C.globalAlpha=1;
+          for(let b=0;b<sh._cr.length;b++){const lvl=b%3,k=hit[lvl]*(b<5?1:hit[Math.min(2,lvl+1)]*0.5+0.5);if(k<=0)continue;const pts=sh._cr[b],nn=Math.max(1,Math.floor(pts.length*k));C.beginPath();C.moveTo(ox,oy);for(let i=1;i<nn;i++)C.lineTo(ox+pts[i][0],oy+pts[i][1]);C.stroke();}
+          for(let r=1;r<=3;r++){if(hit[r-1]<0.5)continue;C.beginPath();for(let b=0;b<sh._cr.length;b++){const p=sh._cr[b][Math.min(r*2,sh._cr[b].length-1)];b?C.lineTo(ox+p[0],oy+p[1]):C.moveTo(ox+p[0],oy+p[1]);}C.closePath();C.globalAlpha=w?0.5:0.4;C.stroke();}}
+        C.globalCompositeOperation='lighter';glow('white',ox,oy,m*(0.04+bump*0.25),0.6*crack+bump);}
+      if(msg>0){const txt=EN_FLAG?'WE SEE YOU.':'우리는 당신을 봅니다.',nc=Math.ceil(txt.length*sstep(0.56,0.66,u));C.globalCompositeOperation='source-over';C.textAlign='center';C.font='700 '+Math.round(m*0.055)+'px "IBM Plex Sans KR",sans-serif';
+        const tx=cx,ty=cy-R*1.85,s=txt.slice(0,nc)+(Math.floor(elapsed*3)%2?'▌':'');for(const q of[['#ff3b6b',-2],['#3bf0ff',2],['#ffffff',0]]){C.globalAlpha=msg*(q[1]?0.55:1);C.fillStyle=q[0];C.fillText(s,tx+q[1]*(1+bump*4),ty);}C.textAlign='start';} // 관찰자에게 보내는 메시지
+      const gl=grid*0.25*(hash(Math.floor(elapsed*9))>0.82?1:0)+bump*0.9+0.7*sstep(0.72,0.75,u)*(1-sstep(0.75,0.82,u));
+      if(gl>0.05){const cvs=C.canvas;C.globalCompositeOperation='source-over';C.globalAlpha=1;for(let i=0;i<Math.round(4+gl*10);i++){const y=hash(i*17+Math.floor(elapsed*24)*31)*H,hh=H*(0.01+hash(i*23+Math.floor(elapsed*24))*0.05),dx=(hash(i*29+Math.floor(elapsed*24)*7)-0.5)*m*0.12*gl;
+          C.drawImage(cvs,0,y*DPR,W*DPR,hh*DPR,dx,y,W,hh);}
+        C.globalCompositeOperation='lighter';C.globalAlpha=0.08*gl;C.fillStyle='#3bf0ff';C.fillRect(0,0,W,H);} // 신호 잡음 · 화면 찢김
+      C.globalAlpha=1;},
     end(sh,u,t,dt,cx,cy,m){
       if(sh.end==='crunch'){fx('n','crunch');webCam(dt,260,null,u);const sh2=Math.pow(1-ease(u),1.5)+0.002;drawWeb(t,{shrink:sh2,heat:u});const fl=sstep(0.8,1,u);if(fl>0){C.globalAlpha=fl;C.fillStyle='#fff';C.fillRect(0,0,W,H);}}
       else if(sh.end==='rip'){fx('n','rip');const wf=(1-u)*(1-sstep(0.38,0.58,u)),gi=sstep(0.42,0.62,u);if(wf>0.01){webCam(dt,260,null,u);drawWeb(t,{blow:ease(Math.min(1,u*2)),fade:wf});}
@@ -5317,7 +5397,7 @@ const ANIM=(()=>{
   function syncBtns(){$('aPause').textContent=paused?(si===shots.length-1&&shotT>=shots[si].dur?_t[2810]:_t[2089]):_t[2811];}
   /* ===== 장(章) 단추: 우주의 시대별로 묶어 바로 이동 · 시대마다 강조색 ===== */
   const CH_DEF=[[_t[2812],'#ffd27a'],[_t[2813],'#7fd3ff'],[_t[2814],'#a3e635'],[_t[991],'#f0abfc'],[_t[2815],'#c084fc'],[_t[2369],'#38bdf8']];
-  const CIVSC=new Set(['civ','dyson','galciv','war','engine','brain','darkage','timewarp','ftl']);
+  const CIVSC=new Set(['civ','dyson','galciv','war','engine','brain','darkage','timewarp','ftl','tmach','truman']);
   function chapOf(sh){if(sh.sc==='title')return 0;if(sh.sc==='end'||sh.sc==='credits')return 5;if(CIVSC.has(sh.sc))return 3;const tR=cosT(_t[2068])||3.7e-4;if(sh.t0<tR*2.5)return 0;if(sh.t0<1.2)return 1;if(sh.t0<=(T0||13.8)*1.02)return 2;return 4;}
   function mmss(s){s=Math.round(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
   function buildChaps(){let acc=0;const first={};shots.forEach((sh,i)=>{sh.ch=chapOf(sh);sh.at=acc;acc+=sh.dur;if(first[sh.ch]==null)first[sh.ch]=i;});
