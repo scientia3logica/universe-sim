@@ -2562,7 +2562,7 @@ function addPopup(e,now){favNotify(e);
   if(V.ff&&e.pri<5)return;
   const p=toS(e.wx,e.wy);if(p[0]<-20||p[0]>W+20||p[1]<-20||p[1]>H+20)return;
   if(e.minor){const g=e.gal;if(!g)return;const m=refMap(FR).get(g);if(m==null||gR(FR,m)<40)return;}
-  const maxP=W<=700?4:7;
+  const maxP=W<=700?4:13; // 한 번에 뜰 수 있는 기본 알림 수 (넓은 화면 13개)
   if(pops.length>=maxP){let lo=0;for(let i=1;i<pops.length;i++)if(pops[i].e.pri<pops[lo].e.pri)lo=i;if(pops[lo].e.pri>=e.pri)return;pops.splice(lo,1);}
   if(pops.length>=maxP-2&&e.pri<=1)return;
   pops.push({e,t0:now});SND.ev(e);
