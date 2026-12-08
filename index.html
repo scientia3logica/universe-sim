@@ -2626,7 +2626,7 @@ const SPR_WH=sprite(150,225,255,true);
 function exoPosF(F,o){if(o.g){const i=frameIdxOfGal(F,o.g);if(i==null||!(F.gi[i*4+1]&1))return null;return goff(F,i,o.r,o.th);}return[o.x,o.y];}
 function drawWH(o,sx,sy,t,now){
   const u=clamp((t-o.t0)/Math.max(o.t1-o.t0,1e-300),0,1),I=0.2+0.8*Math.pow(1-u,1.5);
-  const b=o.src==='pbh'?3:clamp(4+2.2*Math.log10(Math.max(o.M,1)/1e3),3.5,18);
+  const b=0.4*(o.src==='pbh'?3:clamp(4+2.2*Math.log10(Math.max(o.M,1)/1e3),3.5,18)); // 섬광 표시는 예전의 40% 크기
   ctx.globalCompositeOperation='lighter';
   ctx.globalAlpha=0.9*I;const R=b*(2.4+1.4*I);ctx.drawImage(SPR_WH,sx-R,sy-R,2*R,2*R);
   ctx.strokeStyle='rgb(170,235,255)';ctx.lineWidth=1.2;
@@ -2635,7 +2635,7 @@ function drawWH(o,sx,sy,t,now){
   for(let j=0;j<6;j++){const a=j*TAU/6+now/5000,ca=Math.cos(a),sa=Math.sin(a),r1=b*1.35,r2=b*2.2,h=b*0.35;
     ctx.moveTo(sx+ca*r1,sy+sa*r1);ctx.lineTo(sx+ca*r2,sy+sa*r2); // 바깥을 향한 화살표: 들어갈 수 없고 나오기만 함
     ctx.moveTo(sx+ca*r2,sy+sa*r2);ctx.lineTo(sx+ca*(r2-h)-sa*h*0.7,sy+sa*(r2-h)+ca*h*0.7);ctx.moveTo(sx+ca*r2,sy+sa*r2);ctx.lineTo(sx+ca*(r2-h)+sa*h*0.7,sy+sa*(r2-h)-ca*h*0.7);}
-  ctx.stroke();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sx,sy,Math.max(1.5,b*0.38),0,TAU);ctx.fill();
+  ctx.stroke();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sx,sy,Math.max(1,b*0.38),0,TAU);ctx.fill();
 }
 function drawWHRem(o,sx,sy){ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.beginPath();ctx.arc(sx,sy,2.6,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,170,90,0.7)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(sx,sy,5.2,2.1,0.5,0,TAU);ctx.stroke();}
 function drawMouth(F,o,sx,sy,t,now){
@@ -3953,7 +3953,7 @@ function renderPanel(){
       h+=_t[2343]+(ev.length?'<ul class="log">'+ev.map(e=>'<li><i style="background:'+CATC[e.cat]+'"></i><div><div class="lt">'+esc(fmtGyr(e.t))+'</div><b>'+esc(e.title)+'</b><span>'+esc(e.detail||'')+'</span></div></li>').join('')+'</ul>':_t[2344]);}
   }else if(p==='search'){
     h+=_t[2345]+esc(V.srQ||'')+_t[2346]+
-      '<div class="chips" id="srCat">'+[['',_t[2312]],['gal',_t[1276]],['star',_t[2347]],['civ',_t[991]],['neb',_t[2348]],['planet',_t[2349]]].map(c=>'<button class="chip'+((V.srCat||'')===c[0]?' on':'')+'" data-srcat="'+c[0]+'">'+c[1]+'</button>').join('')+'</div><div id="srRes"></div>';
+      '<div class="chips" id="srCat">'+[['',_t[2312]],['gal',_t[1276]],['star',_t[2347]],['civ',_t[991]],['neb',_t[2348]],['planet',_t[2349]]].concat(S.exo&&S.exo.length?[['exo',XL('화이트홀·웜홀','White holes · wormholes')]]:[]).map(c=>'<button class="chip'+((V.srCat||'')===c[0]?' on':'')+'" data-srcat="'+c[0]+'">'+c[1]+'</button>').join('')+'</div><div id="srRes"></div>';
   }else if(p==='qa'){h+=qaPanel();
   }else if(p==='about'){h+=_t[2350]+ABOUT+'</div>';}
   panel.innerHTML=_t[2351]+h;
@@ -3966,7 +3966,9 @@ function renderPanel(){
 }
 let srRefs=[];
 function srSub(o,t){return o.kind==='god'?_t[2353]+GOD_GOAL[MODE.godGoal]+_t[2354]+GOD.acts+_t[772]:o.kind==='gal'?galTypeStr(o).replace(_t[243],'')+_t[2355]+fmtMass(o.Ms):o.kind==='civ'?(civState(o,t).alive?_t[1946]+o.species.name+' · K≈'+(civHid(o,t,'K')?'???':civPower(o,t).K.toFixed(2)):_t[2356]+o.species.name):
-  o.kind==='neb'?NEB_KO[o.type]+(o.g?' · '+o.g.name:''):o.kind==='smbh'?_t[1926]+fmtMass(o.g.Mbh):o.kind==='planet'?_t[1258]+o.pl.type+' · '+o.star.name+_t[2341]:starTypeStr(o,t)+(o.g?' · '+o.g.name:'');}
+  o.kind==='neb'?NEB_KO[o.type]+(o.g?' · '+o.g.name:''):o.kind==='smbh'?_t[1926]+fmtMass(o.g.Mbh):o.kind==='planet'?_t[1258]+o.pl.type+' · '+o.star.name+_t[2341]:o.kind==='wh'||o.kind==='wm'?exoSub(o,t):starTypeStr(o,t)+(o.g?' · '+o.g.name:'');}
+function exoSub(o,t){const h=o.g?' · '+(liveHost(o.g)||o.g).name:'';if(o.kind==='wh')return XL('화이트홀','White hole')+' · '+fmtMass(o.M)+(t<o.t1?XL(' · 분출 중',' · erupting'):o.rem?XL(' · 블랙홀로 붕괴',' · collapsed to a black hole'):XL(' · 분출 끝',' · eruption over'))+h;
+  return XL('웜홀 입구 ','Wormhole mouth ')+o.side+(t<o.t1?' ↔ '+(liveHost(o.other.g)||o.other.g).name:o.pair.state==='cpc'?XL(' · 연대기 보호로 파괴',' · destroyed by chronology protection'):XL(' · 붕괴',' · collapsed'))+h;}
 function renderSearch(){const box=$('srRes');if(!box)return;const raw=(V.srQ||'').trim().toLowerCase(),cat=V.srCat||'',t=S.t;srRefs=[];
   const res=[];const test=(o,name,extra,k)=>{if(cat&&cat!==k)return;const n=(name||'').toLowerCase();let sc;
     if(!raw)sc=o.famous||o.key||o.human||o.script?1:0;else if(n===raw)sc=4;else if(n.startsWith(raw))sc=3;else if(n.indexOf(raw)>=0)sc=2;else if(extra&&extra.toLowerCase().indexOf(raw)>=0)sc=1;else return;
@@ -3975,6 +3977,7 @@ function renderSearch(){const box=$('srRes');if(!box)return;const raw=(V.srQ||''
   for(const g of S.galaxies){if(!g.formed||g.dead)continue;test(g,g.name,raw&&raw.length>=2?galTypeStr(g):'','gal');if(g.Mbh>0&&g.bhName)test(smbhObj(g),g.bhName,_t[77],'star');}
   for(const s of S.stars){if(s.tb>t)continue;test(s,s.name,raw&&raw.length>=2?starTypeStr(s,t):'','star');}
   for(const n of S.nebulae){if(n.tb>t)continue;test(n,n.name,NEB_KO[n.type],'neb');}
+  for(const o of (S.exo||[]).filter(o=>o.t0<=t).sort((x,y)=>(y.t1>t)-(x.t1>t)||(x.kind==='wm'?0:1)-(y.kind==='wm'?0:1))){test(o,o.name,(o.kind==='wh'?XL('화이트홀 white hole','white hole'):XL('웜홀 wormhole','wormhole'))+' '+(o.g?(liveHost(o.g)||o.g).name:''),'exo');}
   for(const c of (S.civs||[])){if(c.t0>t||civErased(c,t))continue;test(c,c.name,c.species.name+' '+c.planet.name+' '+c.star.name,'civ');}
   if(cat==='planet'||cat===''){for(const c of (S.civs||[])){if(c.t0>t)continue;test(planetObj(c.star,c.planet),c.planet.name,_t[2358]+c.star.name,'planet');}
     for(const s of S.stars){if(!(s.famous||s.custom||V.favs.has(s))||s.tb>t)continue;const pl=genPlanets(s);if(pl)for(const p of pl)test(planetObj(s,p),p.name,s.name,'planet');}}
