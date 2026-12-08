@@ -5011,6 +5011,14 @@ const ANIM=(()=>{
         sub:(EN_FLAG?'Hypothetical rule "The Truman Show" · realizes the Universe is a simulation and notices the observer beyond the screen':'가상의 규칙 "트루먼 쇼" · 이 우주가 시뮬레이션임을 깨닫고 화면 밖의 관찰자를 알아챔')+(fc.erased!=null?(EN_FLAG?' · eventually deleted its own records':' · 끝내 스스로 기록을 지움'):nh?(EN_FLAG?' · hid '+nh+' kinds of its information':' · 자기 정보 '+nh+'가지를 숨김'):'')});}}
     {const fc2=civs.filter(c=>c.ftl!=null).sort((a,b)=>a.ftl-b.ftl)[0];if(fc2)add({sc:'ftl',t0:fc2.ftl,t1:fc2.ftl*1.0001+1e-6,dur:6,civ:fc2,title:_t[2783]+fc2.name,sub:_t[2784]+cMul(fc2.vF)+_t[2785]});}
     const endK=COS.crunch?'crunch':COS.rip?'rip':'freeze';
+    {const lg=S.log||[],fw=x=>lg.find(e=>e.title===x);
+     const wb=fw(XL('블랙홀 → 화이트홀 양자 반등','Black hole → white hole quantum bounce')),wp=fw(XL('첫 화이트홀 분출','First white hole erupts'));
+     if(wp)add({sc:'whitehole',t0:wp.t,t1:wp.t*1.1,dur:7,title:XL('화이트홀 분출','White hole eruption'),sub:short(wp.detail)+XL(' · 시간을 거꾸로 돌린 블랙홀: 들어갈 수 없고 내뿜기만 하다가, 이어들리 불안정성으로 블랙홀로 무너짐',' · a time-reversed black hole: nothing gets in, everything pours out, until the Eardley instability collapses it into a black hole')});
+     if(wb)add({sc:'whitehole',bounce:1,t0:wb.t,t1:wb.t*1.05,dur:7.5,title:XL('블랙홀 → 화이트홀 반등','Black hole → white hole bounce'),sub:short(wb.detail)+XL(' · 플랑크 밀도에서 튕겨 나옴, τ ∝ M² (해거드·로벨리 2015)',' · rebounds at Planck density, τ ∝ M² (Haggard & Rovelli 2015)')});
+     const wl=fw(XL('원시 웜홀이 은하들을 잇다','Primordial wormholes link galaxies')),wc=lg.find(e=>e.title===XL('웜홀 통과 · 먼 은하 식민','Through a wormhole · distant galaxy colonized')),wx=fw(XL('연대기 보호 · 웜홀 파괴','Chronology protection · wormhole destroyed'));
+     if(wc)add({sc:'wormhole',civ:wc.civ,t0:wc.t,t1:wc.t*1.0001+1e-6,dur:7.5,title:XL('웜홀을 건넌 문명','A civilization crosses a wormhole'),sub:short(wc.detail)+XL(' · 이색 물질(음의 에너지)이 받친 목을 지나 먼 은하로 (모리스·손 1988)',' · through a throat held open by exotic negative-energy matter (Morris & Thorne 1988)')});
+     else if(wl)add({sc:'wormhole',t0:wl.t,t1:wl.t*1.05,dur:7.5,title:XL('원시 웜홀','Primordial wormholes'),sub:short(wl.detail)+XL(' · 먼 두 은하를 잇는 시공간의 지름길',' · shortcuts through spacetime joining distant galaxies')});
+     if(wx)add({sc:'wormhole',cpc:1,t0:wx.t,t1:wx.t*1.0001+1e-6,dur:7.5,title:XL('연대기 보호','Chronology protection'),sub:short(wx.detail)+XL(' · 타임머신이 되려는 순간 진공 요동이 폭주해 웜홀이 끊어짐 (호킹 1992)',' · as it is about to become a time machine, runaway vacuum fluctuations sever the wormhole (Hawking 1992)')});}
     add({sc:'end',end:endK,t0:endK==='freeze'?T_END*0.3:T_END*0.85,t1:T_END,dur:9,title:endK==='crunch'?_t[922]:endK==='rip'?_t[934]:_t[2786],
       sub:endK==='crunch'?_t[2787]:endK==='rip'?_t[2788]:_t[2789]});
     L.sort((a,b)=>a.t0-b.t0);
@@ -5229,6 +5237,47 @@ const ANIM=(()=>{
       if(u<0.93){gwRings(cx,cy,R*2.2,m*0.7,'245,158,11',4,0.3*(1-hk));corona(cx,cy,R*2.7,[[0,'rgba(0,0,0,0)'],[0.36,'rgba(255,251,235,0.55)'],[0.5,'rgba(245,158,11,0.45)'],[0.8,'rgba(180,83,9,0.12)'],[1,'rgba(0,0,0,0)']],0.6);drawBH(cx,cy,R,elapsed,{disk:0,hawking:hk});hawkParticles(cx,cy,R,26+Math.round(hk*60),m*0.32,'253,224,71',0.55+hk*0.45);}
       else{fx('h','bigsn');const v=(u-0.93)/0.07;C.globalCompositeOperation='lighter';glow('hot',cx,cy,m*0.3*v+4,1-v*0.7);C.globalAlpha=sstep(0,0.18,v)*(1-v)*0.75;C.fillStyle='#fff';C.fillRect(0,0,W,H);}
       C.globalCompositeOperation='lighter';for(let i=0;i<120;i++){const v=(elapsed*0.3+hash(i))%1,a=hash(i*3)*TAU,rr=R*1.2+v*m*0.4;C.globalAlpha=(0.15+hk*0.6)*(1-v);C.fillStyle='#e9eeff';C.fillRect(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,1.2,1.2);}C.globalAlpha=1;},
+    /* ---- 화이트홀 · 웜홀 (물리 법칙 '가설적 시공간') ---- */
+    whitehole(sh,u,t,dt,cx,cy,m){starfield(0.45);const bn=sh.bounce,R=m*0.05;let w=1;
+      if(bn){const b=sstep(0.18,0.32,u);if(u<0.32){drawBH(cx,cy,R*(1-b*0.7),elapsed,{disk:1-b});C.globalCompositeOperation='lighter';glow('white',cx,cy,R*(1+b*3),b*0.6);}
+        if(u>=0.3){fx('x','bigsn');const v=sstep(0.3,0.36,u)*(1-sstep(0.36,0.55,u));C.globalCompositeOperation='lighter';C.globalAlpha=v*0.65;C.fillStyle='#fff';C.fillRect(0,0,W,H);}w=sstep(0.3,0.42,u);}
+      else{fx('x','bigsn');w=sstep(0,0.12,u);}
+      const col=sh.bounce?1:1-sstep(0.78,0.92,u); // 원시 화이트홀: 이어들리 불안정성으로 끝에 블랙홀로 무너짐
+      if(w>0&&col>0){const a=w*col;C.globalCompositeOperation='lighter';
+        glow('blue',cx,cy,m*0.35,0.35*a);glow('white',cx,cy,R*3.2,0.95*a);
+        // 시간을 거꾸로 돈 원반: 물질이 안쪽에서 바깥으로 나선을 그리며 빠져나감
+        for(let i=0;i<1100;i++){const v=(hash(i*3)+elapsed*0.12)%1,rr=R*(1.2+v*9),th=hash(i*7)*TAU-elapsed*(1.6/Math.sqrt(rr/R))-v*3;
+          C.globalAlpha=clamp(0.5*(1-v)*a,0,1);C.fillStyle=v<0.3?'#ffffff':'#bfe6ff';C.fillRect(cx+Math.cos(th)*rr,cy+Math.sin(th)*rr*0.22,1.4,1.4);}
+        // 사방으로 퍼지는 물질 껍질 (3D 구 표면의 점을 원근 투영)
+        for(let i=0;i<700;i++){const v=(hash(i*11)+elapsed*0.2)%1,ph=hash(i*13)*TAU,ct=hash(i*17)*2-1,st2=Math.sqrt(1-ct*ct),rr=R*1.5+v*m*0.6;
+          const x=st2*Math.cos(ph+elapsed*0.1),y=ct,z=st2*Math.sin(ph+elapsed*0.1),pz=1/(1.6-z*0.4);
+          C.globalAlpha=clamp(0.7*(1-v)*a*pz,0,1);C.fillStyle=i%3?'#e6f5ff':'#9fd6ff';C.fillRect(cx+x*rr*pz,cy+(y*0.9+z*0.15)*rr*pz,1.3,1.3);}
+        // 바깥을 향한 화살표: 들어갈 수 없고 나오기만 함
+        C.globalAlpha=0.7*a;C.strokeStyle='#eaf7ff';C.lineWidth=Math.max(1,m*0.0025);C.beginPath();
+        for(let j=0;j<8;j++){const an=j*TAU/8+elapsed*0.05,ca=Math.cos(an),sa=Math.sin(an),r1=R*2.4,r2=R*4,h=R*0.7;
+          C.moveTo(cx+ca*r1,cy+sa*r1);C.lineTo(cx+ca*r2,cy+sa*r2);C.moveTo(cx+ca*r2,cy+sa*r2);C.lineTo(cx+ca*(r2-h)-sa*h*0.6,cy+sa*(r2-h)+ca*h*0.6);C.moveTo(cx+ca*r2,cy+sa*r2);C.lineTo(cx+ca*(r2-h)+sa*h*0.6,cy+sa*(r2-h)-ca*h*0.6);}
+        C.stroke();}
+      if(!sh.bounce&&u>0.8){const k=sstep(0.8,0.95,u);drawBH(cx,cy,R*0.8*k,elapsed,{disk:k*0.8});}
+      C.globalAlpha=1;C.globalCompositeOperation='source-over';},
+    wormhole(sh,u,t,dt,cx,cy,m){starfield(0.35);fx('w','gw');
+      const el=0.42,sE=Math.sin(el),cE=Math.cos(el),Ro=m*0.55,HZ=m*0.3,yaw=elapsed*0.08;
+      const brk=sh.cpc?sstep(0.55,0.8,u):0,b=m*0.06*(1-brk*0.97); // 연대기 보호: 진공 요동이 커지며 목이 끊어짐
+      const zOf=r=>HZ*Math.log(r/b+Math.sqrt(r*r/(b*b)-1))/Math.log(Ro/b+Math.sqrt(Ro*Ro/(b*b)-1)); // 플람 포물면처럼 r = b·cosh(z/b) 형태의 매립 도형
+      const P=(r,ph,s)=>{const z=s*zOf(Math.max(r,b*1.0001)),a=ph+yaw;return[cx+r*Math.cos(a),cy+r*Math.sin(a)*sE-z*cE];};
+      C.globalCompositeOperation='lighter';C.lineWidth=1;
+      const NR=14,NP=28;
+      for(const s of[1,-1]){for(let k=0;k<=NR;k++){const r=b*Math.pow(Ro/b,k/NR),z=s*zOf(Math.max(r,b*1.0001));C.globalAlpha=(k===0?0.9:0.32)*(1-brk*0.5);C.strokeStyle=k===0?'rgb(200,170,255)':'rgb(140,120,230)';C.beginPath();C.ellipse(cx,cy-z*cE,r,r*sE,0,0,TAU);C.stroke();}
+        C.globalAlpha=0.22;C.strokeStyle='rgb(140,120,230)';for(let j=0;j<NP;j++){const ph=j*TAU/NP;C.beginPath();for(let k=0;k<=NR;k++){const q=P(b*Math.pow(Ro/b,k/NR),ph,s);k?C.lineTo(q[0],q[1]):C.moveTo(q[0],q[1]);}C.stroke();}}
+      // 양쪽 시트 위의 두 은하 (먼 두 곳)
+      const GA=galaxyModel('wmA','spiral',3000),GB=galaxyModel('wmB','spiral',3000),pa=P(Ro*0.78,Math.PI*0.9-yaw,1),pb=P(Ro*0.78,-Math.PI*0.1-yaw,-1);
+      drawGalaxy(GA,pa[0],pa[1],m*0.1,1.25,0.3,elapsed*0.2,{dim:0.8});drawGalaxy(GB,pb[0],pb[1],m*0.1,1.25,-0.4,elapsed*0.2,{dim:0.8});
+      C.globalCompositeOperation='lighter';glow('gas',cx,cy,b*3.5,0.5*(1-brk));
+      // 목을 지나가는 빛(또는 문명의 우주선)
+      if(!sh.cpc||u<0.55){const s0=(u*1.6)%1,tr=[];for(let k=0;k<14;k++){const ss=s0-k*0.012;if(ss<0)break;const top=ss<0.5,f=top?1-ss*2:(ss-0.5)*2,r=b+(Ro*0.78-b)*f*f;tr.push(P(r,top?Math.PI*0.9-yaw:-Math.PI*0.1-yaw,top?1:-1));}
+        const cl=sh.civ?'hsl('+Math.round(sh.civ.hue||150)+',90%,70%)':'#fff4d6';tr.forEach((q,k)=>{C.globalAlpha=1-k/14;C.fillStyle=cl;const z=k?1.5:3;C.fillRect(q[0]-z/2,q[1]-z/2,z,z);});if(tr[0])glow(sh.civ?'green':'white',tr[0][0],tr[0][1],m*0.025,0.8);}
+      if(sh.cpc&&u>0.4){const v=sstep(0.4,0.8,u);for(let i=0;i<500;i++){const a=hash(i*5)*TAU+elapsed*(hash(i)*4-2),rr=m*0.06*(0.4+hash(i*9)*1.4)*(1+Math.sin(elapsed*9+i)*0.2*v);C.globalAlpha=0.5*v*hash(i*7+Math.floor(elapsed*20));C.fillStyle=i%2?'#ffc8f0':'#ffffff';C.fillRect(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*sE,1.5,1.5);}
+        if(u>0.78){fx('c','bigsn');const f=sstep(0.78,0.82,u)*(1-sstep(0.84,1,u));C.globalAlpha=f*0.7;C.fillStyle='#fff';C.fillRect(0,0,W,H);}}
+      C.globalAlpha=1;C.globalCompositeOperation='source-over';},
     /* ---- 추가 장면 ---- */
     nursery(sh,u,t,dt,cx,cy,m){starfield(0.5);fx('n','birth'); // 별 탄생 영역: 빛나는 가스, 어두운 먼지 기둥, 차례로 켜지는 어린 별
       nebulaTex(cx-m*0.12,cy,m*1.05,'warm',0.85,41,0.3+elapsed*0.002);nebulaTex(cx+m*0.28,cy-m*0.1,m*0.95,'cool',0.7,47,-0.4-elapsed*0.002);nebulaTex(cx,cy+m*0.15,m*0.75,'mixed',0.5,53,1.1);
