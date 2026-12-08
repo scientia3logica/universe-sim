@@ -527,7 +527,7 @@ const nowMs=()=>(typeof performance!=='undefined'?performance.now():Date.now());
 /* =====================================================================
    물리 법칙 (사용자가 바꿀 수 있음)
    ===================================================================== */
-const LAW_DEF={G:1,dmOn:true,dm:1,bary:1,deOn:true,de:1,w:-1,k:0,Q:1,fus:1,alpha:1,gw:true,hawk:true,pdOn:false,pdLog:37,rad:1,mnu:0.06,weak:1,strong:1,me:1,decOn:true,decR:0.5,decD:1,hs:4,zc:-1.5,dnp:1,hoyle:1,ns:0.9649,mwdm:1e6,pbhOn:false,pbh:0.01};
+const LAW_DEF={G:1,dmOn:true,dm:1,bary:1,deOn:true,de:1,w:-1,k:0,Q:1,fus:1,alpha:1,gw:true,hawk:true,pdOn:false,pdLog:37,rad:1,mnu:0.06,weak:1,strong:1,me:1,decOn:true,decR:0.5,decD:1,hs:4,zc:-1.5,dnp:1,hoyle:1,ns:0.9649,mwdm:1e6,pbhOn:false,pbh:0.01,whOn:false,wh:30,wmOn:false,wm:12};
 // 드레이크 방정식 N = R*·fp·ne·fl·fi·fc·L (기본값: R* 우리은하 관측 ~1.5/년, fp≈1, ne≈0.4 (Kepler) · 나머지는 미지수 → 시뮬레이션 기본 분포에 맞춘 값)
 const DRAKE_DEF={dR:1.5,dfp:1,dne:0.4,dfl:0.5,dfi:0.1,dfc:0.1,dL:1e6};
 // 각 인자가 우주에 실제로 반영되는 방식 (기본값에서 예전과 같은 문명 수가 나오도록 보정)
@@ -684,7 +684,7 @@ function resetState(seed){
   R=mulberry32(seed);usedNames.clear();
   Object.assign(S,{shadowSkill:false,seed,t:0,a:1e-15,lna:-34,z:1e15,H:0,D:0,zeff:1e9,galaxies:[],stars:[],nebulae:[],log:[],fresh:[],heap:new Heap(),
     eid:0,oid:0,stats:{sn:0,gmerge:0,born:0,gw:0,bhs:0},flags:{},cosmicIdx:0,mw:null,m31:null,lmc:null,gse:null,
-    famous:{},selected:null,frameN:0,civs:[],rels:[],lawMods:[],firsts:{},godProt:null,godHold:[],godSaved:0,rec:{gal:{v:0},bh:{v:0},sfr:{v:0},ngal:{v:0},sbh:{v:0},bigStar:{v:0}},xHI:1,lastSFR:0,fb:0.157,real:true});
+    famous:{},selected:null,frameN:0,civs:[],rels:[],lawMods:[],firsts:{},godProt:null,godHold:[],godSaved:0,rec:{gal:{v:0},bh:{v:0},sfr:{v:0},ngal:{v:0},sbh:{v:0},bigStar:{v:0}},xHI:1,lastSFR:0,fb:0.157,real:true,exo:[],exoN:0,wmPlaced:false});
 }
 function emit(cat,title,detail,t,ref,pri,minor){
   const p=ref?posOf(ref):null;
@@ -1003,6 +1003,7 @@ function posOf(o){
   if(!o)return null;
   if(o.kind==='gal')return[o.x,o.y];
   if(o.kind==='smbh')return[o.g.x,o.g.y];
+  if(o.kind==='wh'||o.kind==='wm')return exoPos(o);
   const g=o.g;if(!g||o.dead)return o.lastPos||null;
   const d=galOffset(g,o.r,o.th);return[g.x+d[0],g.y+d[1]];
 }
@@ -2001,7 +2002,7 @@ function initUniverse(seed,law){
   }
   for(const nd of nodes){const Mf=Math.pow(10,rr(12.6,13.4))*mScale,al=rr(0.95,1.15);S.galaxies.push(newGal(nd[0],nd[1],Mf*Math.exp(-al*25),{Mfin:Mf,alpha:al}));}
   if(S.real){buildLocalGroup();scheduleFamous();}
-  buildCosmic();
+  buildCosmic();exoInit();
   S.t=0;updateCosmo(1e-30);
 }
 
@@ -2058,6 +2059,125 @@ function protonDecayEnd(t){
   for(const n of S.nebulae.slice()){n.life=0;n.tb=0;n.wallEnd=0;}
   for(const g of S.galaxies){g.Ms=0;g.Mg=0;g.sfr=0;}
   S.flags.pdDone=t;
+}
+
+/* =====================================================================
+   가설적 시공간 구조: 화이트홀 · 통과 가능한 웜홀 (물리 법칙 설정에서 켬, 기본값 꺼짐)
+   무작위 수는 따로 쓰는 난수열(exoR)에서 뽑는다 → 같은 씨앗이면 나머지 우주 역사는 켜지 않았을 때와 같은 난수로 흘러감
+   ===================================================================== */
+const XL=(ko,en)=>EN?en:ko;
+let exoR=mulberry32(1);
+const exoU=()=>exoR(),exoRr=(a,b)=>a+(b-a)*exoR(),exoLog=(a,b)=>Math.exp(exoRr(Math.log(a),Math.log(b))),exoGs=()=>{const u=1-exoR(),v=exoR();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v);};
+/* 블랙홀 → 화이트홀 양자 반등 시간 (Gyr). τ = 4k·(M/m_P)²·t_P, k = 0.05 (Barrau·Rovelli 2014의 하한, Haggard·Rovelli 2015).
+   M☉/m_P = 9.14×10³⁷, t_P = 5.39×10⁻⁴⁴ s → 1 M☉에서 2.86×10²⁴년. m_P ∝ G^-½, t_P ∝ G^½ 이므로 τ ∝ G^1.5 */
+function whBounceT(M,L){L=L||LAW;return 2.86e15*M*M*Math.pow(L.G,1.5);}
+const AU_KPC=4.848e-9; // 1 AU = 4.848×10⁻⁹ kpc
+function exoName(){let s='';const n=2+(exoU()<0.5?1:0);for(let i=0;i<n;i++)s+=SYL[Math.floor(exoU()*SYL.length)];return EN?s[0].toUpperCase()+s.slice(1):s;}
+function newExo(o){S.exoN=(S.exoN||0)+1;o=Object.assign({id:'x'+S.exoN,hist:[],t1:Infinity},o);S.exo.push(o);return o;}
+function liveHost(g){let k=0;while(g&&g.dead&&g.mergedInto&&k++<30)g=g.mergedInto;return g&&!g.dead?g:null;}
+function exoPos(o){if(o.g){const g=liveHost(o.g)||o.g,d=galOffset(g,o.r,o.th);return[g.x+d[0],g.y+d[1]];}return[o.x,o.y];}
+function nearGal(x,y,lim){let b=null,bd=lim;for(const g of S.galaxies){if(g.dead||!g.formed)continue;const d=Math.hypot(g.x-x,g.y-y);if(d<bd){bd=d;b=g;}}return b;}
+function exoInit(){
+  S.exo=[];S.exoN=0;S.wmPlaced=false;S.pbhWh=0;exoR=mulberry32(((S.seed||1)^0x5f3759df)>>>0);
+  if(LAW.whOn){
+    /* ① 지연된 핵 (Novikov 1964, Ne'eman 1965): 빅뱅의 팽창이 늦게 시작된 영역이 나중에 화이트홀로 분출 */
+    const n=Math.round(LAW.wh);
+    for(let i=0;i<n;i++){
+      const te=exoLog(0.15,60),M=exoLog(1e4,3e7);let x=0,y=0,k=0;
+      do{const g=S.galaxies[Math.floor(exoU()*S.galaxies.length)];x=g.x+exoGs()*0.6;y=g.y+exoGs()*0.6;k++;}while(!inDisk(x,y,1)&&k<30);
+      if(te>=T_END)continue;
+      const o=newExo({kind:'wh',src:'prim',name:XL('화이트홀 ','White hole ')+exoName(),x,y,M,t0:te,t1:Math.min(T_END,te*1.1)});
+      sched(o.t0,()=>whErupt(o,o.t0));if(o.t1<T_END)sched(o.t1,()=>whCollapse(o,o.t1));
+    }
+    /* 먼 미래의 우주론적 사건: 블랙홀이 호킹 증발(∝M³)보다 먼저 화이트홀로 반등(∝M²) */
+    const C=COS;if(!C.crunch&&!C.rip&&S.cosmic){
+      S.cosmic=S.cosmic.filter(e=>e.title!==_t[955]&&e.title!==_t[957]);
+      const a1=whBounceT(10),a2=whBounceT(1e11);
+      if(a1<T_END)S.cosmic.push({t:a1,title:XL('항성질량 블랙홀 → 화이트홀 반등','Stellar black holes bounce into white holes'),detail:XL('10 M☉ 블랙홀이 양자 터널링으로 화이트홀이 되어 터짐 (약 ','10 M☉ black holes tunnel into white holes and explode (about ')+fmtYears(a1*1e9)+XL(' · τ ∝ M², 해거드·로벨리 2015)',' · τ ∝ M², Haggard & Rovelli 2015)')});
+      if(a2<T_END)S.cosmic.push({t:a2,title:XL('마지막 블랙홀 반등 → 블랙홀 시대의 끝','Last black holes bounce → end of the black-hole era'),detail:XL('10¹¹ M☉ 블랙홀까지 화이트홀로 터지고, 플랑크 크기의 화이트홀 잔해만 남음 (Bianchi 외 2018)','Even 10¹¹ M☉ black holes explode as white holes, leaving only Planck-size white-hole remnants (Bianchi et al. 2018)')});
+      S.cosmic.sort((a,b)=>a.t-b.t);
+    }
+  }
+}
+function whErupt(o,t){
+  const first=!S.flags.firstWh;S.flags.firstWh=true;
+  hist(o,t,XL('분출 시작 · 지평선 안으로는 아무것도 들어갈 수 없고 물질과 빛이 밖으로만 쏟아짐','Eruption begins · nothing can enter the horizon; matter and light only pour out'));
+  let fed='';
+  if(o.src==='prim'){const g=nearGal(o.x,o.y,1.5);if(g){const dm=0.3*o.M;g.Mg+=dm;g.burstUntil=Math.max(g.burstUntil,t+Math.min(0.05,0.1*t));o.feed=g;
+    hist(g,t,XL('근처 화이트홀 ','Nearby white hole ')+o.name+XL('이 가스 ',' delivered ')+fmtMass(dm)+XL('를 뿌려 별 형성이 활발해짐',' of gas, triggering star formation'));fed=' · → '+g.name;}}
+  const ttl=o.src==='bounce'?XL('블랙홀 → 화이트홀 양자 반등','Black hole → white hole quantum bounce'):o.src==='pbh'?XL('원시 블랙홀 반등 폭발','Primordial black hole bounce burst'):first?XL('첫 화이트홀 분출','First white hole erupts'):XL('화이트홀 분출','White hole eruption');
+  emit('bh',ttl,o.name+' · '+(o.src==='pbh'?sci(o.M*1.989e30,2)+' kg':fmtMass(o.M))+fed,t,o,o.src==='pbh'?2:first?5:o.src==='bounce'&&o.M<1e7?3:4,o.src==='pbh'||(o.src==='bounce'&&o.M<1e7));
+}
+function whCollapse(o,t){
+  o.rem={M:0.5*o.M,t};
+  hist(o,t,XL('이어들리 불안정성: 지평선 바깥에 쌓인 물질·빛이 청색이동해 화이트홀이 블랙홀로 무너짐 (','Eardley instability: blueshifted matter and light piling up outside the horizon collapse the white hole into a black hole (')+fmtMass(o.rem.M)+')');
+  emit('bh',XL('화이트홀 붕괴 → 블랙홀','White hole collapses → black hole'),o.name+' · '+XL('이어들리 불안정성','Eardley instability'),t,o,2);
+}
+function whBounceGal(g,tb){
+  if(g.dead||g.Mbh<=0)return;
+  const t2=(g.tForm||0)+whBounceT(g.Mbh);if(t2>tb*1.0001){if(t2<T_END)sched(t2,()=>whBounceGal(g,t2));return;} // 그동안 블랙홀이 자라 반등이 늦어짐
+  const M=g.Mbh,o=newExo({kind:'wh',src:'bounce',name:XL('화이트홀 ','White hole ')+(g.bhName||g.name),g,r:0,th:0,M,t0:tb,t1:Math.min(T_END,tb*1.05)});
+  hist(g,tb,XL('중심 블랙홀(','Central black hole (')+fmtMass(M)+XL(')이 플랑크 밀도에서 튕겨 나와 화이트홀로 반등',') bounced at Planck density into a white hole'));
+  g.Mbh=0;g.bhBin=null;whErupt(o,tb);
+  hist(o,tb,XL('블랙홀로 산 시간 ','Lived as a black hole for ')+fmtYears((tb-(g.tForm||0))*1e9)+XL(' · 질량-에너지 ',' · mass-energy ')+sci(M*1.79e54,2)+XL(' erg를 내뿜고 플랑크 크기 잔해만 남김',' erg released, leaving only a Planck-size remnant'));
+}
+function wmB(P,t){if(!COS.rip||!(t>P.t0))return P.b0;return P.b0*(COS.rip-P.t0)/Math.max(COS.rip-t,1e-30);} // 팬텀 에너지 흡수로 목이 커짐 (González-Díaz 2004)
+function wmMake(A,B,t){
+  const b0=exoLog(0.01,100),life=COS.rip?Infinity:exoLog(5,5000),nm=exoName();
+  const P={b0,name:XL('웜홀 ','Wormhole ')+nm,t0:t,tEnd:t+life,dTau:0,lt:Infinity,state:'open'};
+  const mk=(g,sd)=>newExo({kind:'wm',pair:P,side:sd,g,r:exoRr(0.3,1.6)*Math.max(g.Rd,0.3),th:exoRr(0,TAU),t0:t,t1:Infinity,name:P.name+' '+sd});
+  const a=mk(A,'A'),b=mk(B,'B');a.other=b;b.other=a;P.a=a;P.b=b;
+  hist(a,t,XL('인플레이션이 키운 원시 웜홀의 입구가 ','A primordial wormhole mouth, inflated by cosmic inflation, settled in ')+A.name+XL('에 자리 잡음 · 반대편: ',' · far side: ')+B.name);
+  hist(b,t,XL('인플레이션이 키운 원시 웜홀의 입구가 ','A primordial wormhole mouth, inflated by cosmic inflation, settled in ')+B.name+XL('에 자리 잡음 · 반대편: ',' · far side: ')+A.name);
+  hist(A,t,P.name+XL(' 입구 · ',' mouth · ')+B.name+XL('와 연결',' on the other side'));hist(B,t,P.name+XL(' 입구 · ',' mouth · ')+A.name+XL('와 연결',' on the other side'));
+  if(P.tEnd<T_END)sched(P.tEnd,()=>wmClose(P,P.tEnd,'decay'));
+  if(COS.rip){const tg=COS.rip-(COS.rip-t)*b0*AU_KPC/1;if(tg>t&&tg<T_END&&!S.flags.wmBig){S.flags.wmBig=true;sched(tg,()=>{if(P.state!=='open')return;hist(a,tg,XL('팬텀 에너지를 빨아들여 목 반지름이 1 kpc를 넘음','Swallowing phantom energy, the throat grew past 1 kpc'));
+    emit('cosmo',XL('웜홀이 은하만큼 커짐','A wormhole grows as large as a galaxy'),P.name+XL(' · 팬텀 암흑 에너지(w < −1)가 목을 키움 (곤잘레스-디아스 2004)',' · phantom dark energy (w < −1) inflates the throat (González-Díaz 2004)'),tg,a,5);});}}
+  return P;
+}
+function wmClose(P,t,why){
+  if(P.state!=='open')return;P.state=why;P.tClose=t;P.a.t1=P.b.t1=t;
+  const msg=why==='cpc'?XL('연대기 보호: 두 입구의 시간 차(','Chronology protection: the time shift between the mouths (')+fmtYears(Math.abs(P.dTau))+XL(')가 빛의 이동 시간을 넘어 타임머신이 되려는 순간, 진공 요동이 폭주해 웜홀이 부서짐 (호킹 1992)',') exceeded the light-travel time; as a time machine was about to form, runaway vacuum fluctuations destroyed the wormhole (Hawking 1992)')
+    :XL('목을 받치던 이색 물질(음의 에너지)이 바닥나 목이 닫히고, 두 입구가 블랙홀로 무너짐 (헤이워드 2002)','The exotic (negative-energy) matter holding the throat open ran out; the throat pinched off and both mouths collapsed into black holes (Hayward 2002)');
+  hist(P.a,t,msg);hist(P.b,t,msg);
+  emit('bh',why==='cpc'?XL('연대기 보호 · 웜홀 파괴','Chronology protection · wormhole destroyed'):XL('웜홀 붕괴','Wormhole collapses'),P.name+' · '+(why==='cpc'?XL('타임머신 직전','on the verge of a time machine'):XL('이색 물질 고갈','exotic matter exhausted')),t,P.a,why==='cpc'?5:3);
+}
+function exoStep(t0,t1){
+  if(!S.exo)return;const dt=t1-t0;
+  if(LAW.whOn){
+    if(S.frameN%20===0)for(const g of S.galaxies){if(g.dead||g.Mbh<=0||g.whSched)continue;const tb=(g.tForm||0)+whBounceT(g.Mbh);if(tb>=T_END)continue;g.whSched=true;sched(Math.max(tb,t1),()=>whBounceGal(g,Math.max(tb,t1)));}
+    /* 원시 블랙홀(켜져 있으면)도 반등: 작은 것은 지금 시대에 터짐 → 빠른 전파 폭발 후보 (Barrau 외 2014) */
+    if(LAW.pbhOn&&LAW.dmOn&&t1>1&&t1<40&&S.pbhWh<40&&exoU()<dt*0.8*Math.min(4,1+30*LAW.pbh)){
+      const L=S.galaxies.filter(g=>!g.dead&&g.formed&&g.Ms>1e9);if(L.length){const g=L[Math.floor(exoU()*L.length)];S.pbhWh++;
+        const o=newExo({kind:'wh',src:'pbh',name:XL('화이트홀 ','White hole ')+exoName(),g,r:Math.abs(exoGs())*Math.max(g.Rd,0.3)*1.5,th:exoRr(0,TAU),M:exoLog(3e-8,3e-7),t0:t1,t1:t1*1.02});
+        hist(o,t1,XL('빅뱅 직후 생긴 원시 블랙홀이 τ ∝ M²의 시간 뒤 화이트홀로 반등하며 터짐 (전파·감마선 섬광)','A primordial black hole from just after the Big Bang bounced into a white hole after τ ∝ M² and burst (radio and gamma-ray flash)'));whErupt(o,t1);}}
+    if(!S.flags.whStel&&t1>=whBounceT(10)){S.flags.whStel=true;let n=0;
+      for(const s of S.stars.slice()){if(n>=8)break;if(s.kind!=='bh'||s.dead||!s.g||s.g.dead)continue;n++;
+        const o=newExo({kind:'wh',src:'bounce',name:XL('화이트홀 ','White hole ')+s.name,g:s.g,r:s.r,th:s.th,M:s.mrem||10,t0:t1,t1:t1*1.05});
+        destroyStar(s,t1,XL('양자 반등으로 화이트홀이 되어 터짐','Exploded as a white hole after a quantum bounce'));whErupt(o,t1);}}
+  }
+  if(LAW.wmOn&&!S.wmPlaced&&t1>0.25&&S.frameN%10===0){
+    const need=Math.max(1,Math.round(LAW.wm)),F=S.galaxies.filter(g=>!g.dead&&g.formed&&!g.merging&&g.Ms>1e8);
+    if(F.length>=2*need+10){S.wmPlaced=true;F.sort((a,b)=>b.Mh-a.Mh);const top=F.slice(0,Math.max(2*need+10,Math.floor(F.length*0.4)));let made=0;
+      for(let i=0;i<need;i++){let A=null,B=null,k=0;do{A=top[Math.floor(exoU()*top.length)];B=top[Math.floor(exoU()*top.length)];k++;}while((A===B||Math.hypot(A.x-B.x,A.y-B.y)<15)&&k<60);if(A===B)continue;wmMake(A,B,t1);made++;}
+      if(made){const a=S.exo.find(o=>o.kind==='wm');emit('cosmo',XL('원시 웜홀이 은하들을 잇다','Primordial wormholes link galaxies'),made+XL('쌍 · 인플레이션이 키운 시공간 거품의 웜홀이 은하 헤일로에 자리 잡음 (로만 1993)',' pairs · spacetime-foam wormholes inflated by inflation settled into galaxy halos (Roman 1993)'),t1,a,5);}}}
+  if(!LAW.wmOn)return;
+  const c2=8.98755e10;
+  for(const o of S.exo){if(o.kind!=='wm'||o.side!=='A')continue;const P=o.pair;if(P.state!=='open'||t1<P.t0)continue;
+    const gA=liveHost(o.g),gB=liveHost(o.other.g);if(!gA||!gB)continue;
+    /* 두 입구의 시계 차이 (Morris·Thorne·Yurtsever 1988): dτ_A/dt = 1 + Φ_A/c² − v_A²/2c², Φ ≈ −V_c² (은하 헤일로) */
+    const kv=977.8*S.a,vA2=(gA.vx*gA.vx+gA.vy*gA.vy)*kv*kv,vB2=(gB.vx*gB.vx+gB.vy*gB.vy)*kv*kv;
+    P.dTau+=((gB.Vc*gB.Vc-gA.Vc*gA.Vc)-0.5*(vA2-vB2))/c2*dt*1e9;
+    if(gA===gB){const x1=o.r*Math.cos(o.th),y1=o.r*Math.sin(o.th),x2=o.other.r*Math.cos(o.other.th),y2=o.other.r*Math.sin(o.other.th);P.lt=Math.hypot(x1-x2,y1-y2)*3262;}
+    else P.lt=Math.hypot(gA.x-gB.x,gA.y-gB.y)*S.a*3.262e6;
+    if(Math.abs(P.dTau)>=P.lt){wmClose(P,t1,'cpc');continue;}
+    /* 은하 전체에 퍼진 문명은 웜홀을 건너 반대편 은하에 식민지를 만듦 */
+    if(S.civs&&S.civs.length&&gA!==gB&&S.frameN%5===0)for(const [g,gg,m] of [[gA,gB,o],[gB,gA,o.other]]){
+      for(const c of S.civs){if(c.dead||t1<c.t0||t1>=c.tEnd||!c.tFill)continue;const home=c.homeHist[c.homeHist.length-1][1];
+        if(home!==g&&g.civOwner!==c)continue;if(home===gg||gg.civOwner===c||(gg.civOwner&&!gg.civOwner.dead))continue;
+        gg.civOwner=c;c.colonies.push({g:gg,t:t1});hist(c,t1,P.name+XL('을 건너 ',' crossed to ')+gg.name+XL(' 식민화',' and colonized it'));hist(m,t1,c.name+XL(' 문명이 통과 → ',' passed through → ')+gg.name);
+        emitC(c,XL('웜홀 통과 · 먼 은하 식민','Through a wormhole · distant galaxy colonized'),c.name+' → '+gg.name+' · '+P.name,t1,gg,4);break;}}
+  }
 }
 
 /* =====================================================================
@@ -2160,7 +2280,7 @@ function step(dtGyr,realDt){
   const wall=nowMs();
   for(let i=S.nebulae.length-1;i>=0;i--){const nb=S.nebulae[i];if((t1>nb.tb+nb.life&&wall>nb.wallEnd)||!nb.g||nb.g.dead){nb.dead=true;nb.deathT=t1;if(nb.g)nb.g.nebs.delete(nb);S.nebulae.splice(i,1);
       if(nb.type==='hii'&&nb.g&&!nb.g.dead&&!S.flags.pdDone&&t1-nb.tb<1)spawnNebula(nb.g,'oc',nb.r,nb.th,nb.tb+nb.life,rr(0.1,0.6),nb);}}
-  updateCivs(t0,t1);updateRels(t0,t1);
+  updateCivs(t0,t1);updateRels(t0,t1);exoStep(t0,t1);
   retireStars();
   if(++S.frameN%60===0)S.galaxies=S.galaxies.filter(g=>!g.dead);
   S.t=t1;
@@ -2333,7 +2453,7 @@ let FR=null;
 const K=()=>V.mode==='proper'?V.scale*FR.a:V.scale;
 function minScale(){const m=Math.min(W,H-130)/BOX*0.96;return V.mode==='proper'?m/(FR?FR.a:S.a):m;}
 const AU_MPC=4.848e-12,V_sub=[0,0]; // 항성계 규모로 확대했을 때 화면 중심의 미세 이동 (AU)
-function sysStarOf(o){if(!o)return null;if(o.kind==='planet'||o.kind==='civ')return o.star;if(o.kind==='gal'||o.kind==='smbh'||o.kind==='neb'||o.kind==='rel'||o.kind==='god')return null;return o;}
+function sysStarOf(o){if(!o)return null;if(o.kind==='planet'||o.kind==='civ')return o.star;if(o.kind==='gal'||o.kind==='smbh'||o.kind==='neb'||o.kind==='rel'||o.kind==='god'||o.kind==='wh'||o.kind==='wm')return null;return o;}
 function inFrame(s){if(!s||s.dead||!FR)return false;const i=idxIn(FR.sl,FR.ns,s);return i>=0&&FR.sg[i]>=0;}
 function sysStar(){const s=sysStarOf(V.follow||(V.anim&&V.anim.o));return inFrame(s)?s:null;}
 const pxAU=()=>K()*AU_MPC/FR.a;
@@ -2501,6 +2621,72 @@ function drawFog(F){
   fctx.globalCompositeOperation='source-over';ctx.drawImage(fogC,0,0,W,H);
 }
 
+/* ---------- 화이트홀 · 웜홀 그리기 ---------- */
+const SPR_WH=sprite(150,225,255,true);
+function exoPosF(F,o){if(o.g){const i=frameIdxOfGal(F,o.g);if(i==null||!(F.gi[i*4+1]&1))return null;return goff(F,i,o.r,o.th);}return[o.x,o.y];}
+function drawWH(o,sx,sy,t,now){
+  const u=clamp((t-o.t0)/Math.max(o.t1-o.t0,1e-300),0,1),I=0.2+0.8*Math.pow(1-u,1.5);
+  const b=o.src==='pbh'?3:clamp(4+2.2*Math.log10(Math.max(o.M,1)/1e3),3.5,18);
+  ctx.globalCompositeOperation='lighter';
+  ctx.globalAlpha=0.9*I;const R=b*(2.4+1.4*I);ctx.drawImage(SPR_WH,sx-R,sy-R,2*R,2*R);
+  ctx.strokeStyle='rgb(170,235,255)';ctx.lineWidth=1.2;
+  for(let j=0;j<3;j++){const ph=(now/1100+j/3)%1;ctx.globalAlpha=(1-ph)*0.75*I;ctx.beginPath();ctx.arc(sx,sy,b*(1.1+ph*4.5),0,TAU);ctx.stroke();} // 바깥으로만 퍼져 나가는 물질 껍질
+  ctx.globalAlpha=0.85*I;ctx.strokeStyle='rgb(235,250,255)';ctx.lineWidth=1.1;ctx.beginPath();
+  for(let j=0;j<6;j++){const a=j*TAU/6+now/5000,ca=Math.cos(a),sa=Math.sin(a),r1=b*1.35,r2=b*2.2,h=b*0.35;
+    ctx.moveTo(sx+ca*r1,sy+sa*r1);ctx.lineTo(sx+ca*r2,sy+sa*r2); // 바깥을 향한 화살표: 들어갈 수 없고 나오기만 함
+    ctx.moveTo(sx+ca*r2,sy+sa*r2);ctx.lineTo(sx+ca*(r2-h)-sa*h*0.7,sy+sa*(r2-h)+ca*h*0.7);ctx.moveTo(sx+ca*r2,sy+sa*r2);ctx.lineTo(sx+ca*(r2-h)+sa*h*0.7,sy+sa*(r2-h)-ca*h*0.7);}
+  ctx.stroke();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sx,sy,Math.max(1.5,b*0.38),0,TAU);ctx.fill();
+}
+function drawWHRem(o,sx,sy){ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.beginPath();ctx.arc(sx,sy,2.6,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,170,90,0.7)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(sx,sy,5.2,2.1,0.5,0,TAU);ctx.stroke();}
+function drawMouth(F,o,sx,sy,t,now){
+  const b=wmB(o.pair,t);let R=clamp(4.5+1.3*Math.log10(b/0.01),4.5,14);const Rk=b*AU_KPC*1e-3/F.a*K();if(Rk>R)R=Math.min(Rk,Math.max(W,H));
+  let col=[200,190,255];const oi=frameIdxOfGal(F,o.other.g);if(oi!=null){const q=oi*GF;col=GALCOL[colIdx(F.gf[q+9],F.gf[q+11],F.gi[oi*4+1])];}
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+  const gr=ctx.createRadialGradient(sx,sy,0,sx,sy,R);gr.addColorStop(0,'rgba('+col+',0.95)');gr.addColorStop(0.5,'rgba('+col+',0.35)');gr.addColorStop(0.82,'rgba(6,4,16,0.95)');gr.addColorStop(1,'rgba(6,4,16,0)');
+  ctx.fillStyle=gr;ctx.beginPath();ctx.arc(sx,sy,R,0,TAU);ctx.fill(); // 목 너머로 보이는 반대편 은하의 빛
+  ctx.globalCompositeOperation='lighter';ctx.strokeStyle='rgba(195,165,255,0.95)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(sx,sy,R*0.9,0,TAU);ctx.stroke(); // 아인슈타인 고리
+  ctx.setLineDash([2,4]);ctx.lineDashOffset=-now/60;ctx.strokeStyle='rgba(150,120,255,0.6)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(sx,sy,R*1.45,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
+  ctx.globalCompositeOperation='source-over';
+}
+function drawExo(F,now){
+  const X=S.exo;if(!X||!X.length)return;const t=F.t;ctx.save();
+  for(const o of X){o._on=false;if(t<o.t0)continue;const live=t<o.t1;if(!live&&!o.rem)continue;const p=exoPosF(F,o);if(!p)continue;const [sx,sy]=toS(p[0],p[1]);
+    if(o.kind==='wm'){o._sx=sx;o._sy=sy;o._on=true;}
+    if(sx<-90||sy<-90||sx>W+90||sy>H+90)continue;
+    if(o.kind==='wh'){if(live)drawWH(o,sx,sy,t,now);else drawWHRem(o,sx,sy);}else drawMouth(F,o,sx,sy,t,now);
+    hits.push({x:sx,y:sy,r:12,o,p:3});}
+  ctx.globalCompositeOperation='lighter';ctx.lineWidth=1;ctx.setLineDash([3,6]);ctx.lineDashOffset=-now/80;
+  for(const o of X){if(o.kind!=='wm'||o.side!=='A'||!o._on||!o.other._on)continue;const b=o.other,dx=b._sx-o._sx,dy=b._sy-o._sy,d=Math.hypot(dx,dy);if(d<4)continue;
+    const sel=V.sel===o||V.sel===b;ctx.globalAlpha=sel?0.85:0.45;ctx.lineWidth=sel?1.6:1.1;ctx.strokeStyle='rgb(175,145,255)';ctx.beginPath();ctx.moveTo(o._sx,o._sy);ctx.quadraticCurveTo((o._sx+b._sx)/2-dy*0.18,(o._sy+b._sy)/2+dx*0.18,b._sx,b._sy);ctx.stroke();} // 위상적 연결(실제 경로가 아님)
+  ctx.setLineDash([]);ctx.lineDashOffset=0;ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+}
+function exoInfo(o,t){
+  const acts=['<button class="act" data-act="zoom">'+XL('위치 보기','Show location')+'</button>','<button class="act'+(V.follow===o?' on':'')+'" data-act="follow">'+(V.follow===o?_t[1256]:_t[1257])+'</button>'];
+  const host=o.g?(liveHost(o.g)||o.g):(o.feed||null),f=[];let head=esc(o.name),type='',extra='';
+  if(o.kind==='wh'){const pre=t<o.t0,live=!pre&&t<o.t1,rs=2.95*o.M*LAW.G;
+    type=XL('화이트홀','White hole')+' – '+(o.src==='prim'?XL('원시 (지연된 핵)','primordial (lagging core)'):o.src==='pbh'?XL('원시 블랙홀의 반등','bounced primordial black hole'):XL('블랙홀의 양자 반등','quantum bounce of a black hole'))+(pre?XL(' · 아직 분출 전',' · not yet erupted'):live?XL(' · 분출 중',' · erupting'):o.rem&&t>=o.rem.t?XL(' · 블랙홀로 붕괴함',' · collapsed to a black hole'):XL(' · 분출 끝',' · eruption over'));
+    f.push([_t[1309],o.src==='pbh'?sci(o.M*1.989e30,2)+' kg ('+fmtMass(o.M)+')':fmtMass(o.M)],[XL('지평선 반지름','Horizon radius'),rs/1.496e8>0.05?(rs/1.496e8).toFixed(rs/1.496e8<10?3:1)+' AU':rs>1e-3?sci(rs,3)+' km':sci(rs*1e5,3)+' cm'],
+      [XL('내뿜는 에너지 (Mc²)','Energy released (Mc²)'),sci(o.M*1.79e54,2)+' erg'],[XL('분출 시작','Eruption began'),whenStr(o.t0)],
+      [XL('상태','State'),pre?XL('아직 분출 전 · ','Not yet erupted · ')+fmtYears((o.t0-t)*1e9)+XL(' 뒤',' from now'):live?XL('물질과 빛을 밖으로만 내보내는 중 · 끝까지 ','Only emitting matter and light · about ')+fmtYears((o.t1-t)*1e9)+XL(' 남음',' left'):o.rem?XL('이어들리 불안정성으로 블랙홀이 됨 (','Became a black hole via the Eardley instability (')+fmtMass(o.rem.M)+')':XL('플랑크 크기 잔해만 남음','Only a Planck-size remnant remains')],
+      host&&[o.g?_t[1312]:XL('가스를 받은 은하','Galaxy fed with gas'),ref(host,host.name)]);
+    extra='<p class="note">'+esc(o.src==='prim'?XL('빅뱅 때 팽창이 늦게 시작된 영역(노비코프 1964·네만 1965)이 뒤늦게 터져 나온 것입니다. 시간을 거꾸로 돌린 블랙홀이라 지평선 안으로는 빛조차 들어갈 수 없습니다. 바깥에 쌓인 물질이 청색이동해 결국 블랙홀로 무너집니다(이어들리 1974).','A region whose Big Bang expansion started late (Novikov 1964, Ne\'eman 1965) bursting out belatedly. As a time-reversed black hole, not even light can enter its horizon. Matter piling up outside gets blueshifted until it collapses into a black hole (Eardley 1974).')
+      :XL('루프 양자중력에서는 붕괴하던 물질이 플랑크 밀도에서 튕겨 나와 블랙홀이 화이트홀로 바뀝니다(해거드·로벨리 2015). 걸리는 시간 τ ≈ 4k·(M/m_P)²·t_P (k = 0.05)는 질량의 제곱에 비례해, 질량의 세제곱에 비례하는 호킹 증발보다 훨씬 먼저 일어납니다.','In loop quantum gravity, collapsing matter rebounds at Planck density and the black hole turns into a white hole (Haggard & Rovelli 2015). The time τ ≈ 4k·(M/m_P)²·t_P (k = 0.05) grows as M², so it happens long before Hawking evaporation, which grows as M³.'))+'</p>';
+  }else{const P=o.pair,live=t<o.t1,b=wmB(P,t),mEx=0.5*b*1.496e11*1.346e27/1.989e30;
+    type=XL('통과 가능한 웜홀 (모리스–손) · 입구 ','Traversable wormhole (Morris–Thorne) · mouth ')+o.side+(live?'':P.state==='cpc'?XL(' · 연대기 보호로 파괴됨',' · destroyed by chronology protection'):XL(' · 붕괴함',' · collapsed'));
+    const oh=liveHost(o.other.g)||o.other.g;
+    f.push([XL('반대편 입구','Other mouth'),ref(o.other,o.other.name)+' <span class="mut">('+esc(oh.name)+')</span>'],host&&[_t[1312],ref(host,host.name)],
+      [XL('목 반지름','Throat radius'),(b<1e5?sci(b,3)+' AU':sci(b*AU_KPC,3)+' kpc')+(COS.rip&&live?XL(' · 팬텀 에너지로 커지는 중',' · growing on phantom energy'):'')],
+      [XL('필요한 이색 물질','Exotic matter needed'),'≈ −'+fmtMass(mEx)+' <span class="mut">(−b·c²/2G · '+XL('널 에너지 조건 위반','violates the null energy condition')+')</span>'],
+      [XL('생성','Formed'),whenStr(P.t0)]);
+    if(live){const lt=P.lt,dT=Math.abs(P.dTau);
+      f.push([XL('입구 사이 빛의 이동 시간','Light-travel time between mouths'),isFinite(lt)?fmtYears(lt):'—'],[XL('웜홀로 건너는 시간','Time to cross the throat'),XL('약 ','about ')+fmtGyr(b*1.496e8*2/3e5/3.156e16)+XL(' (빛의 속도 기준)',' (at light speed)')],
+        [XL('두 입구의 시간 차','Time shift between mouths'),fmtYears(dT)+(isFinite(lt)&&lt>0?' <span class="mut">('+XL('타임머신 문턱의 ','')+(dT/lt*100<0.01?sci(dT/lt*100,2):(dT/lt*100).toPrecision(2))+'%'+XL('',' of the time-machine threshold')+')</span>':'')],
+        isFinite(P.tEnd)&&[XL('예상 수명','Expected lifetime'),XL('이색 물질이 버티는 동안 · 약 ','while the exotic matter lasts · about ')+fmtYears((P.tEnd-P.t0)*1e9)]);}
+    else f.push([XL('닫힘','Closed'),whenStr(P.tClose)]);
+    extra='<p class="note">'+esc(XL('목 너머로 반대편 은하의 빛이 보입니다. 점선은 실제 경로가 아니라 두 입구가 시공간의 지름길로 이어져 있다는 표시입니다. 두 입구는 놓인 중력 퍼텐셜과 움직임이 달라 시계가 조금씩 어긋나고(모리스·손·유르트세버 1988), 그 차이가 빛의 이동 시간을 넘으려 하면 웜홀이 부서집니다(호킹 1992).','The far galaxy\'s light shows through the throat. The dashed line is not a real path; it marks that the two mouths are joined by a shortcut through spacetime. Different gravitational potentials and motions make the two mouths\' clocks drift apart (Morris, Thorne & Yurtsever 1988); if the shift approaches the light-travel time, the wormhole is destroyed (Hawking 1992).'))+'</p>';}
+  return{head,type,fields:rows(f),acts:acts.join(''),extra};
+}
+
 /* ---------- 메인 렌더 ---------- */
 let labs=[];
 function labOK(x,y,w){for(const l of labs)if(x<l[0]+l[2]+4&&x+w+4>l[0]&&Math.abs(y-l[1])<13)return false;labs.push([x,y,w]);return true;}
@@ -2558,6 +2744,7 @@ function render(F,now){
   drawNebulae(F,big);
   drawStars(F,big);
   drawCivs(F);
+  drawExo(F,now);
   for(const [i,sx,sy,rs] of vis){const Mbh=F.gf[i*GF+10];if(rs<45||Mbh<=0)continue;const g=F.gl[i],fl=F.gi[i*4+1];const o=smbhObj(g);const r=clamp(rs*0.012,2.5,7);
     ctx.fillStyle='#000';ctx.beginPath();ctx.arc(sx,sy,r,0,TAU);ctx.fill();ctx.strokeStyle=fl&4?'rgba(210,230,255,0.95)':'rgba(255,170,90,0.85)';ctx.lineWidth=1.3;ctx.beginPath();ctx.ellipse(sx,sy,r*2.1,r*0.8,F.gf[i*GF+7],0,TAU);ctx.stroke();
     if(fl&32){const ph=(g.bhPh||0)+now/300,d=r*3;ctx.fillStyle='#000';ctx.beginPath();ctx.arc(sx+Math.cos(ph)*d,sy+Math.sin(ph)*d,r*0.7,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,170,90,0.7)';ctx.stroke();}
@@ -2653,6 +2840,8 @@ function qaEff(k,L){const v=L[k],d=LAW_DEF[k],r=typeof v==='number'&&typeof d===
     case'ns':return tf(v>NS0?_t[1067]:_t[1068],{v:v.toFixed(3)})+(v>1.25?_t[1069]:'');
     case'mwdm':return tf(_t[1070],{m:v>=1000?sci(v/1000,3)+' MeV':sci(v,3)+' keV',M:fmtMass(wdmMhm(L))});
     case'pbhOn':return v?tf(_t[1071],{f:pct(L.pbh)}):null;
+    case'whOn':return v?XL('화이트홀을 켜서, 빅뱅이 남긴 원시 화이트홀이 분출해 근처 은하에 가스를 뿌린 뒤 블랙홀로 무너졌고, 먼 미래에는 블랙홀이 호킹 복사로 증발하기 전에 양자 반등으로 화이트홀이 되어 터졌습니다.','White holes were on: primordial white holes left by the Big Bang erupted, fed gas to nearby galaxies and collapsed into black holes, and in the far future black holes exploded as white holes through quantum bounces before Hawking radiation could evaporate them.'):null;
+    case'wmOn':return v?XL('통과 가능한 웜홀을 켜서, 이색 물질로 열린 웜홀이 먼 은하들을 이었고, 은하 전체에 퍼진 문명은 이를 건너 멀리 떨어진 은하를 식민화할 수 있었습니다.','Traversable wormholes were on: wormholes held open by exotic matter linked distant galaxies, and civilizations that filled their galaxy could cross them to colonize far-away galaxies.'):null;
     case'weak':return tf(_t[1072],{r:xr(r)});
     case'gw':return v?null:_t[1073];
     case'hawk':return v?null:_t[1074];
@@ -2668,7 +2857,7 @@ const QA_T={
   bbn:{q:_t[1086],kw:_t[1087],en:'helium|hydrogen|nucleosynth|element',keys:['weak','strong','me','G','rad']},
   stars:{q:_t[1088],kw:_t[1089],en:'lifetime|bright|luminos|stellar era|red dwarf',keys:['strong','me','fus','G','alpha','weak']},
   sn:{q:_t[1090],kw:_t[1091],en:'supernova|explo',keys:['weak','strong','me','fus','G','bary']},
-  bh:{q:_t[1092],kw:_t[1093],en:'black hole|gravitational|quasar|merg|evapor',keys:['gw','hawk','G','dm','bary']},
+  bh:{q:_t[1092],kw:_t[1093],en:'black hole|gravitational|quasar|merg|evapor',keys:['gw','hawk','whOn','wmOn','G','dm','bary']},
   civ:{q:_t[1094],kw:_t[1095],en:'civiliz|life|alien|human|drake',keys:['dfp','dne','dfl','dfi','dfc','dL','decOn','hs','zc','strong','me','alpha','weak','fus','G','Q']},
   rec:{q:_t[1096],kw:_t[1097],en:'largest|most massive|biggest|record',keys:['dm','bary','G','Q','dmOn']},
   diff:{q:_t[1098],kw:_t[1099],en:'differ|real universe|compare|vs',keys:null}};
@@ -2903,8 +3092,8 @@ function eraOf(t,F){
     return[_t[1185],_t[1213]];}
   const bhStart=Math.max(stEnd(),LAW.pdOn?Math.pow(10,LAW.pdLog)/1e9*8:1e31);
   if(t<bhStart)return[_t[1186],t<1e6?_t[1214]:t<1e10?_t[1215]:_t[1216]+(LAW.pdOn&&t>Math.pow(10,LAW.pdLog)/1e9?_t[1217]:'')];
-  const dark=Math.max(bhStart,LAW.hawk?2.1e91*LAW.G*LAW.G:Infinity); // 10¹¹ M☉ 블랙홀 증발 (엔진의 '암흑 시대' 사건과 같은 시점)
-  if(t<dark)return[_t[1187],LAW.hawk?_t[1218]:_t[1219]];
+  const dark=Math.max(bhStart,LAW.whOn?whBounceT(1e11):LAW.hawk?2.1e91*LAW.G*LAW.G:Infinity); // 10¹¹ M☉ 블랙홀 증발 (엔진의 '암흑 시대' 사건과 같은 시점)
+  if(t<dark)return[_t[1187],LAW.whOn?XL('블랙홀이 양자 반등으로 하나씩 화이트홀이 되어 터짐','Black holes explode one by one as white holes after quantum bounces'):LAW.hawk?_t[1218]:_t[1219]];
   return[_t[1220],_t[1221]];
 }
 
@@ -2971,7 +3160,7 @@ function hud(now){
 /* ---------- 과거 시점의 천체 상태 ---------- */
 function stageIdxAt(s,age){for(let i=0;i<s.st.length;i++)if(age<s.st[i].b)return i;return s.st.length-1;}
 function viewObj(o){
-  if(!V.replay||!o||o.kind==='smbh'||o.kind==='civ'||o.kind==='planet'||o.kind==='god')return{o,ok:true};
+  if(!V.replay||!o||o.kind==='smbh'||o.kind==='wh'||o.kind==='wm'||o.kind==='civ'||o.kind==='planet'||o.kind==='god')return{o,ok:true};
   const F=FR,t=VT();
   if(o.kind==='gal'){const i=refMap(F).get(o);if(i==null)return{o,ok:false,msg:o.deathT&&t>=o.deathT?_t[1236]+(o.mergedInto?o.mergedInto.name+_t[1237]:_t[1238])+_t[1239]:_t[1240]};
     const f=F.gf,p=i*GF,fl=F.gi[i*4+1];const q=Object.create(o);Object.assign(q,{x:f[p],y:f[p+1],Rvis:f[p+2],Rd:f[p+3],Re:f[p+4],Ms:f[p+9],Mbh:f[p+10],sfr:f[p+11],Mh:f[p+12],Mg:f[p+13],Z:f[p+14],bt:f[p+15],Vc:f[p+16],
@@ -3013,6 +3202,7 @@ function infoBody(orig){
     acts.push(_t[1272]);acts.push('<button class="act'+(V.follow===orig?' on':'')+'" data-act="follow">'+(V.follow===orig?_t[1256]:_t[1257])+'</button>');if(!o.star.dead)acts.push(_t[1273]);acts.push(favBtn(orig));
     acts.push(ivBtn(orig));return{head,type,fields:rows(fields),acts:acts.join(''),extra:p.note?'<p class="note">'+esc(p.note)+'</p>':''};}
   if(o.kind==='civ'){const r=civBody(o,t),dl=civErased(o,t);if(!dl)acts.push(_t[1274]);if(!dl)acts.push(_t[1275]);acts.push('<button class="act'+(V.follow===orig?' on':'')+'" data-act="follow">'+(V.follow===orig?_t[1256]:_t[1257])+'</button>');acts.push(favBtn(orig));acts.push(ivBtn(orig));acts.push(shBtn(orig));return{head:r.head,type:r.type,fields:rows(r.fields),acts:acts.join(''),extra:r.extra};}
+  if(o.kind==='wh'||o.kind==='wm')return exoInfo(orig,t);
   if(!vo.ok){head=esc(orig.name||orig.g&&orig.g.bhName||'');type=orig.kind==='gal'?_t[1276]:orig.kind==='neb'?NEB_KO[orig.type]:_t[1277];fields=[[_t[1278],esc(vo.msg)]];
     acts.push(_t[1279]);return{head,type,fields:rows(fields),acts:acts.join('')};}
   if(o.kind==='gal'){const g=o;head=esc(g.name)+(g.cat?' <span class="cat">'+esc(g.cat)+'</span>':'');type=galTypeStr(g,t);
@@ -3464,6 +3654,7 @@ function selPos(o){
   const F=FR;if(o.kind==='god')return GOD.x!=null&&godOn()?[GOD.x,GOD.y]:null;if(o.kind==='planet')return selPos(o.star);
   if(o.kind==='civ'){const st=civState(o,F.t);const si=idxIn(F.sl,F.ns,o.star);if(si>=0&&F.sg[si]>=0&&st.ph!=='galactic')return goff(F,F.sg[si],F.sf[si*4],F.sf[si*4+1]);const hi=frameIdxOfGal(F,st.home);return hi!=null?[F.gf[hi*GF],F.gf[hi*GF+1]]:null;}
   if(o.kind==='smbh'||o.kind==='gal'){const g=o.kind==='smbh'?o.g:o;const i=refMap(F).get(g);return i!=null?[F.gf[i*GF],F.gf[i*GF+1]]:null;}
+  if(o.kind==='wh'||o.kind==='wm')return exoPosF(F,o);
   if(o.kind==='neb'){const i=idxIn(F.nl,F.nn,o);if(i<0)return null;return goff(F,F.ngi[i],F.nf[i*4],F.nf[i*4+1]);}
   const i=idxIn(F.sl,F.ns,o);if(i<0||F.sg[i]<0)return null;return goff(F,F.sg[i],F.sf[i*4],F.sf[i*4+1]);
 }
@@ -3614,7 +3805,7 @@ $('hlpList').addEventListener('click',e=>{const a=e.target.closest('[data-ha]');
   h.addEventListener('pointerup',()=>{if(d){d=null;try{localStorage.setItem('hlpPos',JSON.stringify(HLP.pos));}catch(e){}}});
   h.addEventListener('dblclick',()=>{HLP.pos=null;try{localStorage.removeItem('hlpPos');}catch(e){}hlpPlace();});})();
 
-const LINFO={"G":{p:[_t[2117],_t[2118],_t[2119]],l:[["Wikipedia · Gravitational constant", "https://en.wikipedia.org/wiki/Gravitational_constant"], ["NIST CODATA · G", "https://physics.nist.gov/cgi-bin/cuu/Value?bg"]]},"dm":{p:[_t[2120],_t[2121],_t[2122]],l:[["Wikipedia · Dark matter", "https://en.wikipedia.org/wiki/Dark_matter"], ["Planck 2018 · cosmological parameters (arXiv)", "https://arxiv.org/abs/1807.06209"]]},"bary":{p:[_t[2123],_t[2124],_t[2125]],l:[["Wikipedia · Big Bang nucleosynthesis", "https://en.wikipedia.org/wiki/Big_Bang_nucleosynthesis"], ["Wikipedia · Baryon asymmetry", "https://en.wikipedia.org/wiki/Baryon_asymmetry"], ["Planck 2018 · cosmological parameters (arXiv)", "https://arxiv.org/abs/1807.06209"]]},"de":{p:[_t[2126],_t[2127],_t[2128]],l:[["Wikipedia · Cosmological constant", "https://en.wikipedia.org/wiki/Cosmological_constant"], ["Wikipedia · Cosmological constant problem", "https://en.wikipedia.org/wiki/Cosmological_constant_problem"], ["Weinberg 1987 · Phys. Rev. Lett. 59, 2607", "https://doi.org/10.1103/PhysRevLett.59.2607"]]},"w":{p:[_t[2129],_t[2130],_t[2131]],l:[["Wikipedia · Equation of state (cosmology)", "https://en.wikipedia.org/wiki/Equation_of_state_(cosmology)"], ["Wikipedia · Big Rip", "https://en.wikipedia.org/wiki/Big_Rip"], ["Caldwell, Kamionkowski & Weinberg 2003 (arXiv)", "https://arxiv.org/abs/astro-ph/0302506"]]},"k":{p:[_t[2132],_t[2133],_t[2134]],l:[["Wikipedia · Shape of the universe", "https://en.wikipedia.org/wiki/Shape_of_the_universe"], ["Wikipedia · Flatness problem", "https://en.wikipedia.org/wiki/Flatness_problem"], ["Planck 2018 · cosmological parameters (arXiv)", "https://arxiv.org/abs/1807.06209"]]},"Q":{p:[_t[2135],_t[2136],_t[2137]],l:[["Wikipedia · Primordial fluctuations", "https://en.wikipedia.org/wiki/Primordial_fluctuations"], ["Tegmark & Rees 1998 · Why is the CMB fluctuation level 10⁻⁵? (arXiv)", "https://arxiv.org/abs/astro-ph/9709058"]]},"fus":{p:[_t[2138],_t[2139],_t[2140]],l:[["Wikipedia · Nuclear binding energy", "https://en.wikipedia.org/wiki/Nuclear_binding_energy"], ["Wikipedia · Just Six Numbers", "https://en.wikipedia.org/wiki/Just_Six_Numbers"]]},"alpha":{p:[_t[2141],_t[2142],_t[2143]],l:[["Wikipedia · Fine-structure constant", "https://en.wikipedia.org/wiki/Fine-structure_constant"], ["NIST CODATA · α", "https://physics.nist.gov/cgi-bin/cuu/Value?alph"]]},"rad":{p:[_t[2144],_t[2145],_t[2146]],l:[["Wikipedia · Cosmic neutrino background", "https://en.wikipedia.org/wiki/Cosmic_neutrino_background"], ["Planck 2018 · cosmological parameters (arXiv)", "https://arxiv.org/abs/1807.06209"]]},"mnu":{p:[_t[2147],_t[2148],_t[2149]],l:[["Wikipedia · Neutrino", "https://en.wikipedia.org/wiki/Neutrino"], ["Wikipedia · KATRIN", "https://en.wikipedia.org/wiki/KATRIN"], ["Planck 2018 · cosmological parameters (arXiv)", "https://arxiv.org/abs/1807.06209"]]},"weak":{p:[_t[2150],_t[2151],_t[2152]],l:[["Wikipedia · Weak interaction", "https://en.wikipedia.org/wiki/Weak_interaction"], ["Harnik, Kribs & Perez 2006 · A universe without weak interactions (arXiv)", "https://arxiv.org/abs/hep-ph/0604027"]]},"strong":{p:[_t[2153],_t[2154],_t[2155]],l:[["Wikipedia · Strong interaction", "https://en.wikipedia.org/wiki/Strong_interaction"], ["Particle Data Group (PDG)", "https://pdg.lbl.gov/"], ["Barnes 2012 · The fine-tuning of the universe for intelligent life (arXiv)", "https://arxiv.org/abs/1112.4647"]]},"me":{p:[_t[2156],_t[2157],_t[2158]],l:[["Wikipedia · Electron mass", "https://en.wikipedia.org/wiki/Electron_mass"], ["Wikipedia · Proton-to-electron mass ratio", "https://en.wikipedia.org/wiki/Proton-to-electron_mass_ratio"]]},"pdLog":{p:[_t[2159],_t[2160],_t[2161]],l:[["Wikipedia · Proton decay", "https://en.wikipedia.org/wiki/Proton_decay"], ["Adams & Laughlin 1997 · A dying universe (arXiv)", "https://arxiv.org/abs/astro-ph/9701131"]]},"dnp":{p:[_t[2162],_t[2163],_t[2164]],l:[["Wikipedia · Neutron", "https://en.wikipedia.org/wiki/Neutron"], ["Borsanyi et al. 2015 · Ab initio neutron–proton mass difference (arXiv)", "https://arxiv.org/abs/1406.4088"]]},"hoyle":{p:[_t[2165],_t[2166],_t[2167]],l:[["Wikipedia · Triple-alpha process", "https://en.wikipedia.org/wiki/Triple-alpha_process"], ["Oberhummer, Csótó & Schlattl 2000 (arXiv)", "https://arxiv.org/abs/astro-ph/0007178"], ["Epelbaum et al. 2013 (arXiv)", "https://arxiv.org/abs/1212.4181"]]},"ns":{p:[_t[2168],_t[2169],_t[2170]],l:[["Wikipedia · Cosmic inflation", "https://en.wikipedia.org/wiki/Cosmic_inflation"], ["Planck 2018 · Constraints on inflation (arXiv)", "https://arxiv.org/abs/1807.06211"]]},"mwdm":{p:[_t[2171],_t[2172],_t[2173]],l:[["Wikipedia · Warm dark matter", "https://en.wikipedia.org/wiki/Warm_dark_matter"], ["Iršič et al. 2017 · Lyman-α forest WDM limits (arXiv)", "https://arxiv.org/abs/1702.01764"]]},"pbh":{p:[_t[2174],_t[2175],_t[2176]],l:[["Wikipedia · Primordial black hole", "https://en.wikipedia.org/wiki/Primordial_black_hole"], ["Carr & Kühnel 2020 · Primordial black holes as dark matter (arXiv)", "https://arxiv.org/abs/2006.02838"]]},"gw":{p:[_t[2177],_t[2178],_t[2179]],l:[["Wikipedia · Gravitational wave", "https://en.wikipedia.org/wiki/Gravitational_wave"], ["LIGO/Virgo 2016 · GW150914 (arXiv)", "https://arxiv.org/abs/1602.03837"]]},"hawk":{p:[_t[2180],_t[2181],_t[2182]],l:[["Wikipedia · Hawking radiation", "https://en.wikipedia.org/wiki/Hawking_radiation"], ["Hawking 1974 · Black hole explosions? (Nature)", "https://doi.org/10.1038/248030a0"]]},"dR":{p:[_t[2183],_t[2184]],l:[["Wikipedia · Drake equation", "https://en.wikipedia.org/wiki/Drake_equation"], ["Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox (arXiv)", "https://arxiv.org/abs/1806.02404"]]},"dfp":{p:[_t[2185],_t[2186]],l:[["Wikipedia · Drake equation", "https://en.wikipedia.org/wiki/Drake_equation"], ["Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox (arXiv)", "https://arxiv.org/abs/1806.02404"], ["NASA Exoplanet Archive", "https://exoplanetarchive.ipac.caltech.edu/"]]},"dne":{p:[_t[2187],_t[2188]],l:[["Wikipedia · Drake equation", "https://en.wikipedia.org/wiki/Drake_equation"], ["Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox (arXiv)", "https://arxiv.org/abs/1806.02404"]]},"dfl":{p:[_t[2189],_t[2190]],l:[["Wikipedia · Drake equation", "https://en.wikipedia.org/wiki/Drake_equation"], ["Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox (arXiv)", "https://arxiv.org/abs/1806.02404"], ["Spiegel & Turner 2012 · Bayesian analysis of abiogenesis (arXiv)", "https://arxiv.org/abs/1107.3835"]]},"dfi":{p:[_t[2191],_t[2192]],l:[["Wikipedia · Drake equation", "https://en.wikipedia.org/wiki/Drake_equation"], ["Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox (arXiv)", "https://arxiv.org/abs/1806.02404"]]},"dfc":{p:[_t[2193],_t[2194]],l:[["Wikipedia · Drake equation", "https://en.wikipedia.org/wiki/Drake_equation"], ["Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox (arXiv)", "https://arxiv.org/abs/1806.02404"]]},"dL":{p:[_t[2195],_t[2196]],l:[["Wikipedia · Drake equation", "https://en.wikipedia.org/wiki/Drake_equation"], ["Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox (arXiv)", "https://arxiv.org/abs/1806.02404"], ["Wikipedia · Fermi paradox", "https://en.wikipedia.org/wiki/Fermi_paradox"]]},"hs":{p:[_t[2197],_t[2198]],l:[["Wikipedia · Great Filter", "https://en.wikipedia.org/wiki/Great_Filter"], ["Carter 1983 · Phil. Trans. R. Soc. A 310, 347", "https://doi.org/10.1098/rsta.1983.0096"]]},"zc":{p:[_t[2199],_t[2200]],l:[["Johnson & Li 2012 · The first planets (arXiv)", "https://arxiv.org/abs/1203.4817"], ["Wikipedia · Metallicity", "https://en.wikipedia.org/wiki/Metallicity"]]},"dec":{p:[_t[2201],_t[2202],_t[2203]],l:[["Wikipedia · Societal collapse", "https://en.wikipedia.org/wiki/Societal_collapse"], ["Wikipedia · Cliodynamics", "https://en.wikipedia.org/wiki/Cliodynamics"]]}};
+const LINFO={"G":{p:[_t[2117],_t[2118],_t[2119]],l:[["Wikipedia · Gravitational constant", "https://en.wikipedia.org/wiki/Gravitational_constant"], ["NIST CODATA · G", "https://physics.nist.gov/cgi-bin/cuu/Value?bg"]]},"dm":{p:[_t[2120],_t[2121],_t[2122]],l:[["Wikipedia · Dark matter", "https://en.wikipedia.org/wiki/Dark_matter"], ["Planck 2018 · cosmological parameters (arXiv)", "https://arxiv.org/abs/1807.06209"]]},"bary":{p:[_t[2123],_t[2124],_t[2125]],l:[["Wikipedia · Big Bang nucleosynthesis", "https://en.wikipedia.org/wiki/Big_Bang_nucleosynthesis"], ["Wikipedia · Baryon asymmetry", "https://en.wikipedia.org/wiki/Baryon_asymmetry"], ["Planck 2018 · cosmological parameters (arXiv)", "https://arxiv.org/abs/1807.06209"]]},"de":{p:[_t[2126],_t[2127],_t[2128]],l:[["Wikipedia · Cosmological constant", "https://en.wikipedia.org/wiki/Cosmological_constant"], ["Wikipedia · Cosmological constant problem", "https://en.wikipedia.org/wiki/Cosmological_constant_problem"], ["Weinberg 1987 · Phys. Rev. Lett. 59, 2607", "https://doi.org/10.1103/PhysRevLett.59.2607"]]},"w":{p:[_t[2129],_t[2130],_t[2131]],l:[["Wikipedia · Equation of state (cosmology)", "https://en.wikipedia.org/wiki/Equation_of_state_(cosmology)"], ["Wikipedia · Big Rip", "https://en.wikipedia.org/wiki/Big_Rip"], ["Caldwell, Kamionkowski & Weinberg 2003 (arXiv)", "https://arxiv.org/abs/astro-ph/0302506"]]},"k":{p:[_t[2132],_t[2133],_t[2134]],l:[["Wikipedia · Shape of the universe", "https://en.wikipedia.org/wiki/Shape_of_the_universe"], ["Wikipedia · Flatness problem", "https://en.wikipedia.org/wiki/Flatness_problem"], ["Planck 2018 · cosmological parameters (arXiv)", "https://arxiv.org/abs/1807.06209"]]},"Q":{p:[_t[2135],_t[2136],_t[2137]],l:[["Wikipedia · Primordial fluctuations", "https://en.wikipedia.org/wiki/Primordial_fluctuations"], ["Tegmark & Rees 1998 · Why is the CMB fluctuation level 10⁻⁵? (arXiv)", "https://arxiv.org/abs/astro-ph/9709058"]]},"fus":{p:[_t[2138],_t[2139],_t[2140]],l:[["Wikipedia · Nuclear binding energy", "https://en.wikipedia.org/wiki/Nuclear_binding_energy"], ["Wikipedia · Just Six Numbers", "https://en.wikipedia.org/wiki/Just_Six_Numbers"]]},"alpha":{p:[_t[2141],_t[2142],_t[2143]],l:[["Wikipedia · Fine-structure constant", "https://en.wikipedia.org/wiki/Fine-structure_constant"], ["NIST CODATA · α", "https://physics.nist.gov/cgi-bin/cuu/Value?alph"]]},"rad":{p:[_t[2144],_t[2145],_t[2146]],l:[["Wikipedia · Cosmic neutrino background", "https://en.wikipedia.org/wiki/Cosmic_neutrino_background"], ["Planck 2018 · cosmological parameters (arXiv)", "https://arxiv.org/abs/1807.06209"]]},"mnu":{p:[_t[2147],_t[2148],_t[2149]],l:[["Wikipedia · Neutrino", "https://en.wikipedia.org/wiki/Neutrino"], ["Wikipedia · KATRIN", "https://en.wikipedia.org/wiki/KATRIN"], ["Planck 2018 · cosmological parameters (arXiv)", "https://arxiv.org/abs/1807.06209"]]},"weak":{p:[_t[2150],_t[2151],_t[2152]],l:[["Wikipedia · Weak interaction", "https://en.wikipedia.org/wiki/Weak_interaction"], ["Harnik, Kribs & Perez 2006 · A universe without weak interactions (arXiv)", "https://arxiv.org/abs/hep-ph/0604027"]]},"strong":{p:[_t[2153],_t[2154],_t[2155]],l:[["Wikipedia · Strong interaction", "https://en.wikipedia.org/wiki/Strong_interaction"], ["Particle Data Group (PDG)", "https://pdg.lbl.gov/"], ["Barnes 2012 · The fine-tuning of the universe for intelligent life (arXiv)", "https://arxiv.org/abs/1112.4647"]]},"me":{p:[_t[2156],_t[2157],_t[2158]],l:[["Wikipedia · Electron mass", "https://en.wikipedia.org/wiki/Electron_mass"], ["Wikipedia · Proton-to-electron mass ratio", "https://en.wikipedia.org/wiki/Proton-to-electron_mass_ratio"]]},"pdLog":{p:[_t[2159],_t[2160],_t[2161]],l:[["Wikipedia · Proton decay", "https://en.wikipedia.org/wiki/Proton_decay"], ["Adams & Laughlin 1997 · A dying universe (arXiv)", "https://arxiv.org/abs/astro-ph/9701131"]]},"dnp":{p:[_t[2162],_t[2163],_t[2164]],l:[["Wikipedia · Neutron", "https://en.wikipedia.org/wiki/Neutron"], ["Borsanyi et al. 2015 · Ab initio neutron–proton mass difference (arXiv)", "https://arxiv.org/abs/1406.4088"]]},"hoyle":{p:[_t[2165],_t[2166],_t[2167]],l:[["Wikipedia · Triple-alpha process", "https://en.wikipedia.org/wiki/Triple-alpha_process"], ["Oberhummer, Csótó & Schlattl 2000 (arXiv)", "https://arxiv.org/abs/astro-ph/0007178"], ["Epelbaum et al. 2013 (arXiv)", "https://arxiv.org/abs/1212.4181"]]},"ns":{p:[_t[2168],_t[2169],_t[2170]],l:[["Wikipedia · Cosmic inflation", "https://en.wikipedia.org/wiki/Cosmic_inflation"], ["Planck 2018 · Constraints on inflation (arXiv)", "https://arxiv.org/abs/1807.06211"]]},"mwdm":{p:[_t[2171],_t[2172],_t[2173]],l:[["Wikipedia · Warm dark matter", "https://en.wikipedia.org/wiki/Warm_dark_matter"], ["Iršič et al. 2017 · Lyman-α forest WDM limits (arXiv)", "https://arxiv.org/abs/1702.01764"]]},"pbh":{p:[_t[2174],_t[2175],_t[2176]],l:[["Wikipedia · Primordial black hole", "https://en.wikipedia.org/wiki/Primordial_black_hole"], ["Carr & Kühnel 2020 · Primordial black holes as dark matter (arXiv)", "https://arxiv.org/abs/2006.02838"]]},"gw":{p:[_t[2177],_t[2178],_t[2179]],l:[["Wikipedia · Gravitational wave", "https://en.wikipedia.org/wiki/Gravitational_wave"], ["LIGO/Virgo 2016 · GW150914 (arXiv)", "https://arxiv.org/abs/1602.03837"]]},"hawk":{p:[_t[2180],_t[2181],_t[2182]],l:[["Wikipedia · Hawking radiation", "https://en.wikipedia.org/wiki/Hawking_radiation"], ["Hawking 1974 · Black hole explosions? (Nature)", "https://doi.org/10.1038/248030a0"]]},"dR":{p:[_t[2183],_t[2184]],l:[["Wikipedia · Drake equation", "https://en.wikipedia.org/wiki/Drake_equation"], ["Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox (arXiv)", "https://arxiv.org/abs/1806.02404"]]},"dfp":{p:[_t[2185],_t[2186]],l:[["Wikipedia · Drake equation", "https://en.wikipedia.org/wiki/Drake_equation"], ["Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox (arXiv)", "https://arxiv.org/abs/1806.02404"], ["NASA Exoplanet Archive", "https://exoplanetarchive.ipac.caltech.edu/"]]},"dne":{p:[_t[2187],_t[2188]],l:[["Wikipedia · Drake equation", "https://en.wikipedia.org/wiki/Drake_equation"], ["Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox (arXiv)", "https://arxiv.org/abs/1806.02404"]]},"dfl":{p:[_t[2189],_t[2190]],l:[["Wikipedia · Drake equation", "https://en.wikipedia.org/wiki/Drake_equation"], ["Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox (arXiv)", "https://arxiv.org/abs/1806.02404"], ["Spiegel & Turner 2012 · Bayesian analysis of abiogenesis (arXiv)", "https://arxiv.org/abs/1107.3835"]]},"dfi":{p:[_t[2191],_t[2192]],l:[["Wikipedia · Drake equation", "https://en.wikipedia.org/wiki/Drake_equation"], ["Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox (arXiv)", "https://arxiv.org/abs/1806.02404"]]},"dfc":{p:[_t[2193],_t[2194]],l:[["Wikipedia · Drake equation", "https://en.wikipedia.org/wiki/Drake_equation"], ["Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox (arXiv)", "https://arxiv.org/abs/1806.02404"]]},"dL":{p:[_t[2195],_t[2196]],l:[["Wikipedia · Drake equation", "https://en.wikipedia.org/wiki/Drake_equation"], ["Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox (arXiv)", "https://arxiv.org/abs/1806.02404"], ["Wikipedia · Fermi paradox", "https://en.wikipedia.org/wiki/Fermi_paradox"]]},"hs":{p:[_t[2197],_t[2198]],l:[["Wikipedia · Great Filter", "https://en.wikipedia.org/wiki/Great_Filter"], ["Carter 1983 · Phil. Trans. R. Soc. A 310, 347", "https://doi.org/10.1098/rsta.1983.0096"]]},"zc":{p:[_t[2199],_t[2200]],l:[["Johnson & Li 2012 · The first planets (arXiv)", "https://arxiv.org/abs/1203.4817"], ["Wikipedia · Metallicity", "https://en.wikipedia.org/wiki/Metallicity"]]},"dec":{p:[_t[2201],_t[2202],_t[2203]],l:[["Wikipedia · Societal collapse", "https://en.wikipedia.org/wiki/Societal_collapse"], ["Wikipedia · Cliodynamics", "https://en.wikipedia.org/wiki/Cliodynamics"]]},"wh":{p:EN?["Definition: Extending the Schwarzschild solution fully gives, paired with the black hole, a region where time runs backwards. Nothing can enter its horizon; matter and light only come out. If a black hole is 'the place you cannot leave', a white hole is 'the place you cannot enter'.", "Instability: Eardley (1974) showed that matter and light piling up just outside a white hole are strongly blueshifted and eventually collapse it into a black hole. So primordial white holes left by the Big Bang cannot last, and in this simulation they collapse after erupting.", "Quantum bounce: In loop quantum gravity collapsing matter can rebound at Planck density, turning a black hole into a white hole (Haggard & Rovelli 2015). The time τ ≈ 4k·(M/m_P)²·t_P grows as the mass squared: about 3×10²⁴ years for one solar mass and about 5×10³⁷ years for the Milky Way's central black hole. Small primordial black holes might be exploding today, giving signals like fast radio bursts (Barrau & Rovelli 2014)."]:["정의: 슈바르츠실트 해를 끝까지 확장하면 블랙홀과 짝을 이루는, 시간이 거꾸로 흐르는 영역이 나옵니다. 지평선 안으로는 어떤 것도 들어갈 수 없고 물질과 빛이 밖으로만 나옵니다. 블랙홀이 '나갈 수 없는 곳'이라면 화이트홀은 '들어갈 수 없는 곳'입니다.", "불안정성: 이어들리(1974)는 화이트홀 바로 바깥에 쌓이는 물질과 빛이 강하게 청색이동해 결국 화이트홀을 블랙홀로 무너뜨린다는 것을 보였습니다. 그래서 빅뱅에서 남은 원시 화이트홀은 오래 버티지 못하고, 이 시뮬레이션에서도 분출 뒤 블랙홀로 붕괴합니다.", "양자 반등: 루프 양자중력에서는 붕괴하던 물질이 플랑크 밀도에서 튕겨 나와 블랙홀이 화이트홀로 바뀔 수 있습니다(해거드·로벨리 2015). 걸리는 시간 τ ≈ 4k·(M/m_P)²·t_P는 질량의 제곱에 비례해, 태양 질량이면 약 3×10²⁴년, 우리은하 중심 블랙홀은 약 5×10³⁷년입니다. 작은 원시 블랙홀은 지금 터지며 빠른 전파 폭발 같은 신호를 낼 수 있다는 제안도 있습니다(바로·로벨리 2014)."],l:[["Wikipedia · White hole","https://en.wikipedia.org/wiki/White_hole"],["Haggard & Rovelli 2015 · Black hole fireworks (arXiv)","https://arxiv.org/abs/1407.0989"],["Barrau & Rovelli 2014 · Planck star phenomenology (arXiv)","https://arxiv.org/abs/1404.5821"],["Eardley 1974 · Death of white holes in the early universe","https://doi.org/10.1103/PhysRevLett.33.442"]]},"wm":{p:EN?["Definition: A solution with a 'throat' joining two regions of spacetime. The bridge first found by Einstein and Rosen (1935) hides inside a black hole and pinches off before light can cross (Fuller & Wheeler 1962), so it cannot be traversed.", "Exotic matter: Morris and Thorne (1988) showed that holding the throat open needs matter with negative energy density, violating the 'null energy condition'. The amount is roughly −b·c²/2G: about a third of Jupiter's mass for a 1 m throat, and about 50 million solar masses of negative mass for 1 AU. The Casimir effect really makes negative energy, but only a tiny amount.", "Chronology protection: If the mouths move differently or sit at different gravitational depths, their clocks drift apart (Morris, Thorne & Yurtsever 1988). Once the shift exceeds the light-travel time between the mouths, paths into the past appear; Hawking (1992) conjectured that runaway vacuum fluctuations destroy the wormhole just before. Phantom dark energy (w < −1) inflates wormholes like exotic matter and can make them larger than the universe before the Big Rip (González-Díaz 2004)."]:["정의: 두 시공간 영역을 잇는 '목'(throat)을 가진 해입니다. 아인슈타인과 로젠(1935)이 처음 찾은 다리는 블랙홀 안쪽에 숨어 있고, 빛이 건너기 전에 목이 닫혀(풀러·휠러 1962) 통과할 수 없습니다.", "이색 물질: 모리스와 손(1988)은 목을 열어 두려면 에너지 밀도가 음수인 물질, 즉 '널 에너지 조건'을 어기는 물질이 필요함을 보였습니다. 필요한 양은 대략 −b·c²/2G로, 목 반지름이 1 m면 목성 질량의 약 3분의 1, 1 AU면 태양의 약 5천만 배에 해당하는 음의 질량입니다. 카시미르 효과가 실제로 음의 에너지를 만들지만 양이 아주 작습니다.", "연대기 보호: 두 입구가 다르게 움직이거나 중력 퍼텐셜 깊이가 다르면 두 입구의 시계가 어긋납니다(모리스·손·유르트세버 1988). 그 차이가 두 입구 사이를 빛이 가는 시간보다 커지면 과거로 돌아오는 경로가 생기는데, 호킹(1992)은 그 직전에 진공 요동이 폭주해 웜홀이 부서진다고 추측했습니다. 팬텀 암흑 에너지(w < −1)는 이색 물질처럼 웜홀을 키워 빅 립 전에 우주보다 커지게 할 수 있습니다(곤잘레스-디아스 2004)."],l:[["Wikipedia · Wormhole","https://en.wikipedia.org/wiki/Wormhole"],["Morris & Thorne 1988 · Wormholes in spacetime and their use for interstellar travel","https://doi.org/10.1119/1.15620"],["Morris, Thorne & Yurtsever 1988 · Wormholes, time machines, and the weak energy condition","https://doi.org/10.1103/PhysRevLett.61.1446"],["Hawking 1992 · Chronology protection conjecture","https://doi.org/10.1103/PhysRevD.46.603"],["González-Díaz 2004 · Achronal cosmic future (arXiv)","https://arxiv.org/abs/astro-ph/0404045"]]}};
 function infBtn(k,name){return LINFO[k]?'<button class="lInf" data-inf="'+k+'" aria-label="'+esc(name)+_t[2204]:'';}
 function openInf(k,name){const o=LINFO[k];if(!o)return;$('liDocH').textContent=name;
   $('liDocB').innerHTML=o.p.map(p=>{const m=/^([^:：]{1,26})[:：]\s*/.exec(p);return'<p>'+(m?'<b>'+esc(m[1])+'</b> · '+esc(p.slice(m[0].length)):esc(p))+'</p>';}).join('')+
@@ -3884,6 +4075,8 @@ function lawLink(d,L){const k=d.k||d.sw,K=starK(L),a=L.alpha||1,s=L.strong||1,me
     case'ns':return Math.abs((L.ns!=null?L.ns:NS0)-NS0)<1e-9?'':_t[2408]+nsF(1e12,L).toFixed(2)+_t[2409]+nsF(1e9,L).toFixed(2);
     case'mwdm':return L.dmOn?'':_t[2410];
     case'pbh':return!L.pbhOn?'':L.dmOn?'':_t[2411];
+    case'wh':{if(!L.whOn)return'';const a=[XL('↔ 우리은하 중심 블랙홀(4×10⁶ M☉) 반등 ','↔ Milky Way central black hole (4×10⁶ M☉) bounces after ')+fmtYears(whBounceT(4e6,L)*1e9)+XL(' 뒤 · 호킹 증발 ',' · Hawking evaporation ')+(L.hawk?fmtYears(2.1e67*Math.pow(4e6,3)*L.G*L.G):XL('꺼짐','off'))];if(L.pbhOn&&L.dmOn)a.push(XL('원시 블랙홀도 반등 → 지금 시대에 작은 화이트홀 폭발(빠른 전파 폭발 후보)','primordial black holes bounce too → small white-hole bursts today (fast radio burst candidates)'));return a.join(' · ');}
+    case'wm':return!L.wmOn?'':L.w<-1&&L.deOn?XL('↔ 팬텀 암흑 에너지(w < −1)가 이색 물질처럼 웜홀 목을 키움 → 빅 립 전에 은하보다 커짐 (곤잘레스-디아스 2004)','↔ phantom dark energy (w < −1) inflates the throats like exotic matter → larger than galaxies before the Big Rip (González-Díaz 2004)'):'';
     case'dfp':{const e=drakeEff(L);return Math.abs(e._fZ-1)<0.005?'':_t[2412]+sci(e.dfp,3)+_t[2413]+(e._fZ*100).toFixed(0)+'%)';}
     case'dfl':{const e=drakeEff(L);return Math.abs(e._fH-1)<0.005?'':_t[2414]+sci(e.dfl,3)+_t[2415]+sci(e._fH*100,3)+'%)';}
     case'dfi':{const e=drakeEff(L);return Math.abs(e._fS-1)<0.005?'':_t[2416]+sci(e.dfi,3)+_t[2417]+e._n+_t[2418]+e._fS.toFixed(2)+')';}
@@ -3912,6 +4105,8 @@ const LAWS=[
   {k:'ns',pre:'n_s',name:_t[2462],min:0.5,max:1.5,log:false,step:0.001,fmt:v=>v.toFixed(3)+(Math.abs(v-1)<5e-4?_t[2463]:v>1?_t[2464]:_t[2465])+(v>1.25?_t[2466]:''),desc:_t[2467]},
   {k:'mwdm',pre:'m_DM',unit:'keV',name:_t[2468],min:0.1,max:1e8,log:true,fmt:v=>(v>=1000?sci(v/1000,3)+' MeV':sci(v,3)+' keV')+(v>=1000?_t[2469]:v<5.3?_t[2470]:_t[2471]),desc:_t[2472]},
   {k:'pbh',pre:'f_PBH',unit:'%',pct:1,sw:'pbhOn',name:_t[2473],min:1e-6,max:1,log:true,fmt:v=>pct(v)+(v>3e-3?_t[2445]:''),desc:_t[2474]},
+  {k:'wh',pre:'N',unit:XL('개',''),sw:'whOn',name:XL('화이트홀 (블랙홀의 시간 역전, 가설)','White holes (time-reversed black holes, hypothetical)'),min:1,max:300,log:true,step:1,fmt:v=>XL('원시 화이트홀 '+Math.round(v)+'개',Math.round(v)+' primordial white holes'),desc:XL("일반상대론의 방정식을 시간을 거꾸로 돌리면 나오는 천체: 무엇도 들어갈 수 없고 물질과 빛을 내뿜기만 합니다. 켜면 ① 빅뱅 때 팽창이 늦게 시작된 '지연된 핵'(노비코프 1964·네만 1965)이 원시 화이트홀로 하나씩 분출해 근처 은하에 가스를 뿌린 뒤 불안정해져 블랙홀로 무너지고(이어들리 1974), ② 블랙홀은 양자 반등으로 τ ≈ 4k·(M/m_P)²·t_P 뒤 화이트홀이 되어 터집니다(해거드·로벨리 2015). 반등(∝ M²)은 호킹 증발(∝ M³)보다 먼저 일어납니다. 레버는 원시 화이트홀 수입니다.","What you get by running general relativity backwards in time: nothing can enter, it only pours out matter and light. When on, (1) 'lagging cores' whose Big Bang expansion started late (Novikov 1964, Ne'eman 1965) erupt one by one as primordial white holes, spraying gas onto nearby galaxies before going unstable and collapsing into black holes (Eardley 1974); (2) black holes quantum-bounce into exploding white holes after τ ≈ 4k·(M/m_P)²·t_P (Haggard & Rovelli 2015). The bounce (∝ M²) comes before Hawking evaporation (∝ M³). The lever sets the number of primordial white holes.")},
+  {k:'wm',pre:'N',unit:XL('쌍','pairs'),sw:'wmOn',name:XL('통과 가능한 웜홀 (이색 물질, 가설)','Traversable wormholes (exotic matter, hypothetical)'),min:1,max:60,log:true,step:1,fmt:v=>XL('웜홀 '+Math.round(v)+'쌍',Math.round(v)+' wormhole pairs'),desc:XL("멀리 떨어진 두 곳을 잇는 시공간의 지름길. 아인슈타인–로젠 다리(1935)는 빛보다 빨리 닫혀 통과할 수 없지만, 음의 에너지를 가진 '이색 물질'로 목을 받치면 통과할 수 있습니다(모리스·손 1988). 켜면 인플레이션이 키운 원시 웜홀(로만 1993)의 두 입구가 서로 다른 은하에 자리 잡고, 은하 전체에 퍼진 문명은 이를 건너 먼 은하를 식민화합니다. 이색 물질이 바닥나면 무너지고, 두 입구의 시간 차가 빛의 이동 시간을 넘어 타임머신이 되려 하면 진공 요동이 웜홀을 부숩니다(호킹의 연대기 보호 추측 1992). 레버는 웜홀 쌍의 수입니다.","A shortcut through spacetime joining two distant places. The Einstein–Rosen bridge (1935) pinches off faster than light can cross, but a throat propped open by negative-energy 'exotic matter' can be traversed (Morris & Thorne 1988). When on, the two mouths of primordial wormholes inflated by inflation (Roman 1993) settle in different galaxies, and civilizations that fill their galaxy cross them to colonize distant galaxies. They collapse when the exotic matter runs out, and if the time shift between the mouths approaches the light-travel time, turning them into a time machine, vacuum fluctuations destroy them (Hawking's chronology protection conjecture, 1992). The lever sets the number of pairs.")},
 ];
 const DRAKES=[
   {k:'dR',pre:'R*',unit:_t[2475],name:_t[2476],min:1e-4,max:1e5,log:true,fmt:v=>(v<1?v.toFixed(2):v.toPrecision(3))+_t[2477],desc:_t[2478],auto:true},
@@ -3965,7 +4160,8 @@ const LAW_SECS=[
   {id:'seed',t:_t[2516],s:_t[2517],ks:['Q','ns']},
   {id:'nuc',t:_t[2518],s:_t[2519],ks:['fus','strong','weak','dnp','hoyle']},
   {id:'atom',t:_t[2520],s:_t[2521],ks:['alpha','me']},
-  {id:'far',t:_t[2522],s:_t[2523],ks:['gw','hawk','pdLog']}];
+  {id:'far',t:_t[2522],s:_t[2523],ks:['gw','hawk','pdLog']},
+  {id:'exo',t:XL('가설적 시공간','Hypothetical spacetime'),s:XL('화이트홀 · 웜홀','White holes · wormholes'),ks:['wh','wm']}];
 let lawSecClosed={};try{lawSecClosed=JSON.parse(localStorage.getItem('lawSecClosed')||'{}')||{};}catch(e){}
 function lawSecSave(){try{localStorage.setItem('lawSecClosed',JSON.stringify(lawSecClosed));}catch(e){}}
 function lawRowHtml(d,i,L){const on=d.sw?L[d.sw]:true,changed=(d.sw&&L[d.sw]!==LAW_DEF[d.sw])||(d.k&&L[d.k]!==LAW_DEF[d.k]);
@@ -4028,6 +4224,8 @@ function lawOutcome(){clearTimeout(outT);outT=setTimeout(()=>{
   else if(K.pepOnly)out.push([_t[2601],_t[2605]]);
   {const a=smallF(1e9,L),b=smallF(1e12,L);if(Math.abs(a-1)>0.005||Math.abs(b-1)>0.005)out.push([_t[2606],_t[2607]+a.toFixed(2)+_t[2608]+b.toFixed(2)+(L.dmOn&&L.mwdm<1e3?_t[2609]+fmtMass(wdmMhm(L))+_t[2610]:'')]);
    const fp=pbhEff(L);if(fp>0)out.push([_t[2611],(fp>3e-3?'<b class="bad">':'<b>')+_t[2612]+pct(fp)+_t[2613]+(fp>0.01?_t[2614]:_t[2615])+_t[2616]+(fp>3e-3?_t[2617]:'')]);}
+  if(L.whOn)out.push([XL('화이트홀','White holes'),XL('원시 화이트홀 <b>'+Math.round(L.wh)+'개</b>가 약 1.5억~600억 년 사이에 하나씩 분출한 뒤 블랙홀로 붕괴 · 은하 중심 블랙홀(4×10⁶ M☉)은 약 ','<b>'+Math.round(L.wh)+'</b> primordial white holes erupt one by one between ~150 Myr and ~60 Gyr, then collapse to black holes · a 4×10⁶ M☉ central black hole bounces into a white hole after about ')+fmtYears(whBounceT(4e6,L)*1e9)+XL(' 뒤 화이트홀로 반등','')]);
+  if(L.wmOn)out.push([XL('웜홀','Wormholes'),XL('<b>'+Math.round(L.wm)+'쌍</b> · 목 반지름 0.01~100 AU · 목 하나를 열어 두려면 약 −5×10⁵ ~ −5×10⁹ M☉의 음의 질량 필요 (널 에너지 조건 위반)','<b>'+Math.round(L.wm)+' pairs</b> · throat radius 0.01–100 AU · holding one open takes about −5×10⁵ to −5×10⁹ M☉ of negative mass (violates the null energy condition)')+(C.rip?XL(' · 팬텀 에너지로 계속 커짐',' · keep growing on phantom energy'):'')]);
   if(K.fCO<0.5&&!K.nofus)out.push([_t[2618],(K.fCO<1e-3?'<b class="bad">':'<b>')+_t[2619]+sci(1/K.fCO,2)+_t[2620]]);
   if(!K.nofus){const nh=Math.round(L.hs||4),LL=Object.assign({},LAW_DEF,DRAKE_DEF,L),fiD=clamp(LL.dfi,1e-15,0.999),kq=LIFE_P(LL)[1]/fiD;let x0=1e-6,x1=1e6;for(let i=0;i<120;i++){const m=Math.sqrt(x0*x1);if(erlCdfU(nh,m)<fiD)x0=m;else x1=m;}const a=5/Math.sqrt(x0*x1),Pk=W=>Math.min(1,kq*erlCdfU(nh,W/a));
     out.push([_t[2621]+nh+_t[838],_t[2622]+sci(a,2)+_t[2623]+pct(Pk(5))+_t[2624]+pct(Pk(1.5))+_t[2625]+pct(Pk(30))]);
