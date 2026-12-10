@@ -441,7 +441,7 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
 <div id="setup">
  <div class="shead">
   <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><h1>생명 진화 시뮬레이션</h1><div style="display:flex;gap:6px;flex:none;margin-top:4px"><button class="btn sm bHelp" id="bHelp" type="button">도우미</button><button class="btn sm" id="bTour" type="button">튜토리얼</button></div></div>
-  <p>모항성과 행성을 직접 고르고, 최초 생명체의 유전체 38개 형질을 써 넣은 다음, 수십억 년의 진화를 관측합니다.</p>
+  <p>모항성과 행성을 직접 고르고, 최초 생명체의 유전체 44개 형질을 써 넣은 다음, 수십억 년의 진화를 관측합니다.</p>
   <div class="modes" id="modes"></div>
  </div>
  <nav class="steps" id="steps" aria-label="설정 단계"></nav>
@@ -502,10 +502,10 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
 <div id="coach" hidden><div id="coachHole"></div><div id="coachCard" role="dialog" aria-live="polite"></div></div>
 
 </div>
-<script src="sound.js?v=20261210b"></script>
+<script src="sound.js?v=20261210c"></script>
 <script src="site-preload.js"></script>
-<script src="timelapse.js?v=20261210b"></script>
-<script src="boot.js?v=20261210b"></script>
+<script src="timelapse.js?v=20261210c"></script>
+<script src="boot.js?v=20261210c"></script>
 <script>/* 설정 화면: 넓은 화면에서 그림·총평 아래 빈 공간까지 설정 묶음으로 채운다(짧은 쪽 열에 차례로 쌓기). DOM 순서는 그대로 두고 배치만 바꾼다.
    단계가 바뀌거나 화면 폭이 바뀔 때만 열을 다시 나누고, 펼치기·접기로 높이만 바뀌면 열은 그대로 두어 묶음이 옆 열로 튀지 않게 한다 */
 (function(){var S=document.getElementById('stage'),P=document.getElementById('prev'),C=document.getElementById('ctrls'),SU=document.getElementById('setup');

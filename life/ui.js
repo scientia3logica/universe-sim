@@ -29,6 +29,7 @@ const PLANET_G=[
   {k:'mass',n:'질량',min:0.05,max:15,log:1,d:'지구 질량(M⊕) 기준',f:v=>fx(v,2)+' M⊕',x:[['planet.pres','무거우면 대기를 잘 붙잡는다'],['skeleton','중력↑ → 육상 생물에 강한 골격 필요']]},
   {k:'mag',n:'자기장 세기',min:0,max:5,d:'지구=1. 항성풍·우주선을 막는다',f:v=>fx(v,2)+'×',x:[['radres','입자 방사선 차단'],['planet.pres','대기 유출을 막는다']]},
   {k:'volc',n:'화산·지각 활동',min:0,max:3,d:'열수구 화학에너지와 CO₂ 방출의 근원',f:v=>fx(v,2)+'×',x:[['planet.co2','CO₂ 공급 → 온난화'],['chemo','열수구 에너지'],['planet.o2','환원성 기체가 산소를 소모한다']]},
+  {k:'moon',n:'위성 조석 세기',min:0,max:3,d:'큰 위성이 일으키는 밀물·썰물의 세기(지구=1, 갓 생긴 달은 더 가까워 2 이상). 넓은 조간대가 생겨 물에서 뭍으로 올라가기 쉬워지고, 위성이 자전축의 흔들림을 잡아 계절이 안정된다',f:v=>fx(v,2)+'×',x:[['habitat','조간대가 넓을수록 해안에서 반쯤만 적응해도 산다'],['ttol','위성이 약하면 자전축이 요동쳐 계절 변화↑'],['planet.tilt','자전축 기울기를 붙잡아 준다']]},
  ]},
  {g:'대기',items:[
   {k:'pres',n:'지표 기압',min:0.001,max:200,log:1,d:'모든 기체를 합친 총 기압(지구=1 bar). 아래 기체 비율은 이 총량을 나눠 가지며, 각 기체의 부분 압력 = 비율 × 총 기압',f:v=>(v<0.01?v.toExponential(1):v<10?fx(v,2):fx(v,0))+' bar',x:[['planet.co2','기압이 높을수록 온실효과↑'],['radres','두꺼운 대기가 방사선을 막는다'],['photo','너무 두꺼우면 빛이 줄어든다'],['planet.ocean','기압이 물의 끓는점을 정한다']]},
@@ -41,6 +42,8 @@ const PLANET_G=[
   {k:'ocean',n:'바다 면적',min:0,max:100,d:'0이면 사막 행성, 100이면 대륙이 없는 바다 행성',f:v=>Math.round(v)+'%',x:[['habitat','육지가 있어야 육상 진출'],['planet.co2','육지가 넓으면 풍화로 CO₂↓']]},
   {k:'salinity',n:'염도',min:0,max:250,d:'지구 바다 35‰',f:v=>Math.round(v)+'‰',x:[['saltopt','최적 염도와 맞아야 한다']]},
   {k:'ph',n:'바다 pH',min:1,max:13,d:'7이 중성',f:v=>fx(v,1),x:[['phopt','최적 pH와 맞아야 한다'],['planet.volc','(사건) 대분화가 바다를 산성화']]},
+  {k:'iron',n:'녹은 철(Fe²⁺)',min:0.0001,max:1000,log:1,d:'산소가 없던 원시 바다엔 철이 녹아 있었다(약 50 µM, 현재 바다는 1 nM 미만). 철을 산화시키는 미생물의 먹이가 되고, 광합성 산소를 먼저 흡수해 줄무늬 철광층으로 가라앉힌다 — 철이 바닥나야 대기에 산소가 쌓인다',f:v=>v<0.01?fx(v*1000,2)+' nM':v<10?fx(v,2)+' µM':fx(v,0)+' µM',x:[['chemo','철 산화 화학합성의 에너지원'],['planet.o2','산소를 흡수해 대산화 사건을 늦춘다'],['oxygenic','산소 발생형 광합성이 철을 녹슬게 한다']]},
+  {k:'phos',n:'인산염(영양염)',min:0.01,max:20,log:1,d:'DNA·ATP에 꼭 필요한 인(P)의 농도(현재 바다 평균 약 2 µM). 바다 생산자의 성장 상한을 정한다. 너무 많으면 녹조가 번성했다 썩으며 바다의 산소를 빼앗는다(부영양화)',f:v=>fx(v,v<1?2:1)+' µM',x:[['photo','광합성 생산자의 성장 상한'],['nfix','인이 충분해야 질소 고정의 이득이 커진다'],['planet.o2','과하면 부영양화 → 해양 황화 위험↑']]},
  ]},
 ];
 const PLANET_P=PLANET_G.flatMap(g=>g.items);
@@ -60,22 +63,22 @@ const SIM_P=[
 ];
 const STAR_PRE=[['태양형 G2V',{mass:1,age0:0.6,metal:0}],['주황 왜성 K',{mass:0.75,age0:1,metal:0}],['적색 왜성 M',{mass:0.15,age0:1,metal:0}],['초저온 왜성(트라피스트-1형)',{mass:0.09,age0:2,metal:0.04}],['황백색 F형',{mass:1.3,age0:0.5,metal:0}],['백색 A형',{mass:2,age0:0.1,metal:0}],['청백색 B형',{mass:4,age0:0.02,metal:0}]];
 const PLANET_PRE=[
- ['원시 지구형',{S:0.76,ecc:0.017,mass:1,tilt:23.4,rot:16,lock:0,ocean:85,salinity:35,ph:7,pres:1.2,co2:0.4,ch4:0.05,o2:0,mag:1,volc:1.5,cloud:0.55}],
- ['현재 지구형',{S:1,ecc:0.017,mass:1,tilt:23.4,rot:24,lock:0,ocean:71,salinity:35,ph:8.1,pres:1,co2:0.042,ch4:0.00018,o2:21,mag:1,volc:1,cloud:0.6}],
- ['조석 고정 바다 행성',{S:0.9,ecc:0.01,mass:1.1,tilt:0,rot:200,lock:1,ocean:90,salinity:30,ph:7,pres:1.5,co2:0.1,ch4:0.03,o2:0,mag:0.6,volc:1.3,cloud:0.5}],
- ['슈퍼지구',{S:0.85,ecc:0.05,mass:5,tilt:15,rot:30,lock:0,ocean:60,salinity:40,ph:7.2,pres:4,co2:0.3,ch4:0.03,o2:0,mag:2,volc:2,cloud:0.55}],
- ['사막 행성',{S:1.05,ecc:0.08,mass:0.8,tilt:25,rot:28,lock:0,ocean:12,salinity:120,ph:7.5,pres:0.7,co2:1,ch4:0.01,o2:0,mag:0.8,volc:1,cloud:0.3}],
- ['얼음 바다 위성형',{S:0.12,ecc:0.01,mass:0.3,tilt:3,rot:85,lock:0,ocean:100,salinity:20,ph:8,pres:0.2,co2:0.5,ch4:0.02,o2:0,mag:0.5,volc:2.6,cloud:0.2}],
- ['금성형(가혹)',{S:1.9,ecc:0.007,mass:0.82,tilt:2.6,rot:2800,lock:0,ocean:30,salinity:35,ph:6,pres:92,co2:96.5,ch4:0.001,o2:0,mag:0,volc:1.5,cloud:0.9}],
- ['화성형(가혹)',{S:0.43,ecc:0.093,mass:0.107,tilt:25,rot:24.6,lock:0,ocean:15,salinity:60,ph:7,pres:0.006,co2:95,ch4:0.00001,o2:0.1,mag:0,volc:0.3,cloud:0.1}],
+ ['원시 지구형',{S:0.76,ecc:0.017,mass:1,tilt:23.4,rot:16,lock:0,ocean:85,salinity:35,ph:7,pres:1.2,co2:0.4,ch4:0.05,o2:0,mag:1,volc:1.5,cloud:0.55,moon:2,iron:50,phos:2}],
+ ['현재 지구형',{S:1,ecc:0.017,mass:1,tilt:23.4,rot:24,lock:0,ocean:71,salinity:35,ph:8.1,pres:1,co2:0.042,ch4:0.00018,o2:21,mag:1,volc:1,cloud:0.6,moon:1,iron:0.0005,phos:2}],
+ ['조석 고정 바다 행성',{S:0.9,ecc:0.01,mass:1.1,tilt:0,rot:200,lock:1,ocean:90,salinity:30,ph:7,pres:1.5,co2:0.1,ch4:0.03,o2:0,mag:0.6,volc:1.3,cloud:0.5,moon:0,iron:30,phos:1.5}],
+ ['슈퍼지구',{S:0.85,ecc:0.05,mass:5,tilt:15,rot:30,lock:0,ocean:60,salinity:40,ph:7.2,pres:4,co2:0.3,ch4:0.03,o2:0,mag:2,volc:2,cloud:0.55,moon:0.5,iron:60,phos:2.5}],
+ ['사막 행성',{S:1.05,ecc:0.08,mass:0.8,tilt:25,rot:28,lock:0,ocean:12,salinity:120,ph:7.5,pres:0.7,co2:1,ch4:0.01,o2:0,mag:0.8,volc:1,cloud:0.3,moon:0.3,iron:5,phos:3}],
+ ['얼음 바다 위성형',{S:0.12,ecc:0.01,mass:0.3,tilt:3,rot:85,lock:0,ocean:100,salinity:20,ph:8,pres:0.2,co2:0.5,ch4:0.02,o2:0,mag:0.5,volc:2.6,cloud:0.2,moon:0,iron:20,phos:0.5}],
+ ['금성형(가혹)',{S:1.9,ecc:0.007,mass:0.82,tilt:2.6,rot:2800,lock:0,ocean:30,salinity:35,ph:6,pres:92,co2:96.5,ch4:0.001,o2:0,mag:0,volc:1.5,cloud:0.9,moon:0,iron:1,phos:1}],
+ ['화성형(가혹)',{S:0.43,ecc:0.093,mass:0.107,tilt:25,rot:24.6,lock:0,ocean:15,salinity:60,ph:7,pres:0.006,co2:95,ch4:0.00001,o2:0.1,mag:0,volc:0.3,cloud:0.1,moon:0.01,iron:10,phos:2}],
 ];
 const GENOME_PRE=[
  ['원시 바다 미생물',{}],
- ['LUCA형 열수구 미생물',{photo:0.05,chemo:0.8,hetero:0.15,pigment:850,topt:330,ttol:18,depth:0.8,o2tol:0.1}],
- ['시아노박테리아형',{photo:0.9,chemo:0.02,hetero:0.08,oxygenic:1,pigment:680,aerobic:1,o2tol:0.55,topt:303,ttol:18,depth:0.12,radres:0.45}],
- ['극한 미생물',{photo:0,chemo:0.8,hetero:0.2,topt:365,ttol:25,phopt:2.5,saltopt:150,radres:0.95,dormancy:0.85,depth:0.7,armor:0.4,repro:1|4}],
- ['원시 동물형',{photo:0,chemo:0,hetero:1,cell:1,multicell:0.75,size:2e-3,motility:0.65,sensing:0.45,neural:0.3,aerobic:2,o2tol:0.7,aggress:0.45,repro:16|8,symmetry:2,skeleton:1,fecund:200,topt:295,depth:0.3,hue:200}],
- ['육상 식물형',{photo:1,chemo:0,hetero:0.05,oxygenic:1,pigment:670,cell:1,multicell:0.85,size:0.4,skeleton:3,habitat:0.85,aerobic:2,o2tol:0.7,topt:293,ttol:25,saltopt:5,radres:0.6,dispersal:0.7,repro:4|32,fecund:500,motility:0,symmetry:1}],
+ ['LUCA형 열수구 미생물',{photo:0.05,chemo:0.8,hetero:0.15,pigment:850,topt:330,ttol:18,depth:0.8,o2tol:0.1,nfix:0.2,hgt:0.5}],
+ ['시아노박테리아형',{photo:0.9,chemo:0.02,hetero:0.08,oxygenic:1,pigment:680,aerobic:1,o2tol:0.55,topt:303,ttol:18,depth:0.12,radres:0.45,nfix:0.5,hgt:0.4}],
+ ['극한 미생물',{photo:0,chemo:0.8,hetero:0.2,topt:365,ttol:25,phopt:2.5,saltopt:150,radres:0.95,dormancy:0.85,depth:0.7,armor:0.4,repro:1|4,dryTol:0.8,hgt:0.4}],
+ ['원시 동물형',{photo:0,chemo:0,hetero:1,cell:1,multicell:0.75,size:2e-3,motility:0.65,sensing:0.45,neural:0.3,aerobic:2,o2tol:0.7,aggress:0.45,repro:16|8,symmetry:2,skeleton:1,fecund:200,topt:295,depth:0.3,hue:200,vasc:1,migrate:0.2,hgt:0}],
+ ['육상 식물형',{photo:1,chemo:0,hetero:0.05,oxygenic:1,pigment:670,cell:1,multicell:0.85,size:0.4,skeleton:3,habitat:0.85,aerobic:2,o2tol:0.7,topt:293,ttol:25,saltopt:5,radres:0.6,dispersal:0.7,repro:4|32,fecund:500,motility:0,symmetry:1,vasc:2,dryTol:0.6,hgt:0}],
  ['무작위 유전체',null],
 ];
 const CHALLENGES=[
@@ -120,8 +123,8 @@ function goTarget(key){const [ns,k]=key.includes('.')?key.split('.'):['gene',key
 
 /* ---------- 극한 환경 잠금해제 ---------- */
 const PX_STAR={mass:[0.075,150],age0:[0.001,14],metal:[-3,1]};
-const PX_PLANET={a:[0.003,1000],ecc:[0,0.97],tilt:[0,180],rot:[1,1e5],mass:[0.01,100],mag:[0,50],volc:[0,10],pres:[1e-5,2000],co2:[1e-5,100],ch4:[1e-7,100],o2:[0,100],salinity:[0,400],ph:[0,14]};
-const PUNIT={star:{mass:'M☉',age0:'×10억 년',metal:'dex',flare:'0–1'},planet:{a:'AU',ecc:'',tilt:'°',rot:'시간',mass:'M⊕',mag:'×지구',volc:'×지구',pres:'bar',co2:'%',ch4:'%',o2:'%',cloud:'0–1',ocean:'%',salinity:'‰',ph:'pH'}};
+const PX_PLANET={a:[0.003,1000],ecc:[0,0.97],tilt:[0,180],rot:[1,1e5],mass:[0.01,100],mag:[0,50],volc:[0,10],pres:[1e-5,2000],co2:[1e-5,100],ch4:[1e-7,100],o2:[0,100],salinity:[0,400],ph:[0,14],moon:[0,20],iron:[1e-6,1e5],phos:[1e-4,1000]};
+const PUNIT={star:{mass:'M☉',age0:'×10억 년',metal:'dex',flare:'0–1'},planet:{a:'AU',ecc:'',tilt:'°',rot:'시간',mass:'M⊕',mag:'×지구',volc:'×지구',pres:'bar',co2:'%',ch4:'%',o2:'%',cloud:'0–1',ocean:'%',salinity:'‰',ph:'pH',moon:'×지구',iron:'µM',phos:'µM'}};
 const XNS={star:'star',planet:'planet'};
 const xOn=ns=>!!(cfg.ext&&cfg.ext[ns]);
 const _effC={};
@@ -212,19 +215,19 @@ function fmtGene(i,v,g){const ge=G[i];
 function maskDesc(m){return E.REPRO.map((n,b)=>(m>>b)&1?`<span><b>${esc(n)}</b> ${esc(E.REPRO_D[b])}</span>`:'').join('');}
 function shareBarHTML(pre,g){return `<div class="sharebar" id="${pre}shareRow"><div class="sbar">${E.SHARE.map((i,k)=>`<i id="${pre}sb${k}" style="background:${SHC[k]};width:${shareOf(g,i)*100}%"></i>`).join('')}</div><div class="slab">${E.SHARE.map((i,k)=>`<span><i style="background:${SHC[k]}"></i>${G[i].n} <b id="${pre}sbt${k}">${Math.round(shareOf(g,i)*100)}%</b></span>`).join('')}</div><small>세 영양 방식은 항상 합쳐서 100%입니다. 하나를 올리면 나머지가 비율대로 줄어듭니다.</small></div>`;}
 /* 형질 묶음(접기·펼치기) */
-const GSEC={m:[['energy','에너지원',['photo','chemo','hetero']],['photo2','광합성 방식',['oxygenic','pigment']],['resp','호흡과 산소',['aerobic','o2tol']],['grow','성장과 저장',['growth','storage']]],
- t:[['temp','온도',['topt','ttol']],['chem','물의 화학',['phopt','saltopt']],['place','사는 곳',['depth','habitat']],['extreme','극한 버티기',['radres','dormancy']]],
- b:[['sizecell','크기와 세포',['size','cell','multicell']],['frame','몸의 틀',['skeleton','armor','symmetry']],['sense','움직임·감각·뇌',['motility','sensing','neural']],['look','체온과 색',['thermo','hue']]],
- r:[['repro','번식 방식',['repro']],['young','자손 전략',['fecund','parental','maturity']],['evo','진화와 퍼짐',['mutrate','dispersal']]],
- e:[['eat','먹고 먹히기',['aggress','toxin','camo']],['rel','관계',['social','symbio']]]};
+const GSEC={m:[['energy','에너지원',['photo','chemo','hetero']],['photo2','광합성 방식',['oxygenic','pigment']],['resp','호흡과 산소',['aerobic','o2tol']],['grow','성장과 저장',['growth','storage']],['nutr','영양소 확보',['nfix']]],
+ t:[['temp','온도',['topt','ttol']],['chem','물의 화학',['phopt','saltopt']],['place','사는 곳',['depth','habitat']],['extreme','극한 버티기',['radres','dormancy','dryTol']]],
+ b:[['sizecell','크기와 세포',['size','cell','multicell','vasc']],['frame','몸의 틀',['skeleton','armor','symmetry']],['sense','움직임·감각·뇌',['motility','sensing','neural']],['look','체온과 색',['thermo','hue']]],
+ r:[['repro','번식 방식',['repro']],['young','자손 전략',['fecund','parental','maturity']],['evo','진화와 퍼짐',['mutrate','hgt','dispersal']]],
+ e:[['eat','먹고 먹히기',['aggress','toxin','camo']],['rel','관계',['social','symbio']],['season','계절 대응',['migrate']]]};
 let gsecOpen={energy:1};try{const v=JSON.parse(localStorage.getItem('evo-gsec')||'null');if(v)gsecOpen=v;}catch(e){}
 const gsecSave=()=>{try{localStorage.setItem('evo-gsec',JSON.stringify(gsecOpen));}catch(e){}};
 /* 형질 하나가 실제로 바꾸는 것: 그 형질을 기준값(최솟값·첫 선택지)으로 둔 몸과 지금 몸의 표현형을 비교한다 */
 const EFM=[['cost','유지비',p=>p.cost,-1,'rel'],['gainMul','에너지 획득',p=>p.gainMul,1,'rel'],['mito','산소 호흡 효율',p=>p.mito,1,'rel'],['repro','번식률',p=>p.repro,1,'rel'],['genY','세대 길이',p=>p.genY,-1,'x'],
  ['Bmax','에너지 저장 한도',p=>p.Bmax,1,'rel'],['forage','먹이 찾기',p=>p.forage,1,'rel'],['atk','공격력',p=>p.atk,1,'abs'],['def','방어력',p=>p.def,1,'abs'],['move','이동 속도',p=>p.move,1,'rel'],
  ['disp','퍼지는 능력',p=>p.disp,1,'abs'],['ttol','견디는 온도 폭',p=>p.ttol,1,'deg'],['sigma','돌연변이 폭',p=>p.sigma,1,'rel'],['mutLoad','돌연변이 부담',p=>p.mutLoad,-1,'abs'],['infant','새끼 사망',p=>p.infant,-1,'pp'],
- ['offFrac','자손에게 주는 몫',p=>p.offFrac,0,'rel'],['dorm','휴면(재난 버티기)',p=>p.dorm,1,'abs'],['tall','키(빛 경쟁)',p=>p.tall,1,'abs'],['homeo','몸속 항상성',p=>p.homeo,1,'abs'],['disease','질병 취약도',p=>p.disease,-1,'rel'],['mDef','구조 부족 부담',p=>p.mDef,-1,'abs']];
-const ENVN={photo:'빛이 많을수록 얻는 에너지↑ (별빛·수심에 따라 다름)',chemo:'열수구·화산 근처에서만 에너지를 얻음',hetero:'먹을 생물·유기물이 있어야 함',oxygenic:'물만 있으면 되고, 산소를 내놓아 대기를 바꿈',pigment:'별빛 색과 맞을수록 광합성 효율↑',
+ ['offFrac','자손에게 주는 몫',p=>p.offFrac,0,'rel'],['dorm','휴면(재난 버티기)',p=>p.dorm,1,'abs'],['tall','키(빛 경쟁)',p=>p.tall,1,'abs'],['homeo','몸속 항상성',p=>p.homeo,1,'abs'],['disease','질병 취약도',p=>p.disease,-1,'rel'],['mDef','구조 부족 부담',p=>p.mDef,-1,'abs'],['nfixG','질소 자급',p=>p.nfixG,1,'abs'],['o2cap','몸속 산소 공급',p=>p.o2cap,1,'rel'],['dry','건조 견딤',p=>p.dry,1,'abs'],['hgtP','유전자 교환',p=>p.hgtP,1,'abs'],['migr','계절 피하기',p=>p.migr,1,'abs']];
+const ENVN={nfix:'산소가 적고 질소(N₂)가 많은 대기에서 생산자 에너지 최대 +30%',dryTol:'바다에서 먼 내륙의 건조 피해↓',vasc:'큰 몸의 산소 부족↓, 식물은 키(빛 경쟁)↑',hgt:'같은 곳 다른 종에게서 유전자를 받아 적응이 빨라짐',migrate:'계절 온도 변화를 최대 60% 덜 겪음',photo:'빛이 많을수록 얻는 에너지↑ (별빛·수심에 따라 다름)',chemo:'열수구·화산 근처에서만 에너지를 얻음',hetero:'먹을 생물·유기물이 있어야 함',oxygenic:'물만 있으면 되고, 산소를 내놓아 대기를 바꿈',pigment:'별빛 색과 맞을수록 광합성 효율↑',
  aerobic:'산소가 많으면 에너지 최대 약 2.4배, 산소가 없으면 0.2배',o2tol:'산소가 많은 대기에서 산소 독성↓',topt:'사는 곳 온도와 가까울수록 생존↑ (직접 비용 없음)',phopt:'사는 곳 pH와 가까울수록 생존↑ (직접 비용 없음)',saltopt:'사는 곳 염도와 가까울수록 생존↑ (직접 비용 없음)',
  radres:'자외선·방사선 피해↓',depth:'선호 수심 — 빛과 열수구에 얼마나 가까운지를 정함',habitat:'육지에서 살 수 있음, 대신 물속에서는 불리',size:'큰 몸은 산소와 골격이 필요',cell:'진핵형은 다세포·포식·미토콘드리아의 조건',
  skeleton:'육지에서 몸을 받침(중력)',symmetry:'겉모습과 종 설명만 바뀜 (생존 계산에는 쓰지 않음)',hue:'겉모습만 바뀜 (생존 영향 없음)',aggress:'다른 생물을 사냥하는 성향',symbio:'영양 방식이 다른 이웃이 있으면 에너지 최대 +30%',social:'무리 방어·협동, 문명의 조건',toxin:'포식자에게 먹히기 어려움',camo:'포식자 눈에 덜 띔'};
@@ -320,7 +323,7 @@ function renderStage(){
   bindParams(C,PLANET_P,cfg.planet,k=>{if(k==='pres'||GASK.includes(k))gasSync(k);changed();},'planet');bindXl(C);
   lockIfChallenge(C);
  }else if(step===2){
-  P.innerHTML=`<canvas class="crea" id="cvCrea" style="margin:0"></canvas><div id="phTxt"></div><div id="verd"></div><div class="dnabox"><div class="dnah"><span>유전체 코드 · 152 염기 (유전자 하나 = 염기 4개 = 256단계)</span><span style="display:flex;gap:6px"><button class="btn sm" type="button" id="bCopy">복사</button><button class="btn sm" type="button" id="bPaste">붙여넣기</button></span></div><div class="dna" id="dna"></div><div id="pasteBox" hidden style="margin-top:8px"><textarea class="inp mono" id="pasteTa" rows="3" placeholder="ACGT로 된 152자 유전체 코드" style="font-size:13px"></textarea><div style="display:flex;gap:6px;margin-top:6px;align-items:center"><button class="btn sm pri" type="button" id="bApply">적용</button><span class="note" id="pasteMsg"></span></div></div></div><div class="legend">${Object.entries(E.CATS).map(([k,n])=>`<span><i style="background:${CATC[k]}"></i>${n}</span>`).join('')}</div>`;
+  P.innerHTML=`<canvas class="crea" id="cvCrea" style="margin:0"></canvas><div id="phTxt"></div><div id="verd"></div><div class="dnabox"><div class="dnah"><span>유전체 코드 · 176 염기 (유전자 하나 = 염기 4개 = 256단계)</span><span style="display:flex;gap:6px"><button class="btn sm" type="button" id="bCopy">복사</button><button class="btn sm" type="button" id="bPaste">붙여넣기</button></span></div><div class="dna" id="dna"></div><div id="pasteBox" hidden style="margin-top:8px"><textarea class="inp mono" id="pasteTa" rows="3" placeholder="ACGT로 된 152자 유전체 코드" style="font-size:13px"></textarea><div style="display:flex;gap:6px;margin-top:6px;align-items:center"><button class="btn sm pri" type="button" id="bApply">적용</button><span class="note" id="pasteMsg"></span></div></div></div><div class="legend">${Object.entries(E.CATS).map(([k,n])=>`<span><i style="background:${CATC[k]}"></i>${n}</span>`).join('')}</div>`;
   const cats=Object.keys(E.CATS);
   C.innerHTML=`<div class="grp"><h3>유전체 프리셋 ${xlBox('gene')}</h3><p>출발점을 고르고 아래에서 형질을 하나하나 바꾸세요. 비율로 정할 수 없는 형질(세포 구조·호흡·골격·생식 방식 등)은 버튼으로 고릅니다.</p>${chipsHTML(GENOME_PRE,'gp')}<div class="chips" style="margin-top:10px">${cats.map(c=>`<button type="button" class="chip" data-jump="${c}"><span class="sw" style="background:${CATC[c]}"></span>${E.CATS[c]}</button>`).join('')}</div></div>`+geneEditorHTML(cfg.genome,'',true);
   C.querySelectorAll('[data-gp]').forEach(b=>b.onclick=()=>{const v=GENOME_PRE[+b.dataset.gp][1];if(v===null){const r=E.mulberry(Date.now()&0xffffff);cfg.genome=E.normShare(new Float32Array(NG).map(()=>Math.round(r()*255)/255));}else cfg.genome=genomeFromPreset(v);renderStage();changed();});
@@ -330,7 +333,7 @@ function renderStage(){
   $('dna').onclick=e=>{const sp=e.target.closest('[data-gi]');if(!sp)return;goTarget(G[+sp.dataset.gi].k);};
   $('bCopy').onclick=()=>copyText(E.toDNA(cfg.genome),$('bCopy'));
   $('bPaste').onclick=()=>{$('pasteBox').hidden=!$('pasteBox').hidden;};
-  $('bApply').onclick=()=>{const g=E.fromDNA($('pasteTa').value);if(!g){$('pasteMsg').textContent='A·C·G·T 글자가 152개 이상 있어야 합니다.';return;}cfg.genome=g;renderStage();changed();};
+  $('bApply').onclick=()=>{const g=E.fromDNA($('pasteTa').value);if(!g){$('pasteMsg').textContent='A·C·G·T 글자가 176개 있어야 합니다(예전 156글자 코드도 읽고, 새 형질은 기본값으로 채웁니다).';return;}cfg.genome=g;renderStage();changed();};
  }else{
   P.innerHTML=`<div class="fig" style="aspect-ratio:2/1"><canvas id="cvSum"></canvas></div><div id="verd"></div><div class="stats" id="stSum"></div>`;
   C.innerHTML=`<div class="grp" id="grpSim"><h3>시뮬레이션 설정</h3>${SIM_P.map(p=>paramRow(p,cfg.sim,'sim',false)).join('')}</div><div class="grp"><h3>점 하나는 무엇인가요?</h3><p style="font-size:14px;color:var(--ink)">지도 위 점 하나는 개체 하나가 아니라 같은 유전형을 공유하는 <b>개체군</b>입니다. 개체군은 에너지를 모으고, 돌연변이를 지닌 새 개체군을 퍼뜨리고, 환경이 맞지 않으면 사라집니다. 유전 거리가 충분히 벌어지면 새 종이 됩니다.</p></div>`;
@@ -1390,7 +1393,7 @@ const TOUR=[
  {page:'setup',pre:()=>goStep(2),sel:'#prev',t:'3단계 · 최초의 생명',h:'유전체에서 바로 그려진 생물의 모습과 설명입니다. 그 아래 판정 칸은 이 생물이 이 행성에서 <b>살아남을 수 있는지</b> 미리 계산해 줍니다. 위험하면 무엇을 고치면 좋을지 구체적으로 알려 줍니다.'},
  {page:'setup',pre:()=>goStep(2),sel:'#shareRow',t:'영양 방식은 합쳐서 100%',h:'광합성·화학합성·섭취는 에너지를 얻는 세 가지 방법입니다. 항상 <b>합쳐서 100%</b>가 되도록 묶여 있어서, 하나를 올리면 나머지가 비율대로 줄어듭니다.'},
  {page:'setup',pre:()=>goStep(2),sel:'#g_repro',t:'버튼으로 고르는 형질',h:'세포 구조, 호흡 방식, 골격, 체온 조절, 체형처럼 비율로 정할 수 없는 형질은 버튼으로 하나를 고릅니다.<br><br><b>생식 방식</b>은 여러 개를 함께 고를 수 있습니다(예: 이분법 + 체외수정). 진화 중에는 이런 형질이 드물게 통째로 바뀝니다.'},
- {page:'setup',pre:()=>goStep(2),sel:'.dnabox',t:'유전체 코드',h:'모든 형질은 <b>A·C·G·T 152글자</b>로 기록됩니다. 유전자 하나가 염기 4개(256단계)입니다. 레버를 움직이면 코드가 바뀌고, 글자를 누르면 해당 유전자로 이동합니다. 복사·붙여넣기로 생물을 저장하거나 공유할 수 있습니다.'},
+ {page:'setup',pre:()=>goStep(2),sel:'.dnabox',t:'유전체 코드',h:'모든 형질은 <b>A·C·G·T 176글자</b>로 기록됩니다. 유전자 하나가 염기 4개(256단계)입니다. 레버를 움직이면 코드가 바뀌고, 글자를 누르면 해당 유전자로 이동합니다. 복사·붙여넣기로 생물을 저장하거나 공유할 수 있습니다.'},
  {page:'setup',pre:()=>goStep(3),sel:'#grpSim',t:'4단계 · 시뮬레이션 설정',h:'한 단계가 흐르는 시간, 처음 개체군 수와 장소, 소행성 충돌과 자연 사건(화산 대분화·감마선 폭발·빙하기·전염병 등)의 빈도, 진화 속도를 정합니다.<br><br>예시에서는 진화를 조금 빠르게(1.6배) 해 두었습니다.'},
  {page:'setup',pre:()=>goStep(3),sel:'#bGo',t:'생명 탄생',h:'"다음"을 누르면 예시 행성에서 생명이 태어나고 관측 화면으로 넘어갑니다.',next:()=>{if(!S||$('sim').hidden)startSim();}},
  {page:'sim',sel:'.hud',t:'시간과 항성',h:'큰 숫자가 생명 탄생 후 흐른 시간입니다. 아래 줄은 모항성의 단계·나이·광도입니다. 별은 늙을수록 밝아지고, 수명이 다하면 적색거성이 되어 행성을 끝낼 수 있습니다.'},

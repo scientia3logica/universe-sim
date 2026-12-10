@@ -58,6 +58,11 @@ const GENES=[
  {k:'toxin',n:'독·화학 방어',c:'e',def:0,d:'먹히면 포식자에게 해를 준다',x:[['hue','경고색'],['aggress','포식자를 쫓아낸다']]},
  {k:'camo',n:'위장',c:'e',def:0,d:'주변과 비슷해져 포식자 눈을 피한다',x:[['sensing','상대의 감각을 속인다'],['hue','몸 색이 칙칙해진다']]},
  {k:'symbio',n:'공생 성향',c:'e',def:.2,d:'영양 방식이 다른 이웃과 물질을 주고받아 이익을 본다',x:[['photo','영양 방식이 다른 이웃이 있어야 이익']]},
+ {k:'nfix',n:'질소 고정',c:'m',def:0,d:'질소고정효소(나이트로제네이스)로 공기 중 N₂를 암모니아로 바꿔 질소 양분을 스스로 만든다. N₂ 한 분자에 ATP 16개가 드는 비싼 반응이고, 효소는 산소에 망가진다',x:[['planet.pres','질소(N₂) 부분 압력이 높을수록 이득'],['planet.o2','산소가 질소고정효소를 망가뜨린다'],['multicell','다세포면 산소를 막는 전용 세포(이형세포)로 효소를 보호'],['planet.phos','인이 충분해야 이득이 커진다'],['photo','스스로 양분을 만드는 생산자에게만 의미']]},
+ {k:'dryTol',n:'건조 내성',c:'t',def:.1,d:'몸의 물이 거의 다 빠져도 살아남는 능력(트레할로스 당·보호 단백질, 물곰의 무수생활). 바다에서 먼 대륙 안쪽일수록 메마르고, 흙(부식토)이 쌓이면 덜 마른다',x:[['habitat','육지 생활의 다음 관문 — 해안을 벗어나 내륙으로'],['dormancy','휴면 능력도 가뭄을 일부 버티게 해 준다'],['planet.ocean','바다가 적은 행성은 대륙 안쪽이 더 메마르다']]},
+ {k:'vasc',n:'순환·수송계',c:'b',opt:['없음','개방 순환계','폐쇄 순환계'],vals:[0,.5,1],def:0,d:'확산만으로는 1 mm 넘게 산소·양분을 나르기 어렵다. 개방 순환계(곤충·조개)는 체액을 몸속 빈 곳에 흘려보내고, 폐쇄 순환계(척추동물의 혈관, 식물의 관다발)는 관으로 빠르게 나른다. 다세포 진핵생물에서만 작동',x:[['size','큰 몸 구석구석에 산소를 보낸다'],['multicell','다세포성이 있어야 작동'],['aerobic','산소 호흡의 이득을 끌어올린다'],['photo','식물은 관다발 덕분에 높이 자라 빛 경쟁에 유리']]},
+ {k:'hgt',n:'수평 유전자 전달',c:'r',def:.2,d:'부모가 아닌 이웃 생물에게서 유전자를 받아들인다(플라스미드·바이러스·DNA 흡수). 세균은 이렇게 항생제 내성 같은 형질을 빠르게 나눠 가진다. 같은 곳에 다른 종이 있어야 하고, 진핵생물에서는 드물다',x:[['cell','원핵형에서 주로 작동(진핵형은 15%만)'],['mutrate','돌연변이와 함께 변이의 원천']]},
+ {k:'migrate',n:'계절 이동',c:'e',def:0,d:'계절에 따라 살기 좋은 곳으로 옮겨 다닌다(철새·연어, 동물성 플랑크톤의 수직 이동). 바깥 온도 변화를 덜 겪는다. 움직일 수 있어야 하고 몸이 1 mm 이상일 때 효과가 커진다',x:[['motility','운동성만큼만 작동'],['ttol','계절 온도 변화를 피해 좁은 내성으로도 산다'],['planet.tilt','계절이 강한 행성일수록 이득']]},
 ];
 const NG=GENES.length, GI={};
 GENES.forEach((g,i)=>{g.i=i;if(g.min==null){g.min=0;g.max=1;}GI[g.k]=i;g.type=g.opt?'opt':g.mask?'mask':'cont';});
@@ -86,7 +91,9 @@ const popc=x=>{let c=0;while(x){c+=x&1;x>>=1;}return c;};
 /* ---------- DNA 표기: 유전자 하나 = 염기 4개 (4^4 = 256단계) ---------- */
 const BASES='ACGT';
 E.toDNA=function(g){let s='';for(let i=0;i<NG;i++){let q=Math.round(clamp(g[i],0,1)*255);let w='';for(let j=0;j<4;j++){w=BASES[q&3]+w;q>>=2;}s+=w;}return s;};
-E.fromDNA=function(str){const s=(str||'').toUpperCase().replace(/[^ACGT]/g,'');if(s.length<NG*4)return null;const g=new Float32Array(NG);for(let i=0;i<NG;i++){let q=0;for(let j=0;j<4;j++)q=q*4+BASES.indexOf(s[i*4+j]);g[i]=q/255;}return normShare(g);};
+// 예전 39유전자(156염기) 코드도 읽는다: 뒤에 붙은 새 유전자는 기본값으로 채운다
+const NG0=39;E.NG0=NG0;
+E.fromDNA=function(str){const s=(str||'').toUpperCase().replace(/[^ACGT]/g,'');if(s.length<NG0*4)return null;const n=Math.min(NG,Math.floor(s.length/4));const g=new Float32Array(NG);for(let i=0;i<NG;i++){if(i>=n){g[i]=toNorm(i,GENES[i].def);continue;}let q=0;for(let j=0;j<4;j++)q=q*4+BASES.indexOf(s[i*4+j]);g[i]=q/255;}return normShare(g);};
 
 /* ---------- 항성 ---------- */
 E.starBase=function(M){
@@ -216,22 +223,30 @@ function pheno(g,s){
  p.move=0.02+0.28*V.motility;
  p.detr=p.wH*(1-0.7*V.aggress);
  p.disease=p.sex?0.2:1;
- p.mito=p.euk&&p.aerT>0?1.25:1; // 미토콘드리아: 진핵세포의 산소 호흡 효율
+ p.mito=p.euk&&p.aerT>0?1.25:1;
+ // 새 형질: 질소 고정·순환계·건조 내성·수평 유전자 전달·계절 이동
+ p.nfixG=V.nfix*(p.wP+p.wC); // 스스로 양분을 만드는 생산자만 질소가 성장의 걸림돌이다
+ p.vasc=V.vasc*(p.euk?1:0)*clamp((p.multi-0.3)/0.4,0,1);p.o2cap=1+0.6*p.vasc;p.tall*=1+0.35*p.vasc; // 확산 한계(~1 mm)를 넘는 산소 공급, 식물은 관다발로 키↑
+ p.dry=Math.max(V.dryTol,0.6*p.dorm);
+ p.hgtP=V.hgt*(p.euk?0.15:1);p.sigma=Math.min(0.6,p.sigma*(1+0.6*p.hgtP));
+ p.migr=V.migrate*V.motility*clamp((p.ls+3)/2,0,1);
+ p.cost+=(0.02*V.nfix/* N₂ 하나에 ATP 16개 */+0.016*V.vasc*p.multi+0.01*V.dryTol+0.006*V.hgt+0.012*V.migrate)*fK; // 미토콘드리아: 진핵세포의 산소 호흡 효율
  return p;
 }
 E.pheno=pheno;
 
 /* ---------- 환경 스트레스 ---------- */
-const SNAMES={hab:'서식지(물/뭍) 불일치',temp:'온도',ph:'pH',salt:'염도',rad:'방사선·자외선',oxy:'산소 독성',o2need:'산소 부족(큰 몸)',grav:'중력(골격 부족)',size:'몸 크기에 비해 세포 구조 부족',eux:'해양 황화(황화수소 중독)',anox:'바다 산소 결핍'};
+const SNAMES={hab:'서식지(물/뭍) 불일치',temp:'온도',ph:'pH',salt:'염도',rad:'방사선·자외선',oxy:'산소 독성',o2need:'산소 부족(큰 몸)',grav:'중력(골격 부족)',size:'몸 크기에 비해 세포 구조 부족',eux:'해양 황화(황화수소 중독)',anox:'바다 산소 결핍',dry:'건조(대륙 안쪽)'};
 E.SNAMES=SNAMES;
 function stressAt(p,s,c,parts){
  const V=p.V,C=s.cell;
  const ocean=C.ocean[c]===1;
  let S=0,v;
  const coast=!ocean&&C.coast[c]&&!s.evap;
- v=ocean?Math.max(0,V.habitat-0.5)*2.6:Math.max(0,(coast?0.22:0.55)-V.habitat)*3.2;S+=v;if(parts)parts.hab=v;
+ v=ocean?Math.max(0,V.habitat-0.5)*2.6:Math.max(0,(coast?(s.coastThr||0.22):0.55)-V.habitat)*3.2;S+=v;if(parts)parts.hab=v;
  let T,rng;
  if(ocean){T=lerp(C.T[c],C.Tdeep[c],V.depth);rng=C.rng[c]*0.4*(1-0.85*V.depth);}else{T=C.T[c];rng=C.rng[c];}
+ if(p.migr)rng*=1-0.6*p.migr; // 계절 이동: 혹독한 철은 다른 곳에서 보낸다
  v=Math.max(0,Math.abs(T-V.topt)+0.35*rng-p.ttol)/9*(1-p.homeo);
  if(!ocean&&T>s.clim.Tb)v+=4;
  if(T>420)v+=(T-420)/10;
@@ -247,10 +262,11 @@ function stressAt(p,s,c,parts){
  const tolA=p.aerT===2?1:p.aerT===1?0.6:0;
  v=s.rad.o2s*(1-V.o2tol)*(1-tolA)*1.6;S+=v;if(parts)parts.oxy=v;
  const need=clamp((p.ls+3.3)/4.3,0,1.2)*(0.35+0.65*Math.max(p.wH,V.motility));
- v=Math.max(0,need-p.aer*s.rad.o2a*1.05)*2.2;S+=v;if(parts)parts.o2need=v;
+ v=Math.max(0,need-p.aer*s.rad.o2a*1.05*(p.o2cap||1))*2.2;S+=v;if(parts)parts.o2need=v;
  v=ocean?0:Math.max(0,(p.ls+2.2)/3*Math.sqrt(s.pb.g)-p.skel-0.25)*1.6;
  if(p.skelT===2)v+=Math.max(0,p.ls+0.5)*1.2; // 외골격의 크기 한계(탈피)
  S+=v;if(parts)parts.grav=v;
+ if(!ocean){const ar=s.evap?1:Math.min(1,Math.max(0,(C.dist?C.dist[c]:1)-1)/5)*(s.dryG||1)*(1-0.6*C.hum[c]);v=ar*0.6*(1-(p.dry||0));S+=v;if(parts)parts.dry=v;} // 대륙 안쪽은 메마르고, 흙이 물을 붙잡는다
  v=p.mDef*2;S+=v;if(parts)parts.size=v;
  if(s.fx.anox>0.01&&ocean&&p.aer>0){v=s.fx.anox*p.aer*(0.4+V.depth)*1.6;S+=v;if(parts)parts.anox=v;}
  {const e=s.tip?s.tip.eux.e:0;if(e>0.01&&p.aer>0){v=e*p.aer*(ocean?1.3*(0.5+V.depth):0.3);S+=v;if(parts)parts.eux=v;}}
@@ -304,6 +320,14 @@ E.init=function(cfg,opts){
  {const c2=new Float32Array(C.chem);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;if(!C.ocean[c])continue;let m=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const yy=y+dy;if(yy<0||yy>=H)continue;const cc=yy*W+(x+dx+W)%W;const f=Math.max(Math.abs(dx),Math.abs(dy))===1?0.4:0.15;if(C.chem[cc]*f>m)m=C.chem[cc]*f;}c2[c]=Math.max(C.chem[c],m);}C.chem.set(c2);}
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;if(C.ocean[c])continue;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=y+dy;if(yy<0||yy>=H)continue;if(C.ocean[yy*W+(x+dx+W)%W])C.coast[c]=1;}}
  s.oceanFrac=0;let at=0;for(let c=0;c<N;c++){at+=C.area[c];if(C.ocean[c])s.oceanFrac+=C.area[c];}s.oceanFrac/=at;s.areaTot=at;
+ {// 바다까지의 거리(칸): 대륙 안쪽일수록 건조하다
+  const dist=C.dist=new Uint8Array(N).fill(255);const q=[];for(let c=0;c<N;c++)if(C.ocean[c]){dist[c]=0;q.push(c);}
+  for(let h=0;h<q.length;h++){const c=q[h],x=c%W,y=(c/W)|0;for(const d of [[1,0],[-1,0],[0,1],[0,-1]]){const yy=y+d[1];if(yy<0||yy>=H)continue;const cc=yy*W+(x+d[0]+W)%W;if(dist[cc]>dist[c]+1){dist[cc]=dist[c]+1;q.push(cc);}}}}
+ {const pl=cfg.planet;
+  s.tide=clamp(pl.moon==null?1:+pl.moon,0,20);s.coastThr=0.22+0.06*clamp(1-s.tide,0,1)-0.02*clamp(s.tide-1,0,1.5);s.tideRng=1+0.2*clamp(1-s.tide,0,1); // 조간대가 넓으면 해안 적응이 쉽고, 위성이 없으면 자전축이 요동친다
+  s.phos=pl.phos==null?2:+pl.phos;s.phF=0.25+0.75*(s.phos/(s.phos+0.5))/0.8; // 모노 식: 인산염 2 µM에서 1(재활용·풍화로 바닥은 있다)
+  s.fe=pl.iron==null?50:+pl.iron;s.feF=0.85+0.15*Math.log10(1+s.fe)/Math.log10(51);s.fePool=pl.o2>0.3?0:0.0015*Math.min(20,s.fe/50);s.feDone=s.fePool<1e-4; // 녹은 철이 산소를 먼저 흡수한다(bar 환산)
+  s.dryG=1.3-0.6*Math.min(1,s.oceanFrac/0.7);}
  s.agents=[];s.species=[];s.alive=[];
  s.rad={uv:0,part:0,o2s:0,o2a:0};
  s.starAge=cfg.star.age0;
@@ -403,6 +427,7 @@ E.longDesc=function(V){
  if(V.aerobic_i===2)traits.push('산소 호흡');else if(V.aerobic_i===0)traits.push('산소 없이 사는 혐기성');
  if(V.thermo_i===2&&V.size>1e-3)traits.push('항온성');
  if(V.toxin>0.5)traits.push('독');if(V.camo>0.5)traits.push('위장');if(V.social>0.6)traits.push('무리 생활');if(V.dormancy>0.6)traits.push('휴면 능력');
+ if(V.nfix>0.5)traits.push('질소 고정');if(V.dryTol>0.6)traits.push('건조 내성');if(V.vasc_i===2&&multi)traits.push('폐쇄 순환계');else if(V.vasc_i===1&&multi)traits.push('개방 순환계');if(V.migrate>0.5&&V.motility>0.3)traits.push('계절 이동');
  if(V.topt>335)traits.push('고온 선호');if(V.topt<265)traits.push('저온 선호');if(V.phopt<4.5)traits.push('산성 선호');if(V.saltopt>120)traits.push('고염 선호');
  if(V.neural>0.7&&multi)traits.push('발달한 뇌');
  const rp=REPRO.filter((_,b)=>(V.repro>>b)&1);
@@ -472,7 +497,7 @@ function updateClimate(s){
   const el=C.elev[c]>0?C.elev[c]:0;T-=6.5*el;
   C.T[c]=T;
   let r=lock?0:Ts*(Math.pow(qx[y],0.25)-Math.pow(qn[y],0.25))*ft*fs;
-  r+=diurnal+p.ecc*40*fs;C.rng[c]=r*(1-0.6*(fx.mild||0));
+  r+=diurnal+p.ecc*40*fs;C.rng[c]=r*(1-0.6*(fx.mild||0))*(s.tideRng||1);
   C.ice[c]=(C.ocean[c]&&T<271)?1:0;
   if(C.ocean[c]&&T<minOT)minOT=T;
   const x=S*C.q[c]*trans;C.light[c]=x/(0.35+x)*1.35;
@@ -489,6 +514,7 @@ function updateClimate(s){
  s.rad.mshield=mshield;
  s.pig=E.pigTables(star.T);
  for(let c=0;c<N;c++){C.capP[c]=(C.light[c]*0.5*(C.ocean[c]&&C.ice[c]?0.15:1)+(C.ocean[c]&&C.chem[c]>0.2?C.chem[c]*0.08:0))*C.area[c];C.capC[c]=C.chem[c]*0.55*C.area[c]*s.live.volc/1.2;}
+ {const pf=s.phF||1,lf=1+0.3*(pf-1),ff=s.feF||1;if(pf!==1||ff!==1)for(let c=0;c<N;c++){if(C.ocean[c]){C.capP[c]*=pf;C.capC[c]*=pf*ff;}else C.capP[c]*=lf;}} // 인산염이 생산의 상한, 녹은 철은 화학합성의 먹이
  {const bl=1+0.8*(fx.bloom||0),vt=1+1.5*(fx.vent||0);if(bl>1||vt>1)for(let c=0;c<N;c++){C.capP[c]*=bl;C.capC[c]*=bl*vt;}}
 }
 E.updateClimate=updateClimate;
@@ -508,6 +534,7 @@ E.step=function(s){
  for(let i=0;i<n;i++){const c=A[i].c;nxt[i]=head[c];head[c]=i;}
  const co2f=s.atm.CO2/(s.atm.CO2+3e-4);
  const o2a=s.rad.o2a;
+ const nN2=s.atm.N2/(s.atm.N2+0.05);
  // 인공 선택: 계통 평균
  const selM={};if(s.sel.length){for(const se of s.sel){se._s=0;se._n=0;}for(const a of A)if(a.sel>=0){const se=s.sel[a.sel];if(se&&se.on){se._s+=a.g[se.gi];se._n++;}}for(const se of s.sel)if(se._n){se.mean=se._s/se._n;selM[se.id]=se;}}
  for(let i=0;i<n;i++){const a=A[i],p=a.ph,c=a.c,ocean=C.ocean[c];
@@ -526,7 +553,8 @@ E.step=function(s){
   const aerF=p.aerT===2?0.2+2.2*o2a:p.aerT===1?Math.max(1,0.75*(0.2+2.2*o2a)):1;
   let sym=1;if(V.symbio>0.05){let j=head[c],k=0;while(j>=0&&k<6){const b=A[j];if(b.sp!==a.sp){const q=b.ph;if(Math.abs(q.wP-p.wP)+Math.abs(q.wH-p.wH)>0.8){sym=1+0.3*V.symbio;break;}}j=nxt[j];k++;}}
   let selF=1;if(a.sel>=0&&selM[a.sel]){const se=selM[a.sel];selF=clamp(1+se.str*se.dir*(a.g[se.gi]-se.mean)*8,0.35,1.8);}
-  const gain=(ap*effP+ac*0.9+ah*(p.euk?0.8:1.05)*p.forage)*a.via*aerF*sym*selF*(o2a>0.3?p.mito:1);
+  const nfx=p.nfixG>0.005?1+0.3*p.nfixG*nN2*(1-0.7*o2a*(1-0.6*p.multi))*(C.ocean[c]?Math.min(1.2,s.phF||1):1):1; // 질소 고정: 산소는 효소를 망가뜨리고, 인이 부족하면 소용이 적다
+  const gain=((ap*effP+ac*0.9)*nfx+ah*(p.euk?0.8:1.05)*p.forage)*a.via*aerF*sym*selF*(o2a>0.3?p.mito:1);
   const stressed=a.via<0.5?1:0;
   const cost=p.cost*a.B*(1-0.45*p.dorm*stressed);
   const leak=0.02*a.B;
@@ -577,6 +605,7 @@ E.step=function(s){
     if(!g&&p.asex){g=new Float32Array(a.g);mutate(g,p.sigma*(1+2*s.fx.evo),r,s.cfg.evo*(1+2*s.fx.evo));}
    }else{g=new Float32Array(a.g);mutate(g,p.sigma*(1+2*s.fx.evo),r,s.cfg.evo*(1+2*s.fx.evo));}
    if(g){
+    if(p.hgtP>0.02&&r()<0.06*p.hgtP){let j=head[a.c];while(j>=0){const b=A[j];if(b.sp!==a.sp){const k=Math.floor(r()*NG);if(!GENES[k].share)g[k]=b.g[k];break;}j=nxt[j];}} // 수평 유전자 전달: 같은 곳 다른 종의 유전자 하나를 받는다
     const off=a.B*p.offFrac;a.B-=off;
     const inf=p.infant*(p.spore&&!C.ocean[a.c]?0.7:1);
     if(r()>inf){
@@ -608,7 +637,8 @@ E.step=function(s){
  countSpecies(s);
  // 대기 화학
  const k=1.4e-6*tk;const at=s.atm;const volc=s.live.volc;
- const dO2=k*1.8*(0.35*(gPox+2*gPoxL)/* 육상 식물은 썩기 어려운 목질을 땅에 묻어 산소를 더 남긴다 */-0.08*gAer)-2.5e-5*volc*tk*Math.min(1,at.O2/0.002)*(s.tip.goe.done?0.55:1)-0.012*s.tip.eux.e*Math.min(1,tk)*at.O2-1e-4*Math.min(1,tk)*at.O2;
+ let dO2=k*1.8*(0.35*(gPox+2*gPoxL)/* 육상 식물은 썩기 어려운 목질을 땅에 묻어 산소를 더 남긴다 */-0.08*gAer)-2.5e-5*volc*tk*Math.min(1,at.O2/0.002)*(s.tip.goe.done?0.55:1)-0.012*s.tip.eux.e*Math.min(1,tk)*at.O2-1e-4*Math.min(1,tk)*at.O2;
+ if(dO2>0&&s.fePool>0){const u=Math.min(s.fePool,dO2*0.6);dO2-=u;s.fePool-=u;if(s.fePool<=1e-9&&!s.feDone){s.feDone=true;logEv(s,'ms','바다에 녹아 있던 철이 모두 산화되었다 — 줄무늬 철광층 퇴적이 끝나고, 이제 광합성 산소가 그대로 대기에 쌓인다','bif');}} // 줄무늬 철광층: 녹은 철이 산소를 먼저 먹어 치운다
  at.O2=Math.max(0,at.O2+dO2);
  if(!s.tip.goe.done&&at.O2>0.003){s.tip.goe.done=true;s.tip.goe.y=s.years;at.CH4*=0.3;logEv(s,'tip','티핑포인트: 대산화 사건 — 산소가 환원성 기체를 이기자 오존층이 생기고 산소가 스스로 불어나기 시작했다. 메탄이 사라져 행성이 식는다(되돌릴 수 없음)','tip_goe');}
  const weath=tk*weathF(s)*(s.evap?0.05:1);
@@ -1077,7 +1107,7 @@ function tipTick(s,lfill,tk){const C=s.cell,N=s.W*s.H,dt=s.cfg.tick,T=s.tip,TP=E
  else if(so.state==='green'&&so.gf<0.45*so.peak&&so.peak>0.25&&dwell){so.state='desert';so.y=s.years;so.n++;logEv(s,'tip','티핑포인트: 사막화 — 식생이 무너지자 흙이 씻겨 나가 식물이 다시 자리 잡기 어려워졌다','tip_desert');}
  // ② 해양 황화: 산소 공급보다 소비(영양분·수온)가 커지면 황산염 환원균이 황화수소를 뿜고, 그것이 산소를 더 빼앗는다
  s.Tbase+=(s.clim.Ts-s.Tbase)*(1-Math.exp(-dt/5e7));
- const eu=T.eux;const raw=0.01*(1+2.5*s.fx.bloom)*(1+Math.max(0,s.clim.Ts-s.Tbase)/6)/Math.max(1e-4,s.atm.O2);
+ const eu=T.eux;const raw=0.01*(1+2.5*s.fx.bloom)*(1+0.35*Math.max(0,Math.log2((s.phos||2)/2)))/* 인산염이 많으면 부영양화 */*(1+Math.max(0,s.clim.Ts-s.Tbase)/6)/Math.max(1e-4,s.atm.O2);
  const D=raw*(eu.on?1.8:1);eu.D+=(D-eu.D)*Math.min(1,dt/1e6*0.5);
  if(s.atm.O2>0.05)eu.armed=true; // 바다 전체에 산소가 퍼진 뒤에야 '산소 바다'가 무너질 수 있다
  if(eu.armed){if(!eu.on&&eu.D>TP.euxOn){eu.on=true;eu.y=s.years;eu.n++;logEv(s,'tip','티핑포인트: 해양 황화 — 바다가 산소를 잃고 황화수소로 가득 찼다. 황화수소가 산소를 더 빼앗아 스스로 지속된다','tip_eux');}

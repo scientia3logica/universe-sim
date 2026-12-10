@@ -29,6 +29,7 @@ const PLANET_G=[
   {k:'mass',n:'Mass',min:0.05,max:15,log:1,d:'In Earth masses (M⊕)',f:v=>fx(v,2)+' M⊕',x:[['planet.pres','Heavier planets hold on to their atmosphere better'],['skeleton','Stronger gravity → land life needs stronger skeletons']]},
   {k:'mag',n:'Magnetic field strength',min:0,max:5,d:'Earth = 1. Shields against stellar wind and cosmic rays',f:v=>fx(v,2)+'×',x:[['radres','Blocks particle radiation'],['planet.pres','Prevents atmospheric escape']]},
   {k:'volc',n:'Volcanism & tectonics',min:0,max:3,d:'Source of vent chemical energy and CO₂ outgassing',f:v=>fx(v,2)+'×',x:[['planet.co2','Supplies CO₂ → warming'],['chemo','Vent energy'],['planet.o2','Reducing gases consume oxygen']]},
+  {k:'moon',n:'Moon tidal strength',min:0,max:3,d:'Strength of the tides raised by a large moon (Earth = 1; the young Moon was closer, 2 or more). Broad intertidal zones make the move from water to land easier, and the moon damps the wobble of the axis so seasons stay stable',f:v=>fx(v,2)+'×',x:[['habitat','Wider intertidal zones let half-adapted life survive on coasts'],['ttol','With a weak moon the axis wobbles → larger seasonal swings'],['planet.tilt','Holds the axial tilt steady']]},
  ]},
  {g:'Atmosphere',items:[
   {k:'pres',n:'Surface pressure',min:0.001,max:200,log:1,d:'Total pressure of all gases combined (Earth = 1 bar). The gas fractions below share this total; each gas\'s partial pressure = fraction × total pressure',f:v=>(v<0.01?v.toExponential(1):v<10?fx(v,2):fx(v,0))+' bar',x:[['planet.co2','Higher pressure strengthens the greenhouse effect'],['radres','A thick atmosphere blocks radiation'],['photo','Too thick and less light gets through'],['planet.ocean','Pressure sets the boiling point of water']]},
@@ -41,6 +42,8 @@ const PLANET_G=[
   {k:'ocean',n:'Ocean coverage',min:0,max:100,d:'0 is a desert planet; 100 is an ocean world with no continents',f:v=>Math.round(v)+'%',x:[['habitat','Needs land to move onto land'],['planet.co2','More land means more weathering and less CO₂']]},
   {k:'salinity',n:'Salinity',min:0,max:250,d:'Earth\'s ocean is 35‰',f:v=>Math.round(v)+'‰',x:[['saltopt','Must match the optimal salinity']]},
   {k:'ph',n:'Ocean pH',min:1,max:13,d:'7 is neutral',f:v=>fx(v,1),x:[['phopt','Must match the optimal pH'],['planet.volc','(Event) major eruptions acidify the ocean']]},
+  {k:'iron',n:'Dissolved iron (Fe²⁺)',min:0.0001,max:1000,log:1,d:'The oxygen-free early ocean held dissolved iron (about 50 µM; today below 1 nM). It feeds iron-oxidizing microbes and absorbs photosynthetic oxygen first, sinking as banded iron formations — oxygen builds up in the air only once the iron runs out',f:v=>v<0.01?fx(v*1000,2)+' nM':v<10?fx(v,2)+' µM':fx(v,0)+' µM',x:[['chemo','Energy source for iron-oxidizing chemosynthesis'],['planet.o2','Absorbs oxygen and delays the Great Oxidation'],['oxygenic','Oxygenic photosynthesis rusts the iron']]},
+  {k:'phos',n:'Phosphate (nutrient)',min:0.01,max:20,log:1,d:'Concentration of phosphorus (P), essential for DNA and ATP (today\'s ocean averages about 2 µM). Sets the growth ceiling of ocean producers. Too much feeds algal blooms that rot and strip the sea of oxygen (eutrophication)',f:v=>fx(v,v<1?2:1)+' µM',x:[['photo','Growth ceiling of photosynthetic producers'],['nfix','Nitrogen fixation pays off more when phosphorus is plentiful'],['planet.o2','Too much → eutrophication → higher euxinia risk']]},
  ]},
 ];
 const PLANET_P=PLANET_G.flatMap(g=>g.items);
@@ -60,22 +63,22 @@ const SIM_P=[
 ];
 const STAR_PRE=[['Sun-like G2V',{mass:1,age0:0.6,metal:0}],['Orange dwarf K',{mass:0.75,age0:1,metal:0}],['Red dwarf M',{mass:0.15,age0:1,metal:0}],['Ultracool dwarf (TRAPPIST-1-like)',{mass:0.09,age0:2,metal:0.04}],['Yellow-white F-type',{mass:1.3,age0:0.5,metal:0}],['White A-type',{mass:2,age0:0.1,metal:0}],['Blue-white B-type',{mass:4,age0:0.02,metal:0}]];
 const PLANET_PRE=[
- ['Early Earth-like',{S:0.76,ecc:0.017,mass:1,tilt:23.4,rot:16,lock:0,ocean:85,salinity:35,ph:7,pres:1.2,co2:0.4,ch4:0.05,o2:0,mag:1,volc:1.5,cloud:0.55}],
- ['Modern Earth-like',{S:1,ecc:0.017,mass:1,tilt:23.4,rot:24,lock:0,ocean:71,salinity:35,ph:8.1,pres:1,co2:0.042,ch4:0.00018,o2:21,mag:1,volc:1,cloud:0.6}],
- ['Tidally locked ocean planet',{S:0.9,ecc:0.01,mass:1.1,tilt:0,rot:200,lock:1,ocean:90,salinity:30,ph:7,pres:1.5,co2:0.1,ch4:0.03,o2:0,mag:0.6,volc:1.3,cloud:0.5}],
- ['Super-Earth',{S:0.85,ecc:0.05,mass:5,tilt:15,rot:30,lock:0,ocean:60,salinity:40,ph:7.2,pres:4,co2:0.3,ch4:0.03,o2:0,mag:2,volc:2,cloud:0.55}],
- ['Desert planet',{S:1.05,ecc:0.08,mass:0.8,tilt:25,rot:28,lock:0,ocean:12,salinity:120,ph:7.5,pres:0.7,co2:1,ch4:0.01,o2:0,mag:0.8,volc:1,cloud:0.3}],
- ['Icy ocean moon',{S:0.12,ecc:0.01,mass:0.3,tilt:3,rot:85,lock:0,ocean:100,salinity:20,ph:8,pres:0.2,co2:0.5,ch4:0.02,o2:0,mag:0.5,volc:2.6,cloud:0.2}],
- ['Venus-like (harsh)',{S:1.9,ecc:0.007,mass:0.82,tilt:2.6,rot:2800,lock:0,ocean:30,salinity:35,ph:6,pres:92,co2:96.5,ch4:0.001,o2:0,mag:0,volc:1.5,cloud:0.9}],
- ['Mars-like (harsh)',{S:0.43,ecc:0.093,mass:0.107,tilt:25,rot:24.6,lock:0,ocean:15,salinity:60,ph:7,pres:0.006,co2:95,ch4:0.00001,o2:0.1,mag:0,volc:0.3,cloud:0.1}],
+ ['Early Earth-like',{S:0.76,ecc:0.017,mass:1,tilt:23.4,rot:16,lock:0,ocean:85,salinity:35,ph:7,pres:1.2,co2:0.4,ch4:0.05,o2:0,mag:1,volc:1.5,cloud:0.55,moon:2,iron:50,phos:2}],
+ ['Modern Earth-like',{S:1,ecc:0.017,mass:1,tilt:23.4,rot:24,lock:0,ocean:71,salinity:35,ph:8.1,pres:1,co2:0.042,ch4:0.00018,o2:21,mag:1,volc:1,cloud:0.6,moon:1,iron:0.0005,phos:2}],
+ ['Tidally locked ocean planet',{S:0.9,ecc:0.01,mass:1.1,tilt:0,rot:200,lock:1,ocean:90,salinity:30,ph:7,pres:1.5,co2:0.1,ch4:0.03,o2:0,mag:0.6,volc:1.3,cloud:0.5,moon:0,iron:30,phos:1.5}],
+ ['Super-Earth',{S:0.85,ecc:0.05,mass:5,tilt:15,rot:30,lock:0,ocean:60,salinity:40,ph:7.2,pres:4,co2:0.3,ch4:0.03,o2:0,mag:2,volc:2,cloud:0.55,moon:0.5,iron:60,phos:2.5}],
+ ['Desert planet',{S:1.05,ecc:0.08,mass:0.8,tilt:25,rot:28,lock:0,ocean:12,salinity:120,ph:7.5,pres:0.7,co2:1,ch4:0.01,o2:0,mag:0.8,volc:1,cloud:0.3,moon:0.3,iron:5,phos:3}],
+ ['Icy ocean moon',{S:0.12,ecc:0.01,mass:0.3,tilt:3,rot:85,lock:0,ocean:100,salinity:20,ph:8,pres:0.2,co2:0.5,ch4:0.02,o2:0,mag:0.5,volc:2.6,cloud:0.2,moon:0,iron:20,phos:0.5}],
+ ['Venus-like (harsh)',{S:1.9,ecc:0.007,mass:0.82,tilt:2.6,rot:2800,lock:0,ocean:30,salinity:35,ph:6,pres:92,co2:96.5,ch4:0.001,o2:0,mag:0,volc:1.5,cloud:0.9,moon:0,iron:1,phos:1}],
+ ['Mars-like (harsh)',{S:0.43,ecc:0.093,mass:0.107,tilt:25,rot:24.6,lock:0,ocean:15,salinity:60,ph:7,pres:0.006,co2:95,ch4:0.00001,o2:0.1,mag:0,volc:0.3,cloud:0.1,moon:0.01,iron:10,phos:2}],
 ];
 const GENOME_PRE=[
  ['Primordial ocean microbe',{}],
- ['LUCA-like vent microbe',{photo:0.05,chemo:0.8,hetero:0.15,pigment:850,topt:330,ttol:18,depth:0.8,o2tol:0.1}],
- ['Cyanobacteria-like',{photo:0.9,chemo:0.02,hetero:0.08,oxygenic:1,pigment:680,aerobic:1,o2tol:0.55,topt:303,ttol:18,depth:0.12,radres:0.45}],
- ['Extremophile',{photo:0,chemo:0.8,hetero:0.2,topt:365,ttol:25,phopt:2.5,saltopt:150,radres:0.95,dormancy:0.85,depth:0.7,armor:0.4,repro:1|4}],
- ['Primitive animal',{photo:0,chemo:0,hetero:1,cell:1,multicell:0.75,size:2e-3,motility:0.65,sensing:0.45,neural:0.3,aerobic:2,o2tol:0.7,aggress:0.45,repro:16|8,symmetry:2,skeleton:1,fecund:200,topt:295,depth:0.3,hue:200}],
- ['Land plant',{photo:1,chemo:0,hetero:0.05,oxygenic:1,pigment:670,cell:1,multicell:0.85,size:0.4,skeleton:3,habitat:0.85,aerobic:2,o2tol:0.7,topt:293,ttol:25,saltopt:5,radres:0.6,dispersal:0.7,repro:4|32,fecund:500,motility:0,symmetry:1}],
+ ['LUCA-like vent microbe',{photo:0.05,chemo:0.8,hetero:0.15,pigment:850,topt:330,ttol:18,depth:0.8,o2tol:0.1,nfix:0.2,hgt:0.5}],
+ ['Cyanobacteria-like',{photo:0.9,chemo:0.02,hetero:0.08,oxygenic:1,pigment:680,aerobic:1,o2tol:0.55,topt:303,ttol:18,depth:0.12,radres:0.45,nfix:0.5,hgt:0.4}],
+ ['Extremophile',{photo:0,chemo:0.8,hetero:0.2,topt:365,ttol:25,phopt:2.5,saltopt:150,radres:0.95,dormancy:0.85,depth:0.7,armor:0.4,repro:1|4,dryTol:0.8,hgt:0.4}],
+ ['Primitive animal',{photo:0,chemo:0,hetero:1,cell:1,multicell:0.75,size:2e-3,motility:0.65,sensing:0.45,neural:0.3,aerobic:2,o2tol:0.7,aggress:0.45,repro:16|8,symmetry:2,skeleton:1,fecund:200,topt:295,depth:0.3,hue:200,vasc:1,migrate:0.2,hgt:0}],
+ ['Land plant',{photo:1,chemo:0,hetero:0.05,oxygenic:1,pigment:670,cell:1,multicell:0.85,size:0.4,skeleton:3,habitat:0.85,aerobic:2,o2tol:0.7,topt:293,ttol:25,saltopt:5,radres:0.6,dispersal:0.7,repro:4|32,fecund:500,motility:0,symmetry:1,vasc:2,dryTol:0.6,hgt:0}],
  ['Random genome',null],
 ];
 const CHALLENGES=[
@@ -120,8 +123,8 @@ function goTarget(key){const [ns,k]=key.includes('.')?key.split('.'):['gene',key
 
 /* ---------- 극한 환경 잠금해제 ---------- */
 const PX_STAR={mass:[0.075,150],age0:[0.001,14],metal:[-3,1]};
-const PX_PLANET={a:[0.003,1000],ecc:[0,0.97],tilt:[0,180],rot:[1,1e5],mass:[0.01,100],mag:[0,50],volc:[0,10],pres:[1e-5,2000],co2:[1e-5,100],ch4:[1e-7,100],o2:[0,100],salinity:[0,400],ph:[0,14]};
-const PUNIT={star:{mass:'M☉',age0:'×1 Gyr',metal:'dex',flare:'0–1'},planet:{a:'AU',ecc:'',tilt:'°',rot:'h',mass:'M⊕',mag:'×Earth',volc:'×Earth',pres:'bar',co2:'%',ch4:'%',o2:'%',cloud:'0–1',ocean:'%',salinity:'‰',ph:'pH'}};
+const PX_PLANET={a:[0.003,1000],ecc:[0,0.97],tilt:[0,180],rot:[1,1e5],mass:[0.01,100],mag:[0,50],volc:[0,10],pres:[1e-5,2000],co2:[1e-5,100],ch4:[1e-7,100],o2:[0,100],salinity:[0,400],ph:[0,14],moon:[0,20],iron:[1e-6,1e5],phos:[1e-4,1000]};
+const PUNIT={star:{mass:'M☉',age0:'×1 Gyr',metal:'dex',flare:'0–1'},planet:{a:'AU',ecc:'',tilt:'°',rot:'h',mass:'M⊕',mag:'×Earth',volc:'×Earth',pres:'bar',co2:'%',ch4:'%',o2:'%',cloud:'0–1',ocean:'%',salinity:'‰',ph:'pH',moon:'×Earth',iron:'µM',phos:'µM'}};
 const XNS={star:'star',planet:'planet'};
 const xOn=ns=>!!(cfg.ext&&cfg.ext[ns]);
 const _effC={};
@@ -212,19 +215,19 @@ function fmtGene(i,v,g){const ge=G[i];
 function maskDesc(m){return E.REPRO.map((n,b)=>(m>>b)&1?`<span><b>${esc(n)}</b> ${esc(E.REPRO_D[b])}</span>`:'').join('');}
 function shareBarHTML(pre,g){return `<div class="sharebar" id="${pre}shareRow"><div class="sbar">${E.SHARE.map((i,k)=>`<i id="${pre}sb${k}" style="background:${SHC[k]};width:${shareOf(g,i)*100}%"></i>`).join('')}</div><div class="slab">${E.SHARE.map((i,k)=>`<span><i style="background:${SHC[k]}"></i>${G[i].n} <b id="${pre}sbt${k}">${Math.round(shareOf(g,i)*100)}%</b></span>`).join('')}</div><small>The three energy sources always add up to 100%. Raising one lowers the others in proportion.</small></div>`;}
 /* 형질 묶음(접기·펼치기) */
-const GSEC={m:[['energy','Energy sources',['photo','chemo','hetero']],['photo2','Photosynthesis type',['oxygenic','pigment']],['resp','Respiration and oxygen',['aerobic','o2tol']],['grow','Growth and storage',['growth','storage']]],
- t:[['temp','Temperature',['topt','ttol']],['chem','Water chemistry',['phopt','saltopt']],['place','Habitat',['depth','habitat']],['extreme','Surviving extremes',['radres','dormancy']]],
- b:[['sizecell','Size and cells',['size','cell','multicell']],['frame','Body frame',['skeleton','armor','symmetry']],['sense','Movement, senses, brain',['motility','sensing','neural']],['look','Body temperature and color',['thermo','hue']]],
- r:[['repro','Mode of reproduction',['repro']],['young','Offspring strategy',['fecund','parental','maturity']],['evo','Evolution and dispersal',['mutrate','dispersal']]],
- e:[['eat','Eating and being eaten',['aggress','toxin','camo']],['rel','Relationships',['social','symbio']]]};
+const GSEC={m:[['energy','Energy sources',['photo','chemo','hetero']],['photo2','Photosynthesis type',['oxygenic','pigment']],['resp','Respiration and oxygen',['aerobic','o2tol']],['grow','Growth and storage',['growth','storage']],['nutr','Securing nutrients',['nfix']]],
+ t:[['temp','Temperature',['topt','ttol']],['chem','Water chemistry',['phopt','saltopt']],['place','Habitat',['depth','habitat']],['extreme','Surviving extremes',['radres','dormancy','dryTol']]],
+ b:[['sizecell','Size and cells',['size','cell','multicell','vasc']],['frame','Body frame',['skeleton','armor','symmetry']],['sense','Movement, senses, brain',['motility','sensing','neural']],['look','Body temperature and color',['thermo','hue']]],
+ r:[['repro','Mode of reproduction',['repro']],['young','Offspring strategy',['fecund','parental','maturity']],['evo','Evolution and dispersal',['mutrate','hgt','dispersal']]],
+ e:[['eat','Eating and being eaten',['aggress','toxin','camo']],['rel','Relationships',['social','symbio']],['season','Seasonal response',['migrate']]]};
 let gsecOpen={energy:1};try{const v=JSON.parse(localStorage.getItem('evo-gsec')||'null');if(v)gsecOpen=v;}catch(e){}
 const gsecSave=()=>{try{localStorage.setItem('evo-gsec',JSON.stringify(gsecOpen));}catch(e){}};
 /* 형질 하나가 실제로 바꾸는 것: 그 형질을 기준값(최솟값·첫 선택지)으로 둔 몸과 지금 몸의 표현형을 비교한다 */
 const EFM=[['cost','Upkeep',p=>p.cost,-1,'rel'],['gainMul','Energy intake',p=>p.gainMul,1,'rel'],['mito','Aerobic efficiency',p=>p.mito,1,'rel'],['repro','Reproduction rate',p=>p.repro,1,'rel'],['genY','Generation length',p=>p.genY,-1,'x'],
  ['Bmax','Energy storage limit',p=>p.Bmax,1,'rel'],['forage','Foraging',p=>p.forage,1,'rel'],['atk','Attack',p=>p.atk,1,'abs'],['def','Defense',p=>p.def,1,'abs'],['move','Movement speed',p=>p.move,1,'rel'],
  ['disp','Dispersal',p=>p.disp,1,'abs'],['ttol','Tolerated temperature range',p=>p.ttol,1,'deg'],['sigma','Mutation step size',p=>p.sigma,1,'rel'],['mutLoad','Mutation load',p=>p.mutLoad,-1,'abs'],['infant','Juvenile mortality',p=>p.infant,-1,'pp'],
- ['offFrac','Share given to offspring',p=>p.offFrac,0,'rel'],['dorm','Dormancy (surviving disasters)',p=>p.dorm,1,'abs'],['tall','Height (light competition)',p=>p.tall,1,'abs'],['homeo','Internal homeostasis',p=>p.homeo,1,'abs'],['disease','Disease susceptibility',p=>p.disease,-1,'rel'],['mDef','Structural-deficit burden',p=>p.mDef,-1,'abs']];
-const ENVN={photo:'More light gives more energy (depends on starlight and depth)',chemo:'Gets energy only near vents and volcanoes',hetero:'Needs organisms or organic matter to eat',oxygenic:'Needs only water, and releases oxygen that changes the atmosphere',pigment:'Better match with the starlight color raises photosynthetic efficiency',
+ ['offFrac','Share given to offspring',p=>p.offFrac,0,'rel'],['dorm','Dormancy (surviving disasters)',p=>p.dorm,1,'abs'],['tall','Height (light competition)',p=>p.tall,1,'abs'],['homeo','Internal homeostasis',p=>p.homeo,1,'abs'],['disease','Disease susceptibility',p=>p.disease,-1,'rel'],['mDef','Structural-deficit burden',p=>p.mDef,-1,'abs'],['nfixG','Nitrogen self-supply',p=>p.nfixG,1,'abs'],['o2cap','Internal oxygen supply',p=>p.o2cap,1,'rel'],['dry','Drought endurance',p=>p.dry,1,'abs'],['hgtP','Gene exchange',p=>p.hgtP,1,'abs'],['migr','Escaping seasons',p=>p.migr,1,'abs']];
+const ENVN={nfix:'Producers gain up to +30% energy in low-oxygen, N₂-rich air',dryTol:'Less drought damage far inland',vasc:'Less oxygen shortage in large bodies; plants grow taller (light competition)',hgt:'Picks up genes from other species nearby, adapting faster',migrate:'Feels up to 60% less of the seasonal temperature swing',photo:'More light gives more energy (depends on starlight and depth)',chemo:'Gets energy only near vents and volcanoes',hetero:'Needs organisms or organic matter to eat',oxygenic:'Needs only water, and releases oxygen that changes the atmosphere',pigment:'Better match with the starlight color raises photosynthetic efficiency',
  aerobic:'Up to about 2.4× energy with plenty of oxygen, 0.2× without oxygen',o2tol:'Less oxygen toxicity in an oxygen-rich atmosphere',topt:'Survival improves the closer it is to the local temperature (no direct cost)',phopt:'Survival improves the closer it is to the local pH (no direct cost)',saltopt:'Survival improves the closer it is to the local salinity (no direct cost)',
  radres:'Less UV and radiation damage',depth:'Preferred depth — sets how close it is to light and to vents',habitat:'Can live on land, but is disadvantaged in water',size:'Large bodies need oxygen and a skeleton',cell:'Eukaryotic cells are required for multicellularity, predation and mitochondria',
  skeleton:'Supports the body on land (gravity)',symmetry:'Only changes appearance and species description (not used in survival calculations)',hue:'Only changes appearance (no effect on survival)',aggress:'Tendency to hunt other organisms',symbio:'Up to +30% energy with neighbors that feed differently',social:'Group defense and cooperation; a requirement for civilization',toxin:'Harder for predators to eat',camo:'Less visible to predators'};
@@ -320,7 +323,7 @@ function renderStage(){
   bindParams(C,PLANET_P,cfg.planet,k=>{if(k==='pres'||GASK.includes(k))gasSync(k);changed();},'planet');bindXl(C);
   lockIfChallenge(C);
  }else if(step===2){
-  P.innerHTML=`<canvas class="crea" id="cvCrea" style="margin:0"></canvas><div id="phTxt"></div><div id="verd"></div><div class="dnabox"><div class="dnah"><span>Genome code · 152 bases (one gene = 4 bases = 256 levels)</span><span style="display:flex;gap:6px"><button class="btn sm" type="button" id="bCopy">Copy</button><button class="btn sm" type="button" id="bPaste">Paste</button></span></div><div class="dna" id="dna"></div><div id="pasteBox" hidden style="margin-top:8px"><textarea class="inp mono" id="pasteTa" rows="3" placeholder="152-letter genome code made of ACGT" style="font-size:13px"></textarea><div style="display:flex;gap:6px;margin-top:6px;align-items:center"><button class="btn sm pri" type="button" id="bApply">Apply</button><span class="note" id="pasteMsg"></span></div></div></div><div class="legend">${Object.entries(E.CATS).map(([k,n])=>`<span><i style="background:${CATC[k]}"></i>${n}</span>`).join('')}</div>`;
+  P.innerHTML=`<canvas class="crea" id="cvCrea" style="margin:0"></canvas><div id="phTxt"></div><div id="verd"></div><div class="dnabox"><div class="dnah"><span>Genome code · 176 bases (one gene = 4 bases = 256 levels)</span><span style="display:flex;gap:6px"><button class="btn sm" type="button" id="bCopy">Copy</button><button class="btn sm" type="button" id="bPaste">Paste</button></span></div><div class="dna" id="dna"></div><div id="pasteBox" hidden style="margin-top:8px"><textarea class="inp mono" id="pasteTa" rows="3" placeholder="152-letter genome code made of ACGT" style="font-size:13px"></textarea><div style="display:flex;gap:6px;margin-top:6px;align-items:center"><button class="btn sm pri" type="button" id="bApply">Apply</button><span class="note" id="pasteMsg"></span></div></div></div><div class="legend">${Object.entries(E.CATS).map(([k,n])=>`<span><i style="background:${CATC[k]}"></i>${n}</span>`).join('')}</div>`;
   const cats=Object.keys(E.CATS);
   C.innerHTML=`<div class="grp"><h3>Genome presets ${xlBox('gene')}</h3><p>Pick a starting point, then change traits one by one below. Traits that can't be set as a ratio (cell structure, respiration, skeleton, reproduction, etc.) are chosen with buttons.</p>${chipsHTML(GENOME_PRE,'gp')}<div class="chips" style="margin-top:10px">${cats.map(c=>`<button type="button" class="chip" data-jump="${c}"><span class="sw" style="background:${CATC[c]}"></span>${E.CATS[c]}</button>`).join('')}</div></div>`+geneEditorHTML(cfg.genome,'',true);
   C.querySelectorAll('[data-gp]').forEach(b=>b.onclick=()=>{const v=GENOME_PRE[+b.dataset.gp][1];if(v===null){const r=E.mulberry(Date.now()&0xffffff);cfg.genome=E.normShare(new Float32Array(NG).map(()=>Math.round(r()*255)/255));}else cfg.genome=genomeFromPreset(v);renderStage();changed();});
@@ -330,7 +333,7 @@ function renderStage(){
   $('dna').onclick=e=>{const sp=e.target.closest('[data-gi]');if(!sp)return;goTarget(G[+sp.dataset.gi].k);};
   $('bCopy').onclick=()=>copyText(E.toDNA(cfg.genome),$('bCopy'));
   $('bPaste').onclick=()=>{$('pasteBox').hidden=!$('pasteBox').hidden;};
-  $('bApply').onclick=()=>{const g=E.fromDNA($('pasteTa').value);if(!g){$('pasteMsg').textContent='At least 152 A·C·G·T letters are needed.';return;}cfg.genome=g;renderStage();changed();};
+  $('bApply').onclick=()=>{const g=E.fromDNA($('pasteTa').value);if(!g){$('pasteMsg').textContent='176 A·C·G·T letters are needed (older 156-letter codes also work; new traits get default values).';return;}cfg.genome=g;renderStage();changed();};
  }else{
   P.innerHTML=`<div class="fig" style="aspect-ratio:2/1"><canvas id="cvSum"></canvas></div><div id="verd"></div><div class="stats" id="stSum"></div>`;
   C.innerHTML=`<div class="grp" id="grpSim"><h3>Simulation settings</h3>${SIM_P.map(p=>paramRow(p,cfg.sim,'sim',false)).join('')}</div><div class="grp"><h3>What is a dot?</h3><p style="font-size:14px;color:var(--ink)">A dot on the map is not a single individual but a <b>population</b> sharing the same genotype. Populations gather energy, spread new mutant populations, and vanish when the environment doesn't suit them. When genetic distance grows large enough, a new species arises.</p></div>`;
@@ -1390,7 +1393,7 @@ const TOUR=[
  {page:'setup',pre:()=>goStep(2),sel:'#prev',t:'Step 3 · The first life',h:'The organism\'s appearance and description are drawn directly from the genome. The verdict box below calculates in advance whether it <b>can survive</b> on this planet, and if it\'s at risk, tells you specifically what to fix.'},
  {page:'setup',pre:()=>goStep(2),sel:'#shareRow',t:'Energy sources add up to 100%',h:'Photosynthesis, chemosynthesis and ingestion are the three ways to get energy. They are tied together to always <b>add up to 100%</b>, so raising one lowers the others in proportion.'},
  {page:'setup',pre:()=>goStep(2),sel:'#g_repro',t:'Traits chosen with buttons',h:'Traits that can\'t be set as a ratio — cell structure, respiration, skeleton, thermoregulation, body plan — are chosen with buttons.<br><br><b>Reproduction</b> allows several at once (e.g. binary fission + external fertilization). During evolution these traits rarely change all at once.'},
- {page:'setup',pre:()=>goStep(2),sel:'.dnabox',t:'Genome code',h:'Every trait is recorded in <b>152 letters of A·C·G·T</b>. One gene is 4 bases (256 levels). Moving a slider changes the code, and tapping a letter jumps to that gene. Copy and paste to save or share organisms.'},
+ {page:'setup',pre:()=>goStep(2),sel:'.dnabox',t:'Genome code',h:'Every trait is recorded in <b>176 letters of A·C·G·T</b>. One gene is 4 bases (256 levels). Moving a slider changes the code, and tapping a letter jumps to that gene. Copy and paste to save or share organisms.'},
  {page:'setup',pre:()=>goStep(3),sel:'#grpSim',t:'Step 4 · Simulation settings',h:'Set the time per step, the number and location of starting populations, the frequency of asteroid impacts and natural events (major eruptions, gamma-ray bursts, ice ages, epidemics, etc.), and the speed of evolution.<br><br>In this example, evolution is set a little faster (1.6×).'},
  {page:'setup',pre:()=>goStep(3),sel:'#bGo',t:'Create life',h:'Press "Next" and life is born on the example planet and you move to the observation screen.',next:()=>{if(!S||$('sim').hidden)startSim();}},
  {page:'sim',sel:'.hud',t:'Time and the star',h:'The big number is the time since life began. The line below shows the host star\'s phase, age and luminosity. Stars brighten as they age, and at the end of their life they become red giants that can end the planet.'},
