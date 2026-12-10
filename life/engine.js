@@ -16,53 +16,53 @@ E.clamp=clamp;
    opt: 하나만 고르는 형질(버튼), mask: 여러 개 고르는 형질, 그 외는 연속값(레버)
    x: 다른 요인과의 상호작용 [대상, 설명]  (대상: 유전자 키 또는 star.키 / planet.키) */
 const REPRO=['이분법(분열)','출아','포자','단위생식','체외수정','체내수정','자웅동체'];
-const REPRO_D=['세포가 둘로 갈라진다. 작은 생물에게 가장 빠르다','몸 일부가 떨어져 나와 새 개체가 된다','단단한 포자를 퍼뜨린다. 멀리 퍼지고 휴면에 강하다','수컷 없이 암컷 혼자 알을 낳는다','물속에 정자와 알을 뿌린다. 많이 낳지만 물이 있어야 한다','몸 안에서 수정한다. 육지에서도 되고 새끼가 잘 산다','한 몸에 암수가 함께 있어 짝 찾기가 쉽다'];
+const REPRO_D=['세포가 둘로 갈라집니다. 작은 생물에게 가장 빠릅니다','몸 일부가 떨어져 나와 새 개체가 됩니다','단단한 포자를 퍼뜨립니다. 멀리 퍼지고 휴면에 강합니다','수컷 없이 암컷 혼자 알을 낳습니다','물속에 정자와 알을 뿌립니다. 많이 낳지만 물이 있어야 합니다','몸 안에서 수정합니다. 육지에서도 되고 새끼가 잘 삽니다','한 몸에 암수가 함께 있어 짝 찾기가 쉽습니다'];
 E.REPRO=REPRO;E.REPRO_D=REPRO_D;
 const GENES=[
- {k:'photo',n:'광합성',c:'m',def:.45,share:1,d:'빛으로 양분을 만드는 비중',x:[['pigment','색소 파장이 별빛과 맞아야 효율이 난다'],['depth','깊을수록 빛이 줄어든다'],['oxygenic','산소 발생형이면 효율↑, 대기에 산소가 쌓인다'],['planet.co2','CO₂가 부족하면 광합성이 멈춘다'],['star.mass','어두운 적색왜성일수록 빛이 약하다']]},
+ {k:'photo',n:'광합성',c:'m',def:.45,share:1,d:'빛으로 양분을 만드는 비중',x:[['pigment','색소 파장이 별빛과 맞아야 효율이 납니다'],['depth','깊을수록 빛이 줄어듭니다'],['oxygenic','산소 발생형이면 효율↑, 대기에 산소가 쌓입니다'],['planet.co2','CO₂가 부족하면 광합성이 멈춥니다'],['star.mass','어두운 적색왜성일수록 빛이 약합니다']]},
  {k:'chemo',n:'화학합성',c:'m',def:.3,share:1,d:'열수구의 수소·황화수소·철을 산화시켜 에너지를 얻는 비중',x:[['depth','깊은 열수구일수록 화학에너지↑'],['planet.volc','화산·지각 활동이 열수구 에너지의 원천'],['star.metal','금속 함량이 높으면 화학 영양분↑']]},
- {k:'hetero',n:'섭취(종속영양)',c:'m',def:.25,share:1,d:'다른 생물이나 사체를 먹어 에너지를 얻는 비중',x:[['aggress','포식성이 높으면 사냥, 낮으면 사체 분해'],['motility','사냥에는 운동성·감각이 필요'],['aerobic','산소 호흡이면 먹이에서 에너지를 더 뽑아낸다']]},
- {k:'oxygenic',n:'광합성 방식',c:'m',opt:['비산소형','산소 발생형'],def:0,d:'비산소형은 황화수소 등을 쓰는 원시 광합성, 산소 발생형은 물을 쪼개 산소를 내놓는 광합성(효율↑)',x:[['planet.o2','대기 산소를 늘린다 → 오존층 → 자외선↓'],['o2tol','자기가 만든 산소에 중독되지 않으려면 내성 필요'],['planet.ch4','산소가 메탄을 파괴해 행성이 식을 수 있다']]},
- {k:'pigment',n:'색소 흡수 파장',c:'m',min:380,max:1100,u:'nm',def:700,d:'광합성 색소가 가장 잘 흡수하는 파장',x:[['star.mass','별의 표면 온도가 빛의 색을 정한다(빈의 법칙)'],['depth','물은 붉은빛·적외선을 먼저 흡수한다'],['habitat','육지에서는 물의 흡수가 없다']]},
- {k:'aerobic',n:'호흡 방식',c:'m',opt:['혐기성','통성 혐기성','호기성'],vals:[0,.55,1],def:0,d:'혐기성은 산소 없이, 통성은 산소가 있으면 쓰고 없으면 안 쓰며, 호기성은 산소로 에너지를 2배 이상 얻는다',x:[['planet.o2','대기 산소가 있어야 이득'],['size','큰 몸은 호기성이 필요'],['o2tol','혐기성에게 산소는 독']]},
- {k:'o2tol',n:'산소 독성 내성',c:'m',def:.15,d:'활성산소를 없애는 효소(SOD·카탈레이스)',x:[['planet.o2','산소가 많을수록 중요'],['aerobic','호기성이면 거의 필요 없다']]},
- {k:'growth',n:'성장 속도',c:'m',def:.6,d:'양분을 빨리 흡수해 빨리 번식하지만 유지비가 크다',x:[['fecund','번식이 잦아진다'],['ttol','둘 다 유지비를 올린다']]},
- {k:'storage',n:'에너지 저장',c:'m',def:.2,d:'지방·녹말로 굶주림을 버티는 능력',x:[['dormancy','함께 혹독한 시기를 버틴다'],['size','큰 몸일수록 저장 공간↑']]},
- {k:'topt',n:'최적 온도',c:'t',min:220,max:400,u:'K',def:315,d:'효소가 가장 잘 작동하는 체온',x:[['ttol','최적에서 벗어나도 버티는 폭'],['thermo','항온성이면 바깥 온도 영향↓'],['depth','깊은 물은 온도가 안정적이고, 열수구 주변은 뜨겁다'],['planet.co2','온실기체가 행성 온도를 정한다']]},
- {k:'ttol',n:'온도 내성 폭',c:'t',min:3,max:60,u:'K',def:20,d:'최적 온도에서 벗어나도 견디는 범위. 넓을수록 유지비가 든다',x:[['topt','최적 온도 주변의 허용 범위'],['planet.tilt','계절이 클수록 넓은 내성이 필요'],['planet.ecc','이심률이 크면 일 년 내 온도 변화↑']]},
- {k:'phopt',n:'최적 pH',c:'t',min:1,max:13,def:7,d:'산성(낮음)~염기성(높음) 중 가장 편한 환경',x:[['planet.ph','바다 pH와 맞아야 한다'],['habitat','육지 토양 pH는 5~9']]},
- {k:'saltopt',n:'최적 염도',c:'t',min:0,max:250,u:'‰',def:35,d:'몸속 삼투압과 맞는 바깥 염도',x:[['planet.salinity','바다 염도와 맞아야 한다'],['habitat','육지·민물은 염도가 낮다(해안은 중간)']]},
- {k:'radres',n:'방사선 내성',c:'t',def:.4,d:'자외선·우주선으로 망가진 DNA를 고치는 능력',x:[['planet.mag','자기장이 약하면 입자 방사선↑'],['planet.o2','산소 → 오존층이 자외선을 막는다'],['depth','물이 자외선을 막는다'],['armor','외피도 자외선을 막는다']]},
- {k:'depth',n:'수심 선호',c:'t',def:.15,d:'0은 수면, 1은 깊은 바닥',x:[['photo','깊을수록 빛↓'],['chemo','깊을수록 화학에너지↑'],['radres','깊을수록 자외선↓'],['topt','깊은 물은 계절 변화가 작다']]},
- {k:'habitat',n:'육상 적응',c:'t',def:0,d:'건조를 막는 표피·호흡 기관. 0은 완전 수생, 1은 완전 육상. 해안은 반쯤 적응해도 살 수 있다',x:[['planet.ocean','육지가 있어야 진출할 수 있다'],['skeleton','육지에서 크려면 골격 필요'],['planet.o2','오존층이 생기면 육상 자외선↓'],['repro','체외수정은 육지에서 실패한다']]},
- {k:'dormancy',n:'휴면 능력',c:'t',def:.3,d:'나쁜 환경에서 대사를 멈추고 버틴다. 대신 성장이 느리다',x:[['repro','포자 생식이면 휴면 능력↑'],['growth','휴면 중엔 성장이 느리다']]},
- {k:'size',n:'몸 크기',c:'b',min:1e-6,max:30,log:1,u:'m',def:1.5e-6,d:'클수록 세대가 길어 진화가 느리다',x:[['multicell','0.1 mm 이상은 다세포성이 필요'],['cell','원핵형은 약 20 µm가 한계'],['aerobic','큰 몸은 산소 호흡이 필요'],['skeleton','육지에서 크면 골격 필요(중력)'],['planet.mass','행성 중력이 강할수록 더 튼튼해야'],['maturity','클수록 세대가 길다']]},
- {k:'cell',n:'세포 구조',c:'b',opt:['원핵형(세균형)','진핵형'],def:0,d:'원핵형은 단순하고 빨리 불어나며, 진핵형은 핵과 세포소기관이 있어 크고 복잡한 몸을 만들 수 있다',x:[['multicell','원핵형은 군체 수준(35%)까지만'],['size','원핵형은 20 µm를 넘기 어렵다'],['growth','원핵형이 더 빨리 증식한다']]},
+ {k:'hetero',n:'섭취(종속영양)',c:'m',def:.25,share:1,d:'다른 생물이나 사체를 먹어 에너지를 얻는 비중',x:[['aggress','포식성이 높으면 사냥, 낮으면 사체 분해'],['motility','사냥에는 운동성·감각이 필요'],['aerobic','산소 호흡이면 먹이에서 에너지를 더 뽑아냅니다']]},
+ {k:'oxygenic',n:'광합성 방식',c:'m',opt:['비산소형','산소 발생형'],def:0,d:'비산소형은 황화수소 등을 쓰는 원시 광합성, 산소 발생형은 물을 쪼개 산소를 내놓는 광합성(효율↑)',x:[['planet.o2','대기 산소를 늘립니다 → 오존층 → 자외선↓'],['o2tol','자기가 만든 산소에 중독되지 않으려면 내성 필요'],['planet.ch4','산소가 메탄을 파괴해 행성이 식을 수 있습니다']]},
+ {k:'pigment',n:'색소 흡수 파장',c:'m',min:380,max:1100,u:'nm',def:700,d:'광합성 색소가 가장 잘 흡수하는 파장',x:[['star.mass','별의 표면 온도가 빛의 색을 정합니다(빈의 법칙)'],['depth','물은 붉은빛·적외선을 먼저 흡수합니다'],['habitat','육지에서는 물의 흡수가 없습니다']]},
+ {k:'aerobic',n:'호흡 방식',c:'m',opt:['혐기성','통성 혐기성','호기성'],vals:[0,.55,1],def:0,d:'혐기성은 산소 없이, 통성은 산소가 있으면 쓰고 없으면 안 쓰며, 호기성은 산소로 에너지를 2배 이상 얻습니다',x:[['planet.o2','대기 산소가 있어야 이득'],['size','큰 몸은 호기성이 필요'],['o2tol','혐기성에게 산소는 독']]},
+ {k:'o2tol',n:'산소 독성 내성',c:'m',def:.15,d:'활성산소를 없애는 효소(SOD·카탈레이스)',x:[['planet.o2','산소가 많을수록 중요'],['aerobic','호기성이면 거의 필요 없습니다']]},
+ {k:'growth',n:'성장 속도',c:'m',def:.6,d:'양분을 빨리 흡수해 빨리 번식하지만 유지비가 큽니다',x:[['fecund','번식이 잦아집니다'],['ttol','둘 다 유지비를 올립니다']]},
+ {k:'storage',n:'에너지 저장',c:'m',def:.2,d:'지방·녹말로 굶주림을 버티는 능력',x:[['dormancy','함께 혹독한 시기를 버팁니다'],['size','큰 몸일수록 저장 공간↑']]},
+ {k:'topt',n:'최적 온도',c:'t',min:220,max:400,u:'K',def:315,d:'효소가 가장 잘 작동하는 체온',x:[['ttol','최적에서 벗어나도 버티는 폭'],['thermo','항온성이면 바깥 온도 영향↓'],['depth','깊은 물은 온도가 안정적이고, 열수구 주변은 뜨겁습니다'],['planet.co2','온실기체가 행성 온도를 정합니다']]},
+ {k:'ttol',n:'온도 내성 폭',c:'t',min:3,max:60,u:'K',def:20,d:'최적 온도에서 벗어나도 견디는 범위. 넓을수록 유지비가 듭니다',x:[['topt','최적 온도 주변의 허용 범위'],['planet.tilt','계절이 클수록 넓은 내성이 필요'],['planet.ecc','이심률이 크면 일 년 내 온도 변화↑']]},
+ {k:'phopt',n:'최적 pH',c:'t',min:1,max:13,def:7,d:'산성(낮음)~염기성(높음) 중 가장 편한 환경',x:[['planet.ph','바다 pH와 맞아야 합니다'],['habitat','육지 토양 pH는 5~9']]},
+ {k:'saltopt',n:'최적 염도',c:'t',min:0,max:250,u:'‰',def:35,d:'몸속 삼투압과 맞는 바깥 염도',x:[['planet.salinity','바다 염도와 맞아야 합니다'],['habitat','육지·민물은 염도가 낮습니다(해안은 중간)']]},
+ {k:'radres',n:'방사선 내성',c:'t',def:.4,d:'자외선·우주선으로 망가진 DNA를 고치는 능력',x:[['planet.mag','자기장이 약하면 입자 방사선↑'],['planet.o2','산소 → 오존층이 자외선을 막습니다'],['depth','물이 자외선을 막습니다'],['armor','외피도 자외선을 막습니다']]},
+ {k:'depth',n:'수심 선호',c:'t',def:.15,d:'0은 수면, 1은 깊은 바닥',x:[['photo','깊을수록 빛↓'],['chemo','깊을수록 화학에너지↑'],['radres','깊을수록 자외선↓'],['topt','깊은 물은 계절 변화가 작습니다']]},
+ {k:'habitat',n:'육상 적응',c:'t',def:0,d:'건조를 막는 표피·호흡 기관. 0은 완전 수생, 1은 완전 육상. 해안은 반쯤 적응해도 살 수 있습니다',x:[['planet.ocean','육지가 있어야 진출할 수 있습니다'],['skeleton','육지에서 크려면 골격 필요'],['planet.o2','오존층이 생기면 육상 자외선↓'],['repro','체외수정은 육지에서 실패합니다']]},
+ {k:'dormancy',n:'휴면 능력',c:'t',def:.3,d:'나쁜 환경에서 대사를 멈추고 버팁니다. 대신 성장이 느립니다',x:[['repro','포자 생식이면 휴면 능력↑'],['growth','휴면 중엔 성장이 느립니다']]},
+ {k:'size',n:'몸 크기',c:'b',min:1e-6,max:30,log:1,u:'m',def:1.5e-6,d:'클수록 세대가 길어 진화가 느립니다',x:[['multicell','0.1 mm 이상은 다세포성이 필요'],['cell','원핵형은 약 20 µm가 한계'],['aerobic','큰 몸은 산소 호흡이 필요'],['skeleton','육지에서 크면 골격 필요(중력)'],['planet.mass','행성 중력이 강할수록 더 튼튼해야'],['maturity','클수록 세대가 깁니다']]},
+ {k:'cell',n:'세포 구조',c:'b',opt:['원핵형(세균형)','진핵형'],def:0,d:'원핵형은 단순하고 빨리 불어나며, 진핵형은 핵과 세포소기관이 있어 크고 복잡한 몸을 만들 수 있습니다',x:[['multicell','원핵형은 군체 수준(35%)까지만'],['size','원핵형은 20 µm를 넘기 어렵습니다'],['growth','원핵형이 더 빨리 증식합니다']]},
  {k:'multicell',n:'다세포성',c:'b',def:0,d:'세포가 모여 역할을 나누는 정도',x:[['cell','진핵형이어야 진짜 다세포가 가능'],['size','큰 몸의 전제'],['neural','신경계의 전제']]},
- {k:'skeleton',n:'골격',c:'b',opt:['없음','정수압 골격','외골격','내골격'],vals:[0,.22,.5,.9],def:0,d:'정수압 골격은 물주머니(지렁이), 외골격은 껍데기 갑옷(곤충·게), 내골격은 뼈(척추동물)',x:[['size','육지 대형화의 조건'],['planet.mass','중력↑ → 더 강한 골격 필요'],['armor','외골격은 방어를 겸하지만 1 m 이상은 어렵다']]},
- {k:'armor',n:'외피·껍질',c:'b',def:.1,d:'세포벽·껍데기·갑옷',x:[['aggress','포식자로부터 몸을 지킨다'],['radres','자외선 차단'],['motility','무거우면 비용↑']]},
- {k:'motility',n:'운동성',c:'b',def:.2,d:'편모 → 지느러미 → 다리',x:[['sensing','감각과 함께 사냥·도피 효율↑'],['hetero','포식에 필수'],['symmetry','좌우 대칭과 잘 어울린다']]},
+ {k:'skeleton',n:'골격',c:'b',opt:['없음','정수압 골격','외골격','내골격'],vals:[0,.22,.5,.9],def:0,d:'정수압 골격은 물주머니(지렁이), 외골격은 껍데기 갑옷(곤충·게), 내골격은 뼈(척추동물)',x:[['size','육지 대형화의 조건'],['planet.mass','중력↑ → 더 강한 골격 필요'],['armor','외골격은 방어를 겸하지만 1 m 이상은 어렵습니다']]},
+ {k:'armor',n:'외피·껍질',c:'b',def:.1,d:'세포벽·껍데기·갑옷',x:[['aggress','포식자로부터 몸을 지킵니다'],['radres','자외선 차단'],['motility','무거우면 비용↑']]},
+ {k:'motility',n:'운동성',c:'b',def:.2,d:'편모 → 지느러미 → 다리',x:[['sensing','감각과 함께 사냥·도피 효율↑'],['hetero','포식에 필수'],['symmetry','좌우 대칭과 잘 어울립니다']]},
  {k:'sensing',n:'감각 기관',c:'b',def:.05,d:'안점 → 눈. 좋은 서식지를 고르고 사냥·도망에 유리',x:[['neural','정보를 처리할 뇌와 함께 효과적'],['motility','더 좋은 곳으로 이동']]},
- {k:'neural',n:'신경 복잡도',c:'b',def:0,d:'뇌의 크기와 복잡도. 유지비가 매우 크다',x:[['multicell','다세포성만큼만 발현'],['social','무리 생활과 협동 사냥'],['thermo','뇌와 항온성 모두 에너지가 많이 든다']]},
- {k:'thermo',n:'체온 조절',c:'b',opt:['변온','부분 항온','항온'],vals:[0,.5,1],def:0,d:'항온성은 바깥 온도가 변해도 체온을 유지하지만 에너지를 많이 쓴다(1 mm 이상에서만 효과)',x:[['size','1 mm 이상에서만 효과'],['topt','바깥 온도 변화에 둔감해진다'],['planet.tilt','계절이 큰 행성에서 유리']]},
- {k:'symmetry',n:'체형',c:'b',opt:['비대칭','방사 대칭','좌우 대칭'],vals:[.5,0,1],def:2,d:'비대칭(해면), 방사 대칭(해파리·불가사리), 좌우 대칭(앞뒤가 있는 몸)',x:[['motility','좌우 대칭은 한 방향으로 빠르게 움직이기 좋다(모습에 반영)']]},
- {k:'hue',n:'체색',c:'b',min:0,max:360,u:'°',def:28,d:'광합성 색소가 없는 부분의 색',x:[['toxin','독이 있으면 경고색으로 선명해진다'],['camo','위장하면 칙칙해진다']]},
- {k:'repro',n:'생식 방식',c:'r',mask:REPRO,def:1,d:'여러 개를 함께 가질 수 있다. 하나 이상 골라야 한다',x:[['planet.ocean','체외수정은 물이 필요'],['dormancy','포자는 휴면을 돕는다'],['social','유성생식은 밀집 시 질병에 강하다'],['mutrate','유성생식은 좋은 변이를 합친다']]},
- {k:'fecund',n:'한 번에 낳는 자손 수',c:'r',min:1,max:10000,log:1,def:2,d:'많이 낳으면 번식은 잦지만 새끼 대부분이 죽는다(r 전략)',x:[['parental','많이 낳으면 돌보기 어렵다'],['growth','번식 빈도↑']]},
- {k:'parental',n:'양육 투자',c:'r',def:0,d:'자손에게 더 많은 에너지를 주고 생존율을 높인다(K 전략)',x:[['fecund','적게 낳고 잘 키우는 전략'],['repro','체내수정과 잘 어울린다']]},
- {k:'maturity',n:'성숙 속도',c:'r',def:.5,d:'빨리 어른이 될수록 세대가 짧아져 진화가 빨라진다',x:[['size','몸이 클수록 세대가 길다'],['mutrate','세대 수 × 돌연변이율 = 진화 속도']]},
- {k:'mutrate',n:'돌연변이율',c:'r',min:1e-11,max:1e-6,log:1,u:'/염기',def:1e-8,d:'세대당 염기 하나가 바뀔 확률',x:[['maturity','세대가 짧을수록 변이가 빨리 쌓인다'],['radres','너무 높으면 해로운 변이가 쌓인다']]},
- {k:'dispersal',n:'확산 능력',c:'r',def:.3,d:'포자·유충·씨앗을 멀리 퍼뜨리는 능력',x:[['repro','포자로 더 멀리 퍼진다'],['motility','운동성과 별개로 자손을 퍼뜨린다']]},
- {k:'aggress',n:'포식성',c:'e',def:0,d:'살아 있는 생물을 사냥하는 성향',x:[['hetero','섭취 비중이 있어야 의미가 있다'],['motility','사냥 능력'],['social','무리 사냥으로 큰 먹이도 잡는다']]},
- {k:'social',n:'사회성',c:'e',def:0,d:'무리를 지어 함께 방어하고 사냥한다',x:[['neural','협동에는 뇌가 필요'],['aggress','무리 사냥'],['repro','밀집하면 질병↑ — 유성생식이 막아 준다']]},
- {k:'toxin',n:'독·화학 방어',c:'e',def:0,d:'먹히면 포식자에게 해를 준다',x:[['hue','경고색'],['aggress','포식자를 쫓아낸다']]},
- {k:'camo',n:'위장',c:'e',def:0,d:'주변과 비슷해져 포식자 눈을 피한다',x:[['sensing','상대의 감각을 속인다'],['hue','몸 색이 칙칙해진다']]},
- {k:'symbio',n:'공생 성향',c:'e',def:.2,d:'영양 방식이 다른 이웃과 물질을 주고받아 이익을 본다',x:[['photo','영양 방식이 다른 이웃이 있어야 이익']]},
- {k:'nfix',n:'질소 고정',c:'m',def:0,d:'질소고정효소(나이트로제네이스)로 공기 중 N₂를 암모니아로 바꿔 질소 양분을 스스로 만든다. N₂ 한 분자에 ATP 16개가 드는 비싼 반응이고, 효소는 산소에 망가진다',x:[['planet.pres','질소(N₂) 부분 압력이 높을수록 이득'],['planet.o2','산소가 질소고정효소를 망가뜨린다'],['multicell','다세포면 산소를 막는 전용 세포(이형세포)로 효소를 보호'],['planet.phos','인이 충분해야 이득이 커진다'],['photo','스스로 양분을 만드는 생산자에게만 의미']]},
- {k:'dryTol',n:'건조 내성',c:'t',def:.1,d:'몸의 물이 거의 다 빠져도 살아남는 능력(트레할로스 당·보호 단백질, 물곰의 무수생활). 바다에서 먼 대륙 안쪽일수록 메마르고, 흙(부식토)이 쌓이면 덜 마른다',x:[['habitat','육지 생활의 다음 관문 — 해안을 벗어나 내륙으로'],['dormancy','휴면 능력도 가뭄을 일부 버티게 해 준다'],['planet.ocean','바다가 적은 행성은 대륙 안쪽이 더 메마르다']]},
- {k:'vasc',n:'순환·수송계',c:'b',opt:['없음','개방 순환계','폐쇄 순환계'],vals:[0,.5,1],def:0,d:'확산만으로는 1 mm 넘게 산소·양분을 나르기 어렵다. 개방 순환계(곤충·조개)는 체액을 몸속 빈 곳에 흘려보내고, 폐쇄 순환계(척추동물의 혈관, 식물의 관다발)는 관으로 빠르게 나른다. 다세포 진핵생물에서만 작동',x:[['size','큰 몸 구석구석에 산소를 보낸다'],['multicell','다세포성이 있어야 작동'],['aerobic','산소 호흡의 이득을 끌어올린다'],['photo','식물은 관다발 덕분에 높이 자라 빛 경쟁에 유리']]},
- {k:'hgt',n:'수평 유전자 전달',c:'r',def:.2,d:'부모가 아닌 이웃 생물에게서 유전자를 받아들인다(플라스미드·바이러스·DNA 흡수). 세균은 이렇게 항생제 내성 같은 형질을 빠르게 나눠 가진다. 같은 곳에 다른 종이 있어야 하고, 진핵생물에서는 드물다',x:[['cell','원핵형에서 주로 작동(진핵형은 15%만)'],['mutrate','돌연변이와 함께 변이의 원천']]},
- {k:'migrate',n:'계절 이동',c:'e',def:0,d:'계절에 따라 살기 좋은 곳으로 옮겨 다닌다(철새·연어, 동물성 플랑크톤의 수직 이동). 바깥 온도 변화를 덜 겪는다. 움직일 수 있어야 하고 몸이 1 mm 이상일 때 효과가 커진다',x:[['motility','운동성만큼만 작동'],['ttol','계절 온도 변화를 피해 좁은 내성으로도 산다'],['planet.tilt','계절이 강한 행성일수록 이득']]},
+ {k:'neural',n:'신경 복잡도',c:'b',def:0,d:'뇌의 크기와 복잡도. 유지비가 매우 큽니다',x:[['multicell','다세포성만큼만 발현'],['social','무리 생활과 협동 사냥'],['thermo','뇌와 항온성 모두 에너지가 많이 듭니다']]},
+ {k:'thermo',n:'체온 조절',c:'b',opt:['변온','부분 항온','항온'],vals:[0,.5,1],def:0,d:'항온성은 바깥 온도가 변해도 체온을 유지하지만 에너지를 많이 씁니다(1 mm 이상에서만 효과)',x:[['size','1 mm 이상에서만 효과'],['topt','바깥 온도 변화에 둔감해집니다'],['planet.tilt','계절이 큰 행성에서 유리']]},
+ {k:'symmetry',n:'체형',c:'b',opt:['비대칭','방사 대칭','좌우 대칭'],vals:[.5,0,1],def:2,d:'비대칭(해면), 방사 대칭(해파리·불가사리), 좌우 대칭(앞뒤가 있는 몸)',x:[['motility','좌우 대칭은 한 방향으로 빠르게 움직이기 좋습니다(모습에 반영)']]},
+ {k:'hue',n:'체색',c:'b',min:0,max:360,u:'°',def:28,d:'광합성 색소가 없는 부분의 색',x:[['toxin','독이 있으면 경고색으로 선명해집니다'],['camo','위장하면 칙칙해집니다']]},
+ {k:'repro',n:'생식 방식',c:'r',mask:REPRO,def:1,d:'여러 개를 함께 가질 수 있습니다. 하나 이상 골라야 합니다',x:[['planet.ocean','체외수정은 물이 필요'],['dormancy','포자는 휴면을 돕습니다'],['social','유성생식은 밀집 시 질병에 강합니다'],['mutrate','유성생식은 좋은 변이를 합칩니다']]},
+ {k:'fecund',n:'한 번에 낳는 자손 수',c:'r',min:1,max:10000,log:1,def:2,d:'많이 낳으면 번식은 잦지만 새끼 대부분이 죽습니다(r 전략)',x:[['parental','많이 낳으면 돌보기 어렵습니다'],['growth','번식 빈도↑']]},
+ {k:'parental',n:'양육 투자',c:'r',def:0,d:'자손에게 더 많은 에너지를 주고 생존율을 높입니다(K 전략)',x:[['fecund','적게 낳고 잘 키우는 전략'],['repro','체내수정과 잘 어울립니다']]},
+ {k:'maturity',n:'성숙 속도',c:'r',def:.5,d:'빨리 어른이 될수록 세대가 짧아져 진화가 빨라집니다',x:[['size','몸이 클수록 세대가 깁니다'],['mutrate','세대 수 × 돌연변이율 = 진화 속도']]},
+ {k:'mutrate',n:'돌연변이율',c:'r',min:1e-11,max:1e-6,log:1,u:'/염기',def:1e-8,d:'세대당 염기 하나가 바뀔 확률',x:[['maturity','세대가 짧을수록 변이가 빨리 쌓입니다'],['radres','너무 높으면 해로운 변이가 쌓입니다']]},
+ {k:'dispersal',n:'확산 능력',c:'r',def:.3,d:'포자·유충·씨앗을 멀리 퍼뜨리는 능력',x:[['repro','포자로 더 멀리 퍼집니다'],['motility','운동성과 별개로 자손을 퍼뜨립니다']]},
+ {k:'aggress',n:'포식성',c:'e',def:0,d:'살아 있는 생물을 사냥하는 성향',x:[['hetero','섭취 비중이 있어야 의미가 있습니다'],['motility','사냥 능력'],['social','무리 사냥으로 큰 먹이도 잡습니다']]},
+ {k:'social',n:'사회성',c:'e',def:0,d:'무리를 지어 함께 방어하고 사냥합니다',x:[['neural','협동에는 뇌가 필요'],['aggress','무리 사냥'],['repro','밀집하면 질병↑ — 유성생식이 막아 줍니다']]},
+ {k:'toxin',n:'독·화학 방어',c:'e',def:0,d:'먹히면 포식자에게 해를 줍니다',x:[['hue','경고색'],['aggress','포식자를 쫓아냅니다']]},
+ {k:'camo',n:'위장',c:'e',def:0,d:'주변과 비슷해져 포식자 눈을 피합니다',x:[['sensing','상대의 감각을 속입니다'],['hue','몸 색이 칙칙해집니다']]},
+ {k:'symbio',n:'공생 성향',c:'e',def:.2,d:'영양 방식이 다른 이웃과 물질을 주고받아 이익을 봅니다',x:[['photo','영양 방식이 다른 이웃이 있어야 이익']]},
+ {k:'nfix',n:'질소 고정',c:'m',def:0,d:'질소고정효소(나이트로제네이스)로 공기 중 N₂를 암모니아로 바꿔 질소 양분을 스스로 만듭니다. N₂ 한 분자에 ATP 16개가 드는 비싼 반응이고, 효소는 산소에 망가집니다',x:[['planet.pres','질소(N₂) 부분 압력이 높을수록 이득'],['planet.o2','산소가 질소고정효소를 망가뜨립니다'],['multicell','다세포면 산소를 막는 전용 세포(이형세포)로 효소를 보호'],['planet.phos','인이 충분해야 이득이 커집니다'],['photo','스스로 양분을 만드는 생산자에게만 의미']]},
+ {k:'dryTol',n:'건조 내성',c:'t',def:.1,d:'몸의 물이 거의 다 빠져도 살아남는 능력(트레할로스 당·보호 단백질, 물곰의 무수생활). 바다에서 먼 대륙 안쪽일수록 메마르고, 흙(부식토)이 쌓이면 덜 마릅니다',x:[['habitat','육지 생활의 다음 관문 — 해안을 벗어나 내륙으로'],['dormancy','휴면 능력도 가뭄을 일부 버티게 해 줍니다'],['planet.ocean','바다가 적은 행성은 대륙 안쪽이 더 메마릅니다']]},
+ {k:'vasc',n:'순환·수송계',c:'b',opt:['없음','개방 순환계','폐쇄 순환계'],vals:[0,.5,1],def:0,d:'확산만으로는 1 mm 넘게 산소·양분을 나르기 어렵습니다. 개방 순환계(곤충·조개)는 체액을 몸속 빈 곳에 흘려보내고, 폐쇄 순환계(척추동물의 혈관, 식물의 관다발)는 관으로 빠르게 나릅니다. 다세포 진핵생물에서만 작동',x:[['size','큰 몸 구석구석에 산소를 보냅니다'],['multicell','다세포성이 있어야 작동'],['aerobic','산소 호흡의 이득을 끌어올립니다'],['photo','식물은 관다발 덕분에 높이 자라 빛 경쟁에 유리']]},
+ {k:'hgt',n:'수평 유전자 전달',c:'r',def:.2,d:'부모가 아닌 이웃 생물에게서 유전자를 받아들입니다(플라스미드·바이러스·DNA 흡수). 세균은 이렇게 항생제 내성 같은 형질을 빠르게 나눠 가집니다. 같은 곳에 다른 종이 있어야 하고, 진핵생물에서는 드뭅니다',x:[['cell','원핵형에서 주로 작동(진핵형은 15%만)'],['mutrate','돌연변이와 함께 변이의 원천']]},
+ {k:'migrate',n:'계절 이동',c:'e',def:0,d:'계절에 따라 살기 좋은 곳으로 옮겨 다닙니다(철새·연어, 동물성 플랑크톤의 수직 이동). 바깥 온도 변화를 덜 겪습니다. 움직일 수 있어야 하고 몸이 1 mm 이상일 때 효과가 커집니다',x:[['motility','운동성만큼만 작동'],['ttol','계절 온도 변화를 피해 좁은 내성으로도 삽니다'],['planet.tilt','계절이 강한 행성일수록 이득']]},
 ];
 const NG=GENES.length, GI={};
 GENES.forEach((g,i)=>{g.i=i;if(g.min==null){g.min=0;g.max=1;}GI[g.k]=i;g.type=g.opt?'opt':g.mask?'mask':'cont';});
@@ -71,7 +71,7 @@ E.CATS={m:'대사·생화학',t:'환경 내성',b:'신체 구조',r:'생식·생
 const SHARE=[GI.photo,GI.chemo,GI.hetero];E.SHARE=SHARE;
 
 // 정규화 값(0..1) ↔ 실제 값. opt는 선택 번호, mask는 비트 묶음
-// 극한 환경 잠금해제: 물리량 유전자의 범위를 넓힌다(계산식은 그대로 — 생화학의 한계는 스트레스 식이 계속 적용한다)
+// 극한 환경 잠금해제: 물리량 유전자의 범위를 넓힙니다(계산식은 그대로 — 생화학의 한계는 스트레스 식이 계속 적용합니다)
 const GX={pigment:[300,1500],topt:[150,600],ttol:[1,150],phopt:[0,14],saltopt:[0,400],size:[2e-7,200],fecund:[1,1e7],mutrate:[1e-12,1e-4]};
 for(const g of GENES)if(GX[g.k]){g.min0=g.min;g.max0=g.max;}
 E.GX=GX;E.geneExt=false;
@@ -91,7 +91,7 @@ const popc=x=>{let c=0;while(x){c+=x&1;x>>=1;}return c;};
 /* ---------- DNA 표기: 유전자 하나 = 염기 4개 (4^4 = 256단계) ---------- */
 const BASES='ACGT';
 E.toDNA=function(g){let s='';for(let i=0;i<NG;i++){let q=Math.round(clamp(g[i],0,1)*255);let w='';for(let j=0;j<4;j++){w=BASES[q&3]+w;q>>=2;}s+=w;}return s;};
-// 예전 39유전자(156염기) 코드도 읽는다: 뒤에 붙은 새 유전자는 기본값으로 채운다
+// 예전 39유전자(156염기) 코드도 읽습니다: 뒤에 붙은 새 유전자는 기본값으로 채웁니다
 const NG0=39;E.NG0=NG0;
 E.fromDNA=function(str){const s=(str||'').toUpperCase().replace(/[^ACGT]/g,'');if(s.length<NG0*4)return null;const n=Math.min(NG,Math.floor(s.length/4));const g=new Float32Array(NG);for(let i=0;i<NG;i++){if(i>=n){g[i]=toNorm(i,GENES[i].def);continue;}let q=0;for(let j=0;j<4;j++)q=q*4+BASES.indexOf(s[i*4+j]);g[i]=q/255;}return normShare(g);};
 
@@ -112,7 +112,7 @@ E.starAt=function(base,age){
  const f=age/base.tau;
  if(f<=1)return {L:base.L*(0.72+0.56*f),T:base.T*(0.985+0.03*f),R:base.R*(0.9+0.25*f),phase:'주계열',f};
  if(f<=1.12){const x=(f-1)/0.12;return {L:base.L*1.3*Math.pow(1500,x*x),T:lerp(base.T,3300,Math.min(1,x*1.6)),R:base.R*1.15*Math.pow(base.L>5?60:200,x),phase:x<0.25?'준거성':'적색거성',f};}
- if(base.M>8)return {L:1e-7,T:3000,R:1e-5,phase:base.M>25?'블랙홀':'중성자별',sn:true,f}; // 8 M☉보다 무거운 별은 초신성으로 터진다
+ if(base.M>8)return {L:1e-7,T:3000,R:1e-5,phase:base.M>25?'블랙홀':'중성자별',sn:true,f}; // 8 M☉보다 무거운 별은 초신성으로 터집니다
  return {L:0.0008*Math.pow(base.L,0.2),T:16000,R:0.012,phase:'백색왜성',f};
 };
 function planck(lnm,T){const l=lnm*1e-9;return 1/(Math.pow(l,5)*(Math.exp(0.014388/(l*T))-1));}
@@ -181,9 +181,9 @@ function pheno(g,s){
  p.neural=Math.min(V.neural,p.multi);
  p.thermo=V.thermo*clamp((p.ls+3)/2,0,1);
  p.ttol=V.ttol+p.thermo*28+8*p.neural; // 뇌: 그늘·굴을 찾는 행동적 체온 조절
- p.homeo=p.euk?0.3*p.multi:0.2; // 원핵생물은 극한 환경 내성이 높다 // 다세포: 몸속 환경 유지(항상성)
+ p.homeo=p.euk?0.3*p.multi:0.2; // 원핵생물은 극한 환경 내성이 높습니다 // 다세포: 몸속 환경 유지(항상성)
  p.tall=clamp((p.ls+4)/4.5,0,1.4)*p.multi; // 키: 빛 경쟁
- p.forage=1+0.45*p.neural+0.2*V.sensing+0.5*p.neural*V.social; // 사회적 뇌: 무리 협동·지식 전수는 똑똑할수록 효과가 크다 // 뇌·감각: 먹이 찾기
+ p.forage=1+0.45*p.neural+0.2*V.sensing+0.5*p.neural*V.social; // 사회적 뇌: 무리 협동·지식 전수는 똑똑할수록 효과가 큽니다 // 뇌·감각: 먹이 찾기
  const m=V.repro;const has=b=>(m>>b)&1;
  p.fis=has(0);p.bud=has(1);p.spore=has(2);p.parth=has(3);p.ext=has(4);p.int=has(5);p.herm=has(6);
  p.asex=p.fis||p.bud||p.spore||p.parth;p.sex=p.ext||p.int;
@@ -199,20 +199,20 @@ function pheno(g,s){
   +0.012*p.multi+0.016*(V.ttol/60)+0.026*V.growth+0.008*V.dispersal+0.004*V.oxygenic+(aer===1?0.006:0)+(p.euk?0.014:0)
   +0.045*(1-(p.wP*p.wP+p.wC*p.wC+p.wH*p.wH))/* 여러 영양 방식을 함께 유지하는 비용 */+0.004*popc(m)+(p.sex?0.012:0)+(p.int?0.01:0)+0.5*p.mDef+0.006)*fK;
  p.gain=0.55+0.9*V.growth+(p.euk?0:0.08);
- p.gainMul=p.gain*(1-0.25*p.dorm)*fK; // 클라이버 법칙: 몸이 크면 단위 무게당 유지비와 섭취가 함께 줄어든다
+ p.gainMul=p.gain*(1-0.25*p.dorm)*fK; // 클라이버 법칙: 몸이 크면 단위 무게당 유지비와 섭취가 함께 줄어듭니다
  p.Bmax=2.6+5*V.storage+1.5*p.multi;
  p.pig=clamp(Math.round((V.pigment-380)/720*255),0,255);
- // 380~1100 nm 밖: 1100 nm보다 긴 빛은 광화학 반응을 일으킬 에너지가 모자라고, 380 nm보다 짧은 자외선은 별빛에 적고 색소를 망가뜨린다
+ // 380~1100 nm 밖: 1100 nm보다 긴 빛은 광화학 반응을 일으킬 에너지가 모자라고, 380 nm보다 짧은 자외선은 별빛에 적고 색소를 망가뜨립니다
  p.pigF=V.pigment>1100?Math.exp(-(V.pigment-1100)/60):V.pigment<380?Math.exp(-(380-V.pigment)/35):1;p.zi=Math.round(V.depth*(ZL-1));
  const genY=0.008*Math.pow(V.size/1e-6,0.25)*Math.pow(10,1-2*V.maturity);
  p.genY=genY;
  const gpt=s.cfg.tick/genY;
  p.sigma=Math.min(0.6,0.036*Math.sqrt(V.mutrate/1e-8)*clamp(Math.log10(gpt+1)/9,0.15,1.3)*s.cfg.evo);
- p.mutLoad=Math.max(0,Math.log10(V.mutrate/1e-7))*0.03+Math.max(0,Math.log10(V.mutrate/1e-6))*0.18; // 오류 문턱(아이겐): 너무 높으면 유전 정보가 무너진다
+ p.mutLoad=Math.max(0,Math.log10(V.mutrate/1e-7))*0.03+Math.max(0,Math.log10(V.mutrate/1e-6))*0.18; // 오류 문턱(아이겐): 너무 높으면 유전 정보가 무너집니다
  let rep=0.1+0.32*V.growth+0.14*Math.log10(V.fecund)/4;
  if(p.fis)rep+=V.size<1e-4?0.1:-0.05;
  if(p.bud)rep+=0.04;
- if(!p.euk)rep+=0.08; // 원핵생물은 훨씬 빨리 불어난다
+ if(!p.euk)rep+=0.08; // 원핵생물은 훨씬 빨리 불어납니다
  if(p.multi>0.5&&!p.bud&&!p.parth&&!p.sex)rep*=0.5;
  p.repro=clamp(rep,0.02,0.9);
  p.infant=0.32*Math.log10(V.fecund)/4*(1-V.parental)*(p.int?0.6:1);
@@ -225,7 +225,7 @@ function pheno(g,s){
  p.disease=p.sex?0.2:1;
  p.mito=p.euk&&p.aerT>0?1.25:1;
  // 새 형질: 질소 고정·순환계·건조 내성·수평 유전자 전달·계절 이동
- p.nfixG=V.nfix*(p.wP+p.wC); // 스스로 양분을 만드는 생산자만 질소가 성장의 걸림돌이다
+ p.nfixG=V.nfix*(p.wP+p.wC); // 스스로 양분을 만드는 생산자만 질소가 성장의 걸림돌입니다
  p.vasc=V.vasc*(p.euk?1:0)*clamp((p.multi-0.3)/0.4,0,1);p.o2cap=1+0.6*p.vasc;p.tall*=1+0.35*p.vasc; // 확산 한계(~1 mm)를 넘는 산소 공급, 식물은 관다발로 키↑
  p.dry=Math.max(V.dryTol,0.6*p.dorm);
  p.hgtP=V.hgt*(p.euk?0.15:1);p.sigma=Math.min(0.6,p.sigma*(1+0.6*p.hgtP));
@@ -246,11 +246,11 @@ function stressAt(p,s,c,parts){
  v=ocean?Math.max(0,V.habitat-0.5)*2.6:Math.max(0,(coast?(s.coastThr||0.22):0.55)-V.habitat)*3.2;S+=v;if(parts)parts.hab=v;
  let T,rng;
  if(ocean){T=lerp(C.T[c],C.Tdeep[c],V.depth);rng=C.rng[c]*0.4*(1-0.85*V.depth);}else{T=C.T[c];rng=C.rng[c];}
- if(p.migr)rng*=1-0.6*p.migr; // 계절 이동: 혹독한 철은 다른 곳에서 보낸다
+ if(p.migr)rng*=1-0.6*p.migr; // 계절 이동: 혹독한 철은 다른 곳에서 보냅니다
  v=Math.max(0,Math.abs(T-V.topt)+0.35*rng-p.ttol)/9*(1-p.homeo);
  if(!ocean&&T>s.clim.Tb)v+=4;
  if(T>420)v+=(T-420)/10;
- if(p.euk&&T>335)v+=(T-335)/8; // 진핵세포는 약 60°C 이상에서 못 산다(원핵생물은 120°C까지)
+ if(p.euk&&T>335)v+=(T-335)/8; // 진핵세포는 약 60°C 이상에서 못 삽니다(원핵생물은 120°C까지)
  S+=v;if(parts)parts.temp=v;
  const pH=ocean?s.p.ph-0.8*s.fx.acid:C.soil[c];
  v=Math.max(0,Math.abs(pH-V.phopt)-1.4)/1.3*(1-p.homeo);S+=v;if(parts)parts.ph=v;
@@ -266,12 +266,12 @@ function stressAt(p,s,c,parts){
  v=ocean?0:Math.max(0,(p.ls+2.2)/3*Math.sqrt(s.pb.g)-p.skel-0.25)*1.6;
  if(p.skelT===2)v+=Math.max(0,p.ls+0.5)*1.2; // 외골격의 크기 한계(탈피)
  S+=v;if(parts)parts.grav=v;
- if(!ocean){const ar=s.evap?1:Math.min(1,Math.max(0,(C.dist?C.dist[c]:1)-1)/5)*(s.dryG||1)*(1-0.6*C.hum[c]);v=ar*0.6*(1-(p.dry||0));S+=v;if(parts)parts.dry=v;} // 대륙 안쪽은 메마르고, 흙이 물을 붙잡는다
+ if(!ocean){const ar=s.evap?1:Math.min(1,Math.max(0,(C.dist?C.dist[c]:1)-1)/5)*(s.dryG||1)*(1-0.6*C.hum[c]);v=ar*0.6*(1-(p.dry||0));S+=v;if(parts)parts.dry=v;} // 대륙 안쪽은 메마르고, 흙이 물을 붙잡습니다
  v=p.mDef*2;S+=v;if(parts)parts.size=v;
  if(s.fx.anox>0.01&&ocean&&p.aer>0){v=s.fx.anox*p.aer*(0.4+V.depth)*1.6;S+=v;if(parts)parts.anox=v;}
  {const e=s.tip?s.tip.eux.e:0;if(e>0.01&&p.aer>0){v=e*p.aer*(ocean?1.3*(0.5+V.depth):0.3);S+=v;if(parts)parts.eux=v;}}
  S+=p.mutLoad;
- S*=1-0.25*p.neural; // 영리한 동물은 위험한 곳을 피하고 피난처를 찾는다
+ S*=1-0.25*p.neural; // 영리한 동물은 위험한 곳을 피하고 피난처를 찾습니다
  return Math.exp(-S);
 }
 E.stressAt=stressAt;
@@ -287,7 +287,7 @@ E.init=function(cfg,opts){
  s.power=cfg.sim.power?100:0;s.score=0;s.ach={};s.era='';s.anim=[];s.civ=null;
  s.starB=E.starBase(cfg.star.mass);
  s.pb=E.planetBasic(cfg.planet);
- {// 부분 압력 = 비율 × 총 기압. 비율 합이 100%를 넘는 옛 설정은 비례로 줄여 합을 100%로 맞춘다(나머지는 질소)
+ {// 부분 압력 = 비율 × 총 기압. 비율 합이 100%를 넘는 옛 설정은 비례로 줄여 합을 100%로 맞춥니다(나머지는 질소)
   const P0=cfg.planet.pres,gs=cfg.planet.co2+cfg.planet.ch4+cfg.planet.o2,gf=gs>100?100/gs:1;
   s.atm={N2:Math.max(0,P0*(1-gs*gf/100)),CO2:P0*cfg.planet.co2*gf/100,CH4:P0*cfg.planet.ch4*gf/100,O2:P0*cfg.planet.o2*gf/100,H2O:0};}
  s.live={volc:cfg.planet.volc,mag:cfg.planet.mag,cloud:cfg.planet.cloud};
@@ -320,13 +320,13 @@ E.init=function(cfg,opts){
  {const c2=new Float32Array(C.chem);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;if(!C.ocean[c])continue;let m=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const yy=y+dy;if(yy<0||yy>=H)continue;const cc=yy*W+(x+dx+W)%W;const f=Math.max(Math.abs(dx),Math.abs(dy))===1?0.4:0.15;if(C.chem[cc]*f>m)m=C.chem[cc]*f;}c2[c]=Math.max(C.chem[c],m);}C.chem.set(c2);}
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;if(C.ocean[c])continue;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=y+dy;if(yy<0||yy>=H)continue;if(C.ocean[yy*W+(x+dx+W)%W])C.coast[c]=1;}}
  s.oceanFrac=0;let at=0;for(let c=0;c<N;c++){at+=C.area[c];if(C.ocean[c])s.oceanFrac+=C.area[c];}s.oceanFrac/=at;s.areaTot=at;
- {// 바다까지의 거리(칸): 대륙 안쪽일수록 건조하다
+ {// 바다까지의 거리(칸): 대륙 안쪽일수록 건조합니다
   const dist=C.dist=new Uint8Array(N).fill(255);const q=[];for(let c=0;c<N;c++)if(C.ocean[c]){dist[c]=0;q.push(c);}
   for(let h=0;h<q.length;h++){const c=q[h],x=c%W,y=(c/W)|0;for(const d of [[1,0],[-1,0],[0,1],[0,-1]]){const yy=y+d[1];if(yy<0||yy>=H)continue;const cc=yy*W+(x+d[0]+W)%W;if(dist[cc]>dist[c]+1){dist[cc]=dist[c]+1;q.push(cc);}}}}
  {const pl=cfg.planet;
-  s.tide=clamp(pl.moon==null?1:+pl.moon,0,20);s.coastThr=0.22+0.06*clamp(1-s.tide,0,1)-0.02*clamp(s.tide-1,0,1.5);s.tideRng=1+0.2*clamp(1-s.tide,0,1); // 조간대가 넓으면 해안 적응이 쉽고, 위성이 없으면 자전축이 요동친다
-  s.phos=pl.phos==null?2:+pl.phos;s.phF=0.25+0.75*(s.phos/(s.phos+0.5))/0.8; // 모노 식: 인산염 2 µM에서 1(재활용·풍화로 바닥은 있다)
-  s.fe=pl.iron==null?50:+pl.iron;s.feF=0.85+0.15*Math.log10(1+s.fe)/Math.log10(51);s.fePool=pl.o2>0.3?0:0.0015*Math.min(20,s.fe/50);s.feDone=s.fePool<1e-4; // 녹은 철이 산소를 먼저 흡수한다(bar 환산)
+  s.tide=clamp(pl.moon==null?1:+pl.moon,0,20);s.coastThr=0.22+0.06*clamp(1-s.tide,0,1)-0.02*clamp(s.tide-1,0,1.5);s.tideRng=1+0.2*clamp(1-s.tide,0,1); // 조간대가 넓으면 해안 적응이 쉽고, 위성이 없으면 자전축이 요동칩니다
+  s.phos=pl.phos==null?2:+pl.phos;s.phF=0.25+0.75*(s.phos/(s.phos+0.5))/0.8; // 모노 식: 인산염 2 µM에서 1(재활용·풍화로 바닥은 있습니다)
+  s.fe=pl.iron==null?50:+pl.iron;s.feF=0.85+0.15*Math.log10(1+s.fe)/Math.log10(51);s.fePool=pl.o2>0.3?0:0.0015*Math.min(20,s.fe/50);s.feDone=s.fePool<1e-4; // 녹은 철이 산소를 먼저 흡수합니다(bar 환산)
   s.dryG=1.3-0.6*Math.min(1,s.oceanFrac/0.7);}
  s.agents=[];s.species=[];s.alive=[];
  s.rad={uv:0,part:0,o2s:0,o2a:0};
@@ -420,7 +420,7 @@ E.longDesc=function(V){
  const where=land?(V.habitat>0.8?'육지':'물가와 육지'):V.depth>0.65?'깊은 바다 밑바닥':V.depth>0.3?'바다 중층':'바다 표층';
  const body=multi?'다세포':V.multicell>0.15?(V.cell_i?'군체를 이루는 진핵':'군체를 이루는 원핵'):V.cell_i?'단세포 진핵':'단세포 원핵(세균형)';
  const main=wP>=wC&&wP>=wH?'p':wC>=wH?'c':'h';
- let eat=main==='p'?(V.oxygenic_i?'물을 쪼개는 광합성으로 양분을 만들고 산소를 내놓는다':'황화수소 같은 물질을 쓰는 원시 광합성으로 양분을 만든다'):main==='c'?'열수구의 화학물질을 산화시켜 에너지를 얻는다':(V.aggress>0.5?'다른 생물을 사냥해 먹는다':'죽은 생물과 유기물을 분해해 먹는다');
+ let eat=main==='p'?(V.oxygenic_i?'물을 쪼개는 광합성으로 양분을 만들고 산소를 내놓습니다':'황화수소 같은 물질을 쓰는 원시 광합성으로 양분을 만듭니다'):main==='c'?'열수구의 화학물질을 산화시켜 에너지를 얻습니다':(V.aggress>0.5?'다른 생물을 사냥해 먹습니다':'죽은 생물과 유기물을 분해해 먹습니다');
  const mix=[['광합성',wP],['화학합성',wC],['섭취',wH]].filter(x=>x[1]>0.2).map(x=>x[0]);
  if(mix.length>1)eat+=` (${mix.join('·')}을 섞어 쓰는 혼합영양)`;
  const traits=[];
@@ -466,7 +466,7 @@ function updateClimate(s){
  const dust=1-0.4*fx.dust;
  let gc=E.globalClimate({S,P,pCO2:s.atm.CO2,pCH4:s.atm.CH4,pH2O:s.atm.H2O,cloud:s.live.cloud,ocean:s.evap?0:s.oceanFrac,ecc:p.ecc,dust});
  const Tb=E.boilT(P);
- if(!s.evap&&s.oceanFrac>0.02&&gc.Ts>Tb-5){s.evap=true;s.atm.H2O+=250*s.oceanFrac;for(let c=0;c<N;c++)C.ocean[c]=0;logEv(s,'bad','폭주 온실 효과 — 바다가 모두 끓어 증발했다');gc=E.globalClimate({S,P:P+s.atm.H2O,pCO2:s.atm.CO2,pCH4:s.atm.CH4,pH2O:s.atm.H2O,cloud:s.live.cloud,ocean:0,ecc:p.ecc,dust});}
+ if(!s.evap&&s.oceanFrac>0.02&&gc.Ts>Tb-5){s.evap=true;s.atm.H2O+=250*s.oceanFrac;for(let c=0;c<N;c++)C.ocean[c]=0;logEv(s,'bad','폭주 온실 효과 — 바다가 모두 끓어 증발했습니다');gc=E.globalClimate({S,P:P+s.atm.H2O,pCO2:s.atm.CO2,pCH4:s.atm.CH4,pH2O:s.atm.H2O,cloud:s.live.cloud,ocean:0,ecc:p.ecc,dust});}
  const toff=-14*fx.dust-9*fx.cold+6*fx.heat;
  s.clim={Ts:gc.Ts+toff,A:gc.A,tau:gc.tau,ice:gc.ice,Teq:gc.Teq,Tb,TsBase:gc.Ts};
  const lock=p.lock>0.5;const tilt=p.tilt*Math.PI/180;
@@ -528,7 +528,7 @@ E.step=function(s){
  if(!nxt||nxt.length<n)nxt=new Int32Array(Math.max(n*2,1024));
  head.fill(-1);sumP.fill(0);sumC.fill(0);sumH.fill(0);
  if(!cpE||cpE.length!==N){cpE=new Float32Array(N);ccE=new Float32Array(N);lfill=new Float32Array(N);}
- // 균형 ③ 영양분 재순환: 분해자가 죽은 유기물을 되돌릴수록 생산자가 쓸 영양분이 늘어난다. 붕괴 상태에선 순환이 끊긴다
+ // 균형 ③ 영양분 재순환: 분해자가 죽은 유기물을 되돌릴수록 생산자가 쓸 영양분이 늘어납니다. 붕괴 상태에선 순환이 끊깁니다
  const nu=s.reg.nut*(s.tip.col.on?0.8:1);
  for(let c=0;c<N;c++){cpE[c]=C.capP[c]*nu*(C.ocean[c]?1:0.45+0.75*C.hum[c]);ccE[c]=C.capC[c]*nu;lfill[c]=0;}
  for(let i=0;i<n;i++){const c=A[i].c;nxt[i]=head[c];head[c]=i;}
@@ -553,7 +553,7 @@ E.step=function(s){
   const aerF=p.aerT===2?0.2+2.2*o2a:p.aerT===1?Math.max(1,0.75*(0.2+2.2*o2a)):1;
   let sym=1;if(V.symbio>0.05){let j=head[c],k=0;while(j>=0&&k<6){const b=A[j];if(b.sp!==a.sp){const q=b.ph;if(Math.abs(q.wP-p.wP)+Math.abs(q.wH-p.wH)>0.8){sym=1+0.3*V.symbio;break;}}j=nxt[j];k++;}}
   let selF=1;if(a.sel>=0&&selM[a.sel]){const se=selM[a.sel];selF=clamp(1+se.str*se.dir*(a.g[se.gi]-se.mean)*8,0.35,1.8);}
-  const nfx=p.nfixG>0.005?1+0.3*p.nfixG*nN2*(1-0.7*o2a*(1-0.6*p.multi))*(C.ocean[c]?Math.min(1.2,s.phF||1):1):1; // 질소 고정: 산소는 효소를 망가뜨리고, 인이 부족하면 소용이 적다
+  const nfx=p.nfixG>0.005?1+0.3*p.nfixG*nN2*(1-0.7*o2a*(1-0.6*p.multi))*(C.ocean[c]?Math.min(1.2,s.phF||1):1):1; // 질소 고정: 산소는 효소를 망가뜨리고, 인이 부족하면 소용이 적습니다
   const gain=((ap*effP+ac*0.9)*nfx+ah*(p.euk?0.8:1.05)*p.forage)*a.via*aerF*sym*selF*(o2a>0.3?p.mito:1);
   const stressed=a.via<0.5?1:0;
   const cost=p.cost*a.B*(1-0.45*p.dorm*stressed);
@@ -570,10 +570,10 @@ E.step=function(s){
    if(b.sp===a.sp&&r()>0.05)continue;
    const sr=Math.log10(b.ph.V.size/p.V.size);
    const packs=p.V.social>0.4?0.6*p.V.social:0;
-   const graze=b.ph.wP>0.5; // 초식: 큰 식물도 한 입씩 뜯어 먹을 수 있다
+   const graze=b.ph.wP>0.5; // 초식: 큰 식물도 한 입씩 뜯어 먹을 수 있습니다
    if(sr>0.5+packs*1.5&&!graze)continue;
    const def=b.ph.def+(graze?0:Math.max(0,sr)*1.0)-Math.max(0,-sr)*0.08;
-   const nb=s.species[b.sp].n,fR=a.sp===b.sp?1:nb*nb/(nb*nb+9); // 균형 ① 드문 먹이는 찾기 어렵다(홀링 3형 반응)
+   const nb=s.species[b.sp].n,fR=a.sp===b.sp?1:nb*nb/(nb*nb+9); // 균형 ① 드문 먹이는 찾기 어렵습니다(홀링 3형 반응)
    refN++;refS+=1-fR;
    const pr=0.62/(1+Math.exp(-(p.atk*(1+packs)-def)*5))*fR;
    if(r()<pr){const take=Math.min(b.B*0.6,a.B*0.8);b.B-=take;const aerF=p.aerT===2?0.2+2.2*o2a:p.aerT===1?Math.max(1,0.75*(0.2+2.2*o2a)):1;const eff=0.16*Math.min(1.3,aerF)*Math.min(1.3,p.forage);a.B+=take*eff-take*b.ph.V.toxin*0.5;C.D[c]+=take*0.25;gTot+=take*eff; // 먹이사슬 한 단계의 에너지 전달 효율은 실제로 10~20% 안팎
@@ -582,7 +582,7 @@ E.step=function(s){
  // 사망·번식·이동
  const cap=s.cfg.cap;const capF=n>cap*0.8?Math.max(0.45,Math.pow(Math.max(0,(cap-n)/(cap*0.2)),2)):1;
  const out=[];const born=[];const dead={};
- const jcK=0.04*Math.min(1,(s.alive.length-1)/4); // 균형 ② 흔한 종일수록 전용 병원체·천적이 따라붙는다(얀젠–코넬 효과)
+ const jcK=0.04*Math.min(1,(s.alive.length-1)/4); // 균형 ② 흔한 종일수록 전용 병원체·천적이 따라붙습니다(얀젠–코넬 효과)
  for(let i=0;i<n;i++){const a=A[i],p=a.ph,V=p.V;
   let die=a.B<0.08;
   if(!die&&r()<(1-a.via)*0.22*(1-0.6*p.dorm))die=true;
@@ -599,13 +599,13 @@ E.step=function(s){
     const ocean=C.ocean[a.c]||C.coast[a.c];
     if(!(p.ext&&!p.int&&!ocean)){
      let mate=null,j=head[a.c];while(j>=0){const b=A[j];if(b!==a&&b.sp===a.sp&&(p.herm||r()<0.6)){mate=b;break;}j=nxt[j];}
-     if(!mate&&(V.motility>0.3||a.civ)){const x0=a.c%W,y0=Math.floor(a.c/W);for(let dy=-1;dy<=1&&!mate;dy++)for(let dx=-1;dx<=1&&!mate;dx++){const yy=y0+dy;if(yy<0||yy>=H||(!dx&&!dy))continue;let q=head[yy*W+(x0+dx+W)%W];while(q>=0){const b=A[q];if(b.sp===a.sp&&(p.herm||r()<0.6)){mate=b;break;}q=nxt[q];}}} // 돌아다니는 동물은 이웃 지역에서도 짝을 찾는다
+     if(!mate&&(V.motility>0.3||a.civ)){const x0=a.c%W,y0=Math.floor(a.c/W);for(let dy=-1;dy<=1&&!mate;dy++)for(let dx=-1;dx<=1&&!mate;dx++){const yy=y0+dy;if(yy<0||yy>=H||(!dx&&!dy))continue;let q=head[yy*W+(x0+dx+W)%W];while(q>=0){const b=A[q];if(b.sp===a.sp&&(p.herm||r()<0.6)){mate=b;break;}q=nxt[q];}}} // 돌아다니는 동물은 이웃 지역에서도 짝을 찾습니다
      if(mate){g=new Float32Array(NG);for(let k=0;k<NG;k++)g[k]=r()<0.5?a.g[k]:mate.g[k];mutate(g,p.sigma*0.8*(1+2*s.fx.evo),r,s.cfg.evo*(1+2*s.fx.evo));}
     }
     if(!g&&p.asex){g=new Float32Array(a.g);mutate(g,p.sigma*(1+2*s.fx.evo),r,s.cfg.evo*(1+2*s.fx.evo));}
    }else{g=new Float32Array(a.g);mutate(g,p.sigma*(1+2*s.fx.evo),r,s.cfg.evo*(1+2*s.fx.evo));}
    if(g){
-    if(p.hgtP>0.02&&r()<0.06*p.hgtP){let j=head[a.c];while(j>=0){const b=A[j];if(b.sp!==a.sp){const k=Math.floor(r()*NG);if(!GENES[k].share)g[k]=b.g[k];break;}j=nxt[j];}} // 수평 유전자 전달: 같은 곳 다른 종의 유전자 하나를 받는다
+    if(p.hgtP>0.02&&r()<0.06*p.hgtP){let j=head[a.c];while(j>=0){const b=A[j];if(b.sp!==a.sp){const k=Math.floor(r()*NG);if(!GENES[k].share)g[k]=b.g[k];break;}j=nxt[j];}} // 수평 유전자 전달: 같은 곳 다른 종의 유전자 하나를 받습니다
     const off=a.B*p.offFrac;a.B-=off;
     const inf=p.infant*(p.spore&&!C.ocean[a.c]?0.7:1);
     if(r()>inf){
@@ -626,8 +626,8 @@ E.step=function(s){
   out.push(a);
  }
  for(const b of born)out.push({g:b.g,sp:b.sp.id,c:b.c,B:b.B,ph:pheno(b.g,s),jx:r(),jy:r(),via:1,sel:b.sel,civ:b.civ});
- // 상한을 넘으면 가장 약한 개체군부터 밀려난다(출생을 막지 않아 자연선택이 계속된다)
- if(out.length>cap){const cnt=new Uint16Array(N);let pk=0;for(const a of out){cnt[a.c]++;if(!a.ph.euk)pk++;}const prot=pk<out.length*0.12?1:0;/* 미생물은 어디에나 있다: 점 하나가 개체군이라 수를 못 나타내므로 최소 몫을 보호 */const sc=out.map((a,i)=>[-cnt[a.c]*0.15+(a.via==null?1:a.via)*a.B/Math.sqrt(a.ph.Bmax)+(prot&&!a.ph.euk?1:0)+(a.civ?2:0)/* 문명은 다른 생물에게 밀려나지 않는다 */+(r()*0.05),i]);sc.sort((x,y)=>x[0]-y[0]);/* 붐비는 곳의 약한 개체군부터(경쟁은 지역적) */const drop=new Uint8Array(out.length);for(let k=0;k<out.length-cap;k++){drop[sc[k][1]]=1;const a=out[sc[k][1]];C.D[a.c]+=Math.max(0,a.B)*0.6;}
+ // 상한을 넘으면 가장 약한 개체군부터 밀려납니다(출생을 막지 않아 자연선택이 계속됩니다)
+ if(out.length>cap){const cnt=new Uint16Array(N);let pk=0;for(const a of out){cnt[a.c]++;if(!a.ph.euk)pk++;}const prot=pk<out.length*0.12?1:0;/* 미생물은 어디에나 있습니다: 점 하나가 개체군이라 수를 못 나타내므로 최소 몫을 보호 */const sc=out.map((a,i)=>[-cnt[a.c]*0.15+(a.via==null?1:a.via)*a.B/Math.sqrt(a.ph.Bmax)+(prot&&!a.ph.euk?1:0)+(a.civ?2:0)/* 문명은 다른 생물에게 밀려나지 않습니다 */+(r()*0.05),i]);sc.sort((x,y)=>x[0]-y[0]);/* 붐비는 곳의 약한 개체군부터(경쟁은 지역적) */const drop=new Uint8Array(out.length);for(let k=0;k<out.length-cap;k++){drop[sc[k][1]]=1;const a=out[sc[k][1]];C.D[a.c]+=Math.max(0,a.B)*0.6;}
   const kept=[];for(let i=0;i<out.length;i++)if(!drop[i])kept.push(out[i]);out.length=0;for(const a of kept)out.push(a);}
  s.agents=out;
  let lost=0;for(let c=0;c<N;c++){lost+=C.D[c]*0.15;C.D[c]*=0.85;}
@@ -637,10 +637,10 @@ E.step=function(s){
  countSpecies(s);
  // 대기 화학
  const k=1.4e-6*tk;const at=s.atm;const volc=s.live.volc;
- let dO2=k*1.8*(0.35*(gPox+2*gPoxL)/* 육상 식물은 썩기 어려운 목질을 땅에 묻어 산소를 더 남긴다 */-0.08*gAer)-2.5e-5*volc*tk*Math.min(1,at.O2/0.002)*(s.tip.goe.done?0.55:1)-0.012*s.tip.eux.e*Math.min(1,tk)*at.O2-1e-4*Math.min(1,tk)*at.O2;
- if(dO2>0&&s.fePool>0){const u=Math.min(s.fePool,dO2*0.6);dO2-=u;s.fePool-=u;if(s.fePool<=1e-9&&!s.feDone){s.feDone=true;logEv(s,'ms','바다에 녹아 있던 철이 모두 산화되었다 — 줄무늬 철광층 퇴적이 끝나고, 이제 광합성 산소가 그대로 대기에 쌓인다','bif');}} // 줄무늬 철광층: 녹은 철이 산소를 먼저 먹어 치운다
+ let dO2=k*1.8*(0.35*(gPox+2*gPoxL)/* 육상 식물은 썩기 어려운 목질을 땅에 묻어 산소를 더 남깁니다 */-0.08*gAer)-2.5e-5*volc*tk*Math.min(1,at.O2/0.002)*(s.tip.goe.done?0.55:1)-0.012*s.tip.eux.e*Math.min(1,tk)*at.O2-1e-4*Math.min(1,tk)*at.O2;
+ if(dO2>0&&s.fePool>0){const u=Math.min(s.fePool,dO2*0.6);dO2-=u;s.fePool-=u;if(s.fePool<=1e-9&&!s.feDone){s.feDone=true;logEv(s,'ms','바다에 녹아 있던 철이 모두 산화되었습니다 — 줄무늬 철광층 퇴적이 끝나고, 이제 광합성 산소가 그대로 대기에 쌓입니다','bif');}} // 줄무늬 철광층: 녹은 철이 산소를 먼저 먹어 치웁니다
  at.O2=Math.max(0,at.O2+dO2);
- if(!s.tip.goe.done&&at.O2>0.003){s.tip.goe.done=true;s.tip.goe.y=s.years;at.CH4*=0.3;logEv(s,'tip','티핑포인트: 대산화 사건 — 산소가 환원성 기체를 이기자 오존층이 생기고 산소가 스스로 불어나기 시작했다. 메탄이 사라져 행성이 식는다(되돌릴 수 없음)','tip_goe');}
+ if(!s.tip.goe.done&&at.O2>0.003){s.tip.goe.done=true;s.tip.goe.y=s.years;at.CH4*=0.3;logEv(s,'tip','티핑포인트: 대산화 사건 — 산소가 환원성 기체를 이기자 오존층이 생기고 산소가 스스로 불어나기 시작했습니다. 메탄이 사라져 행성이 식습니다(되돌릴 수 없음)','tip_goe');}
  const weath=tk*weathF(s)*(s.evap?0.05:1);
  const dCO2=1.2e-4*volc*tk-weath-k*0.35*gP+k*0.18*gTot;
  at.CO2=Math.max(1e-7,at.CO2+clamp(dCO2,-at.CO2*0.3,0.05));
@@ -659,15 +659,15 @@ E.step=function(s){
  funTick(s);
  civTick(s);
  let active=false;for(const kk in fx)if(fx[kk]>0)active=true;
- if(s.t%4===0||s.flareFlag||active||s._wasActive){const ph0=s.star.phase;updateClimate(s);s.flareFlag=false;if(s.star.phase!==ph0)logEv(s,'star','모항성이 '+s.star.phase+' 단계에 들어섰다');}
+ if(s.t%4===0||s.flareFlag||active||s._wasActive){const ph0=s.star.phase;updateClimate(s);s.flareFlag=false;if(s.star.phase!==ph0)logEv(s,'star','모항성이 '+s.star.phase+' 단계에 들어섰습니다');}
  s._wasActive=active;
- if(s.engulfed&&!s.over){s.over={kind:'engulf',text:s.engulfed==='inside'?'행성이 모항성의 표면보다 안쪽에 있어 증발했다':'적색거성으로 부푼 모항성이 행성을 삼켰다'};logEv(s,'bad',s.over.text);}
- if(s.snDone&&!s.over){s.over={kind:'sn',text:'모항성이 초신성으로 폭발했다 — 충격파와 방사선이 행성의 대기와 생명을 날려 버렸다'};logEv(s,'bad',s.over.text);}
+ if(s.engulfed&&!s.over){s.over={kind:'engulf',text:s.engulfed==='inside'?'행성이 모항성의 표면보다 안쪽에 있어 증발했습니다':'적색거성으로 부푼 모항성이 행성을 삼켰습니다'};logEv(s,'bad',s.over.text);}
+ if(s.snDone&&!s.over){s.over={kind:'sn',text:'모항성이 초신성으로 폭발했습니다 — 충격파와 방사선이 행성의 대기와 생명을 날려 버렸습니다'};logEv(s,'bad',s.over.text);}
  if(s.t%s.histEvery===0)record(s);
  milestones(s);
  if(s.agents.length===0&&!s.over){
   let best='energy',bv=0;for(const kk in dead)if(dead[kk]>bv){bv=dead[kk];best=kk;}
-  s.over={kind:'extinct',cause:best,text:'모든 생명이 사라졌다 — 마지막 주요 사인: '+(best==='energy'?'에너지(먹이·빛·화학물질) 부족':SNAMES[best])};
+  s.over={kind:'extinct',cause:best,text:'모든 생명이 사라졌습니다 — 마지막 주요 사인: '+(best==='energy'?'에너지(먹이·빛·화학물질) 부족':SNAMES[best])};
   logEv(s,'bad',s.over.text);
  }
 };
@@ -693,83 +693,83 @@ function weathF(s){return s.wNorm*(1+1.5*(s.humMean||0))*Math.pow(Math.max(s.atm
 /* ---------- 사건 ---------- */
 function killWhere(s,pf){const out=[];let k=0;for(const a of s.agents){if(s.rng()<pf(a)){k++;s.cell.D[a.c]+=a.B*0.5;}else out.push(a);}const n=s.agents.length;s.agents=out;countSpecies(s);return n?k/n:0;}
 const pct=x=>Math.round(x*100)+'%';
-// 사건 효과의 지속(e-배 감소 시간, 년). 생태계가 회복되는 데 걸리는 시간 규모에 맞췄다
+// 사건 효과의 지속(e-배 감소 시간, 년). 생태계가 회복되는 데 걸리는 시간 규모에 맞췄습니다
 E.FXTAU={dust:5e6,cold:3e7,heat:2e7,uv:3e6,mag:5e6,anox:1e7,acid:1e7,bloom:5e7,mild:5e7,evo:3e7,shield:5e7,vent:5e7};
 E.FXN={dust:['먼지 겨울','bad'],cold:['빙하기 냉각','bad'],heat:['온난화','bad'],uv:['오존층 파괴','bad'],mag:['자기장 약화','bad'],anox:['해양 무산소','bad'],acid:['바다 산성화','bad'],bloom:['영양분 풍부','good'],mild:['온화한 기후','good'],evo:['진화의 대폭발','good'],shield:['방사선 차폐 강화','good'],vent:['열수구 활성','good']};
 E.fxLeft=(k,v)=>v>0.01?E.FXTAU[k]*Math.log(v/0.01):0;
 const EV={
  impact:{n:'소행성 대충돌',d:'지름 8~14 km 소행성. 생물 상당수 소멸, 몇 백만 년간 먼지 겨울',kind:'bad',rate:s=>s.cfg.impact,
   run(s,man,Dset){
-   if(!man&&s.civ&&s.civ.defense>0&&s.rng()<s.civ.defense){s.lastImpact={D:0,blocked:true};return s.civ.name+'이(가) 다가오던 소행성의 궤도를 바꿔 충돌을 막았다';}
-   // 지름 분포: 큰 것일수록 드물다(N(>D) ∝ D^-1.5, 2 km 이상)
+   if(!man&&s.civ&&s.civ.defense>0&&s.rng()<s.civ.defense){s.lastImpact={D:0,blocked:true};return s.civ.name+'이(가) 다가오던 소행성의 궤도를 바꿔 충돌을 막았습니다';}
+   // 지름 분포: 큰 것일수록 드뭅니다(N(>D) ∝ D^-1.5, 2 km 이상)
    const D=Dset||(man?8+s.rng()*6:Math.min(25,2*Math.pow(1-s.rng()*0.999,-1/1.5)));
-   // 대기 차폐: 두꺼운 대기는 작은 소행성을 부수고 태운다(지구 ~50 m, 금성 ~1.5 km 미만). 수 km 이상은 못 막는다
+   // 대기 차폐: 두꺼운 대기는 작은 소행성을 부수고 태웁니다(지구 ~50 m, 금성 ~1.5 km 미만). 수 km 이상은 못 막습니다
    const Dc=0.05*Math.pow(s.P,0.75);
-   if(D<Dc){s.lastImpact={D,blocked:true};return '지름 '+D.toFixed(1)+' km 소행성이 두꺼운 대기에서 부서져 타 버렸다';}
+   if(D<Dc){s.lastImpact={D,blocked:true};return '지름 '+D.toFixed(1)+' km 소행성이 두꺼운 대기에서 부서져 타 버렸습니다';}
    const De=D-0.5*Dc;
    const frac=clamp(0.045*Math.pow(De,1.1)*(0.8+0.4*s.rng()),0.01,0.85);
    if(De>=2)s.anim.push({k:'impact',c:Math.floor(s.rng()*s.W*s.H),big:De});
    const k=killWhere(s,a=>frac*(0.6+0.25*clamp((a.ph.ls+2)/3,0,1.5)+(s.cell.ocean[a.c]?0:0.15))*(1-0.5*a.ph.dorm)*(s.cell.ocean[a.c]?1-0.5*a.ph.V.depth:1));
    const dust=Math.min(1,De/11);s.fx.dust=Math.min(1,s.fx.dust+dust);s.atm.CO2+=0.0002*De;
    s.lastImpact={D,blocked:false,frac:k};
-   return '지름 '+D.toFixed(1)+' km 소행성 충돌 — 개체군 '+pct(k)+' 소멸'+(dust>0.35?', 먼지가 햇빛을 가린다':'')+(Dc>0.3?' (두꺼운 대기가 충격을 일부 줄였다)':'');}},
+   return '지름 '+D.toFixed(1)+' km 소행성 충돌 — 개체군 '+pct(k)+' 소멸'+(dust>0.35?', 먼지가 햇빛을 가립니다':'')+(Dc>0.3?' (두꺼운 대기가 충격을 일부 줄였습니다)':'');}},
  basalt:{n:'범람 현무암 분출',d:'수십만 년 이어지는 대분화. CO₂ 급증 → 온난화, 바다 산성화',kind:'bad',rate:s=>0.08*s.live.volc,
-  run(s){s.anim.push({k:'volc',c:Math.floor(s.rng()*s.W*s.H)});s.atm.CO2+=0.006*s.P+0.002;s.fx.acid=Math.min(1,s.fx.acid+0.8);s.fx.dust=Math.min(1,s.fx.dust+0.25);s.fx.heat=Math.min(1,s.fx.heat+0.5);return '범람 현무암 분출 — 이산화탄소가 쏟아지고 바다가 산성화된다';}},
+  run(s){s.anim.push({k:'volc',c:Math.floor(s.rng()*s.W*s.H)});s.atm.CO2+=0.006*s.P+0.002;s.fx.acid=Math.min(1,s.fx.acid+0.8);s.fx.dust=Math.min(1,s.fx.dust+0.25);s.fx.heat=Math.min(1,s.fx.heat+0.5);return '범람 현무암 분출 — 이산화탄소가 쏟아지고 바다가 산성화됩니다';}},
  methane:{n:'메탄 하이드레이트 분출',d:'해저 얼음 속 메탄이 한꺼번에 풀려 급격한 온난화',kind:'bad',rate:s=>s.oceanFrac>0.1&&!s.evap?0.06:0,
-  run(s){s.atm.CH4+=0.002*s.P;s.fx.heat=Math.min(1,s.fx.heat+0.6);return '메탄 하이드레이트 분출 — 강력한 온실기체 메탄이 대기로 솟구쳤다';}},
+  run(s){s.atm.CH4+=0.002*s.P;s.fx.heat=Math.min(1,s.fx.heat+0.6);return '메탄 하이드레이트 분출 — 강력한 온실기체 메탄이 대기로 솟구쳤습니다';}},
  grb:{n:'감마선 폭발',d:'수천 광년 거리의 감마선 폭발이 오존층을 파괴',kind:'bad',rate:()=>0.04,
-  run(s){s.fx.uv=1;s.anim.push({k:'glow',col:'190,140,255'});updateClimate(s);const k=killWhere(s,a=>(1-stressAt(a.ph,s,a.c,null))*0.7);return '감마선 폭발 — 오존층이 찢겨 자외선이 쏟아진다(개체군 '+pct(k)+' 소멸)';}},
+  run(s){s.fx.uv=1;s.anim.push({k:'glow',col:'190,140,255'});updateClimate(s);const k=killWhere(s,a=>(1-stressAt(a.ph,s,a.c,null))*0.7);return '감마선 폭발 — 오존층이 찢겨 자외선이 쏟아집니다(개체군 '+pct(k)+' 소멸)';}},
  supernova:{n:'근접 초신성',d:'가까운 별의 폭발로 우주선·자외선 급증',kind:'bad',rate:()=>0.05,
-  run(s){s.anim.push({k:'glow',col:'200,220,255'});s.fx.uv=Math.max(s.fx.uv,0.6);s.fx.mag=Math.max(s.fx.mag,0.3);updateClimate(s);const k=killWhere(s,a=>(1-stressAt(a.ph,s,a.c,null))*0.5);return '근접 초신성 폭발 — 하늘이 몇 달간 밝게 빛나고 방사선이 늘었다(개체군 '+pct(k)+' 소멸)';}},
+  run(s){s.anim.push({k:'glow',col:'200,220,255'});s.fx.uv=Math.max(s.fx.uv,0.6);s.fx.mag=Math.max(s.fx.mag,0.3);updateClimate(s);const k=killWhere(s,a=>(1-stressAt(a.ph,s,a.c,null))*0.5);return '근접 초신성 폭발 — 하늘이 몇 달간 밝게 빛나고 방사선이 늘었습니다(개체군 '+pct(k)+' 소멸)';}},
  reversal:{n:'자기장 역전',d:'자기장이 잠시 약해져 방사선 증가',kind:'event',rate:s=>s.live.mag>0.1?0.15:0,
-  run(s){s.fx.mag=1;return '자기장 역전 — 자기장이 잠시 약해져 우주 방사선이 늘었다';}},
+  run(s){s.fx.mag=1;return '자기장 역전 — 자기장이 잠시 약해져 우주 방사선이 늘었습니다';}},
  iceage:{n:'빙하기(궤도 변화)',d:'자전축·궤도의 주기적 변화로 수백만 년 냉각',kind:'event',rate:s=>s.p.lock>0.5?0:0.15,
-  run(s){s.fx.cold=1;return '빙하기 — 궤도 변화로 행성이 식는다';}},
+  run(s){s.fx.cold=1;return '빙하기 — 궤도 변화로 행성이 식습니다';}},
  anoxia:{n:'해양 무산소 사건',d:'깊은 바다의 산소가 사라져 호기성 해양 생물 타격',kind:'bad',rate:s=>s.atm.O2>0.002&&!s.evap?0.1:0,
-  run(s){s.fx.anox=1;return '해양 무산소 사건 — 바닷속 산소가 고갈되고 있다';}},
- plague:{n:'전염병 대유행',d:'가장 번성한 종에 병이 번진다. 유성생식 종은 덜 걸린다',kind:'bad',rate:s=>s.agents.length>200?0.15:0,
-  run(s,man){let top=null;for(const id of s.alive){const sp=s.species[id];if(!top||sp.n>top.n)top=sp;}if(!top||(!man&&top.n<s.agents.length*0.2))return null;let k=0;for(const a of s.agents)if(a.sp===top.id&&s.rng()<0.75*a.ph.disease+0.1){a.B*=0.25;k++;}return '전염병 대유행 — '+E.spName(top)+' 개체군 '+k+'개가 쓰러졌다';}},
- bloom:{n:'영양분 대방출',d:'대륙 풍화로 인·질소가 바다로 쏟아진다. 수천만 년 동안 생산자가 크게 번성',kind:'good',rate:()=>0.12,
-  run(s){s.fx.bloom=Math.min(1,s.fx.bloom+0.8);return '영양분 대방출 — 바다와 땅에 영양분이 넘쳐 생산자가 번성한다';}},
- mild:{n:'온화한 기후',d:'궤도가 안정되어 계절 변화가 줄어든다. 수천만 년 동안 살기 좋아진다',kind:'good',rate:s=>s.p.lock>0.5?0:0.1,
-  run(s){s.fx.mild=Math.min(1,s.fx.mild+0.8);s.fx.cold*=0.3;s.fx.heat*=0.3;return '온화한 기후 — 궤도가 안정되어 계절이 순해졌다';}},
- cambrian:{n:'진화의 대폭발',d:'산소·유전자 도구의 발달로 돌연변이와 새 형질 등장이 3배로 늘어난다(캄브리아기 대폭발처럼)',kind:'good',rate:()=>0.05,
-  run(s){s.fx.evo=Math.min(1,s.fx.evo+0.9);return '진화의 대폭발 — 새로운 몸의 설계가 쏟아져 나온다';}},
- ozone:{n:'오존층·자기장 강화',d:'자외선과 우주 방사선이 크게 줄어든다. 육지와 얕은 물이 안전해진다',kind:'good',rate:()=>0.08,
-  run(s){s.fx.shield=Math.min(1,s.fx.shield+0.8);s.fx.uv=0;s.fx.mag=0;return '오존층과 자기장이 강해져 방사선이 줄었다';}},
- vent:{n:'열수구 활성화',d:'해저 화산 활동이 늘어 열수구의 화학에너지가 크게 늘어난다',kind:'good',rate:s=>0.08*s.live.volc,
-  run(s){s.fx.vent=Math.min(1,s.fx.vent+0.8);s.anim.push({k:'volc',c:Math.floor(s.rng()*s.W*s.H)});return '해저 열수구가 활발해졌다 — 화학합성 생물에게 잔치가 열린다';}},
- boom:{n:'번식의 계절',d:'모든 개체군이 에너지를 크게 얻어 한꺼번에 번식한다',kind:'good',rate:()=>0.12,
-  run(s){for(const a of s.agents)a.B=Math.min(a.ph.Bmax,a.B*1.6+0.3);return '번식의 계절 — 모든 생물이 에너지를 얻었다';}},
+  run(s){s.fx.anox=1;return '해양 무산소 사건 — 바닷속 산소가 고갈되고 있습니다';}},
+ plague:{n:'전염병 대유행',d:'가장 번성한 종에 병이 번집니다. 유성생식 종은 덜 걸립니다',kind:'bad',rate:s=>s.agents.length>200?0.15:0,
+  run(s,man){let top=null;for(const id of s.alive){const sp=s.species[id];if(!top||sp.n>top.n)top=sp;}if(!top||(!man&&top.n<s.agents.length*0.2))return null;let k=0;for(const a of s.agents)if(a.sp===top.id&&s.rng()<0.75*a.ph.disease+0.1){a.B*=0.25;k++;}return '전염병 대유행 — '+E.spName(top)+' 개체군 '+k+'개가 쓰러졌습니다';}},
+ bloom:{n:'영양분 대방출',d:'대륙 풍화로 인·질소가 바다로 쏟아집니다. 수천만 년 동안 생산자가 크게 번성',kind:'good',rate:()=>0.12,
+  run(s){s.fx.bloom=Math.min(1,s.fx.bloom+0.8);return '영양분 대방출 — 바다와 땅에 영양분이 넘쳐 생산자가 번성합니다';}},
+ mild:{n:'온화한 기후',d:'궤도가 안정되어 계절 변화가 줄어듭니다. 수천만 년 동안 살기 좋아집니다',kind:'good',rate:s=>s.p.lock>0.5?0:0.1,
+  run(s){s.fx.mild=Math.min(1,s.fx.mild+0.8);s.fx.cold*=0.3;s.fx.heat*=0.3;return '온화한 기후 — 궤도가 안정되어 계절이 순해졌습니다';}},
+ cambrian:{n:'진화의 대폭발',d:'산소·유전자 도구의 발달로 돌연변이와 새 형질 등장이 3배로 늘어납니다(캄브리아기 대폭발처럼)',kind:'good',rate:()=>0.05,
+  run(s){s.fx.evo=Math.min(1,s.fx.evo+0.9);return '진화의 대폭발 — 새로운 몸의 설계가 쏟아져 나옵니다';}},
+ ozone:{n:'오존층·자기장 강화',d:'자외선과 우주 방사선이 크게 줄어듭니다. 육지와 얕은 물이 안전해집니다',kind:'good',rate:()=>0.08,
+  run(s){s.fx.shield=Math.min(1,s.fx.shield+0.8);s.fx.uv=0;s.fx.mag=0;return '오존층과 자기장이 강해져 방사선이 줄었습니다';}},
+ vent:{n:'열수구 활성화',d:'해저 화산 활동이 늘어 열수구의 화학에너지가 크게 늘어납니다',kind:'good',rate:s=>0.08*s.live.volc,
+  run(s){s.fx.vent=Math.min(1,s.fx.vent+0.8);s.anim.push({k:'volc',c:Math.floor(s.rng()*s.W*s.H)});return '해저 열수구가 활발해졌습니다 — 화학합성 생물에게 잔치가 열립니다';}},
+ boom:{n:'번식의 계절',d:'모든 개체군이 에너지를 크게 얻어 한꺼번에 번식합니다',kind:'good',rate:()=>0.12,
+  run(s){for(const a of s.agents)a.B=Math.min(a.ph.Bmax,a.B*1.6+0.3);return '번식의 계절 — 모든 생물이 에너지를 얻었습니다';}},
  comet:{n:'혜성 유기물 비',d:'혜성 조각이 유기물과 물을 뿌려 분해자가 번성',kind:'good',rate:()=>0.1,
-  run(s){for(let c=0;c<s.W*s.H;c++)s.cell.D[c]+=0.6*s.cell.area[c];return '혜성 유기물 비 — 하늘에서 유기물이 쏟아졌다';}},
+  run(s){for(let c=0;c<s.W*s.H;c++)s.cell.D[c]+=0.6*s.cell.area[c];return '혜성 유기물 비 — 하늘에서 유기물이 쏟아졌습니다';}},
  flare:{n:'초거대 플레어',d:'모항성의 순간적인 자외선·입자 폭풍',kind:'bad',rate:s=>s.st.flare*0.6,
   run(s){s.anim.push({k:'glow',col:'255,190,110'});s.flareNow=s.st.flare*4+2;updateClimate(s);const k=killWhere(s,a=>(1-stressAt(a.ph,s,a.c,null))*0.8);s.flareNow=0;updateClimate(s);return '초거대 항성 플레어 — 자외선·입자 폭풍(개체군 '+pct(k)+' 소멸)';}},
  volcano:{n:'초화산 분화',d:'CO₂·메탄 급증 → 온난화, 짧은 화산 겨울',kind:'bad',rate:()=>0,
-  run(s){s.atm.CO2+=0.03*s.P+0.01;s.atm.CH4+=0.0005;s.fx.dust=Math.min(1,s.fx.dust+0.3);return '초화산 분화 — 이산화탄소가 대량으로 뿜어져 나왔다';}},
+  run(s){s.atm.CO2+=0.03*s.P+0.01;s.atm.CH4+=0.0005;s.fx.dust=Math.min(1,s.fx.dust+0.3);return '초화산 분화 — 이산화탄소가 대량으로 뿜어져 나왔습니다';}},
  cool:{n:'온실가스 급감',d:'CO₂·메탄 85% 제거 → 빙하기 유도',kind:'event',rate:()=>0,
-  run(s){s.atm.CO2*=0.15;s.atm.CH4*=0.2;return '온실가스 급감 — 행성이 식기 시작한다';}},
+  run(s){s.atm.CO2*=0.15;s.atm.CH4*=0.2;return '온실가스 급감 — 행성이 식기 시작합니다';}},
  oxygen:{n:'산소 주입',d:'대기에 산소 0.05 bar 추가',kind:'event',rate:()=>0,
   run(s){s.atm.O2+=0.05;return '대기에 산소 0.05 bar 주입';}},
- // ---- 문명 개입(문명이 있을 때만, 자연적으로는 일어나지 않는다) ----
- civTech:{n:'기술 전수',d:'문명이 다음 발전 단계로 한 걸음 나아간다(우주 시대까지). 물속 문명·산소 부족 같은 막힘은 풀지 못한다',kind:'good',civ:1,rate:()=>0,need:s=>!s.civ?'아직 문명이 없다':s.civ.stage>=5?'이미 우주 시대에 이르렀다':s.civ.stage>=1&&s.civ.block?s.civ.block:null,
-  run(s){const c=s.civ;if(!c)return null;if(c.block)return `${c.name}은(는) 지금 더 나아갈 수 없다 — ${c.block}`;if(c.stage>=5)return null;c.stage++;c.since=s.years;const st=CIV_ST[c.stage];civLog(s,'civ',`${c.name} — ${st.n}: ${st.d}`);s.anim.push({k:'era',txt:c.name+' · '+st.n});
+ // ---- 문명 개입(문명이 있을 때만, 자연적으로는 일어나지 않습니다) ----
+ civTech:{n:'기술 전수',d:'문명이 다음 발전 단계로 한 걸음 나아갑니다(우주 시대까지). 물속 문명·산소 부족 같은 막힘은 풀지 못합니다',kind:'good',civ:1,rate:()=>0,need:s=>!s.civ?'아직 문명이 없습니다':s.civ.stage>=5?'이미 우주 시대에 이르렀습니다':s.civ.stage>=1&&s.civ.block?s.civ.block:null,
+  run(s){const c=s.civ;if(!c)return null;if(c.block)return `${c.name}은(는) 지금 더 나아갈 수 없습니다 — ${c.block}`;if(c.stage>=5)return null;c.stage++;c.since=s.years;const st=CIV_ST[c.stage];civLog(s,'civ',`${c.name} — ${st.n}: ${st.d}`);s.anim.push({k:'era',txt:c.name+' · '+st.n});
    c.asked=c.asked||{};const ask={1:'civWild',3:'civInd',4:'civNuke',5:'civSpace'}[c.stage];if(ask&&!c.asked[ask]){c.asked[ask]=1;civAsk(s,ask);}
    if(c.stage>=1&&s.cfg.tick<=1000&&s.cfg.tick!==civTickFor(c))E.setTick(s,civTickFor(c));
-   return c.name+'에 기술을 전해 주었다 — '+st.n;}},
- civPeace:{n:'평화 조약',d:'앞으로 3,000년 동안 전쟁·핵전쟁으로 무너질 위험이 5분의 1로 줄어든다',kind:'good',civ:1,rate:()=>0,need:s=>s.civ?null:'아직 문명이 없다',
-  run(s){const c=s.civ;if(!c)return null;c.peaceUntil=s.years+3000;return c.name+'이(가) 평화 조약을 맺었다 — 3,000년 동안 전쟁 위험이 크게 줄어든다';}},
- civGreen:{n:'청정 에너지 전환',d:'온실가스 배출을 지금의 30% 이하로 줄이고, 대기 CO₂의 4분의 1을 거둬들여 땅속에 묻는다',kind:'good',civ:1,rate:()=>0,need:s=>s.civ?null:'아직 문명이 없다',
-  run(s){const c=s.civ;if(!c)return null;c.emit=Math.min(c.emit,0.3);s.atm.CO2=Math.max(1e-7,s.atm.CO2*0.75);return c.name+'이(가) 청정 에너지로 바꾸고 대기 CO₂의 25%를 거둬들였다';}},
- civWar:{n:'세계 대전',d:'문명 사이의 갈등에 불을 붙인다. 곧 대전쟁으로 문명이 무너져 1~2단계 뒤로 물러난다',kind:'bad',civ:1,rate:()=>0,need:s=>!s.civ?'아직 문명이 없다':s.civ.stage<1?'농업 혁명 이후의 문명에만 쓸 수 있다':null,
-  run(s){const c=s.civ;if(!c||c.stage<1)return null;c.forceWar=1;c.peaceUntil=0;return '국경마다 긴장이 치솟는다 — 대전쟁이 시작된다';}},
- civPlague:{n:'문명 팬데믹',d:'도시와 교역로를 따라 병이 번져 문명 개체군의 약 40%를 잃는다. 발전 단계는 유지된다',kind:'bad',civ:1,rate:()=>0,need:s=>s.civ?null:'아직 문명이 없다',
-  run(s){const c=s.civ;if(!c)return null;let k=0;const out=[];for(const a of s.agents){if(a.civ&&s.rng()<0.4*(0.75+0.5*a.ph.disease)){k++;s.cell.D[a.c]+=a.B*0.5;}else out.push(a);}s.agents=out;countSpecies(s);return c.name+'에 팬데믹이 번졌다 — 문명 개체군 '+k+'개를 잃었다';}},
- civGreed:{n:'자원 남획',d:'숲과 화석 연료를 마구 쓴다. 성장은 빨라지지만 배출이 2배가 되고 주변 생물을 사냥해 몰아낸다',kind:'bad',civ:1,rate:()=>0,need:s=>!s.civ?'아직 문명이 없다':s.civ.stage<1?'농업 혁명 이후의 문명에만 쓸 수 있다':null,
-  run(s){const c=s.civ;if(!c||c.stage<1)return null;c.emit=Math.min(3,c.emit*2);c.wild='hunt';c.growth=Math.min(3,c.growth*1.2);s.atm.CO2+=0.002*s.P;s.atm.CH4+=0.00005*s.P;return c.name+'이(가) 자원을 남획하기 시작했다 — 배출 2배, 주변 생물 사냥';}},
+   return c.name+'에 기술을 전해 주었습니다 — '+st.n;}},
+ civPeace:{n:'평화 조약',d:'앞으로 3,000년 동안 전쟁·핵전쟁으로 무너질 위험이 5분의 1로 줄어듭니다',kind:'good',civ:1,rate:()=>0,need:s=>s.civ?null:'아직 문명이 없습니다',
+  run(s){const c=s.civ;if(!c)return null;c.peaceUntil=s.years+3000;return c.name+'이(가) 평화 조약을 맺었습니다 — 3,000년 동안 전쟁 위험이 크게 줄어듭니다';}},
+ civGreen:{n:'청정 에너지 전환',d:'온실가스 배출을 지금의 30% 이하로 줄이고, 대기 CO₂의 4분의 1을 거둬들여 땅속에 묻습니다',kind:'good',civ:1,rate:()=>0,need:s=>s.civ?null:'아직 문명이 없습니다',
+  run(s){const c=s.civ;if(!c)return null;c.emit=Math.min(c.emit,0.3);s.atm.CO2=Math.max(1e-7,s.atm.CO2*0.75);return c.name+'이(가) 청정 에너지로 바꾸고 대기 CO₂의 25%를 거둬들였습니다';}},
+ civWar:{n:'세계 대전',d:'문명 사이의 갈등에 불을 붙입니다. 곧 대전쟁으로 문명이 무너져 1~2단계 뒤로 물러납니다',kind:'bad',civ:1,rate:()=>0,need:s=>!s.civ?'아직 문명이 없습니다':s.civ.stage<1?'농업 혁명 이후의 문명에만 쓸 수 있습니다':null,
+  run(s){const c=s.civ;if(!c||c.stage<1)return null;c.forceWar=1;c.peaceUntil=0;return '국경마다 긴장이 치솟습니다 — 대전쟁이 시작됩니다';}},
+ civPlague:{n:'문명 팬데믹',d:'도시와 교역로를 따라 병이 번져 문명 개체군의 약 40%를 잃습니다. 발전 단계는 유지됩니다',kind:'bad',civ:1,rate:()=>0,need:s=>s.civ?null:'아직 문명이 없습니다',
+  run(s){const c=s.civ;if(!c)return null;let k=0;const out=[];for(const a of s.agents){if(a.civ&&s.rng()<0.4*(0.75+0.5*a.ph.disease)){k++;s.cell.D[a.c]+=a.B*0.5;}else out.push(a);}s.agents=out;countSpecies(s);return c.name+'에 팬데믹이 번졌습니다 — 문명 개체군 '+k+'개를 잃었습니다';}},
+ civGreed:{n:'자원 남획',d:'숲과 화석 연료를 마구 씁니다. 성장은 빨라지지만 배출이 2배가 되고 주변 생물을 사냥해 몰아냅니다',kind:'bad',civ:1,rate:()=>0,need:s=>!s.civ?'아직 문명이 없습니다':s.civ.stage<1?'농업 혁명 이후의 문명에만 쓸 수 있습니다':null,
+  run(s){const c=s.civ;if(!c||c.stage<1)return null;c.emit=Math.min(3,c.emit*2);c.wild='hunt';c.growth=Math.min(3,c.growth*1.2);s.atm.CO2+=0.002*s.P;s.atm.CH4+=0.00005*s.P;return c.name+'이(가) 자원을 남획하기 시작했습니다 — 배출 2배, 주변 생물 사냥';}},
 };
 E.EV=EV;
-// 개입 목록에서 뺀 사건(자연 사건으로는 그대로 일어난다). 좋은 것 3 · 나쁜 것 3 → 그 자리에 문명 개입 6개(좋은 것 3 · 나쁜 것 3)
+// 개입 목록에서 뺀 사건(자연 사건으로는 그대로 일어납니다). 좋은 것 3 · 나쁜 것 3 → 그 자리에 문명 개입 6개(좋은 것 3 · 나쁜 것 3)
 E.EV_HIDE=['boom','comet','vent','volcano','supernova','flare'];
 E.trigger=function(s,key,manual){const ev=EV[key];s.lastImpact=null;const txt=ev.run(s,manual);let kind=ev.kind;if(key==='impact'&&s.lastImpact&&(s.lastImpact.blocked||s.lastImpact.frac<0.15))kind='event';if(txt){logEv(s,kind,(manual?'[개입] ':'')+txt);const L=s.newEv[s.newEv.length-1];if(L)L.ev=key;}updateClimate(s);return txt;};
 function naturalEvents(s){
@@ -793,81 +793,81 @@ function seedAlien(s){
  countSpecies(s);return sp;}
 const IEV={
  asteroid:{t:'소행성 접근',rate:()=>0.3,cond:()=>({}),
-  text:()=>'지름 약 10 km의 소행성이 행성과 충돌 궤도에 들어섰다. 이대로라면 수백만 년간 먼지 겨울이 이어질 것이다.',
-  ch:[{l:'그대로 둔다',d:'정면 충돌. 생물 상당수가 죽고 먼지가 햇빛을 가린다. 빈자리에서 새 종이 폭발적으로 생길 수 있다.',run:s=>EV.impact.run(s,true,10)},
-      {l:'궤도를 살짝 비튼다',d:'비스듬히 스친다. 피해와 먼지 겨울이 훨씬 작다.',run:s=>{const k=killWhere(s,a=>0.12*(s.cell.ocean[a.c]?0.6:1));s.fx.dust=Math.min(1,s.fx.dust+0.25);return '소행성이 비스듬히 스쳐 지나갔다 — 개체군 '+pct(k)+' 소멸';}},
-      {l:'바다로 떨어뜨린다',d:'먼지는 적지만 거대한 해일과 수증기가 생긴다. 얕은 바다·해안 생물이 큰 피해, 바다에는 광물이 풀린다.',run:s=>{const k=killWhere(s,a=>{const C=s.cell;return C.ocean[a.c]?(C.elev[a.c]>-1.5?0.45:0.15)*(1-0.5*a.ph.V.depth):(C.coast[a.c]?0.5:0.05);});s.fx.heat=Math.min(1,s.fx.heat+0.4);s.fx.dust=Math.min(1,s.fx.dust+0.1);for(let c=0;c<s.W*s.H;c++)if(s.cell.ocean[c])s.cell.D[c]+=0.3*s.cell.area[c];return '소행성이 바다에 떨어져 해일이 휩쓸었다 — 개체군 '+pct(k)+' 소멸';}}]},
+  text:()=>'지름 약 10 km의 소행성이 행성과 충돌 궤도에 들어섰습니다. 이대로라면 수백만 년간 먼지 겨울이 이어질 것입니다.',
+  ch:[{l:'그대로 둡니다',d:'정면 충돌. 생물 상당수가 죽고 먼지가 햇빛을 가립니다. 빈자리에서 새 종이 폭발적으로 생길 수 있습니다.',run:s=>EV.impact.run(s,true,10)},
+      {l:'궤도를 살짝 비틉니다',d:'비스듬히 스칩니다. 피해와 먼지 겨울이 훨씬 작습니다.',run:s=>{const k=killWhere(s,a=>0.12*(s.cell.ocean[a.c]?0.6:1));s.fx.dust=Math.min(1,s.fx.dust+0.25);return '소행성이 비스듬히 스쳐 지나갔습니다 — 개체군 '+pct(k)+' 소멸';}},
+      {l:'바다로 떨어뜨립니다',d:'먼지는 적지만 거대한 해일과 수증기가 생깁니다. 얕은 바다·해안 생물이 큰 피해, 바다에는 광물이 풀립니다.',run:s=>{const k=killWhere(s,a=>{const C=s.cell;return C.ocean[a.c]?(C.elev[a.c]>-1.5?0.45:0.15)*(1-0.5*a.ph.V.depth):(C.coast[a.c]?0.5:0.05);});s.fx.heat=Math.min(1,s.fx.heat+0.4);s.fx.dust=Math.min(1,s.fx.dust+0.1);for(let c=0;c<s.W*s.H;c++)if(s.cell.ocean[c])s.cell.D[c]+=0.3*s.cell.area[c];return '소행성이 바다에 떨어져 해일이 휩쓸었습니다 — 개체군 '+pct(k)+' 소멸';}}]},
  dominant:{t:'한 종의 독주',rate:()=>0.6,cond:s=>{const t=topSpecies(s);return t&&s.agents.length>150&&t.n>s.agents.length*0.5?{sp:t.id}:null;},
-  text:(s,c)=>{const sp=s.species[c.sp];return `${E.spName(sp)}(${sp.desc})가 행성 개체군의 ${Math.round(sp.n/s.agents.length*100)}%를 차지했다. 다양성이 줄어 하나의 재앙에 생태계 전체가 무너질 수 있다.`;},
-  ch:[{l:'자연에 맡긴다',d:'아무것도 하지 않는다.',run:(s,c)=>E.spName(s.species[c.sp])+'의 번영이 이어진다'},
-      {l:'천적 바이러스를 퍼뜨린다',d:'이 종의 개체군 대부분이 크게 줄어 다른 종에게 기회가 생긴다. 유성생식 종은 덜 걸린다.',run:(s,c)=>{let k=0;for(const a of s.agents)if(a.sp===c.sp&&s.rng()<0.8*a.ph.disease+0.15){a.B*=0.15;k++;}return E.spName(s.species[c.sp])+' 개체군 '+k+'개가 바이러스에 쓰러졌다';}},
-      {l:'2위 종을 돕는다',d:'두 번째로 많은 종에게 에너지를 몰아준다. 경쟁이 치열해진다.',run:(s,c)=>{const t=topSpecies(s,1);if(!t)return '도울 종이 없었다';let k=0;for(const a of s.agents)if(a.sp===t.id){a.B=Math.min(a.ph.Bmax,a.B*2+0.5);k++;}return E.spName(t)+' 개체군 '+k+'개에 에너지를 공급했다';}}]},
+  text:(s,c)=>{const sp=s.species[c.sp];return `${E.spName(sp)}(${sp.desc})가 행성 개체군의 ${Math.round(sp.n/s.agents.length*100)}%를 차지했습니다. 다양성이 줄어 하나의 재앙에 생태계 전체가 무너질 수 있습니다.`;},
+  ch:[{l:'자연에 맡깁니다',d:'아무것도 하지 않습니다.',run:(s,c)=>E.spName(s.species[c.sp])+'의 번영이 이어집니다'},
+      {l:'천적 바이러스를 퍼뜨립니다',d:'이 종의 개체군 대부분이 크게 줄어 다른 종에게 기회가 생깁니다. 유성생식 종은 덜 걸립니다.',run:(s,c)=>{let k=0;for(const a of s.agents)if(a.sp===c.sp&&s.rng()<0.8*a.ph.disease+0.15){a.B*=0.15;k++;}return E.spName(s.species[c.sp])+' 개체군 '+k+'개가 바이러스에 쓰러졌습니다';}},
+      {l:'2위 종을 돕습니다',d:'두 번째로 많은 종에게 에너지를 몰아줍니다. 경쟁이 치열해집니다.',run:(s,c)=>{const t=topSpecies(s,1);if(!t)return '도울 종이 없었습니다';let k=0;for(const a of s.agents)if(a.sp===t.id){a.B=Math.min(a.ph.Bmax,a.B*2+0.5);k++;}return E.spName(t)+' 개체군 '+k+'개에 에너지를 공급했습니다';}}]},
  oxygen:{t:'산소 급증',rate:()=>0.8,cond:s=>s.atm.O2>0.004&&s.atm.O2<0.06&&!s.ms._ioxy?{}:null,
-  text:s=>`광합성 생물이 내놓은 산소가 빠르게 쌓이고 있다(현재 ${(s.atm.O2*1000).toFixed(1)} mbar). 산소에 약한 혐기성 생물에게는 독이지만, 오존층과 큰 몸의 생물에게는 기회다.`,
+  text:s=>`광합성 생물이 내놓은 산소가 빠르게 쌓이고 있습니다(현재 ${(s.atm.O2*1000).toFixed(1)} mbar). 산소에 약한 혐기성 생물에게는 독이지만, 오존층과 큰 몸의 생물에게는 기회입니다.`,
   pre:s=>{s.ms._ioxy={t:s.t,y:s.years};},
-  ch:[{l:'그대로 둔다',d:'자연스러운 대산화 사건이 진행된다.',run:()=>'산소는 계속 쌓인다'},
-      {l:'화산 활동을 키워 산소를 흡수',d:'화산·지각 활동이 강해져 산소를 소모하고 CO₂가 늘어난다. 혐기성 생물이 숨 돌린다.',run:s=>{s.live.volc=Math.min(3,s.live.volc+0.6);s.atm.O2*=0.5;return '화산 활동이 강해지고 산소가 절반으로 줄었다';}},
-      {l:'산소를 더 빨리 쌓는다',d:'산소가 크게 늘어 오존층이 빨리 생기지만, 혐기성 생물은 큰 타격을 받는다.',run:s=>{s.atm.O2+=0.03;return '대기 산소가 30 mbar 늘었다';}}]},
+  ch:[{l:'그대로 둡니다',d:'자연스러운 대산화 사건이 진행됩니다.',run:()=>'산소는 계속 쌓입니다'},
+      {l:'화산 활동을 키워 산소를 흡수',d:'화산·지각 활동이 강해져 산소를 소모하고 CO₂가 늘어납니다. 혐기성 생물이 숨 돌립니다.',run:s=>{s.live.volc=Math.min(3,s.live.volc+0.6);s.atm.O2*=0.5;return '화산 활동이 강해지고 산소가 절반으로 줄었습니다';}},
+      {l:'산소를 더 빨리 쌓습니다',d:'산소가 크게 늘어 오존층이 빨리 생기지만, 혐기성 생물은 큰 타격을 받습니다.',run:s=>{s.atm.O2+=0.03;return '대기 산소가 30 mbar 늘었습니다';}}]},
  cold:{t:'혹독한 냉각',rate:()=>0.7,cond:s=>s.clim.Ts<278||s.clim.ice>0.45?{}:null,
-  text:s=>`행성이 식고 있다(평균 ${(s.clim.Ts-273.15).toFixed(0)}°C, 얼음 ${Math.round(s.clim.ice*100)}%). 얼음이 늘면 빛을 반사해 더 추워지는 악순환이 시작될 수 있다.`,
-  ch:[{l:'지켜본다',d:'냉각이 한동안 더 이어진다. 눈덩이 행성이 될 수도 있다.',run:s=>{s.fx.cold=Math.min(1,s.fx.cold+0.5);return '냉각이 깊어진다';}},
-      {l:'화산으로 데운다',d:'CO₂를 대량으로 내뿜어 온실효과로 행성을 데운다.',run:s=>{s.atm.CO2+=0.02*s.P+0.004;s.fx.cold=0;return '화산이 CO₂를 뿜어 행성이 데워지기 시작했다';}},
-      {l:'생물에 내한성 유전자 주입',d:'모든 개체군의 최적 온도를 10°C 낮추고 내성 폭을 넓힌다(유지비 증가).',run:s=>{const k=shiftGenes(s,()=>true,[['topt',-dT(10)],['ttol',6/57]]);return '개체군 '+k+'개에 내한성 유전자를 넣었다';}}]},
+  text:s=>`행성이 식고 있습니다(평균 ${(s.clim.Ts-273.15).toFixed(0)}°C, 얼음 ${Math.round(s.clim.ice*100)}%). 얼음이 늘면 빛을 반사해 더 추워지는 악순환이 시작될 수 있습니다.`,
+  ch:[{l:'지켜봅니다',d:'냉각이 한동안 더 이어집니다. 눈덩이 행성이 될 수도 있습니다.',run:s=>{s.fx.cold=Math.min(1,s.fx.cold+0.5);return '냉각이 깊어집니다';}},
+      {l:'화산으로 데웁니다',d:'CO₂를 대량으로 내뿜어 온실효과로 행성을 데웁니다.',run:s=>{s.atm.CO2+=0.02*s.P+0.004;s.fx.cold=0;return '화산이 CO₂를 뿜어 행성이 데워지기 시작했습니다';}},
+      {l:'생물에 내한성 유전자 주입',d:'모든 개체군의 최적 온도를 10°C 낮추고 내성 폭을 넓힙니다(유지비 증가).',run:s=>{const k=shiftGenes(s,()=>true,[['topt',-dT(10)],['ttol',6/57]]);return '개체군 '+k+'개에 내한성 유전자를 넣었습니다';}}]},
  hot:{t:'온난화 위기',rate:()=>0.7,cond:s=>s.clim.Ts>328&&!s.evap?{}:null,
-  text:s=>`행성이 뜨거워지고 있다(평균 ${(s.clim.Ts-273.15).toFixed(0)}°C, 물의 끓는점 ${(s.clim.Tb-273.15).toFixed(0)}°C). 계속 오르면 바다가 증발하는 폭주 온실에 빠질 수 있다.`,
-  ch:[{l:'지켜본다',d:'아무것도 하지 않는다. 암석 풍화가 천천히 CO₂를 줄인다.',run:()=>'자연의 조절에 맡겼다'},
-      {l:'구름 씨앗을 뿌린다',d:'구름이 15%p 늘어 햇빛을 반사한다. 대신 지표의 빛이 줄어 광합성이 약해진다.',run:s=>{s.live.cloud=Math.min(1,s.live.cloud+0.15);return '구름이 늘어 행성이 햇빛을 더 반사한다';}},
-      {l:'풍화를 가속해 CO₂ 흡수',d:'대기 CO₂를 절반으로 줄인다. 광합성 재료도 함께 줄어든다.',run:s=>{s.atm.CO2*=0.5;s.atm.CH4*=0.5;return '온실기체가 절반으로 줄었다';}}]},
+  text:s=>`행성이 뜨거워지고 있습니다(평균 ${(s.clim.Ts-273.15).toFixed(0)}°C, 물의 끓는점 ${(s.clim.Tb-273.15).toFixed(0)}°C). 계속 오르면 바다가 증발하는 폭주 온실에 빠질 수 있습니다.`,
+  ch:[{l:'지켜봅니다',d:'아무것도 하지 않습니다. 암석 풍화가 천천히 CO₂를 줄입니다.',run:()=>'자연의 조절에 맡겼습니다'},
+      {l:'구름 씨앗을 뿌립니다',d:'구름이 15%p 늘어 햇빛을 반사합니다. 대신 지표의 빛이 줄어 광합성이 약해집니다.',run:s=>{s.live.cloud=Math.min(1,s.live.cloud+0.15);return '구름이 늘어 행성이 햇빛을 더 반사합니다';}},
+      {l:'풍화를 가속해 CO₂ 흡수',d:'대기 CO₂를 절반으로 줄입니다. 광합성 재료도 함께 줄어듭니다.',run:s=>{s.atm.CO2*=0.5;s.atm.CH4*=0.5;return '온실기체가 절반으로 줄었습니다';}}]},
  alien:{t:'운석 속 낯선 미생물',rate:()=>0.25,cond:s=>s.agents.length>30?{}:null,
-  text:()=>'방금 떨어진 운석 안에서 이 행성의 어떤 생물과도 계통이 다른 미생물이 발견됐다. 살아 있다.',
-  ch:[{l:'격리한다',d:'아무 일도 일어나지 않는다.',run:()=>'외계 미생물을 운석과 함께 묻었다'},
-      {l:'바다에 풀어 준다',d:'완전히 새로운 계통이 행성 생태계에 끼어든다. 적응하면 번성하고, 못 하면 사라진다.',run:s=>{const sp=seedAlien(s);return '외계 계통 '+E.spName(sp)+'이(가) 행성에 퍼지기 시작했다';}},
-      {l:'유전자 일부를 이식한다',d:'가장 번성한 종에게 외계 유전자 몇 개를 수평 이동시킨다. 결과는 예측하기 어렵다.',run:s=>{const t=topSpecies(s);if(!t)return '이식할 종이 없었다';const ch=[];for(let j=0;j<3;j++){const i=Math.floor(s.rng()*NG);if(GENES[i].type==='cont'&&!GENES[i].share&&i!==GI.topt)ch.push([GENES[i].k,(s.rng()-0.5)*0.4]);}const k=shiftGenes(s,a=>a.sp===t.id,ch);return E.spName(t)+' 개체군 '+k+'개에 외계 유전자('+(ch.map(c=>GENES[GI[c[0]]].n).join(', ')||'없음')+')를 넣었다';}}]},
+  text:()=>'방금 떨어진 운석 안에서 이 행성의 어떤 생물과도 계통이 다른 미생물이 발견됐습니다. 살아 있습니다.',
+  ch:[{l:'격리합니다',d:'아무 일도 일어나지 않습니다.',run:()=>'외계 미생물을 운석과 함께 묻었습니다'},
+      {l:'바다에 풀어 줍니다',d:'완전히 새로운 계통이 행성 생태계에 끼어듭니다. 적응하면 번성하고, 못 하면 사라집니다.',run:s=>{const sp=seedAlien(s);return '외계 계통 '+E.spName(sp)+'이(가) 행성에 퍼지기 시작했습니다';}},
+      {l:'유전자 일부를 이식합니다',d:'가장 번성한 종에게 외계 유전자 몇 개를 수평 이동시킵니다. 결과는 예측하기 어렵습니다.',run:s=>{const t=topSpecies(s);if(!t)return '이식할 종이 없었습니다';const ch=[];for(let j=0;j<3;j++){const i=Math.floor(s.rng()*NG);if(GENES[i].type==='cont'&&!GENES[i].share&&i!==GI.topt)ch.push([GENES[i].k,(s.rng()-0.5)*0.4]);}const k=shiftGenes(s,a=>a.sp===t.id,ch);return E.spName(t)+' 개체군 '+k+'개에 외계 유전자('+(ch.map(c=>GENES[GI[c[0]]].n).join(', ')||'없음')+')를 넣었습니다';}}]},
  supernova:{t:'초신성 경고',rate:()=>0.15,cond:()=>({}),
-  text:()=>'근처의 늙은 거성이 곧 폭발할 조짐을 보인다. 수백 광년 거리지만 우주선과 자외선이 오존층을 깎아낼 것이다.',
-  ch:[{l:'대비하지 않는다',d:'초신성의 방사선을 그대로 맞는다.',run:s=>EV.supernova.run(s)},
-      {l:'자기장을 강화한다',d:'자기장이 지구의 1배만큼 더 강해진 상태에서 폭발을 맞는다. 피해가 줄어든다.',run:s=>{s.live.mag=Math.min(5,s.live.mag+1);updateClimate(s);s.fx.uv=Math.max(s.fx.uv,0.25);updateClimate(s);const k=killWhere(s,a=>(1-stressAt(a.ph,s,a.c,null))*0.3);return '강해진 자기장 덕분에 초신성 피해가 줄었다(개체군 '+pct(k)+' 소멸)';}},
-      {l:'수생 생물을 깊이 피신시킨다',d:'바다 개체군의 수심 선호를 높여 물이 방사선을 막게 한다. 광합성 생물은 빛을 덜 받게 된다.',run:s=>{const k=shiftGenes(s,a=>s.cell.ocean[a.c],[['depth',0.2]]);const t=EV.supernova.run(s);return '바다 개체군 '+k+'개가 깊이 내려갔다. '+t;}}]},
+  text:()=>'근처의 늙은 거성이 곧 폭발할 조짐을 보입니다. 수백 광년 거리지만 우주선과 자외선이 오존층을 깎아낼 것입니다.',
+  ch:[{l:'대비하지 않습니다',d:'초신성의 방사선을 그대로 맞습니다.',run:s=>EV.supernova.run(s)},
+      {l:'자기장을 강화합니다',d:'자기장이 지구의 1배만큼 더 강해진 상태에서 폭발을 맞습니다. 피해가 줄어듭니다.',run:s=>{s.live.mag=Math.min(5,s.live.mag+1);updateClimate(s);s.fx.uv=Math.max(s.fx.uv,0.25);updateClimate(s);const k=killWhere(s,a=>(1-stressAt(a.ph,s,a.c,null))*0.3);return '강해진 자기장 덕분에 초신성 피해가 줄었습니다(개체군 '+pct(k)+' 소멸)';}},
+      {l:'수생 생물을 깊이 피신시킵니다',d:'바다 개체군의 수심 선호를 높여 물이 방사선을 막게 합니다. 광합성 생물은 빛을 덜 받게 됩니다.',run:s=>{const k=shiftGenes(s,a=>s.cell.ocean[a.c],[['depth',0.2]]);const t=EV.supernova.run(s);return '바다 개체군 '+k+'개가 깊이 내려갔습니다. '+t;}}]},
  land:{t:'뭍을 넘보는 생물',rate:()=>0.6,cond:s=>{if(s.ms.land||s.atm.O2<0.003)return null;let n=0;for(const a of s.agents)if(a.ph.V.habitat>0.25)n++;return n>5?{n}:null;},
-  text:(s,c)=>`해안 근처 개체군 ${c.n}개가 마른 땅 쪽으로 퍼지려 한다. 하지만 육지는 건조하고 자외선이 강하다(지표 자외선 ${s.rad.uv.toFixed(2)}).`,
-  ch:[{l:'지켜본다',d:'자연선택에 맡긴다.',run:()=>'뭍으로의 도전은 생물들 스스로에게 맡겨졌다'},
-      {l:'건조 내성 유전자 주입',d:'육상 적응도가 어느 정도 있는 개체군의 육상 적응·방사선 내성을 높인다.',run:s=>{const k=shiftGenes(s,a=>a.ph.V.habitat>0.2,[['habitat',0.25],['radres',0.12]]);return '개체군 '+k+'개에 건조·자외선 내성을 높였다';}},
-      {l:'오존층을 두껍게',d:'대기 산소를 늘려 오존층이 자외선을 더 막게 한다. 혐기성 생물에겐 부담.',run:s=>{s.atm.O2+=0.02;return '산소가 늘어 오존층이 두꺼워졌다';}}]},
+  text:(s,c)=>`해안 근처 개체군 ${c.n}개가 마른 땅 쪽으로 퍼지려 합니다. 하지만 육지는 건조하고 자외선이 강합니다(지표 자외선 ${s.rad.uv.toFixed(2)}).`,
+  ch:[{l:'지켜봅니다',d:'자연선택에 맡깁니다.',run:()=>'뭍으로의 도전은 생물들 스스로에게 맡겨졌습니다'},
+      {l:'건조 내성 유전자 주입',d:'육상 적응도가 어느 정도 있는 개체군의 육상 적응·방사선 내성을 높입니다.',run:s=>{const k=shiftGenes(s,a=>a.ph.V.habitat>0.2,[['habitat',0.25],['radres',0.12]]);return '개체군 '+k+'개에 건조·자외선 내성을 높였습니다';}},
+      {l:'오존층을 두껍게',d:'대기 산소를 늘려 오존층이 자외선을 더 막게 합니다. 혐기성 생물에겐 부담.',run:s=>{s.atm.O2+=0.02;return '산소가 늘어 오존층이 두꺼워졌습니다';}}]},
  plague:{t:'전염병 조짐',rate:()=>0.4,cond:s=>{const t=topSpecies(s);return t&&t.n>120?{sp:t.id}:null;},
-  text:(s,c)=>`${E.spName(s.species[c.sp])} 개체군 사이에서 낯선 병원체가 퍼지기 시작했다. 밀집해 사는 종일수록 위험하다.`,
-  ch:[{l:'내버려 둔다',d:'대유행이 그대로 번진다.',run:(s,c)=>{let k=0;for(const a of s.agents)if(a.sp===c.sp&&s.rng()<0.75*a.ph.disease+0.1){a.B*=0.25;k++;}return '대유행 — 개체군 '+k+'개가 쓰러졌다';}},
-      {l:'격리 구역을 만든다',d:'피해를 3분의 1 수준으로 줄인다.',run:(s,c)=>{let k=0;for(const a of s.agents)if(a.sp===c.sp&&s.rng()<0.25*a.ph.disease+0.05){a.B*=0.5;k++;}return '격리 덕분에 '+k+'개 개체군만 피해를 입었다';}},
-      {l:'면역 유전자를 넣는다',d:'병은 막지만 면역 유지 비용으로 이 종의 성장 속도가 느려진다.',run:(s,c)=>{const k=shiftGenes(s,a=>a.sp===c.sp,[['growth',-0.12],['radres',0.05]]);return E.spName(s.species[c.sp])+' 개체군 '+k+'개가 면역을 얻는 대신 느려졌다';}}]},
+  text:(s,c)=>`${E.spName(s.species[c.sp])} 개체군 사이에서 낯선 병원체가 퍼지기 시작했습니다. 밀집해 사는 종일수록 위험합니다.`,
+  ch:[{l:'내버려 둡니다',d:'대유행이 그대로 번집니다.',run:(s,c)=>{let k=0;for(const a of s.agents)if(a.sp===c.sp&&s.rng()<0.75*a.ph.disease+0.1){a.B*=0.25;k++;}return '대유행 — 개체군 '+k+'개가 쓰러졌습니다';}},
+      {l:'격리 구역을 만듭니다',d:'피해를 3분의 1 수준으로 줄입니다.',run:(s,c)=>{let k=0;for(const a of s.agents)if(a.sp===c.sp&&s.rng()<0.25*a.ph.disease+0.05){a.B*=0.5;k++;}return '격리 덕분에 '+k+'개 개체군만 피해를 입었습니다';}},
+      {l:'면역 유전자를 넣습니다',d:'병은 막지만 면역 유지 비용으로 이 종의 성장 속도가 느려집니다.',run:(s,c)=>{const k=shiftGenes(s,a=>a.sp===c.sp,[['growth',-0.12],['radres',0.05]]);return E.spName(s.species[c.sp])+' 개체군 '+k+'개가 면역을 얻는 대신 느려졌습니다';}}]},
  volcano:{t:'대분화 임박',rate:s=>0.25*s.live.volc,cond:()=>({}),
-  text:()=>'지각 아래 거대한 마그마 방이 부풀고 있다. 분출하면 수십만 년간 용암과 CO₂가 쏟아질 것이다.',
-  ch:[{l:'그대로 둔다',d:'범람 현무암 분출: CO₂ 급증, 바다 산성화, 짧은 화산 겨울.',run:s=>EV.basalt.run(s)},
-      {l:'압력을 조금씩 뺀다',d:'작은 분화 여러 번으로 나눠 피해가 거의 없다.',run:s=>{s.atm.CO2+=0.001;return '압력이 조금씩 빠지며 대분화를 피했다';}},
-      {l:'일부러 크게 터뜨린다',d:'두 배 규모의 분출. 행성이 크게 데워지고 바다가 강하게 산성화된다.',run:s=>{EV.basalt.run(s);EV.basalt.run(s);return '초대형 분출 — CO₂가 두 배로 쏟아졌다';}}]},
+  text:()=>'지각 아래 거대한 마그마 방이 부풀고 있습니다. 분출하면 수십만 년간 용암과 CO₂가 쏟아질 것입니다.',
+  ch:[{l:'그대로 둡니다',d:'범람 현무암 분출: CO₂ 급증, 바다 산성화, 짧은 화산 겨울.',run:s=>EV.basalt.run(s)},
+      {l:'압력을 조금씩 뺍니다',d:'작은 분화 여러 번으로 나눠 피해가 거의 없습니다.',run:s=>{s.atm.CO2+=0.001;return '압력이 조금씩 빠지며 대분화를 피했습니다';}},
+      {l:'일부러 크게 터뜨립니다',d:'두 배 규모의 분출. 행성이 크게 데워지고 바다가 강하게 산성화됩니다.',run:s=>{EV.basalt.run(s);EV.basalt.run(s);return '초대형 분출 — CO₂가 두 배로 쏟아졌습니다';}}]},
  flare:{t:'항성 대폭발 예고',rate:s=>s.st.flare*0.8,cond:s=>s.st.flare>0.25?{}:null,
-  text:()=>'모항성 표면의 흑점이 비정상적으로 커졌다. 곧 거대한 플레어가 행성을 덮칠 것이다.',
-  ch:[{l:'그대로 맞는다',d:'강한 자외선·입자 폭풍. 얕은 곳과 육지의 생물이 큰 피해.',run:s=>EV.flare.run(s)},
-      {l:'깊은 물로 피신시킨다',d:'바다 개체군의 수심 선호를 높인 뒤 맞는다.',run:s=>{const k=shiftGenes(s,a=>s.cell.ocean[a.c],[['depth',0.2]]);return '개체군 '+k+'개가 피신했다. '+EV.flare.run(s);}},
-      {l:'대기를 두껍게 만든다',d:'질소 0.3 bar를 더해 방사선을 막는다. 행성이 조금 따뜻해진다.',run:s=>{s.atm.N2+=0.3;updateClimate(s);return '두꺼워진 대기가 일부를 막았다. '+EV.flare.run(s);}}]},
+  text:()=>'모항성 표면의 흑점이 비정상적으로 커졌습니다. 곧 거대한 플레어가 행성을 덮칠 것입니다.',
+  ch:[{l:'그대로 맞습니다',d:'강한 자외선·입자 폭풍. 얕은 곳과 육지의 생물이 큰 피해.',run:s=>EV.flare.run(s)},
+      {l:'깊은 물로 피신시킵니다',d:'바다 개체군의 수심 선호를 높인 뒤 맞습니다.',run:s=>{const k=shiftGenes(s,a=>s.cell.ocean[a.c],[['depth',0.2]]);return '개체군 '+k+'개가 피신했습니다. '+EV.flare.run(s);}},
+      {l:'대기를 두껍게 만듭니다',d:'질소 0.3 bar를 더해 방사선을 막습니다. 행성이 조금 따뜻해집니다.',run:s=>{s.atm.N2+=0.3;updateClimate(s);return '두꺼워진 대기가 일부를 막았습니다. '+EV.flare.run(s);}}]},
  tipwarn:{t:'티핑포인트 경고',rate:()=>1.5,cond:s=>{const T=s.tip;if(T.eux.armed&&!T.eux.on&&T.eux.D>0.7)return {k:'eux'};if(T.col.armed&&!T.col.on&&T.col.R<0.28)return {k:'col'};if(T.soil.state==='green'&&T.soil.gf<0.6*T.soil.peak)return {k:'soil'};return null;},
-  text:c=>({eux:'바다의 산소 부족 지수가 문턱에 다가가고 있다. 넘어가면 황화수소가 산소를 더 빼앗아 스스로 지속되고, 되돌리려면 지금보다 훨씬 좋은 조건이 필요하다.',col:'생태계 회복력이 바닥나고 있다. 무너지면 영양분 순환이 끊겨 수천만 년 동안 회복이 더디다.',soil:'육지의 식생이 줄어 흙이 씻겨 나가기 시작했다. 문턱을 넘으면 식물이 다시 자리 잡기 어려운 사막이 된다.'})[c.k],
-  ch:[{l:'지켜본다',d:'자연이 스스로 버티는지 본다. 넘어가면 되돌리기 어렵다.',run:()=>'개입하지 않았다'},
-      {l:'원인을 줄인다',d:'바다: 영양분 유입을 막고 산소를 조금 공급한다 · 생태계: 생산자와 분해자를 살린다 · 육지: 흙을 붙잡아 준다.',cost:25,run:(s,c)=>{if(c.k==='eux'){s.fx.bloom=0;s.fx.heat*=0.4;s.atm.O2+=0.01;s.tip.eux.D*=0.6;return '영양분 유입을 막고 산소를 공급했다';}if(c.k==='col'){let k=0;for(const a of s.agents)if(a.ph.wP+a.ph.wC>0.5||a.ph.detr>0.3){a.B=Math.min(a.ph.Bmax,a.B*2+0.3);k++;}s.reg.nut=1.2;s.tip.col.R=Math.min(0.5,s.tip.col.R+0.12);return '생산자·분해자 개체군 '+k+'개를 살렸다';}const C=s.cell;for(let i=0;i<C.hum.length;i++)if(!C.ocean[i])C.hum[i]=Math.min(1,C.hum[i]+0.25);s.fx.mild=Math.min(1,s.fx.mild+0.5);return '흙을 붙잡아 사막화를 늦췄다';}}]},
+  text:c=>({eux:'바다의 산소 부족 지수가 문턱에 다가가고 있습니다. 넘어가면 황화수소가 산소를 더 빼앗아 스스로 지속되고, 되돌리려면 지금보다 훨씬 좋은 조건이 필요합니다.',col:'생태계 회복력이 바닥나고 있습니다. 무너지면 영양분 순환이 끊겨 수천만 년 동안 회복이 더딥니다.',soil:'육지의 식생이 줄어 흙이 씻겨 나가기 시작했습니다. 문턱을 넘으면 식물이 다시 자리 잡기 어려운 사막이 됩니다.'})[c.k],
+  ch:[{l:'지켜봅니다',d:'자연이 스스로 버티는지 봅니다. 넘어가면 되돌리기 어렵습니다.',run:()=>'개입하지 않았습니다'},
+      {l:'원인을 줄입니다',d:'바다: 영양분 유입을 막고 산소를 조금 공급합니다 · 생태계: 생산자와 분해자를 살립니다 · 육지: 흙을 붙잡아 줍니다.',cost:25,run:(s,c)=>{if(c.k==='eux'){s.fx.bloom=0;s.fx.heat*=0.4;s.atm.O2+=0.01;s.tip.eux.D*=0.6;return '영양분 유입을 막고 산소를 공급했습니다';}if(c.k==='col'){let k=0;for(const a of s.agents)if(a.ph.wP+a.ph.wC>0.5||a.ph.detr>0.3){a.B=Math.min(a.ph.Bmax,a.B*2+0.3);k++;}s.reg.nut=1.2;s.tip.col.R=Math.min(0.5,s.tip.col.R+0.12);return '생산자·분해자 개체군 '+k+'개를 살렸습니다';}const C=s.cell;for(let i=0;i<C.hum.length;i++)if(!C.ocean[i])C.hum[i]=Math.min(1,C.hum[i]+0.25);s.fx.mild=Math.min(1,s.fx.mild+0.5);return '흙을 붙잡아 사막화를 늦췄습니다';}}]},
  gift:{t:'풍요의 기회',rate:()=>0.3,cond:s=>s.agents.length>40?{}:null,
-  text:()=>'행성에 드문 풍요의 시기가 찾아왔다. 이 기회를 누구에게 줄 것인가?',
-  ch:[{l:'생산자에게',d:'광합성·화학합성 생물이 에너지를 크게 얻고, 수천만 년 동안 영양분이 풍부해진다.',run:s=>{let k=0;for(const a of s.agents)if(a.ph.wP+a.ph.wC>0.5){a.B=Math.min(a.ph.Bmax,a.B*2+0.3);k++;}s.fx.bloom=Math.min(1,s.fx.bloom+0.5);return '생산자 개체군 '+k+'개가 번성했다';}},
-      {l:'소비자에게',d:'섭취·포식 생물이 에너지를 크게 얻는다. 먹이사슬 위쪽이 두꺼워진다.',run:s=>{let k=0;for(const a of s.agents)if(a.ph.wH>0.5){a.B=Math.min(a.ph.Bmax,a.B*2+0.3);k++;}return '소비자 개체군 '+k+'개가 번성했다';}},
-      {l:'멸종 위기 종에게',d:'개체군이 5개 이하인 종들이 에너지를 얻고 퍼진다. 다양성을 지킨다.',run:s=>{let k=0;for(const a of s.agents){const sp=s.species[a.sp];if(sp.n<=5){a.B=a.ph.Bmax;k++;}}return '위기에 처한 개체군 '+k+'개를 살렸다';}}]},
+  text:()=>'행성에 드문 풍요의 시기가 찾아왔습니다. 이 기회를 누구에게 줄 것인가?',
+  ch:[{l:'생산자에게',d:'광합성·화학합성 생물이 에너지를 크게 얻고, 수천만 년 동안 영양분이 풍부해집니다.',run:s=>{let k=0;for(const a of s.agents)if(a.ph.wP+a.ph.wC>0.5){a.B=Math.min(a.ph.Bmax,a.B*2+0.3);k++;}s.fx.bloom=Math.min(1,s.fx.bloom+0.5);return '생산자 개체군 '+k+'개가 번성했습니다';}},
+      {l:'소비자에게',d:'섭취·포식 생물이 에너지를 크게 얻습니다. 먹이사슬 위쪽이 두꺼워집니다.',run:s=>{let k=0;for(const a of s.agents)if(a.ph.wH>0.5){a.B=Math.min(a.ph.Bmax,a.B*2+0.3);k++;}return '소비자 개체군 '+k+'개가 번성했습니다';}},
+      {l:'멸종 위기 종에게',d:'개체군이 5개 이하인 종들이 에너지를 얻고 퍼집니다. 다양성을 지킵니다.',run:s=>{let k=0;for(const a of s.agents){const sp=s.species[a.sp];if(sp.n<=5){a.B=a.ph.Bmax;k++;}}return '위기에 처한 개체군 '+k+'개를 살렸습니다';}}]},
  leap:{t:'진화의 도약',rate:()=>0.25,cond:s=>{const t=topSpecies(s);return t&&s.alive.length>=3?{}:null;},
-  text:()=>'유전자 사이에 새로운 조절 스위치가 생겨났다. 가장 번성한 세 종의 진화를 한 방향으로 크게 밀어 줄 수 있다.',
-  ch:[{l:'지켜본다',d:'아무것도 하지 않는다.',run:()=>'자연선택에 맡겼다'},
-      {l:'더 크게',d:'몸 크기·다세포성이 늘어난다. 큰 몸은 산소와 골격이 필요하다.',cost:15,run:s=>{const ids=s.alive.map(i=>s.species[i]).sort((a,b)=>b.n-a.n).slice(0,3).map(x=>x.id);const k=shiftGenes(s,a=>ids.includes(a.sp),[['size',0.08],['multicell',0.12]]);return '개체군 '+k+'개가 더 크고 복잡해졌다';}},
-      {l:'더 똑똑하고 협동적으로',d:'신경 복잡도·사회성·감각이 늘어난다. 유지비도 늘어난다.',cost:20,run:s=>{const ids=s.alive.map(i=>s.species[i]).sort((a,b)=>b.n-a.n).slice(0,3).map(x=>x.id);const k=shiftGenes(s,a=>ids.includes(a.sp),[['neural',0.1],['social',0.1],['sensing',0.08]]);return '개체군 '+k+'개가 더 영리하고 협동적이 되었다';}}]},
+  text:()=>'유전자 사이에 새로운 조절 스위치가 생겨났습니다. 가장 번성한 세 종의 진화를 한 방향으로 크게 밀어 줄 수 있습니다.',
+  ch:[{l:'지켜봅니다',d:'아무것도 하지 않습니다.',run:()=>'자연선택에 맡겼습니다'},
+      {l:'더 크게',d:'몸 크기·다세포성이 늘어납니다. 큰 몸은 산소와 골격이 필요합니다.',cost:15,run:s=>{const ids=s.alive.map(i=>s.species[i]).sort((a,b)=>b.n-a.n).slice(0,3).map(x=>x.id);const k=shiftGenes(s,a=>ids.includes(a.sp),[['size',0.08],['multicell',0.12]]);return '개체군 '+k+'개가 더 크고 복잡해졌습니다';}},
+      {l:'더 똑똑하고 협동적으로',d:'신경 복잡도·사회성·감각이 늘어납니다. 유지비도 늘어납니다.',cost:20,run:s=>{const ids=s.alive.map(i=>s.species[i]).sort((a,b)=>b.n-a.n).slice(0,3).map(x=>x.id);const k=shiftGenes(s,a=>ids.includes(a.sp),[['neural',0.1],['social',0.1],['sensing',0.08]]);return '개체군 '+k+'개가 더 영리하고 협동적이 되었습니다';}}]},
  smart:{t:'지성의 갈림길',rate:()=>0.8,cond:s=>{let best=null;for(const id of s.alive){const sp=s.species[id];const V=decode(sp.ref);if(V.neural>0.75&&V.multicell>0.5&&(!best||sp.n>best.n))best=sp;}return best&&!s.ms._ismart?{sp:best.id}:null;},
   pre:s=>{s.ms._ismart={t:s.t,y:s.years};},
-  text:(s,c)=>`${E.spName(s.species[c.sp])}이(가) 도구를 쓰고 불을 다루기 시작했다. 이들의 앞날은?`,
-  ch:[{l:'지켜본다',d:'자연선택에 맡긴다.',run:(s,c)=>E.spName(s.species[c.sp])+'의 앞날은 그들 스스로에게 맡겨졌다'},
-      {l:'문명을 꽃피운다',d:'이 종이 크게 번성하고 뇌가 더 발달한다. 대신 불과 농업으로 CO₂가 늘어난다.',run:(s,c)=>{const k=shiftGenes(s,a=>a.sp===c.sp,[['neural',0.12],['social',0.1]]);for(const a of s.agents)if(a.sp===c.sp)a.B=Math.min(a.ph.Bmax,a.B*2);s.atm.CO2+=0.004;return E.spName(s.species[c.sp])+' 개체군 '+k+'개가 문명을 일으켰다 — 대기 CO₂ 증가';}},
-      {l:'시련을 준다',d:'이 종의 개체군 절반이 사라진다. 살아남은 쪽은 더 강인해진다.',run:(s,c)=>{let k=0;const out=[];for(const a of s.agents){if(a.sp===c.sp&&s.rng()<0.5){k++;s.cell.D[a.c]+=a.B*0.5;}else out.push(a);}s.agents=out;countSpecies(s);shiftGenes(s,a=>a.sp===c.sp,[['ttol',0.08],['radres',0.08]]);return E.spName(s.species[c.sp])+' 개체군 '+k+'개가 사라지고 남은 이들은 강인해졌다';}}]},
+  text:(s,c)=>`${E.spName(s.species[c.sp])}이(가) 도구를 쓰고 불을 다루기 시작했습니다. 이들의 앞날은?`,
+  ch:[{l:'지켜봅니다',d:'자연선택에 맡깁니다.',run:(s,c)=>E.spName(s.species[c.sp])+'의 앞날은 그들 스스로에게 맡겨졌습니다'},
+      {l:'문명을 꽃피웁니다',d:'이 종이 크게 번성하고 뇌가 더 발달합니다. 대신 불과 농업으로 CO₂가 늘어납니다.',run:(s,c)=>{const k=shiftGenes(s,a=>a.sp===c.sp,[['neural',0.12],['social',0.1]]);for(const a of s.agents)if(a.sp===c.sp)a.B=Math.min(a.ph.Bmax,a.B*2);s.atm.CO2+=0.004;return E.spName(s.species[c.sp])+' 개체군 '+k+'개가 문명을 일으켰습니다 — 대기 CO₂ 증가';}},
+      {l:'시련을 줍니다',d:'이 종의 개체군 절반이 사라집니다. 살아남은 쪽은 더 강인해집니다.',run:(s,c)=>{let k=0;const out=[];for(const a of s.agents){if(a.sp===c.sp&&s.rng()<0.5){k++;s.cell.D[a.c]+=a.B*0.5;}else out.push(a);}s.agents=out;countSpecies(s);shiftGenes(s,a=>a.sp===c.sp,[['ttol',0.08],['radres',0.08]]);return E.spName(s.species[c.sp])+' 개체군 '+k+'개가 사라지고 남은 이들은 강인해졌습니다';}}]},
 };
 E.IEV=IEV;
 function interCheck(s,force){
@@ -896,18 +896,18 @@ E.spend=function(s,c){if(!s.cfg.power)return true;if(s.power<c)return false;s.po
 // 선택지 비용·성공 확률(실패하면 다른 결과)
 (function(){const X=(k,i,o)=>Object.assign(IEV[k].ch[i],o);
  X('asteroid',1,{cost:30,p:0.75,fail:s=>'궤도 수정 실패! '+EV.impact.run(s,true,10)});
- X('asteroid',2,{cost:20,p:0.85,fail:s=>'유도 실패, 대륙에 떨어졌다! '+EV.impact.run(s,true,10)});
+ X('asteroid',2,{cost:20,p:0.85,fail:s=>'유도 실패, 대륙에 떨어졌습니다! '+EV.impact.run(s,true,10)});
  X('dominant',1,{cost:25});X('dominant',2,{cost:20});
  X('oxygen',1,{cost:20});X('oxygen',2,{cost:20});
- X('cold',1,{cost:25});X('cold',2,{cost:35,p:0.8,fail:s=>{s.fx.cold=Math.min(1,s.fx.cold+0.4);const k=killWhere(s,()=>0.1);return '유전자 주입이 부작용을 일으켰다! 개체군 '+pct(k)+' 소멸, 냉각은 계속된다';}});
+ X('cold',1,{cost:25});X('cold',2,{cost:35,p:0.8,fail:s=>{s.fx.cold=Math.min(1,s.fx.cold+0.4);const k=killWhere(s,()=>0.1);return '유전자 주입이 부작용을 일으켰습니다! 개체군 '+pct(k)+' 소멸, 냉각은 계속됩니다';}});
  X('hot',1,{cost:20});X('hot',2,{cost:25});
- X('alien',1,{cost:10});X('alien',2,{cost:15,p:0.7,fail:s=>{const t=topSpecies(s);if(!t)return '실패';let k=0;for(const a of s.agents)if(a.sp===t.id&&s.rng()<0.6){a.B*=0.3;k++;}return '이식된 외계 유전자가 거부 반응을 일으켰다! '+E.spName(t)+' 개체군 '+k+'개가 쇠약해졌다';}});
+ X('alien',1,{cost:10});X('alien',2,{cost:15,p:0.7,fail:s=>{const t=topSpecies(s);if(!t)return '실패';let k=0;for(const a of s.agents)if(a.sp===t.id&&s.rng()<0.6){a.B*=0.3;k++;}return '이식된 외계 유전자가 거부 반응을 일으켰습니다! '+E.spName(t)+' 개체군 '+k+'개가 쇠약해졌습니다';}});
  X('supernova',1,{cost:30});X('supernova',2,{cost:20});
- X('land',1,{cost:30,p:0.85,fail:s=>{const k=killWhere(s,a=>a.ph.V.habitat>0.2?0.4:0);return '내성 유전자가 제대로 발현되지 않았다! 해안 개체군 '+pct(k)+' 소멸';}});X('land',2,{cost:20});
- X('plague',1,{cost:15});X('plague',2,{cost:25,p:0.9,fail:(s,c)=>IEV.plague.ch[0].run(s,c)+' (면역 유전자가 듣지 않았다)'});
+ X('land',1,{cost:30,p:0.85,fail:s=>{const k=killWhere(s,a=>a.ph.V.habitat>0.2?0.4:0);return '내성 유전자가 제대로 발현되지 않았습니다! 해안 개체군 '+pct(k)+' 소멸';}});X('land',2,{cost:20});
+ X('plague',1,{cost:15});X('plague',2,{cost:25,p:0.9,fail:(s,c)=>IEV.plague.ch[0].run(s,c)+' (면역 유전자가 듣지 않았습니다)'});
  X('volcano',1,{cost:20,p:0.8,fail:s=>'압력 조절 실패! '+EV.basalt.run(s)});X('volcano',2,{cost:10});
  X('flare',1,{cost:20});X('flare',2,{cost:25});
- X('smart',1,{cost:30,p:0.75,fail:(s,c)=>{let k=0;const out=[];for(const a of s.agents){if(a.sp===c.sp&&s.rng()<0.8){k++;s.cell.D[a.c]+=a.B*0.5;}else out.push(a);}s.agents=out;countSpecies(s);s.atm.CO2+=0.02;s.fx.dust=Math.min(1,s.fx.dust+0.4);return '문명이 전쟁으로 스스로 무너졌다! 개체군 '+k+'개 소멸, 잿더미가 하늘을 덮는다';}});
+ X('smart',1,{cost:30,p:0.75,fail:(s,c)=>{let k=0;const out=[];for(const a of s.agents){if(a.sp===c.sp&&s.rng()<0.8){k++;s.cell.D[a.c]+=a.B*0.5;}else out.push(a);}s.agents=out;countSpecies(s);s.atm.CO2+=0.02;s.fx.dust=Math.min(1,s.fx.dust+0.4);return '문명이 전쟁으로 스스로 무너졌습니다! 개체군 '+k+'개 소멸, 잿더미가 하늘을 덮습니다';}});
  X('smart',2,{cost:15});
 })();
 const _resolve=E.resolve;
@@ -917,7 +917,7 @@ E.resolve=function(s,idx){const p=s.pending;if(!p)return null;const c=IEV[p.key]
  const t=_resolve(s,idx);s.lastOutcome={ok,txt:t};return t;};
 // 업적
 const ACH=[
- ['split','첫 종 분화','두 번째 종이 갈라져 나왔다',10,s=>s.species.length>=2],
+ ['split','첫 종 분화','두 번째 종이 갈라져 나왔습니다',10,s=>s.species.length>=2],
  ['d10','다양성 10종','살아있는 종 10종',10,s=>s.alive.length>=10],
  ['d50','다양성 50종','살아있는 종 50종',30,s=>s.alive.length>=50],
  ['d150','생명의 폭발','살아있는 종 150종',60,s=>s.alive.length>=150],
@@ -981,11 +981,11 @@ E.funTick=funTick;
 /* ---------- 문명 ---------- */
 const CIV_ST=[
  {n:'수렵·채집',d:'불과 돌도구를 쓰는 무리 생활',dur:6e4},
- {n:'농업 혁명',d:'작물을 기르고 정착 마을을 이룬다',dur:6e3},
- {n:'고대 문명',d:'도시·문자·금속. 불로 광석을 녹인다',dur:4e3},
- {n:'산업 혁명',d:'화석 연료와 기계. 온실가스 배출이 시작된다',dur:300},
+ {n:'농업 혁명',d:'작물을 기르고 정착 마을을 이룹니다',dur:6e3},
+ {n:'고대 문명',d:'도시·문자·금속. 불로 광석을 녹입니다',dur:4e3},
+ {n:'산업 혁명',d:'화석 연료와 기계. 온실가스 배출이 시작됩니다',dur:300},
  {n:'정보 시대',d:'전기·컴퓨터·지구 규모의 연결',dur:150},
- {n:'우주 시대',d:'행성을 떠나 우주로. 소행성을 막을 수 있다',dur:2e3},
+ {n:'우주 시대',d:'행성을 떠나 우주로. 소행성을 막을 수 있습니다',dur:2e3},
  {n:'항성 간 문명',d:'다른 별로 퍼져 나간 문명',dur:Infinity},
 ];
 E.CIV_ST=CIV_ST;
@@ -1003,10 +1003,10 @@ function civLog(s,kind,txt,key){s.civ.log.push({y:s.years,txt});logEv(s,kind,txt
 function civForm(s,sp){
  const c={sp:sp.id,T0:s.clim.Ts,name:civName(s.rng)+' 문명',stage:0,since:s.years,born:s.years,emit:1,growth:1,nukes:false,defense:0,collapses:0,peak:0,log:[],aquatic:false};
  s.civ=c;for(const a of s.agents)if(a.sp===sp.id)a.civ=1;
- civLog(s,'civ',`문명의 새벽 — ${E.spName(sp)}이(가) 불을 다루고 무리를 이루어 ${c.name}을 세웠다`,'civ');
+ civLog(s,'civ',`문명의 새벽 — ${E.spName(sp)}이(가) 불을 다루고 무리를 이루어 ${c.name}을 세웠습니다`,'civ');
  s.anim.push({k:'era',txt:c.name+' 탄생'});
- // 문명은 수천 년 단위로 바뀌므로 시간 흐름을 자동으로 늦춘다(문명이 사라지거나 별로 떠나면 되돌아간다)
- if(s.cfg.tick>1000){s.baseTick=s.cfg.tick;E.setTick(s,500);logEv(s,'event','문명을 관찰하기 위해 시간 흐름을 늦췄다(1단계 = 500년, 문명이 발전할수록 더 촘촘해진다)');}
+ // 문명은 수천 년 단위로 바뀌므로 시간 흐름을 자동으로 늦춥니다(문명이 사라지거나 별로 떠나면 되돌아갑니다)
+ if(s.cfg.tick>1000){s.baseTick=s.cfg.tick;E.setTick(s,500);logEv(s,'event','문명을 관찰하기 위해 시간 흐름을 늦췄습니다(1단계 = 500년, 문명이 발전할수록 더 촘촘해집니다)');}
 }
 function civAsk(s,key){const ev=IEV[key];if(!ev||s.pending||s.noInteract||(s.cfg.inter==null?1:s.cfg.inter)<=0)return;const ctx=ev.cond?ev.cond(s):{};if(!ctx)return;if(ev.pre)ev.pre(s);s.pending={key,ctx,t:ev.t,text:ev.text(s,ctx),ch:ev.ch.map(c=>({l:c.l,d:c.d})),y:s.years};}
 const civTickFor=c=>c.stage===0?500:c.stage<=2?100:10; // 단계가 빨라질수록 더 촘촘한 시간으로
@@ -1015,33 +1015,33 @@ function civTick(s){
  const c=s.civ;
  if(!c){if(!s.civWin&&s.t%5===0){const cand=civCandidate(s);if(cand){const V=cand.V,R=E.CIV_REQ;if(V.neural>=R.neural&&V.social>=R.social&&V.size>=R.size&&V.multicell>0.5&&V.cell_i===1&&cand.sp.n>=R.n)civForm(s,cand.sp);}}return;}
  const mem=civMembers(s);
- if(!mem.length){civLog(s,'bad',`${c.name}이(가) 사라졌다 — 문명을 이룬 종이 모두 멸종했다`);s.civHist=(s.civHist||[]).concat([{name:c.name,stage:c.stage,from:c.born,to:s.years}]);s.civ=null;if(s.baseTick&&s.cfg.tick!==s.baseTick){E.setTick(s,s.baseTick);logEv(s,'event','시간 흐름이 지질 시간(1단계='+E.fmtYears(s.baseTick)+')으로 돌아왔다');}return;}
+ if(!mem.length){civLog(s,'bad',`${c.name}이(가) 사라졌습니다 — 문명을 이룬 종이 모두 멸종했습니다`);s.civHist=(s.civHist||[]).concat([{name:c.name,stage:c.stage,from:c.born,to:s.years}]);s.civ=null;if(s.baseTick&&s.cfg.tick!==s.baseTick){E.setTick(s,s.baseTick);logEv(s,'event','시간 흐름이 지질 시간(1단계='+E.fmtYears(s.baseTick)+')으로 돌아왔습니다');}return;}
  const tk=s.cfg.tick;const C=s.cell;
  let land=0,hab=0,via=0,aggr=0;for(const a of mem){if(!C.ocean[a.c])land++;hab+=a.ph.V.habitat;via+=a.via;aggr+=a.ph.V.aggress;}
  hab/=mem.length;via/=mem.length;aggr/=mem.length;c.aquatic=hab<0.5;c.pop=mem.length;c.via=via;c.aggr=aggr;if(mem.length>c.peak)c.peak=mem.length;
- // 문명 구성원: 협력·도구로 더 잘 살고 더 잘 퍼진다
+ // 문명 구성원: 협력·도구로 더 잘 살고 더 잘 퍼집니다
  const f=Math.min(1,tk/500);if(mem.length<s.cfg.cap*0.2){const bo=1+0.04*(c.stage+1)*c.growth*f;for(const a of mem){a.B=Math.min(a.ph.Bmax,a.B*bo+0.02*c.stage*f);}}
  // 다른 생물에 대한 압력(서식지 잠식·사냥)
  if(c.stage>=1){const occ=new Uint8Array(s.W*s.H);for(const a of mem)occ[a.c]=1;const press=Math.min(0.12,0.01*c.stage*(c.wild==='hunt'?1.8:c.wild==='keep'?0.6:1)*Math.min(1,tk/1000));for(const a of s.agents){if(a.civ||!occ[a.c])continue;if(c.wild==='keep'&&a.ph.wP>0.5){a.B=Math.min(a.ph.Bmax,a.B*1.05);continue;}a.B*=1-press;}}
- // 배출(산업 이후). 인류는 약 170년간 대기 CO2를 약 0.00013 bar 늘렸다
+ // 배출(산업 이후). 인류는 약 170년간 대기 CO2를 약 0.00013 bar 늘렸습니다
  if(c.stage>=3){const e=8e-5*(tk/100)*Math.min(1.5,mem.length/100)*c.emit*(c.stage>=4?1.3:1);s.atm.CO2+=Math.min(e,0.01);s.atm.CH4+=e*0.01;c.co2rate=e/(tk/100);}else if(c.stage>=1){s.atm.CH4+=2e-7*(tk/100);c.co2rate=0;}else c.co2rate=0;
  c.defense=c.stage>=5?0.95:c.stage>=4?0.5:0;
  // 다음 단계
  let block=null;
- if(c.stage>=1&&c.aquatic)block='물속에서는 불을 피울 수 없어 금속·기계 문명으로 나아갈 수 없다(육상 적응 50% 이상 필요)';
- else if(c.stage>=1&&s.atm.O2<0.1)block='대기 산소가 0.1 bar보다 적어 불이 잘 붙지 않는다(금속을 녹이려면 불이 필요)';
+ if(c.stage>=1&&c.aquatic)block='물속에서는 불을 피울 수 없어 금속·기계 문명으로 나아갈 수 없습니다(육상 적응 50% 이상 필요)';
+ else if(c.stage>=1&&s.atm.O2<0.1)block='대기 산소가 0.1 bar보다 적어 불이 잘 붙지 않습니다(금속을 녹이려면 불이 필요)';
  c.block=block;
- // 막혀 있으면 오래 느린 시간으로 둘 이유가 없다 → 지질 시간으로, 막힘이 풀리면 다시 느리게
- if(block){c.blockT=(c.blockT||0)+tk;if(c.blockT>5e4&&s.baseTick&&s.cfg.tick<s.baseTick){c.wasBlocked=1;E.setTick(s,s.baseTick);civLog(s,'event',c.name+'이(가) 정체에 빠졌다('+block.split('(')[0]+'). 시간 흐름을 지질 시간으로 되돌린다');}}
- else{c.blockT=0;if(c.wasBlocked&&c.stage>=1&&s.cfg.tick>1000&&c.stage<6){c.wasBlocked=0;if(!s.baseTick)s.baseTick=s.cfg.tick;E.setTick(s,civTickFor(c));civLog(s,'event',c.name+'의 정체가 풀렸다. 시간 흐름을 다시 늦춘다');}
+ // 막혀 있으면 오래 느린 시간으로 둘 이유가 없습니다 → 지질 시간으로, 막힘이 풀리면 다시 느리게
+ if(block){c.blockT=(c.blockT||0)+tk;if(c.blockT>5e4&&s.baseTick&&s.cfg.tick<s.baseTick){c.wasBlocked=1;E.setTick(s,s.baseTick);civLog(s,'event',c.name+'이(가) 정체에 빠졌습니다('+block.split('(')[0]+'). 시간 흐름을 지질 시간으로 되돌립니다');}}
+ else{c.blockT=0;if(c.wasBlocked&&c.stage>=1&&s.cfg.tick>1000&&c.stage<6){c.wasBlocked=0;if(!s.baseTick)s.baseTick=s.cfg.tick;E.setTick(s,civTickFor(c));civLog(s,'event',c.name+'의 정체가 풀렸습니다. 시간 흐름을 다시 늦춥니다');}
   else if(s.cfg.tick<=1000&&c.stage<6&&s.cfg.tick!==civTickFor(c))E.setTick(s,civTickFor(c));}
  if(!block&&c.stage<6){const p=1-Math.exp(-tk/CIV_ST[c.stage].dur*Math.sqrt(c.growth));if(s.rng()<p){c.stage++;c.since=s.years;const st=CIV_ST[c.stage];civLog(s,'civ',`${c.name} — ${st.n}: ${st.d}`);s.anim.push({k:'era',txt:c.name+' · '+st.n});
    c.asked=c.asked||{};const ask={1:'civWild',3:'civInd',4:'civNuke',5:'civSpace'}[c.stage];if(ask&&!c.asked[ask]){c.asked[ask]=1;civAsk(s,ask);}
-   if(c.stage===6){civLog(s,'big',`${c.name}이(가) 다른 별에 닿았다 — 이 행성의 생명은 이제 은하로 퍼져 나간다`);s.civWin=s.civWin||{y:s.years,name:c.name};
+   if(c.stage===6){civLog(s,'big',`${c.name}이(가) 다른 별에 닿았습니다 — 이 행성의 생명은 이제 은하로 퍼져 나갑니다`);s.civWin=s.civWin||{y:s.years,name:c.name};
     s.civHist=(s.civHist||[]).concat([{name:c.name,stage:6,from:c.born,to:s.years,win:true}]);for(const a of mem)a.civ=0;s.civ=null;
-    if(s.baseTick&&s.cfg.tick!==s.baseTick){E.setTick(s,s.baseTick);logEv(s,'event','시간 흐름이 지질 시간으로 돌아왔다');}return;}}}
+    if(s.baseTick&&s.cfg.tick!==s.baseTick){E.setTick(s,s.baseTick);logEv(s,'event','시간 흐름이 지질 시간으로 돌아왔습니다');}return;}}}
  // 붕괴 위험(1000년당): 전쟁·기후·핵
- const agr=c.stage===1?0.25:1; // 막 농업에 들어선 문명은 수렵·채집으로 잘 되돌아가지 않는다(붕괴 위험 1/4)
+ const agr=c.stage===1?0.25:1; // 막 농업에 들어선 문명은 수렵·채집으로 잘 되돌아가지 않습니다(붕괴 위험 1/4)
  const pf=c.peaceUntil>s.years?0.2:1,war=0.012*aggr*(1+c.stage)*agr*pf,clim=(Math.max(0,0.45-via)*0.04+(c.stage>=3?Math.max(0,(s.clim.Ts-c.T0)-2)*0.05:0))*agr,nuke=c.nukes&&c.stage>=4?0.6*(0.3+aggr)*pf:0;
  c.risk={war,clim,nuke};
  if(c.stage>=1&&c.stage<6){let p=1-Math.exp(-(war+clim+nuke)*tk/1000);if(tk>2e4)p=Math.min(p,0.08);const fw=c.forceWar;c.forceWar=0;if(fw)p=1;if(s.rng()<p){
@@ -1051,30 +1051,30 @@ function civTick(s){
   else{why='기후 재앙과 기근';kill=0.4;drop=Math.min(c.stage,1);}
   let k=0;const out=[];for(const a of s.agents){if(a.civ&&s.rng()<kill){k++;C.D[a.c]+=a.B*0.5;}else out.push(a);}s.agents=out;countSpecies(s);
   c.stage=Math.max(0,c.stage-drop);c.since=s.years;c.collapses++;c.lastCollapse=s.years;c.collapsedFrom=c.stage+drop;
-  civLog(s,'bad',EN?`${c.name} collapsed (${why}) — lost ${k} populations and fell back to the ${CIV_ST[c.stage].n} stage`:`${c.name} 붕괴 — ${why}${/[가-힣]$/.test(why)&&((why.charCodeAt(why.length-1)-0xac00)%28)?'으로':'로'} 개체군 ${k}개를 잃고 ${CIV_ST[c.stage].n} 단계로 후퇴했다`);updateClimate(s);}}
+  civLog(s,'bad',EN?`${c.name} collapsed (${why}) — lost ${k} populations and fell back to the ${CIV_ST[c.stage].n} stage`:`${c.name} 붕괴 — ${why}${/[가-힣]$/.test(why)&&((why.charCodeAt(why.length-1)-0xac00)%28)?'으로':'로'} 개체군 ${k}개를 잃고 ${CIV_ST[c.stage].n} 단계로 후퇴했습니다`);updateClimate(s);}}
  if(c.collapses&&c.stage>(c.collapsedFrom||0))c.recovered=true;
 }
 E.civTick=civTick;
-// 문명 선택 사건(단계 진입 때 바로 묻는다)
+// 문명 선택 사건(단계 진입 때 바로 묻습니다)
 Object.assign(IEV,{
  civWild:{t:'다른 생물과의 관계',rate:()=>0,cond:s=>s.civ?{}:null,
-  text:s=>`${s.civ.name}이(가) 농사를 시작했다. 주변의 다른 생물들을 어떻게 대할 것인가?`,
-  ch:[{l:'사냥하고 개척한다',d:'문명이 빨리 성장하지만 주변 생물이 크게 줄어든다(대멸종 위험).',run:s=>{s.civ.wild='hunt';s.civ.growth=1.3;return '숲을 태우고 사냥터를 넓혔다';}},
-      {l:'가축·작물로 길들인다',d:'식물형 생물이 문명과 함께 번성한다. 성장은 보통.',run:s=>{s.civ.wild='keep';return '작물과 가축을 길들이기 시작했다';}},
-      {l:'자연과 공존한다',d:'주변 생물 피해가 적다. 대신 성장이 느리다.',run:s=>{s.civ.wild='coexist';s.civ.growth=0.75;return '숲과 바다를 지키며 천천히 성장하기로 했다';}}]},
+  text:s=>`${s.civ.name}이(가) 농사를 시작했습니다. 주변의 다른 생물들을 어떻게 대할 것인가?`,
+  ch:[{l:'사냥하고 개척합니다',d:'문명이 빨리 성장하지만 주변 생물이 크게 줄어듭니다(대멸종 위험).',run:s=>{s.civ.wild='hunt';s.civ.growth=1.3;return '숲을 태우고 사냥터를 넓혔습니다';}},
+      {l:'가축·작물로 길들입니다',d:'식물형 생물이 문명과 함께 번성합니다. 성장은 보통.',run:s=>{s.civ.wild='keep';return '작물과 가축을 길들이기 시작했습니다';}},
+      {l:'자연과 공존합니다',d:'주변 생물 피해가 적습니다. 대신 성장이 느립니다.',run:s=>{s.civ.wild='coexist';s.civ.growth=0.75;return '숲과 바다를 지키며 천천히 성장하기로 했습니다';}}]},
  civInd:{t:'산업 혁명의 갈림길',rate:()=>0,cond:s=>s.civ?{}:null,
-  text:s=>`${s.civ.name}이(가) 기계를 발명했다. 어떤 에너지로 문명을 움직일 것인가? (지금 대기 CO₂ ${(s.atm.CO2*1000).toFixed(2)} mbar)`,
-  ch:[{l:'화석 연료를 마음껏',d:'발전이 빠르지만 CO₂ 배출이 1.6배. 기후가 무너지면 문명도 무너진다.',run:s=>{s.civ.emit=1.6;s.civ.growth*=1.4;return '석탄과 석유가 문명을 밀어 올린다';}},
-      {l:'균형을 잡는다',d:'보통 속도, 보통 배출.',run:()=>'에너지원을 섞어 쓰기로 했다'},
-      {l:'청정 에너지 우선',d:'배출을 30%로 줄이는 대신 발전이 느리다.',cost:15,run:s=>{s.civ.emit=0.3;s.civ.growth*=0.7;return '태양·바람·핵융합 연구에 힘을 쏟는다';}}]},
+  text:s=>`${s.civ.name}이(가) 기계를 발명했습니다. 어떤 에너지로 문명을 움직일 것인가? (지금 대기 CO₂ ${(s.atm.CO2*1000).toFixed(2)} mbar)`,
+  ch:[{l:'화석 연료를 마음껏',d:'발전이 빠르지만 CO₂ 배출이 1.6배. 기후가 무너지면 문명도 무너집니다.',run:s=>{s.civ.emit=1.6;s.civ.growth*=1.4;return '석탄과 석유가 문명을 밀어 올립니다';}},
+      {l:'균형을 잡습니다',d:'보통 속도, 보통 배출.',run:()=>'에너지원을 섞어 쓰기로 했습니다'},
+      {l:'청정 에너지 우선',d:'배출을 30%로 줄이는 대신 발전이 느립니다.',cost:15,run:s=>{s.civ.emit=0.3;s.civ.growth*=0.7;return '태양·바람·핵융합 연구에 힘을 쏟습니다';}}]},
  civNuke:{t:'원자의 불',rate:()=>0,cond:s=>s.civ?{}:null,
-  text:s=>`${s.civ.name}이(가) 원자핵의 힘을 알아냈다. 포식성이 높은 종일수록 전쟁에 쓸 가능성이 크다(이 문명의 공격성 ${Math.round((s.civ.aggr||0)*100)}%).`,
-  ch:[{l:'핵무기를 만든다',d:'핵전쟁으로 문명이 무너질 위험이 생긴다.',run:s=>{s.civ.nukes=true;return '핵무기가 만들어졌다';}},
-      {l:'국제 조약으로 금지',d:'핵전쟁 위험이 없다.',cost:10,run:s=>{s.civ.nukes=false;return '핵무기 금지 조약이 맺어졌다';}}]},
+  text:s=>`${s.civ.name}이(가) 원자핵의 힘을 알아냈습니다. 포식성이 높은 종일수록 전쟁에 쓸 가능성이 큽니다(이 문명의 공격성 ${Math.round((s.civ.aggr||0)*100)}%).`,
+  ch:[{l:'핵무기를 만듭니다',d:'핵전쟁으로 문명이 무너질 위험이 생깁니다.',run:s=>{s.civ.nukes=true;return '핵무기가 만들어졌습니다';}},
+      {l:'국제 조약으로 금지',d:'핵전쟁 위험이 없습니다.',cost:10,run:s=>{s.civ.nukes=false;return '핵무기 금지 조약이 맺어졌습니다';}}]},
  civSpace:{t:'우주로',rate:()=>0,cond:s=>s.civ?{}:null,
-  text:s=>`${s.civ.name}이(가) 행성 궤도에 올랐다. 이제 무엇에 힘을 쏟을 것인가?`,
-  ch:[{l:'별을 향해 전력 질주',d:'항성 간 문명으로 가는 속도가 2배.',run:s=>{s.civ.growth*=2;return '다른 별로 향하는 배를 짓기 시작했다';}},
-      {l:'고향 행성을 먼저 복원',d:'대기 CO₂를 산업 이전 수준 쪽으로 되돌리고 기후 위험을 줄인다. 우주 진출은 느려진다.',cost:20,run:s=>{s.atm.CO2=Math.max(s.atm.CO2*0.4,4e-4);s.civ.emit=0.1;s.civ.growth*=0.7;return '탄소를 다시 땅속에 가두며 행성을 되살린다';}}]},
+  text:s=>`${s.civ.name}이(가) 행성 궤도에 올랐습니다. 이제 무엇에 힘을 쏟을 것인가?`,
+  ch:[{l:'별을 향해 전력 질주',d:'항성 간 문명으로 가는 속도가 2배.',run:s=>{s.civ.growth*=2;return '다른 별로 향하는 배를 짓기 시작했습니다';}},
+      {l:'고향 행성을 먼저 복원',d:'대기 CO₂를 산업 이전 수준 쪽으로 되돌리고 기후 위험을 줄입니다. 우주 진출은 느려집니다.',cost:20,run:s=>{s.atm.CO2=Math.max(s.atm.CO2*0.4,4e-4);s.civ.emit=0.1;s.civ.growth*=0.7;return '탄소를 다시 땅속에 가두며 행성을 되살립니다';}}]},
 });
 
 /* ---------- 유전자 조작·인공 선택·이름 ---------- */
@@ -1085,7 +1085,7 @@ E.editSpecies=function(s,spId,g,mode){
  else{sp.ref=new Float32Array(g);const V=decode(g);sp.desc=E.describe(V);sp.kind=E.kindOf(V);sp.edited=true;}
  for(const a of list){a.g=new Float32Array(g);a.sp=target.id;a.ph=pheno(a.g,s);a.rgb=null;a.rgbP=null;}
  countSpecies(s);
- logEv(s,'event','[유전자 조작] '+E.spName(sp)+(mode==='split'?' 개체군 '+list.length+'개를 새 종 '+E.spName(target)+'(으)로 분리':' 전체('+list.length+'개)의 유전체를 다시 썼다'));
+ logEv(s,'event','[유전자 조작] '+E.spName(sp)+(mode==='split'?' 개체군 '+list.length+'개를 새 종 '+E.spName(target)+'(으)로 분리':' 전체('+list.length+'개)의 유전체를 다시 썼습니다'));
  return target;
 };
 E.addSelection=function(s,spId,gi,dir,str){const id=s.sel.length;let sm=0,sn=0;for(const a of s.agents)if(a.sp===spId){sm+=a.g[gi];sn++;}const se={id,root:spId,gi,dir,str,on:true,mean:sn?sm/sn:0,start:sn?sm/sn:0,from:s.years};s.sel.push(se);let k=0;for(const a of s.agents)if(a.sp===spId){a.sel=id;k++;}
@@ -1094,32 +1094,32 @@ E.stopSelection=function(s,id){const se=s.sel[id];if(!se)return;se.on=false;logE
 E.rename=function(s,spId,name){const sp=s.species[spId];const nm=(name||'').trim().slice(0,40);sp.custom=nm||null;};
 
 /* ---------- 티핑포인트 ----------
- 양의 되먹임이 있는 상태는 문턱을 넘으면 스스로 굴러가고, 되돌리려면 넘어간 문턱보다 훨씬 좋은 조건이 필요하다(이력 현상). */
+ 양의 되먹임이 있는 상태는 문턱을 넘으면 스스로 굴러가고, 되돌리려면 넘어간 문턱보다 훨씬 좋은 조건이 필요합니다(이력 현상). */
 E.TIP={soilVc:0.4,soilG:1e7,soilE:1e6,euxOn:1,euxOff:0.5,colOn:0.2,colOff:0.45,goe:0.003};
 function tipTick(s,lfill,tk){const C=s.cell,N=s.W*s.H,dt=s.cfg.tick,T=s.tip,TP=E.TIP;
- // ① 토양–식생: 식물이 흙을 만들고, 흙이 식물을 키운다. 식생이 문턱 아래로 줄면 흙이 씻겨 나간다
+ // ① 토양–식생: 식물이 흙을 만들고, 흙이 식물을 키웁니다. 식생이 문턱 아래로 줄면 흙이 씻겨 나갑니다
  const g=dt/TP.soilG,e=dt/TP.soilE;let hm=0,la=0,gr=0;
  for(let c=0;c<N;c++){if(C.ocean[c])continue;const cp=C.capP[c];const v=cp>0?lfill[c]/cp:0;let S=C.hum[c];
   S=v>0.03?(S+g*v)/(1+g*v+e*Math.max(0,1-v/TP.soilVc)):S/(1+e);C.hum[c]=S;const ar=C.area[c];hm+=S*ar;la+=ar;if(S>0.4)gr+=ar;}
  s.humMean=la?hm/la:0;const so=T.soil;so.gf=la?gr/la:0;so.peak=Math.max(so.peak*Math.exp(-dt/3e8),so.gf);
- const dwell=so.y==null||s.years-so.y>1e8; // 짧은 출렁임은 상태 전환으로 치지 않는다
- if(so.state!=='green'&&so.gf>0.25&&(so.state==='none'||(so.gf>0.8*so.peak&&dwell))){if(so.state==='desert'){logEv(s,'good','토양·식생이 되살아났다 — 사막화를 되돌렸다');}else logEv(s,'tip','티핑포인트: 육지 녹화 — 식물과 토양이 서로를 키우는 체계가 자리 잡았다. 풍화가 빨라져 CO₂가 줄고 행성이 식는다','tip_green');so.state='green';so.y=s.years;}
- else if(so.state==='green'&&so.gf<0.45*so.peak&&so.peak>0.25&&dwell){so.state='desert';so.y=s.years;so.n++;logEv(s,'tip','티핑포인트: 사막화 — 식생이 무너지자 흙이 씻겨 나가 식물이 다시 자리 잡기 어려워졌다','tip_desert');}
- // ② 해양 황화: 산소 공급보다 소비(영양분·수온)가 커지면 황산염 환원균이 황화수소를 뿜고, 그것이 산소를 더 빼앗는다
+ const dwell=so.y==null||s.years-so.y>1e8; // 짧은 출렁임은 상태 전환으로 치지 않습니다
+ if(so.state!=='green'&&so.gf>0.25&&(so.state==='none'||(so.gf>0.8*so.peak&&dwell))){if(so.state==='desert'){logEv(s,'good','토양·식생이 되살아났습니다 — 사막화를 되돌렸습니다');}else logEv(s,'tip','티핑포인트: 육지 녹화 — 식물과 토양이 서로를 키우는 체계가 자리 잡았습니다. 풍화가 빨라져 CO₂가 줄고 행성이 식습니다','tip_green');so.state='green';so.y=s.years;}
+ else if(so.state==='green'&&so.gf<0.45*so.peak&&so.peak>0.25&&dwell){so.state='desert';so.y=s.years;so.n++;logEv(s,'tip','티핑포인트: 사막화 — 식생이 무너지자 흙이 씻겨 나가 식물이 다시 자리 잡기 어려워졌습니다','tip_desert');}
+ // ② 해양 황화: 산소 공급보다 소비(영양분·수온)가 커지면 황산염 환원균이 황화수소를 뿜고, 그것이 산소를 더 빼앗습니다
  s.Tbase+=(s.clim.Ts-s.Tbase)*(1-Math.exp(-dt/5e7));
  const eu=T.eux;const raw=0.01*(1+2.5*s.fx.bloom)*(1+0.35*Math.max(0,Math.log2((s.phos||2)/2)))/* 인산염이 많으면 부영양화 */*(1+Math.max(0,s.clim.Ts-s.Tbase)/6)/Math.max(1e-4,s.atm.O2);
  const D=raw*(eu.on?1.8:1);eu.D+=(D-eu.D)*Math.min(1,dt/1e6*0.5);
- if(s.atm.O2>0.05)eu.armed=true; // 바다 전체에 산소가 퍼진 뒤에야 '산소 바다'가 무너질 수 있다
- if(eu.armed){if(!eu.on&&eu.D>TP.euxOn){eu.on=true;eu.y=s.years;eu.n++;logEv(s,'tip','티핑포인트: 해양 황화 — 바다가 산소를 잃고 황화수소로 가득 찼다. 황화수소가 산소를 더 빼앗아 스스로 지속된다','tip_eux');}
-  else if(eu.on&&eu.D<TP.euxOff){eu.on=false;eu.y=s.years;logEv(s,'good','바다에 산소가 돌아왔다 — 해양 황화가 끝났다');}}
+ if(s.atm.O2>0.05)eu.armed=true; // 바다 전체에 산소가 퍼진 뒤에야 '산소 바다'가 무너질 수 있습니다
+ if(eu.armed){if(!eu.on&&eu.D>TP.euxOn){eu.on=true;eu.y=s.years;eu.n++;logEv(s,'tip','티핑포인트: 해양 황화 — 바다가 산소를 잃고 황화수소로 가득 찼습니다. 황화수소가 산소를 더 빼앗아 스스로 지속됩니다','tip_eux');}
+  else if(eu.on&&eu.D<TP.euxOff){eu.on=false;eu.y=s.years;logEv(s,'good','바다에 산소가 돌아왔습니다 — 해양 황화가 끝났습니다');}}
  eu.e+=((eu.on?1:0)-eu.e)*Math.min(1,dt/2e6);if(eu.e<0.003)eu.e=0;
- // ③ 생태계 붕괴: 다양성·기능이 무너지면 회복력이 빠르게 줄고, 되살아나는 데는 훨씬 오래 걸린다
+ // ③ 생태계 붕괴: 다양성·기능이 무너지면 회복력이 빠르게 줄고, 되살아나는 데는 훨씬 오래 걸립니다
  if(s.t%5===0||!s.eco)s.eco=E.ecology(s);
  const co=T.col,Sn=s.alive.length;co.Smax=Math.max(co.Smax*Math.exp(-dt/5e7),Sn);
  const tgt=(s.eco?s.eco.stab:0)*Math.min(1,Sn/(0.5*co.Smax));co.R+=(tgt-co.R)*(1-Math.exp(-dt/(tgt<co.R?1e6:1e7)));
  if(co.R>0.5)co.armed=true;
- if(co.armed&&!co.on&&co.R<TP.colOn){co.on=true;co.y=s.years;co.n++;logEv(s,'tip','티핑포인트: 생태계 붕괴 — 기능 그룹이 무너져 영양분 순환이 끊겼다. 회복에 수천만 년이 걸릴 수 있다','tip_col');}
- else if(co.on&&co.R>TP.colOff){co.on=false;co.y=s.years;logEv(s,'good','생태계가 회복됐다 — 먹이그물과 영양분 순환이 다시 이어졌다');}
+ if(co.armed&&!co.on&&co.R<TP.colOn){co.on=true;co.y=s.years;co.n++;logEv(s,'tip','티핑포인트: 생태계 붕괴 — 기능 그룹이 무너져 영양분 순환이 끊겼습니다. 회복에 수천만 년이 걸릴 수 있습니다','tip_col');}
+ else if(co.on&&co.R>TP.colOff){co.on=false;co.y=s.years;logEv(s,'good','생태계가 회복됐습니다 — 먹이그물과 영양분 순환이 다시 이어졌습니다');}
 }
 E.tipRisk=function(s){const T=s.tip,TP=E.TIP;return {
  goe:{v:T.goe.done?1:Math.min(1,s.atm.O2/TP.goe),on:T.goe.done},
@@ -1128,7 +1128,7 @@ E.tipRisk=function(s){const T=s.tip,TP=E.TIP;return {
  col:{v:T.col.armed?Math.min(1.5,TP.colOn/Math.max(0.01,T.col.R)):0,on:T.col.on}};};
 /* ---------- 생태계 분석 ----------
  영양 단계(TL): 생산자=1, 분해자=2(죽은 유기물이 1단계), 포식자=1+먹이의 평균 TL(최근 실제로 먹은 양으로 가중).
- 혼합영양은 에너지를 얻는 비율대로 섞는다. 다양성은 섀넌 지수 H=-Σp·ln p, 균등도 J=H/ln S. */
+ 혼합영양은 에너지를 얻는 비율대로 섞습니다. 다양성은 섀넌 지수 H=-Σp·ln p, 균등도 J=H/ln S. */
 E.ROLES={prodP:['광합성 생산자','#7ddc6a'],prodC:['화학합성 생산자','#ffb36b'],mix:['혼합영양','#c9d36b'],dec:['분해자','#b48a6a'],cons:['1차 소비자','#6cc6ff'],top:['상위 포식자','#ff6b8a']};
 E.ecology=function(s){
  const A=s.agents,C=s.cell,M={};let tot=0,totB=0;const hab={deep:0,shallow:0,land:0};
@@ -1146,10 +1146,10 @@ E.ecology=function(s){
   fr[m.role]+=m.bio/totB;nr[m.role]++;m.prey=0;m.preds=0;}
  let fsum=0;for(const m of L)for(const k in m.fl){if(!M[k])continue;links.push([+k,m.id,m.fl[k]]);fsum+=m.fl[k];M[k].preds++;m.prey++;}
  const S=L.length,J=S>1?H/Math.log(S):0;const conn=S>0?links.filter(l=>l[2]>fsum*0.002).length/S:0; // 연결 밀도: 종 하나당 평균 먹이 관계 수
- // 핵심종: 먹이 관계로 이어진 종이 많은데 생물량은 적은 종(사라지면 영향이 몸집보다 크다)
+ // 핵심종: 먹이 관계로 이어진 종이 많은데 생물량은 적은 종(사라지면 영향이 몸집보다 큽니다)
  for(const m of L){const deg=m.prey+m.preds;m.key=deg*(m.TL-0.5)/Math.sqrt(Math.max(0.002,m.bio/totB));}
  const key=L.filter(m=>m.prey+m.preds>=3).sort((a,b)=>b.key-a.key).slice(0,3).map(m=>m.id);
- // 안정성: 기능 그룹마다 같은 일을 하는 종이 여럿 있을수록(중복성), 고를수록, 먹이 관계가 촘촘할수록 높다
+ // 안정성: 기능 그룹마다 같은 일을 하는 종이 여럿 있을수록(중복성), 고를수록, 먹이 관계가 촘촘할수록 높습니다
  const groups=Object.values(nr).filter(v=>v>0).length;let red=0;for(const k in nr)if(nr[k]>0)red+=Math.min(1,Math.log(1+nr[k])/Math.log(6))*(fr[k]>0.02?1:0.3);
  const stab=S<2?0:Math.min(1,0.45*red/Math.max(1,groups)+0.35*J+0.2*Math.min(1,conn/3))*Math.min(1,S/8);
  return {sp:M,list:L,links,H,J,S,mTL,xTL,conn,fr,nr,hab:{deep:hab.deep/totB||0,shallow:hab.shallow/totB||0,land:hab.land/totB||0},key,stab,totB,fsum};
@@ -1172,22 +1172,22 @@ function milestones(s){
  let multi=0,pred=0,oxy=0,land=0,big=0,smart=0,endo=0,sex=0,euk=0;
  for(const a of A){const p=a.ph,V=p.V;if(p.euk)euk++;if(p.multi>0.5&&V.size>1e-4)multi++;if(p.pred>0.4)pred++;if(p.wP>0.4&&V.oxygenic)oxy++;if(!s.cell.ocean[a.c]&&V.habitat>0.5)land++;if(V.size>1)big++;if(p.neural>0.85&&V.size>0.01)smart++;if(p.thermo>0.6)endo++;if(p.sex)sex++;}
  const n=A.length,th=Math.max(3,n*0.01);
- if(euk>th)once('euk','진핵세포 출현 — 핵을 가진 복잡한 세포가 퍼졌다');
- if(oxy>th)once('oxy','산소 발생형 광합성 생물이 퍼지기 시작했다');
- if(s.atm.O2>0.01)once('goe','대산화 사건 — 대기 산소가 0.01 bar를 넘었다','big');
- if(s.atm.O2>0.1)once('o2hi','산소가 현재 지구의 절반 수준(0.1 bar)에 도달했다');
- if(pred>th)once('pred','최초의 포식자 등장 — 먹고 먹히는 관계가 시작됐다');
- if(sex>th)once('sex','유성생식이 널리 퍼졌다');
+ if(euk>th)once('euk','진핵세포 출현 — 핵을 가진 복잡한 세포가 퍼졌습니다');
+ if(oxy>th)once('oxy','산소 발생형 광합성 생물이 퍼지기 시작했습니다');
+ if(s.atm.O2>0.01)once('goe','대산화 사건 — 대기 산소가 0.01 bar를 넘었습니다','big');
+ if(s.atm.O2>0.1)once('o2hi','산소가 현재 지구의 절반 수준(0.1 bar)에 도달했습니다');
+ if(pred>th)once('pred','최초의 포식자 등장 — 먹고 먹히는 관계가 시작됐습니다');
+ if(sex>th)once('sex','유성생식이 널리 퍼졌습니다');
  if(multi>th)once('multi','다세포 생물 출현','big');
- if(land>th)once('land','생명이 육지로 올라왔다','big');
+ if(land>th)once('land','생명이 육지로 올라왔습니다','big');
  if(big>th)once('big','몸길이 1 m가 넘는 대형 생물 등장');
  if(endo>th)once('endo','체온을 스스로 조절하는 항온 생물 등장');
  if(smart>=3)once('smart','고도의 신경계를 가진 지적 생명체 출현','big');
  if(s.alive.length>=50)once('div50','종 다양성 50종 돌파');
  if(s.alive.length>=200)once('div200','종 다양성 200종 돌파');
- if(s.clim.ice>0.85)once('snow','눈덩이 행성 — 표면 대부분이 얼어붙었다','bad');
+ if(s.clim.ice>0.85)once('snow','눈덩이 행성 — 표면 대부분이 얼어붙었습니다','bad');
  s.recentPeak=Math.max(s.recentPeak*0.995,n);
- if(n<s.recentPeak*0.45&&s.recentPeak>60&&(!s.lastMass||s.t-s.lastMass>60)){s.lastMass=s.t;s.massPeak=s.recentPeak;logEv(s,'bad','대멸종 — 개체군이 최근 정점의 '+Math.round(n/s.recentPeak*100)+'%로 줄었다','mass');s.recentPeak=n;}
+ if(n<s.recentPeak*0.45&&s.recentPeak>60&&(!s.lastMass||s.t-s.lastMass>60)){s.lastMass=s.t;s.massPeak=s.recentPeak;logEv(s,'bad','대멸종 — 개체군이 최근 정점의 '+Math.round(n/s.recentPeak*100)+'%로 줄었습니다','mass');s.recentPeak=n;}
 }
 
 /* ---------- 미리보기 진단 ---------- */
@@ -1205,7 +1205,7 @@ E.diagnose=function(cfg){
  let viable=0;for(let c=0;c<N;c++)if(stressAt(ph,s,c,null)>0.5&&energyAt(ph,s,c)>0.05)viable+=C.area[c];
  return {s,ph,best,via,parts,net,energy:e,viable:viable/s.areaTot,place:placeName(s,best)};
 };
-// 시드 시험: 같은 설정으로 처음 몇 단계를 미리 돌려 본다(결정적이라 실제 실행과 같다)
+// 시드 시험: 같은 설정으로 처음 몇 단계를 미리 돌려 봅니다(결정적이라 실제 실행과 같습니다)
 E.trySeed=function(cfg,seed,T){const c=Object.assign({},cfg,{sim:Object.assign({},cfg.sim,{seed})});const s=E.init(c);s.noInteract=true;
  for(let i=0;i<T&&!s.over;i++){E.step(s);if(s.pending){s.pending=null;}}
  return {seed,n:s.agents.length,sp:s.alive.length,dead:s.over?s.over.text:null};};

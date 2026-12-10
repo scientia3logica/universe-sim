@@ -12,54 +12,54 @@ function fmtGyr(v){if(EN)return v<1?fx(v*1000,v<0.1?1:0)+' Myr':fx(v,v<10?2:1)+'
 
 /* ================= 설정 정의 (x: 상호작용) ================= */
 const STAR_P=[
- {k:'mass',n:'질량',min:0.08,max:8,log:1,d:'태양 질량(M☉) 기준',f:v=>fx(v,v<1?2:1)+' M☉',x:[['star.age0','무거울수록 수명이 짧아 생명이 진화할 시간이 부족하다'],['pigment','별 온도 → 빛의 색 → 유리한 광합성 색소'],['planet.a','광도에 따라 생명 가능 지대 거리가 달라진다'],['star.flare','가벼운 적색왜성은 플레어가 잦다'],['planet.lock','가벼운 별 가까이에선 조석 고정이 흔하다']]},
- {k:'age0',n:'생명이 시작될 때 별의 나이',min:0.01,max:14,log:1,d:'젊은 별은 더 어둡고(태양은 처음에 지금의 약 70%), 늙을수록 밝아진다',f:v=>fmtGyr(v),x:[['star.mass','수명보다 늦으면 이미 거성이 되어 있다'],['planet.co2','별이 밝아지면 행성이 뜨거워진다 — 풍화가 CO₂를 줄여 일부 상쇄']]},
+ {k:'mass',n:'질량',min:0.08,max:8,log:1,d:'태양 질량(M☉) 기준',f:v=>fx(v,v<1?2:1)+' M☉',x:[['star.age0','무거울수록 수명이 짧아 생명이 진화할 시간이 부족합니다'],['pigment','별 온도 → 빛의 색 → 유리한 광합성 색소'],['planet.a','광도에 따라 생명 가능 지대 거리가 달라집니다'],['star.flare','가벼운 적색왜성은 플레어가 잦습니다'],['planet.lock','가벼운 별 가까이에선 조석 고정이 흔합니다']]},
+ {k:'age0',n:'생명이 시작될 때 별의 나이',min:0.01,max:14,log:1,d:'젊은 별은 더 어둡고(태양은 처음에 지금의 약 70%), 늙을수록 밝아집니다',f:v=>fmtGyr(v),x:[['star.mass','수명보다 늦으면 이미 거성이 되어 있습니다'],['planet.co2','별이 밝아지면 행성이 뜨거워집니다 — 풍화가 CO₂를 줄여 일부 상쇄']]},
  {k:'metal',n:'금속 함량 [Fe/H]',min:-1,max:0.5,d:'무거운 원소 비율(로그, 태양=0)',f:v=>(v>=0?'+':'')+fx(v,2),x:[['chemo','열수구 화학에너지↑']]},
- {k:'flare',n:'플레어 활동',min:0,max:1,d:'갑작스러운 자외선·입자 폭발. 질량을 바꾸면 자동으로 맞춰진다',f:v=>Math.round(v*100)+'%',x:[['planet.mag','자기장이 막아 준다'],['radres','방사선 내성이 필요'],['planet.pres','대기를 조금씩 깎아낸다']]},
+ {k:'flare',n:'플레어 활동',min:0,max:1,d:'갑작스러운 자외선·입자 폭발. 질량을 바꾸면 자동으로 맞춰집니다',f:v=>Math.round(v*100)+'%',x:[['planet.mag','자기장이 막아 줍니다'],['radres','방사선 내성이 필요'],['planet.pres','대기를 조금씩 깎아냅니다']]},
 ];
 const PLANET_G=[
  {g:'궤도와 자전',items:[
-  {k:'a',n:'궤도 반지름',min:0.01,max:30,log:1,d:'항성과의 평균 거리(지구=1 AU). 받는 빛은 거리의 제곱에 반비례',f:v=>fx(v,v<0.1?3:2)+' AU',x:[['star.mass','별 광도에 따라 받는 빛이 다르다'],['planet.lock','가까우면 조석 고정'],['planet.co2','온실효과와 함께 표면 온도를 정한다']]},
+  {k:'a',n:'궤도 반지름',min:0.01,max:30,log:1,d:'항성과의 평균 거리(지구=1 AU). 받는 빛은 거리의 제곱에 반비례',f:v=>fx(v,v<0.1?3:2)+' AU',x:[['star.mass','별 광도에 따라 받는 빛이 다릅니다'],['planet.lock','가까우면 조석 고정'],['planet.co2','온실효과와 함께 표면 온도를 정합니다']]},
   {k:'ecc',n:'궤도 이심률',min:0,max:0.8,d:'0은 원, 클수록 찌그러진 타원',f:v=>fx(v,3),x:[['ttol','일 년 내 온도 변화↑ → 넓은 내성 필요']]},
-  {k:'lock',n:'조석 고정',tog:1,d:'항상 한쪽 면만 별을 향한다. 낮 쪽은 뜨겁고 밤 쪽은 얼어붙는다',x:[['planet.pres','두꺼운 대기가 밤 쪽으로 열을 나른다'],['topt','낮·밤 경계(명암 경계)가 살기 좋다']]},
-  {k:'tilt',n:'자전축 기울기',min:0,max:90,d:'계절의 세기. 0°는 계절이 없고, 90°는 극지방이 반년씩 낮과 밤',f:v=>fx(v,1)+'°',x:[['ttol','계절 변화↑ → 넓은 내성 필요'],['thermo','항온성이 유리해진다']]},
-  {k:'rot',n:'자전 주기(하루 길이)',min:2,max:5000,log:1,d:'하루가 길수록 낮과 밤의 온도 차가 커진다',f:v=>v<48?fx(v,1)+' 시간':fx(v/24,1)+' 일',x:[['ttol','하루가 길면 일교차↑']]},
+  {k:'lock',n:'조석 고정',tog:1,d:'항상 한쪽 면만 별을 향합니다. 낮 쪽은 뜨겁고 밤 쪽은 얼어붙습니다',x:[['planet.pres','두꺼운 대기가 밤 쪽으로 열을 나릅니다'],['topt','낮·밤 경계(명암 경계)가 살기 좋습니다']]},
+  {k:'tilt',n:'자전축 기울기',min:0,max:90,d:'계절의 세기. 0°는 계절이 없고, 90°는 극지방이 반년씩 낮과 밤',f:v=>fx(v,1)+'°',x:[['ttol','계절 변화↑ → 넓은 내성 필요'],['thermo','항온성이 유리해집니다']]},
+  {k:'rot',n:'자전 주기(하루 길이)',min:2,max:5000,log:1,d:'하루가 길수록 낮과 밤의 온도 차가 커집니다',f:v=>v<48?fx(v,1)+' 시간':fx(v/24,1)+' 일',x:[['ttol','하루가 길면 일교차↑']]},
  ]},
  {g:'행성 본체',items:[
-  {k:'mass',n:'질량',min:0.05,max:15,log:1,d:'지구 질량(M⊕) 기준',f:v=>fx(v,2)+' M⊕',x:[['planet.pres','무거우면 대기를 잘 붙잡는다'],['skeleton','중력↑ → 육상 생물에 강한 골격 필요']]},
-  {k:'mag',n:'자기장 세기',min:0,max:5,d:'지구=1. 항성풍·우주선을 막는다',f:v=>fx(v,2)+'×',x:[['radres','입자 방사선 차단'],['planet.pres','대기 유출을 막는다']]},
-  {k:'volc',n:'화산·지각 활동',min:0,max:3,d:'열수구 화학에너지와 CO₂ 방출의 근원',f:v=>fx(v,2)+'×',x:[['planet.co2','CO₂ 공급 → 온난화'],['chemo','열수구 에너지'],['planet.o2','환원성 기체가 산소를 소모한다']]},
-  {k:'moon',n:'위성 조석 세기',min:0,max:3,d:'큰 위성이 일으키는 밀물·썰물의 세기(지구=1, 갓 생긴 달은 더 가까워 2 이상). 넓은 조간대가 생겨 물에서 뭍으로 올라가기 쉬워지고, 위성이 자전축의 흔들림을 잡아 계절이 안정된다',f:v=>fx(v,2)+'×',x:[['habitat','조간대가 넓을수록 해안에서 반쯤만 적응해도 산다'],['ttol','위성이 약하면 자전축이 요동쳐 계절 변화↑'],['planet.tilt','자전축 기울기를 붙잡아 준다']]},
+  {k:'mass',n:'질량',min:0.05,max:15,log:1,d:'지구 질량(M⊕) 기준',f:v=>fx(v,2)+' M⊕',x:[['planet.pres','무거우면 대기를 잘 붙잡습니다'],['skeleton','중력↑ → 육상 생물에 강한 골격 필요']]},
+  {k:'mag',n:'자기장 세기',min:0,max:5,d:'지구=1. 항성풍·우주선을 막습니다',f:v=>fx(v,2)+'×',x:[['radres','입자 방사선 차단'],['planet.pres','대기 유출을 막습니다']]},
+  {k:'volc',n:'화산·지각 활동',min:0,max:3,d:'열수구 화학에너지와 CO₂ 방출의 근원',f:v=>fx(v,2)+'×',x:[['planet.co2','CO₂ 공급 → 온난화'],['chemo','열수구 에너지'],['planet.o2','환원성 기체가 산소를 소모합니다']]},
+  {k:'moon',n:'위성 조석 세기',min:0,max:3,d:'큰 위성이 일으키는 밀물·썰물의 세기(지구=1, 갓 생긴 달은 더 가까워 2 이상). 넓은 조간대가 생겨 물에서 뭍으로 올라가기 쉬워지고, 위성이 자전축의 흔들림을 잡아 계절이 안정됩니다',f:v=>fx(v,2)+'×',x:[['habitat','조간대가 넓을수록 해안에서 반쯤만 적응해도 삽니다'],['ttol','위성이 약하면 자전축이 요동쳐 계절 변화↑'],['planet.tilt','자전축 기울기를 붙잡아 줍니다']]},
  ]},
  {g:'대기',items:[
-  {k:'pres',n:'지표 기압',min:0.001,max:200,log:1,d:'모든 기체를 합친 총 기압(지구=1 bar). 아래 기체 비율은 이 총량을 나눠 가지며, 각 기체의 부분 압력 = 비율 × 총 기압',f:v=>(v<0.01?v.toExponential(1):v<10?fx(v,2):fx(v,0))+' bar',x:[['planet.co2','기압이 높을수록 온실효과↑'],['radres','두꺼운 대기가 방사선을 막는다'],['photo','너무 두꺼우면 빛이 줄어든다'],['planet.ocean','기압이 물의 끓는점을 정한다']]},
+  {k:'pres',n:'지표 기압',min:0.001,max:200,log:1,d:'모든 기체를 합친 총 기압(지구=1 bar). 아래 기체 비율은 이 총량을 나눠 가지며, 각 기체의 부분 압력 = 비율 × 총 기압',f:v=>(v<0.01?v.toExponential(1):v<10?fx(v,2):fx(v,0))+' bar',x:[['planet.co2','기압이 높을수록 온실효과↑'],['radres','두꺼운 대기가 방사선을 막습니다'],['photo','너무 두꺼우면 빛이 줄어듭니다'],['planet.ocean','기압이 물의 끓는점을 정합니다']]},
   {k:'co2',n:'이산화탄소',min:0.0001,max:100,log:1,d:'대표 온실기체이자 광합성 재료. 오른쪽 값은 비율 · 부분 압력',f:v=>fpct(v)+'% · '+gasP(v),x:[['photo','광합성 재료'],['planet.volc','화산이 공급하고 암석 풍화가 흡수'],['planet.ocean','너무 뜨거우면 바다가 증발(폭주 온실)']]},
-  {k:'ch4',n:'메탄',min:0.00001,max:10,log:1,d:'강한 온실기체',f:v=>fpct(v)+'% · '+gasP(v),x:[['planet.o2','산소가 메탄을 파괴'],['chemo','혐기성 화학합성 생물이 메탄을 만든다']]},
+  {k:'ch4',n:'메탄',min:0.00001,max:10,log:1,d:'강한 온실기체',f:v=>fpct(v)+'% · '+gasP(v),x:[['planet.o2','산소가 메탄을 파괴'],['chemo','혐기성 화학합성 생물이 메탄을 만듭니다']]},
   {k:'o2',n:'산소',min:0,max:40,d:'현재 지구 21%(0.21 bar). 원시 행성은 거의 0',f:v=>fx(v,v<1?2:1)+'% · '+gasP(v),x:[['aerobic','산소 호흡의 연료'],['o2tol','혐기성 생물에겐 독'],['radres','오존층 → 자외선↓'],['size','큰 동물의 조건']]},
-  {k:'cloud',n:'구름양',min:0,max:1,d:'빛을 반사해 행성을 식힌다',f:v=>Math.round(v*100)+'%',x:[['planet.a','받는 빛을 반사해 온도↓'],['photo','지표의 빛↓']]},
+  {k:'cloud',n:'구름양',min:0,max:1,d:'빛을 반사해 행성을 식힙니다',f:v=>Math.round(v*100)+'%',x:[['planet.a','받는 빛을 반사해 온도↓'],['photo','지표의 빛↓']]},
  ]},
  {g:'바다',items:[
   {k:'ocean',n:'바다 면적',min:0,max:100,d:'0이면 사막 행성, 100이면 대륙이 없는 바다 행성',f:v=>Math.round(v)+'%',x:[['habitat','육지가 있어야 육상 진출'],['planet.co2','육지가 넓으면 풍화로 CO₂↓']]},
-  {k:'salinity',n:'염도',min:0,max:250,d:'지구 바다 35‰',f:v=>Math.round(v)+'‰',x:[['saltopt','최적 염도와 맞아야 한다']]},
-  {k:'ph',n:'바다 pH',min:1,max:13,d:'7이 중성',f:v=>fx(v,1),x:[['phopt','최적 pH와 맞아야 한다'],['planet.volc','(사건) 대분화가 바다를 산성화']]},
-  {k:'iron',n:'녹은 철(Fe²⁺)',min:0.0001,max:1000,log:1,d:'산소가 없던 원시 바다엔 철이 녹아 있었다(약 50 µM, 현재 바다는 1 nM 미만). 철을 산화시키는 미생물의 먹이가 되고, 광합성 산소를 먼저 흡수해 줄무늬 철광층으로 가라앉힌다 — 철이 바닥나야 대기에 산소가 쌓인다',f:v=>v<0.01?fx(v*1000,2)+' nM':v<10?fx(v,2)+' µM':fx(v,0)+' µM',x:[['chemo','철 산화 화학합성의 에너지원'],['planet.o2','산소를 흡수해 대산화 사건을 늦춘다'],['oxygenic','산소 발생형 광합성이 철을 녹슬게 한다']]},
-  {k:'phos',n:'인산염(영양염)',min:0.01,max:20,log:1,d:'DNA·ATP에 꼭 필요한 인(P)의 농도(현재 바다 평균 약 2 µM). 바다 생산자의 성장 상한을 정한다. 너무 많으면 녹조가 번성했다 썩으며 바다의 산소를 빼앗는다(부영양화)',f:v=>fx(v,v<1?2:1)+' µM',x:[['photo','광합성 생산자의 성장 상한'],['nfix','인이 충분해야 질소 고정의 이득이 커진다'],['planet.o2','과하면 부영양화 → 해양 황화 위험↑']]},
+  {k:'salinity',n:'염도',min:0,max:250,d:'지구 바다 35‰',f:v=>Math.round(v)+'‰',x:[['saltopt','최적 염도와 맞아야 합니다']]},
+  {k:'ph',n:'바다 pH',min:1,max:13,d:'7이 중성',f:v=>fx(v,1),x:[['phopt','최적 pH와 맞아야 합니다'],['planet.volc','(사건) 대분화가 바다를 산성화']]},
+  {k:'iron',n:'녹은 철(Fe²⁺)',min:0.0001,max:1000,log:1,d:'산소가 없던 원시 바다엔 철이 녹아 있었습니다(약 50 µM, 현재 바다는 1 nM 미만). 철을 산화시키는 미생물의 먹이가 되고, 광합성 산소를 먼저 흡수해 줄무늬 철광층으로 가라앉힙니다 — 철이 바닥나야 대기에 산소가 쌓입니다',f:v=>v<0.01?fx(v*1000,2)+' nM':v<10?fx(v,2)+' µM':fx(v,0)+' µM',x:[['chemo','철 산화 화학합성의 에너지원'],['planet.o2','산소를 흡수해 대산화 사건을 늦춥니다'],['oxygenic','산소 발생형 광합성이 철을 녹슬게 합니다']]},
+  {k:'phos',n:'인산염(영양염)',min:0.01,max:20,log:1,d:'DNA·ATP에 꼭 필요한 인(P)의 농도(현재 바다 평균 약 2 µM). 바다 생산자의 성장 상한을 정합니다. 너무 많으면 녹조가 번성했다가 썩으며 바다의 산소를 빼앗습니다(부영양화)',f:v=>fx(v,v<1?2:1)+' µM',x:[['photo','광합성 생산자의 성장 상한'],['nfix','인이 충분해야 질소 고정의 이득이 커집니다'],['planet.o2','과하면 부영양화 → 해양 황화 위험↑']]},
  ]},
 ];
 const PLANET_P=PLANET_G.flatMap(g=>g.items);
 const SIM_P=[
- {k:'tick',n:'한 단계의 시간',min:1e4,max:1e7,log:1,d:'단계마다 이만큼 시간이 흐른다. 항성·대기는 실제 시간에 맞춰 바뀌고, 진화 속도는 세대 길이로 환산된다',f:v=>E.fmtYears(v)},
+ {k:'tick',n:'한 단계의 시간',min:1e4,max:1e7,log:1,d:'단계마다 이만큼 시간이 흐릅니다. 항성·대기는 실제 시간에 맞춰 바뀌고, 진화 속도는 세대 길이로 환산됩니다',f:v=>E.fmtYears(v)},
  {k:'seeds',n:'처음 개체군 수',min:1,max:60,int:1,d:'같은 유전체로 시작하는 개체군(점) 수',f:v=>Math.round(v)+'개'},
- {k:'start',n:'처음 나타날 장소',sel:[['auto','가장 살기 좋은 곳'],['vent','해저 열수구'],['shallow','얕은 바다'],['deep','깊은 바다'],['land','육지']],d:'고른 지형 중에서 첫 생명에게 가장 맞는 곳에 놓는다'},
- {k:'cap',n:'최대 개체군 수',min:500,max:5000,int:1,d:'동시에 존재할 수 있는 점의 상한. 높으면 기기가 느려질 수 있다',f:v=>Math.round(v)+'개'},
- {k:'impact',n:'큰 소행성 충돌 빈도',min:0,max:5,d:'지름 2 km 이상 소행성이 1억 년당 떨어지는 평균 횟수. 큰 것일수록 드물다(10 km급은 약 10번에 1번). 생태계를 흔드는 것만 세므로 실제 지구보다 훨씬 드물게 단순화했다',f:v=>fx(v,2)+'회/1억 년',x:[['planet.pres','두꺼운 대기는 작은 소행성만 부수고 태운다(지구 대기는 약 50 m, 금성 대기는 약 1.5 km 미만). 수 km 이상은 막지 못한다']]},
+ {k:'start',n:'처음 나타날 장소',sel:[['auto','가장 살기 좋은 곳'],['vent','해저 열수구'],['shallow','얕은 바다'],['deep','깊은 바다'],['land','육지']],d:'고른 지형 중에서 첫 생명에게 가장 맞는 곳에 놓습니다'},
+ {k:'cap',n:'최대 개체군 수',min:500,max:5000,int:1,d:'동시에 존재할 수 있는 점의 상한. 높으면 기기가 느려질 수 있습니다',f:v=>Math.round(v)+'개'},
+ {k:'impact',n:'큰 소행성 충돌 빈도',min:0,max:5,d:'지름 2 km 이상 소행성이 1억 년당 떨어지는 평균 횟수. 큰 것일수록 드뭅니다(10 km급은 약 10번에 1번). 생태계를 흔드는 것만 세므로 실제 지구보다 훨씬 드물게 단순화했습니다',f:v=>fx(v,2)+'회/1억 년',x:[['planet.pres','두꺼운 대기는 작은 소행성만 부수고 태웁니다(지구 대기는 약 50 m, 금성 대기는 약 1.5 km 미만). 수 km 이상은 막지 못합니다']]},
  {k:'inter',n:'선택 사건 빈도',min:0,max:3,d:'가끔 시뮬레이션이 멈추고 상황과 선택지가 나타납니다. 고른 선택에 따라 행성과 생물의 조건이 바뀝니다(0이면 끔)',f:v=>v<0.01?'끔':fx(v,2)+'×'},
  {k:'power',n:'신의 힘 제한',tog:1,d:'켜면 사건 일으키기·유전자 조작·선택지 개입에 "신의 힘"이 듭니다. 힘은 1억 년마다 10씩 차오르고 업적을 달성하면 더 생깁니다(최대 200). 끄면 제한 없이 개입합니다. 도전 과제에서는 항상 켜집니다.'},
  {k:'events',n:'자연 사건 빈도',min:0,max:3,d:'화산 대분화·감마선 폭발·빙하기·전염병 등 자연 사건의 빈도 배율(0이면 끔)',f:v=>fx(v,2)+'×'},
  {k:'evo',n:'진화 속도 배율',min:0.2,max:5,log:1,d:'돌연변이 크기·빈도에 곱하는 값',f:v=>fx(v,2)+'×'},
- {k:'spec',n:'새 종으로 보는 유전 거리',min:0.05,max:0.3,d:'작을수록 종이 잘게 나뉜다',f:v=>fx(v,3)},
- {k:'autoSeed',n:'번성 가능한 시드 자동 찾기',tog:1,d:'시작하기 전에 시드 8개로 처음 1억~1.5억 년을 미리 돌려 보고, 첫 생명이 가장 번성한 시드로 시작한다. 모두 실패하면 이유와 함께 경고한다. 끄면 아래 시드를 그대로 쓴다.'},
- {k:'seed',n:'무작위 시드',num:1,d:'같은 시드와 설정이면 같은 지형과 같은 역사가 재현된다'},
+ {k:'spec',n:'새 종으로 보는 유전 거리',min:0.05,max:0.3,d:'작을수록 종이 잘게 나뉩니다',f:v=>fx(v,3)},
+ {k:'autoSeed',n:'번성 가능한 시드 자동 찾기',tog:1,d:'시작하기 전에 시드 8개로 처음 1억~1.5억 년을 미리 돌려 보고, 첫 생명이 가장 번성한 시드로 시작합니다. 모두 실패하면 이유와 함께 경고합니다. 끄면 아래 시드를 그대로 씁니다.'},
+ {k:'seed',n:'무작위 시드',num:1,d:'같은 시드와 설정이면 같은 지형과 같은 역사가 재현됩니다'},
 ];
 const STAR_PRE=[['태양형 G2V',{mass:1,age0:0.6,metal:0}],['주황 왜성 K',{mass:0.75,age0:1,metal:0}],['적색 왜성 M',{mass:0.15,age0:1,metal:0}],['초저온 왜성(트라피스트-1형)',{mass:0.09,age0:2,metal:0.04}],['황백색 F형',{mass:1.3,age0:0.5,metal:0}],['백색 A형',{mass:2,age0:0.1,metal:0}],['청백색 B형',{mass:4,age0:0.02,metal:0}]];
 const PLANET_PRE=[
@@ -151,8 +151,8 @@ function xMark(p,ns,v){const row=$(`p_${ns}_${p.k}`);if(row)row.classList.toggle
 
 
 /* ---------- 대기 조성: 총 기압 × 비율, 비율의 합은 늘 100% ----------
-   CO₂·CH₄·O₂는 사용자가 정하고, 나머지(1 − 합)는 질소 같은 완충 기체가 채운다.
-   한 기체를 올려 합이 100%를 넘으면 다른 두 기체를 같은 비율로 줄인다(서로의 비는 유지). */
+   CO₂·CH₄·O₂는 사용자가 정하고, 나머지(1 − 합)는 질소 같은 완충 기체가 채웁니다.
+   한 기체를 올려 합이 100%를 넘으면 다른 두 기체를 같은 비율로 줄입니다(서로의 비는 유지). */
 const GASK=['co2','ch4','o2'];
 const gasP=v=>fmtP(Math.max(0,v)/100*((cfg&&cfg.planet&&cfg.planet.pres)||1));
 function gasLim(k){const p=effP(PLANET_P.find(x=>x.k===k),'planet');return [p.min,p.max];}
@@ -222,7 +222,7 @@ const GSEC={m:[['energy','에너지원',['photo','chemo','hetero']],['photo2','�
  e:[['eat','먹고 먹히기',['aggress','toxin','camo']],['rel','관계',['social','symbio']],['season','계절 대응',['migrate']]]};
 let gsecOpen={energy:1};try{const v=JSON.parse(localStorage.getItem('evo-gsec')||'null');if(v)gsecOpen=v;}catch(e){}
 const gsecSave=()=>{try{localStorage.setItem('evo-gsec',JSON.stringify(gsecOpen));}catch(e){}};
-/* 형질 하나가 실제로 바꾸는 것: 그 형질을 기준값(최솟값·첫 선택지)으로 둔 몸과 지금 몸의 표현형을 비교한다 */
+/* 형질 하나가 실제로 바꾸는 것: 그 형질을 기준값(최솟값·첫 선택지)으로 둔 몸과 지금 몸의 표현형을 비교합니다 */
 const EFM=[['cost','유지비',p=>p.cost,-1,'rel'],['gainMul','에너지 획득',p=>p.gainMul,1,'rel'],['mito','산소 호흡 효율',p=>p.mito,1,'rel'],['repro','번식률',p=>p.repro,1,'rel'],['genY','세대 길이',p=>p.genY,-1,'x'],
  ['Bmax','에너지 저장 한도',p=>p.Bmax,1,'rel'],['forage','먹이 찾기',p=>p.forage,1,'rel'],['atk','공격력',p=>p.atk,1,'abs'],['def','방어력',p=>p.def,1,'abs'],['move','이동 속도',p=>p.move,1,'rel'],
  ['disp','퍼지는 능력',p=>p.disp,1,'abs'],['ttol','견디는 온도 폭',p=>p.ttol,1,'deg'],['sigma','돌연변이 폭',p=>p.sigma,1,'rel'],['mutLoad','돌연변이 부담',p=>p.mutLoad,-1,'abs'],['infant','새끼 사망',p=>p.infant,-1,'pp'],
@@ -245,7 +245,7 @@ function geneEff(g,i,ctx){const ge=G[i];const g1=E.normShare(new Float32Array(g)
   else{if(Math.abs(d)>=0.01){txt=(d>0?'+':'−')+fx(Math.abs(d),2);mag=Math.abs(d);}}
   if(txt)it.push({n,txt,cls:dir===0?'nu':(d*dir>0?'up':'dn'),mag,k,d});}
  it.sort((x,y)=>(x.k==='cost'?-1:0)-(y.k==='cost'?-1:0)||y.mag-x.mag);
- // 다른 형질 때문에 효과가 막힌 경우(모형의 조건을 그대로 알려 준다)
+ // 다른 형질 때문에 효과가 막힌 경우(모형의 조건을 그대로 알려 줍니다)
  let lim=null;const V=p1.V,k=ge.k;
  if(k==='neural'&&V.neural>p1.neural+0.01)lim=`신경은 다세포성만큼만 작동합니다 — 지금 ${Math.round(V.neural*100)}% 중 ${Math.round(p1.neural*100)}%만 쓰임(쓰이는 만큼만 유지비가 듦). 다세포성${p1.euk?'':'과 진핵형 세포'}가 먼저 필요합니다.`;
  if(k==='multicell'&&!p1.euk&&V.multicell>0.35)lim='원핵형 세포는 다세포성이 35%까지만 작동합니다. 진핵형 세포가 필요합니다.';
@@ -508,7 +508,7 @@ function frame(){
  perfTick(performance.now());
  if(window.SND){const nw=performance.now();if(nw-sndMT>1000){sndMT=nw;sndMood();}SND.tick();}
  if(S&&!$('sim').hidden){
-  if(running&&!S.over&&!S.pending){acc+=SPEEDS[speedIdx];let n=0;const t0=performance.now();const bud=PQ.sim[PERF.lv];/* 느린 기기에서 계산 한 번이 한 프레임보다 길면, 계산 프레임 사이에 그리기만 하는 프레임을 끼워 화면과 터치 반응을 지킨다 */const skip=PERF.lv>=2&&PERF.simMs>24&&PERF.frame-PERF.simF<2;if(!skip){while(acc>=1&&performance.now()-t0<bud){E.step(S);acc-=1;n++;if(S.over||S.pending)break;}if(n){PERF.simMs=(performance.now()-t0)/n;PERF.simF=PERF.frame;}}if(acc>2)acc=Math.min(acc,SPEEDS[speedIdx]+1);if(n)afterSteps();}
+  if(running&&!S.over&&!S.pending){acc+=SPEEDS[speedIdx];let n=0;const t0=performance.now();const bud=PQ.sim[PERF.lv];/* 느린 기기에서 계산 한 번이 한 프레임보다 길면, 계산 프레임 사이에 그리기만 하는 프레임을 끼워 화면과 터치 반응을 지킵니다 */const skip=PERF.lv>=2&&PERF.simMs>24&&PERF.frame-PERF.simF<2;if(!skip){while(acc>=1&&performance.now()-t0<bud){E.step(S);acc-=1;n++;if(S.over||S.pending)break;}if(n){PERF.simMs=(performance.now()-t0)/n;PERF.simF=PERF.frame;}}if(acc>2)acc=Math.min(acc,SPEEDS[speedIdx]+1);if(n)afterSteps();}
   const now=performance.now();if(now-lastRateT>1000){yrsRate=(S.years-lastRateY)/((now-lastRateT)/1000);lastRateT=now;lastRateY=S.years;updSpd();}
   drawMap();
  }
@@ -525,9 +525,9 @@ function afterSteps(){
  if(S.over&&!overShown){overShown=true;running=false;updPlay();renderHUD();renderPanel(true);if(tourI<0)showEnding();}
 }
 /* ---------- 적응형 품질 ----------
-   프레임 간격의 이동 평균(ema)으로 기기 부담을 잰다. 느리면 한 단계씩 올려
+   프레임 간격의 이동 평균(ema)으로 기기 부담을 잽니다. 느리면 한 단계씩 올려
    ① 시뮬 계산 예산 ② 지형 그림 갱신 간격 ③ 패널 갱신 간격 ④ 구체 다시 그리기를 줄이고,
-   그래도 느릴 때만(3단계부터) 지도 캔버스의 픽셀 밀도를 조금 낮춘다. 빨라지면 천천히 되돌린다. */
+   그래도 느릴 때만(3단계부터) 지도 캔버스의 픽셀 밀도를 조금 낮춥니다. 빨라지면 천천히 되돌립니다. */
 const PERF={ema:16,lv:0,hiT:0,loT:0,last:0,frame:0,simMs:0,simF:0};window.EVO_PERF=PERF;
 const PQ={sim:[13,11,9,7],tex:[350,600,900,1200],panel:[600,900,1200,1600],globeQ:[1,1,0.85,0.75],globeSkip:[1,2,2,3],dpr:[2,2,2,1.5]};
 function perfTick(now){if(PERF.last&&!document.hidden){const dt=Math.min(250,now-PERF.last);PERF.ema+=(dt-PERF.ema)*0.06;
@@ -536,7 +536,7 @@ function perfTick(now){if(PERF.last&&!document.hidden){const dt=Math.min(250,now
  else{PERF.hiT=Math.max(0,PERF.hiT-dt);PERF.loT=0;}}
  PERF.last=now;PERF.frame++;}
 /* ---------- 지도 ----------
-   두 겹: 뒤 캔버스(mapbg)에는 지형 그림·별 배경처럼 가끔만 바뀌는 것을, 앞 캔버스(map)에는 매 프레임 움직이는 점과 효과만 그린다 */
+   두 겹: 뒤 캔버스(mapbg)에는 지형 그림·별 배경처럼 가끔만 바뀌는 것을, 앞 캔버스(map)에는 매 프레임 움직이는 점과 효과만 그립니다 */
 const mapSz={w:0,h:0};let mapBg=null,bgKey='',texVer=0;
 {const cv=$('map');if(window.ResizeObserver)new ResizeObserver(en=>{const r=en[en.length-1].contentRect;mapSz.w=r.width;mapSz.h=r.height;}).observe(cv);
  mapBg=document.createElement('canvas');mapBg.id='mapbg';mapBg.setAttribute('aria-hidden','true');cv.parentNode.insertBefore(mapBg,cv);}
@@ -546,7 +546,7 @@ function drawMap(){
  if(!texCv)texCv=document.createElement('canvas');
  const now=performance.now();
  if(lastTexT<0||(S.t!==lastTexT&&now-lastTexTime>(running?PQ.tex[PERF.lv]:60))){D.texture(S,layer,texCv);texData=null;lastTexT=S.t;lastTexTime=now;texVer++;}
- // 뒤 캔버스: 바뀔 때만 다시 그린다
+ // 뒤 캔버스: 바뀔 때만 다시 그립니다
  const key=texVer+'|'+W+'|'+H+'|'+d+'|'+(viewGlobe?1:0)+'|'+(S.p.lock>0.5?1:0);
  if(key!==bgKey){bgKey=key;const b=fitMapC(mapBg,d),bx=b.ctx;bx.fillStyle='#01040a';bx.fillRect(0,0,W,H);
   if(!viewGlobe){bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(texCv,0,0,W,H);
@@ -589,7 +589,7 @@ function drawAnims(ctx,W,H){const now=performance.now();
   if(a.k==='glow'){if(t>2.8)return false;const al=Math.sin(Math.PI*t/2.8)*0.22;const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.75);g.addColorStop(0,`rgba(${a.col},0)`);g.addColorStop(1,`rgba(${a.col},${al.toFixed(3)})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);return true;}
   return false;});}
 function showBanner(txt,re){const b=$('banner');if(!b)return;if(window.SND)SND.sfx(re?'era2':'era');b.innerHTML=`<small>${re?'다시 찾아온 시대':'새 시대'}</small>${esc(txt)}`;b.classList.toggle('re',!!re);b.classList.remove('show');void b.offsetWidth;b.classList.add('show');clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('show'),re?1800:3600);}
-/* 점 그리기: 색이 같은 점을 한 경로로 모아 한 번에 채운다(수천 번의 fill 호출 → 종 수만큼). 문명 빛무리는 미리 구운 그림을 찍는다 */
+/* 점 그리기: 색이 같은 점을 한 경로로 모아 한 번에 채웁니다(수천 번의 fill 호출 → 종 수만큼). 문명 빛무리는 미리 구운 그림을 찍습니다 */
 const dotB=new Map();let dotHi=[],dotGlow=[],glowSpr=null,glowKey='';
 function dotBegin(W){for(const v of dotB.values())v.length=0;dotHi.length=0;dotGlow.length=0;}
 function glowSprite(st,r){const k=st+'|'+r.toFixed(2);if(glowKey===k)return glowSpr;const d=2,R=Math.ceil(r*2.2*d)+1,c=glowSpr||document.createElement('canvas');c.width=c.height=R*2;const x=c.getContext('2d');const g=x.createRadialGradient(R,R,0,R,R,r*2.2*d);g.addColorStop(0,`rgba(255,230,150,${(0.35+0.08*st).toFixed(2)})`);g.addColorStop(1,'rgba(255,190,90,0)');x.fillStyle=g;x.fillRect(0,0,R*2,R*2);glowSpr=c;glowKey=k;return c;}
@@ -791,7 +791,7 @@ function cmpDraw(){const h=S.hist;if(!$('cmpBox')||h.length<2)return;const L=cmp
  $('cmpRead').innerHTML=`<b>${hi>=0?esc(E.fmtYears(r.y)):'지금 · '+esc(E.fmtYears(r.y))}</b>`+L.map(o=>{const v=o.m.f(r);return `<span style="--c:${o.c}"><i></i>${esc(o.m.n)} <b>${Number.isFinite(v)?esc(String(o.m.fmt(v))):'—'}</b></span>`;}).join('')+(hi<0?'<em>그래프를 누르면 그 시점의 값을 읽습니다</em>':'');
  // 함께 움직임: 피어슨 상관계수
  const notes=[];for(let a=0;a<L.length;a++)for(let b=a+1;b<L.length;b++){const ra=corr(cmpVals(L[a].m,h).map(v=>L[a].m.log?Math.log10(v):v),cmpVals(L[b].m,h).map(v=>L[b].m.log?Math.log10(v):v));if(ra===null)continue;
-  const w=Math.abs(ra)>0.7?'강하게':Math.abs(ra)>0.4?'어느 정도':Math.abs(ra)>0.2?'약하게':null;notes.push(`${esc(L[a].m.n)} ↔ ${esc(L[b].m.n)}: r = ${fx(ra,2)} — ${w?(ra>0?'같은 방향으로 ':'반대 방향으로 ')+w+' 함께 움직였다':'뚜렷한 관계가 없다'}`);}
+  const w=Math.abs(ra)>0.7?'강하게':Math.abs(ra)>0.4?'어느 정도':Math.abs(ra)>0.2?'약하게':null;notes.push(`${esc(L[a].m.n)} ↔ ${esc(L[b].m.n)}: r = ${fx(ra,2)} — ${w?(ra>0?'같은 방향으로 ':'반대 방향으로 ')+w+' 함께 움직였습니다':'뚜렷한 관계가 없습니다'}`);}
  $('cmpNote').innerHTML=(cmpMode==='over'?'겹쳐 보기는 단위가 다른 값들을 비교하려고 각 선을 자기 최소~최대 사이로 늘려 그립니다(산소·CO₂·메탄은 로그 눈금). 실제 값은 아래 읽기 칸이나 "따로 보기"에서 확인하세요.<br>':'')+(notes.length?'<b>상관계수 r</b>(−1~1, 1이면 완전히 같이 오르내림): <br>'+notes.join('<br>')+'<br><span class="mut">함께 움직였다고 해서 하나가 다른 하나의 원인이라는 뜻은 아닙니다. 둘 다 제3의 요인(예: 시간, 별의 밝기)을 따라갈 수도 있습니다.</span>':'');
 }
 function fit2(cv){const r=cv.getBoundingClientRect(),d=DPR();const ctx=cv.getContext('2d');ctx.setTransform(d,0,0,d,0,0);return {ctx,W:Math.round(r.width),H:Math.round(r.height)};}
@@ -817,8 +817,8 @@ function paneEco(P,force){const e=S.eco;
   <p><b>섀넌 다양성 지수 H</b> = −Σ pᵢ·ln pᵢ (pᵢ는 종 i의 개체군 비율). 종이 많고 고르게 퍼질수록 커집니다. e^H는 "실효 종 수" — 모든 종이 똑같이 흔하다면 몇 종에 해당하는지를 뜻합니다.</p>
   <p><b>균등도 J</b> = H / ln S. 1에 가까우면 모든 종이 비슷하게 흔하고, 0에 가까우면 한두 종이 독차지합니다.</p>
   <p><b>먹이 관계 밀도</b> — 종 하나가 평균 몇 개의 먹이 관계로 이어져 있는지. 촘촘할수록 한 먹이가 사라져도 다른 먹이로 버틸 수 있습니다.</p>
-  <p><b>핵심종</b> — 생물량은 적은데 먹이 관계로 많은 종과 이어진 종. 사라지면 몸집에 비해 훨씬 큰 연쇄 반응이 일어납니다(예: 해달이 사라지면 성게가 늘고 다시마 숲이 무너진다).</p>
-  <p><b>음의 되먹임과 양의 되먹임</b> — 온도조절기처럼 "너무 뜨거우면 끈다"는 고리가 음의 되먹임(균형), 마이크 하울링처럼 "커질수록 더 커진다"는 고리가 양의 되먹임(티핑)입니다. 실제 생태계는 둘이 함께 작동합니다.</p>
+  <p><b>핵심종</b> — 생물량은 적은데 먹이 관계로 많은 종과 이어진 종. 사라지면 몸집에 비해 훨씬 큰 연쇄 반응이 일어납니다(예: 해달이 사라지면 성게가 늘고 다시마 숲이 무너집니다).</p>
+  <p><b>음의 되먹임과 양의 되먹임</b> — 온도조절기처럼 "너무 뜨거우면 끕니다"는 고리가 음의 되먹임(균형), 마이크 하울링처럼 "커질수록 더 커집니다"는 고리가 양의 되먹임(티핑)입니다. 실제 생태계는 둘이 함께 작동합니다.</p>
   <p><b>이력 현상</b> — 상태가 지금 조건뿐 아니라 지나온 길에도 달려 있는 현상. 그림에서 위쪽 길(좋은 상태)은 오른쪽 문턱에서 끊기고, 아래쪽 길(나쁜 상태)은 왼쪽 문턱까지 이어집니다. 그래서 같은 조건이라도 어느 길에 있느냐에 따라 상태가 다르고, 한 번 떨어지면 조건을 문턱 조금 아래로 되돌리는 것만으로는 회복되지 않습니다.</p>
   <p><b>생태계 안정성</b> — 같은 일을 하는 종이 여럿일수록(기능 중복성), 종들이 고르게 퍼질수록, 먹이 관계가 촘촘할수록 높게 매긴 점수입니다. 높을수록 사건이 닥쳐도 생태계 기능(생산·분해·포식)이 유지될 가능성이 큽니다.</p></div></details>`;
   const cv=$('cvWeb');cv.onclick=ev=>{const r=cv.getBoundingClientRect();const x=ev.clientX-r.left,y=ev.clientY-r.top;let best=null,bd=1e9;for(const nd of webNodes){const d=Math.hypot(nd.x-x,nd.y-y);if(d<Math.max(16,nd.r+6)&&d<bd){bd=d;best=nd;}}if(best)showSpecies(best.id);};}
@@ -826,10 +826,10 @@ function paneEco(P,force){const e=S.eco;
  $('ecoK').innerHTML=[['생태계 안정성',`<b style="color:${grade[1]}">${Math.round(st*100)}점</b> <small>${grade[0]}</small>`,st],['다양성 H',`<b>${fx(e.H,2)}</b> <small>실효 ${fx(Math.exp(e.H),0)}종</small>`,Math.min(1,e.H/4.5)],['균등도',`<b>${Math.round(e.J*100)}%</b>`,e.J],['먹이사슬 길이',`<b>${fx(e.xTL,1)}</b> <small>단계</small>`,Math.min(1,(e.xTL-1)/3.5)],['먹이 관계 밀도',`<b>${fx(e.conn,1)}</b> <small>종당</small>`,Math.min(1,e.conn/4)],['평균 영양 단계',`<b>${fx(e.mTL,2)}</b>`,Math.min(1,(e.mTL-1)/2)]].map(([t,v,f])=>`<div class="ek"><small>${t}</small><div>${v}</div><div class="bar"><b style="width:${Math.round(clamp(f,0,1)*100)}%"></b></div></div>`).join('');
  drawWeb(e);
  balTip();
- // 피라미드: 소수 영양 단계는 위아래 정수 단계로 나눠 담는다
+ // 피라미드: 소수 영양 단계는 위아래 정수 단계로 나눠 담습니다
  const lv=[0,0,0,0,0,0];for(const m of e.list){const t=clamp(m.TL,1,5),f=Math.floor(t),w=t-f;lv[f]+=m.bio*(1-w);if(f<5)lv[f+1]+=m.bio*w;}
  const mx=Math.max(...lv);$('ecoPyr').innerHTML=[5,4,3,2,1].filter(i=>i<=Math.max(2,Math.ceil(e.xTL))).map(i=>{const f=lv[i]/e.totB;return `<div class="pyr"><span class="pl">${i}단계 · ${TLN[i]}</span><div class="pb"><b style="width:${Math.max(0.6,lv[i]/mx*100)}%;background:${['','#7ddc6a','#6cc6ff','#c9a7ff','#ff6b8a','#ff6b8a'][i]}"></b></div><span class="pv">${f<0.001&&f>0?'<0.1':fx(f*100,f<0.1?1:0)}%</span></div>`;}).join('')+(lv[2]>lv[1]*1.2?'<p class="note" style="color:var(--warn)">지금은 소비자 생물량이 생산자보다 많은 <b>뒤집힌 피라미드</b>입니다. 생산자가 빨리 자라고 그만큼 빨리 먹히면 이렇게 됩니다(지구 바다의 플랑크톤도 그렇습니다). 에너지 흐름 자체는 여전히 아래가 넓지만, 생산자가 조금만 줄어도 소비자가 크게 흔들릴 수 있습니다.</p>':'');
- const RD={prodP:'햇빛으로 양분을 만들어 생태계 전체에 에너지를 공급한다',prodC:'열수구·암석의 화학물질로 양분을 만든다. 햇빛 없는 곳의 기초',mix:'스스로 만들기도 하고 먹기도 한다. 환경 변화에 유연하다',dec:'죽은 생물을 분해해 영양분을 되돌린다. 물질 순환의 마지막 고리',cons:'생산자·미생물을 먹는다. 에너지를 위 단계로 옮긴다',top:'다른 소비자를 사냥한다. 먹잇감의 수를 조절해 한 종의 독주를 막는다'};
+ const RD={prodP:'햇빛으로 양분을 만들어 생태계 전체에 에너지를 공급합니다',prodC:'열수구·암석의 화학물질로 양분을 만듭니다. 햇빛 없는 곳의 기초',mix:'스스로 만들기도 하고 먹기도 합니다. 환경 변화에 유연합니다',dec:'죽은 생물을 분해해 영양분을 되돌립니다. 물질 순환의 마지막 고리',cons:'생산자·미생물을 먹습니다. 에너지를 위 단계로 옮깁니다',top:'다른 소비자를 사냥합니다. 먹잇감의 수를 조절해 한 종의 독주를 막습니다'};
  $('ecoGrp').innerHTML=Object.entries(E.ROLES).map(([k,[n,c]])=>`<div class="fgrp"><div class="gh"><i style="background:${c}"></i><b>${n}</b><span class="mut">${e.nr[k]}종 · 생물량 ${fx(e.fr[k]*100,e.fr[k]<0.1?1:0)}%</span></div><div class="bar"><b style="width:${Math.round(e.fr[k]*100)}%;background:${c}"></b></div><small>${RD[k]}</small></div>`).join('');
  const hb=e.hab;$('ecoHab').innerHTML=`<div class="habbar"><b style="width:${hb.deep*100}%;background:#2b5f9e"></b><b style="width:${hb.shallow*100}%;background:#5fb4d9"></b><b style="width:${hb.land*100}%;background:#b39a5e"></b></div><div class="ecoleg"><span><i style="background:#2b5f9e"></i>깊은 바다 ${Math.round(hb.deep*100)}%</span><span><i style="background:#5fb4d9"></i>얕은 바다 ${Math.round(hb.shallow*100)}%</span><span><i style="background:#b39a5e"></i>육지 ${Math.round(hb.land*100)}%</span></div>`;
  $('ecoKey').innerHTML=e.key.length?e.key.map(id=>{const m=e.sp[id],sp=S.species[id];return `<button class="lk keyb" data-sp="${id}"><b>${esc(E.spName(sp))}</b> <span class="mut">${E.ROLES[m.role][0]} · 영양 단계 ${fx(m.TL,1)} · 먹이 ${m.prey}종 / 천적 ${m.preds}종 · 생물량 ${fx(m.bio/e.totB*100,1)}%</span></button>`;}).join('')+'<p class="note">이 종이 사라지면 이어진 종들이 연쇄적으로 흔들립니다. 종 정보의 "조작" 탭에서 보호하거나 강화할 수 있습니다.</p>':'<p class="note">아직 먹이 관계가 충분히 얽히지 않아 핵심종이 없습니다.</p>';
@@ -851,10 +851,10 @@ function ecoDiag(e){const d=[];const top=e.list.slice().sort((a,b)=>b.bio-a.bio)
  if(!d.length)d.push(['good','뚜렷한 약점이 보이지 않습니다.']);return d;}
 function balTip(){const g=S.reg,T=S.tip,e=S.eco,rk=E.tipRisk(S);const top=e.list.slice().sort((a,b)=>b.n-a.n)[0];const shTop=top?top.n/Math.max(1,S.agents.length):0;
  const hasPred=e.links.length>0;
- const B=[['포식–피식 조절',hasPred?Math.min(1,g.refuge*1.6):0,hasPred?`드문 먹이 보호 ${Math.round(g.refuge*100)}%`:'포식이 없어 쉬는 중','먹이가 줄어든다 → 드문 먹이는 찾기 어려워진다 → 포식자가 굶주린다 → 먹이가 회복된다','포식자는 흔한 먹이를 주로 먹고, 드문 먹이는 찾기 어렵습니다(홀링 3형 반응). 그래서 포식자가 먹이를 완전히 없애기 어렵습니다.'],
-  ['흔한 종 견제',Math.min(1,g.jc*80),`가장 흔한 종 ${Math.round(shTop*100)}% · 병사율 ${fx(g.jc*100,2)}%/단계`,'한 종이 너무 흔해진다 → 전용 병원체·천적이 퍼진다 → 그 종이 줄어든다 → 다른 종이 자리를 얻는다','종이 셋 이상일 때, 개체군의 15%를 넘게 차지하는 종은 넘는 만큼 병으로 더 죽습니다(얀젠–코넬 효과). 열대우림에 수많은 나무 종이 공존하는 이유 중 하나입니다.'],
-  ['영양분 재순환',clamp(g.rec,0,1),`재순환 ${Math.round(g.rec*100)}% → 생산력 ×${fx(g.nut*(T.col.on?0.8:1),2)}`,'생산자가 늘어난다 → 죽은 유기물이 쌓인다 → 분해자가 늘어 영양분을 되돌린다 → 생산자가 그만큼만 더 자란다','죽은 유기물 중 분해자가 되돌린 비율입니다. 높을수록 생산자가 쓸 영양분(인·질소)이 많아집니다. 분해자가 사라지면 영양분이 묻혀 버립니다.'],
-  ['생물 풍화 온도조절',Math.min(1,S.humMean),`토양 발달 ${Math.round(S.humMean*100)}% → 풍화 ×${fx(g.bw,2)}`,'행성이 따뜻해진다 → 뿌리·토양이 암석을 더 빨리 녹인다 → CO₂가 바다에 묻힌다 → 행성이 식는다','육상 식물의 뿌리와 토양은 규산염 암석의 풍화를 빠르게 해 CO₂를 줄입니다. 지구에서는 데본기 숲이 퍼진 뒤 CO₂가 크게 줄고 빙하기가 왔습니다.']];
+ const B=[['포식–피식 조절',hasPred?Math.min(1,g.refuge*1.6):0,hasPred?`드문 먹이 보호 ${Math.round(g.refuge*100)}%`:'포식이 없어 쉬는 중','먹이가 줄어듭니다 → 드문 먹이는 찾기 어려워집니다 → 포식자가 굶주립니다 → 먹이가 회복됩니다','포식자는 흔한 먹이를 주로 먹고, 드문 먹이는 찾기 어렵습니다(홀링 3형 반응). 그래서 포식자가 먹이를 완전히 없애기 어렵습니다.'],
+  ['흔한 종 견제',Math.min(1,g.jc*80),`가장 흔한 종 ${Math.round(shTop*100)}% · 병사율 ${fx(g.jc*100,2)}%/단계`,'한 종이 너무 흔해집니다 → 전용 병원체·천적이 퍼집니다 → 그 종이 줄어듭니다 → 다른 종이 자리를 얻습니다','종이 셋 이상일 때, 개체군의 15%를 넘게 차지하는 종은 넘는 만큼 병으로 더 죽습니다(얀젠–코넬 효과). 열대우림에 수많은 나무 종이 공존하는 이유 중 하나입니다.'],
+  ['영양분 재순환',clamp(g.rec,0,1),`재순환 ${Math.round(g.rec*100)}% → 생산력 ×${fx(g.nut*(T.col.on?0.8:1),2)}`,'생산자가 늘어납니다 → 죽은 유기물이 쌓입니다 → 분해자가 늘어 영양분을 되돌립니다 → 생산자가 그만큼만 더 자랍니다','죽은 유기물 중 분해자가 되돌린 비율입니다. 높을수록 생산자가 쓸 영양분(인·질소)이 많아집니다. 분해자가 사라지면 영양분이 묻혀 버립니다.'],
+  ['생물 풍화 온도조절',Math.min(1,S.humMean),`토양 발달 ${Math.round(S.humMean*100)}% → 풍화 ×${fx(g.bw,2)}`,'행성이 따뜻해집니다 → 뿌리·토양이 암석을 더 빨리 녹입니다 → CO₂가 바다에 묻힙니다 → 행성이 식습니다','육상 식물의 뿌리와 토양은 규산염 암석의 풍화를 빠르게 해 CO₂를 줄입니다. 지구에서는 데본기 숲이 퍼진 뒤 CO₂가 크게 줄고 빙하기가 왔습니다.']];
  $('ecoBal').innerHTML=B.map(([n,v,val,loop,d])=>`<div class="bal"><div class="gh"><span class="sgn neg">−</span><b>${n}</b><span class="mut">${val}</span></div><div class="bar"><b style="width:${Math.round(v*100)}%;background:var(--acc)"></b></div><div class="loop">${loop.split(' → ').map(x=>`<span>${esc(x)}</span>`).join('<i>→</i>')}</div><small>${d}</small></div>`).join('');
  const st=(r,pre)=>pre?['대기','mut']:r.on?['넘어감','bad']:r.v>0.85?['위험','bad']:r.v>0.6?['주의','warn']:['안전','good'];
  const so=T.soil,eu=T.eux,co=T.col;
@@ -885,14 +885,14 @@ function drawFold(cv,o){const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);const pl=
 let webNodes=[];
 function drawWeb(e){const cv=$('cvWeb');if(!cv)return;const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);
  const keyS=new Set(e.key);let nodes=e.list.slice().sort((a,b)=>b.bio-a.bio).slice(0,16);for(const id of e.key)if(!nodes.some(n=>n.id===id))nodes.push(e.sp[id]);
- // 먹이 관계가 있는 상위 포식자도 끼워 넣는다
+ // 먹이 관계가 있는 상위 포식자도 끼워 넣습니다
  const tops=e.list.filter(m=>m.TL>=2.3&&!nodes.includes(m)).sort((a,b)=>b.bio-a.bio).slice(0,4);nodes=nodes.concat(tops);
  const tlo=Math.min(...nodes.map(n=>n.TL)),thi=Math.max(...nodes.map(n=>n.TL));const tmin=tlo-0.1,tmax=Math.max(tlo+0.45,thi+0.1);const pt=26,pb=30;const Y=t=>pt+(1-(t-tmin)/(tmax-tmin))*(H-pt-pb);
  ctx.font='10px IBM Plex Mono, monospace';ctx.fillStyle='rgba(143,162,176,.7)';ctx.textAlign='left';ctx.strokeStyle='rgba(255,255,255,.06)';
  const stp=tmax-tmin>2?1:0.5;for(let t=Math.ceil(tmin/stp)*stp;t<=tmax;t+=stp){const y=Y(t);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.fillText((t%1?fx(t,1):t)+'단계',4,y-3);}
  const bins={};for(const n of nodes){const b=Math.round(n.TL*3);(bins[b]||(bins[b]=[])).push(n);}
  webNodes=[];for(const b in bins){const arr=bins[b].sort((a,c)=>a.id-c.id);arr.forEach((n,i)=>{const x=W*(0.08+0.84*(i+0.5)/arr.length)+(+b%2?W*0.03:0);const y=Y(n.TL);webNodes.push({id:n.id,m:n,x,y,y0:y,r:4+Math.sqrt(n.bio/e.totB)*Math.min(34,W*0.07)});});}
- // 겹치지 않게 살살 밀어낸다(세로는 제 영양 단계 근처에 머문다)
+ // 겹치지 않게 살살 밀어냅니다(세로는 제 영양 단계 근처에 머뭅니다)
  for(let it=0;it<80;it++)for(let i=0;i<webNodes.length;i++)for(let j=i+1;j<webNodes.length;j++){const a=webNodes[i],c=webNodes[j];let dx=c.x-a.x,dy=c.y-a.y;const d=Math.hypot(dx,dy)||0.01,need=a.r+c.r+10;if(d<need){const f=(need-d)/2/d;dx*=f;dy*=f;a.x-=dx;c.x+=dx;a.y-=dy*0.5;c.y+=dy*0.5;}}
  for(const n of webNodes){n.x=clamp(n.x,n.r+4,W-n.r-4);n.y=clamp(n.y,Math.max(n.r+4,n.y0-H*0.07),Math.min(H-pb+8,n.y0+H*0.07));}
  const labS=new Set(nodes.slice().sort((a,c)=>c.bio-a.bio).slice(0,4).map(n=>n.id).concat(e.key,tops.slice(0,2).map(t=>t.id)));
@@ -946,8 +946,8 @@ const LIVE=[{k:'volc',n:'화산·지각 활동',min:0,max:3,f:v=>fx(v,2)+'×',d:
 function paneCiv(P){
  const c=S.civ,R=E.CIV_REQ;
  if(!c){const cand=E.civCandidate(S);const bar=(v,need,lbl,fmt)=>{const k=Math.min(1,v/need);return `<div class="creq"><span>${lbl}</span><div class="bar"><b style="width:${k*100}%;background:${k>=1?'var(--acc)':'var(--star)'}"></b></div><em>${fmt}</em></div>`;};
-  const hist=(S.civHist||[]).map(h=>`<li><span class="tm">${esc(E.fmtYears(h.to))}</span><span>${esc(h.name)} — ${h.win?'항성 간 문명이 되어 별들로 떠났다':esc(E.CIV_ST[h.stage].n)+'까지 갔다가 사라짐'}</span></li>`).join('');
-  P.innerHTML=S.civWin?`<div class="ccard"><div class="dectag">${esc(E.fmtYears(S.civWin.y))}</div><h3 style="margin:2px 0 4px;font-size:20px">${esc(S.civWin.name||'문명')}이(가) 별들로 떠났다</h3><p class="note" style="margin:0">이 행성에서 태어난 문명이 항성 간 문명이 되었습니다. 남은 생물들의 진화는 계속됩니다.</p></div>${hist?`<h4>문명의 역사</h4><ul class="ev">${hist}</ul>`:''}`:`<h4>아직 문명이 없습니다</h4><p class="note">지능(신경 복잡도)과 사회성을 모두 높이 갖춘 다세포 진핵 동물이 나타나면 문명이 세워집니다. 지구에서는 생명 탄생 후 약 38억 년이 걸렸습니다.</p>
+  const hist=(S.civHist||[]).map(h=>`<li><span class="tm">${esc(E.fmtYears(h.to))}</span><span>${esc(h.name)} — ${h.win?'항성 간 문명이 되어 별들로 떠났습니다':esc(E.CIV_ST[h.stage].n)+'까지 갔다가 사라짐'}</span></li>`).join('');
+  P.innerHTML=S.civWin?`<div class="ccard"><div class="dectag">${esc(E.fmtYears(S.civWin.y))}</div><h3 style="margin:2px 0 4px;font-size:20px">${esc(S.civWin.name||'문명')}이(가) 별들로 떠났습니다</h3><p class="note" style="margin:0">이 행성에서 태어난 문명이 항성 간 문명이 되었습니다. 남은 생물들의 진화는 계속됩니다.</p></div>${hist?`<h4>문명의 역사</h4><ul class="ev">${hist}</ul>`:''}`:`<h4>아직 문명이 없습니다</h4><p class="note">지능(신경 복잡도)과 사회성을 모두 높이 갖춘 다세포 진핵 동물이 나타나면 문명이 세워집니다. 지구에서는 생명 탄생 후 약 38억 년이 걸렸습니다.</p>
   ${cand?`<div class="ccard"><div class="dectag">가장 가까운 후보</div><button class="lk" data-sp="${cand.sp.id}">${esc(E.spName(cand.sp))}</button> <span class="mut">${esc(cand.sp.desc)}</span>
   ${bar(cand.V.neural,R.neural,'신경 복잡도',Math.round(cand.V.neural*100)+'% / '+R.neural*100+'%')}${bar(cand.V.social,R.social,'사회성',Math.round(cand.V.social*100)+'% / '+R.social*100+'%')}
   ${bar(Math.log10(cand.V.size/1e-6),Math.log10(R.size/1e-6),'몸 크기',fmtGene(GI.size,cand.V.size)+' / 1 cm')}${bar(cand.sp.n,R.n,'개체군 수',cand.sp.n+' / '+R.n)}
@@ -1008,7 +1008,7 @@ function paneAbout(P){P.innerHTML=`<div class="about">
 <p><b>시드 자동 찾기</b> — 같은 생물이라도 지형과 우연에 따라 처음에 살아남는지가 달라집니다. 시작 전에 시드 8개로 처음 1억~1.5억 년을 미리 돌려 보고 가장 번성한 시드로 시작합니다. 시뮬레이션은 결정적이어서 미리 돌린 결과가 실제 시작과 똑같이 재현됩니다.</p>
 <p><b>선택 사건</b> — 가끔 시뮬레이션이 멈추고 소행성 접근, 한 종의 독주, 산소 급증, 혹독한 냉각, 운석 속 미생물, 지성의 갈림길 같은 상황이 나타납니다. 각 선택지 아래에 예상되는 결과가 적혀 있고, 고른 쪽이 실제로 대기·기후·유전자·개체군에 반영됩니다. 결정은 사건 탭에 보라색으로 남습니다.</p>
 <p><b>종</b> — 유전체가 그 종의 기준 유전체에서 일정 거리 이상 벌어지면 새 종으로 기록하고 조상과 연결해 계통수를 만듭니다.</p>
-<h4>한계</h4><p>실제 행성 과학과 진화 생물학의 핵심 원리를 단순화한 교육용 모형입니다. 수치는 대략적인 규모를 맞춘 것이며, 결과는 예측이 아니라 "이런 조건이면 이런 일이 일어날 수 있다"는 사고 실험으로 보아 주세요.</p></div>`;
+<h4>한계</h4><p>실제 행성 과학과 진화 생물학의 핵심 원리를 단순화한 교육용 모형입니다. 수치는 대략적인 규모를 맞춘 것이며, 결과는 예측이 아니라 "이런 조건이면 이런 일이 일어날 수 있습니다"는 사고 실험으로 보아 주세요.</p></div>`;
  $('bTour3').onclick=()=>askTour(true);}
 
 /* ---------- 시트 ---------- */
@@ -1120,45 +1120,45 @@ function toast(e){const box=$('toast');const el=document.createElement('div');el
 
 /* ================= 이해 돕기: 용어 사전 · 지구 비교 · 해설 · 로드맵 · 중요한 순간 ================= */
 const GLOSS={
- '광합성':'빛 에너지로 물·CO₂에서 양분(당)을 만드는 일. 물을 쪼개는 방식은 부산물로 산소를 내놓는다.',
+ '광합성':'빛 에너지로 물·CO₂에서 양분(당)을 만드는 일. 물을 쪼개는 방식은 부산물로 산소를 내놓습니다.',
  '화학합성':'빛 대신 황화수소·수소·철 같은 화학물질의 에너지로 양분을 만드는 일. 햇빛이 닿지 않는 열수구 생태계의 기초.',
  '혼합영양':'스스로 양분을 만들기도 하고 다른 생물이나 유기물을 먹기도 하는 생활 방식.',
- '진핵세포':'핵과 미토콘드리아 같은 세포 소기관을 가진 크고 복잡한 세포. 원래 따로 살던 세균을 품어 들인 공생에서 생겼다.',
- '원핵':'핵이 없는 작고 단순한 세포(세균·고세균). 지구 생명 역사의 절반 이상은 원핵생물만의 세상이었다.',
- '미토콘드리아':'산소로 양분을 태워 에너지를 크게 얻는 세포 속 발전소. 산소 호흡은 무산소 대사보다 약 15배 많은 에너지를 낸다.',
- '다세포':'여러 세포가 역할을 나눠 한 몸을 이루는 것. 몸이 커지고 복잡해지는 길이 열린다.',
- '유성생식':'두 부모의 유전자를 섞어 자손을 만드는 번식. 느리지만 다양한 조합이 생겨 병원체·환경 변화에 강하다.',
- '무성생식':'혼자서 자기 복제로 번식하는 것. 빠르지만 자손이 모두 비슷해 한 번에 무너지기 쉽다.',
- '돌연변이':'유전자가 복제될 때 생기는 무작위 변화. 대부분 해롭거나 중립이고, 드물게 이로운 것이 자연선택으로 퍼진다.',
+ '진핵세포':'핵과 미토콘드리아 같은 세포 소기관을 가진 크고 복잡한 세포. 원래 따로 살던 세균을 품어 들인 공생에서 생겼습니다.',
+ '원핵':'핵이 없는 작고 단순한 세포(세균·고세균). 지구 생명 역사의 절반 이상은 원핵생물만의 세상이었습니다.',
+ '미토콘드리아':'산소로 양분을 태워 에너지를 크게 얻는 세포 속 발전소. 산소 호흡은 무산소 대사보다 약 15배 많은 에너지를 냅니다.',
+ '다세포':'여러 세포가 역할을 나눠 한 몸을 이루는 것. 몸이 커지고 복잡해지는 길이 열립니다.',
+ '유성생식':'두 부모의 유전자를 섞어 자손을 만드는 번식. 느리지만 다양한 조합이 생겨 병원체·환경 변화에 강합니다.',
+ '무성생식':'혼자서 자기 복제로 번식하는 것. 빠르지만 자손이 모두 비슷해 한 번에 무너지기 쉽습니다.',
+ '돌연변이':'유전자가 복제될 때 생기는 무작위 변화. 대부분 해롭거나 중립이고, 드물게 이로운 것이 자연선택으로 퍼집니다.',
  '자연선택':'환경에 더 잘 맞는 개체가 더 많이 살아남아 자손을 남기면서, 그 형질이 세대를 거쳐 퍼지는 과정.',
- '종분화':'한 종이 유전적으로 충분히 달라져 두 종으로 갈라지는 것. 이 시뮬레이션에서는 유전적 거리가 문턱을 넘으면 새 종이 된다.',
- '개체군':'이 시뮬레이션에서 지도의 점 하나. 같은 유전자를 가진 생물 무리를 뜻한다.',
- '생물량':'살아 있는 생물의 총량(질량). 개체 수보다 생태계의 에너지 흐름을 더 잘 보여 준다.',
- '영양 단계':'먹이사슬에서의 높이. 생산자 1, 생산자를 먹으면 2, 그걸 먹으면 3. 단계마다 에너지의 약 10%만 위로 넘어간다.',
- '먹이 그물':'누가 누구를 먹는지 이은 관계 전체. 사슬이 아니라 그물처럼 얽혀 있다.',
+ '종분화':'한 종이 유전적으로 충분히 달라져 두 종으로 갈라지는 것. 이 시뮬레이션에서는 유전적 거리가 문턱을 넘으면 새 종이 됩니다.',
+ '개체군':'이 시뮬레이션에서 지도의 점 하나. 같은 유전자를 가진 생물 무리를 뜻합니다.',
+ '생물량':'살아 있는 생물의 총량(질량). 개체 수보다 생태계의 에너지 흐름을 더 잘 보여 줍니다.',
+ '영양 단계':'먹이사슬에서의 높이. 생산자 1, 생산자를 먹으면 2, 그걸 먹으면 3. 단계마다 에너지의 약 10%만 위로 넘어갑니다.',
+ '먹이 그물':'누가 누구를 먹는지 이은 관계 전체. 사슬이 아니라 그물처럼 얽혀 있습니다.',
  '분해자':'죽은 생물을 분해해 영양분을 흙과 물로 되돌리는 생물(세균·곰팡이 등).',
  '핵심종':'수는 적어도 먹이 관계로 많은 종과 이어져, 사라지면 생태계 전체가 크게 흔들리는 종.',
- '포식자':'다른 생물을 사냥해 먹는 생물. 포식은 갑옷·속도·감각의 군비 경쟁을 일으켜 복잡한 몸의 진화를 이끈다.',
+ '포식자':'다른 생물을 사냥해 먹는 생물. 포식은 갑옷·속도·감각의 군비 경쟁을 일으켜 복잡한 몸의 진화를 이끕니다.',
  '온실효과':'대기 중 CO₂·메탄·수증기가 지표에서 나가는 열(적외선)을 붙잡아 행성을 데우는 현상. 없으면 지구는 약 −18°C.',
- '알베도':'빛을 반사하는 비율. 얼음·구름은 높고(밝음) 바다·숲은 낮다(어두움). 얼음이 늘면 더 반사해 더 추워진다.',
- '풍화':'암석이 빗물·CO₂와 반응해 녹는 것. CO₂를 바다로 옮겨 묻으므로, 따뜻할수록 빨라져 행성을 식히는 자연 온도조절기가 된다.',
- '오존층':'산소에서 만들어지는 오존(O₃) 층. 자외선을 막아 육지 생활을 가능하게 한다. 산소가 쌓여야 생긴다.',
- '자외선':'별빛 중 파장이 짧고 에너지가 큰 빛. DNA를 망가뜨려, 오존층이 없으면 육지와 얕은 물이 위험하다.',
+ '알베도':'빛을 반사하는 비율. 얼음·구름은 높고(밝음) 바다·숲은 낮습니다(어두움). 얼음이 늘면 더 반사해 더 추워집니다.',
+ '풍화':'암석이 빗물·CO₂와 반응해 녹는 것. CO₂를 바다로 옮겨 묻으므로, 따뜻할수록 빨라져 행성을 식히는 자연 온도조절기가 됩니다.',
+ '오존층':'산소에서 만들어지는 오존(O₃) 층. 자외선을 막아 육지 생활을 가능하게 합니다. 산소가 쌓여야 생깁니다.',
+ '자외선':'별빛 중 파장이 짧고 에너지가 큰 빛. DNA를 망가뜨려, 오존층이 없으면 육지와 얕은 물이 위험합니다.',
  '대산화 사건':'산소 광합성으로 대기에 산소가 처음 크게 쌓인 사건. 지구에서는 약 24억 년 전.',
  '티핑포인트':'넘으면 변화가 스스로를 키워 다른 상태로 굴러떨어지는 문턱.',
- '이력 현상':'같은 조건이라도 지나온 길에 따라 상태가 다른 현상. 한 번 넘어가면 조건을 되돌려도 쉽게 돌아오지 않는다.',
+ '이력 현상':'같은 조건이라도 지나온 길에 따라 상태가 다른 현상. 한 번 넘어가면 조건을 되돌려도 쉽게 돌아오지 않습니다.',
  '되먹임':'결과가 다시 원인에 영향을 주는 고리. 변화를 줄이면 음의 되먹임(균형), 키우면 양의 되먹임(폭주).',
  '서식 가능 영역':'별에서 적당히 떨어져 행성 표면에 액체 물이 있을 수 있는 거리의 범위.',
  '조석 고정':'행성이 늘 같은 면을 별에 향하는 상태(달이 지구에 늘 같은 면을 보이듯). 낮쪽은 영원한 낮, 밤쪽은 영원한 밤.',
- '적색왜성':'태양보다 작고 어두운 붉은 별. 수천억 년을 살지만 젊을 때 강한 플레어를 뿜는다.',
- '항온':'바깥 온도와 상관없이 체온을 스스로 일정하게 유지하는 것. 에너지가 많이 들지만 추운 곳·밤에도 활동할 수 있다.',
- '대멸종':'짧은 기간에 생물의 큰 부분이 사라지는 사건. 지구에는 큰 대멸종이 다섯 번 있었다.',
- '열수구':'해저에서 뜨거운 광물질 물이 솟는 곳. 화학합성 생물이 햇빛 없이 산다. 생명이 처음 생긴 곳의 유력한 후보.',
- '눈덩이 행성':'바다까지 거의 전부 얼어붙은 상태. 얼음이 빛을 반사해 스스로 유지되며, 화산 CO₂가 충분히 쌓여야 녹는다.',
- '황화수소':'썩은 달걀 냄새가 나는 독성 기체. 산소 없는 바다에서 황산염 환원균이 만든다.',
+ '적색왜성':'태양보다 작고 어두운 붉은 별. 수천억 년을 살지만 젊을 때 강한 플레어를 뿜습니다.',
+ '항온':'바깥 온도와 상관없이 체온을 스스로 일정하게 유지하는 것. 에너지가 많이 들지만 추운 곳·밤에도 활동할 수 있습니다.',
+ '대멸종':'짧은 기간에 생물의 큰 부분이 사라지는 사건. 지구에는 큰 대멸종이 다섯 번 있었습니다.',
+ '열수구':'해저에서 뜨거운 광물질 물이 솟는 곳. 화학합성 생물이 햇빛 없이 삽니다. 생명이 처음 생긴 곳의 유력한 후보.',
+ '눈덩이 행성':'바다까지 거의 전부 얼어붙은 상태. 얼음이 빛을 반사해 스스로 유지되며, 화산 CO₂가 충분히 쌓여야 녹습니다.',
+ '황화수소':'썩은 달걀 냄새가 나는 독성 기체. 산소 없는 바다에서 황산염 환원균이 만듭니다.',
  '섀넌 다양성':'종이 얼마나 많고 고르게 퍼져 있는지를 하나의 수로 나타낸 지표.',
- '상관계수':'두 값이 함께 오르내리는 정도(−1~1). 1이면 완전히 같이, −1이면 정반대로 움직인다. 원인과 결과를 뜻하지는 않는다.',
- '규산염':'지각을 이루는 흔한 암석 광물. 풍화되면 CO₂를 붙잡아 바다 밑 석회암으로 묻는다.',
+ '상관계수':'두 값이 함께 오르내리는 정도(−1~1). 1이면 완전히 같이, −1이면 정반대로 움직입니다. 원인과 결과를 뜻하지는 않습니다.',
+ '규산염':'지각을 이루는 흔한 암석 광물. 풍화되면 CO₂를 붙잡아 바다 밑 석회암으로 묻습니다.',
  '지구 대비':'지구의 현재 값(기온 15°C, 산소 0.21 bar, CO₂ 0.42 mbar, 기압 1 bar)과 비교한 값.'
 };
 const GKEYS=Object.keys(GLOSS).sort((a,b)=>b.length-a.length);
@@ -1190,21 +1190,21 @@ function trend(k){const h=S.hist;if(h.length<3)return '';const a=histAgo(1e8),b=
 function drivers(k,dy){const a=histAgo(dy),b=S.hist[S.hist.length-1];const out=[];if(!a||!b||a===b)return out;const F=S.fx;
  const ratio=(x,y)=>Math.max(1e-9,y)/Math.max(1e-9,x);
  if(k==='T'){const rc=ratio(a.CO2,b.CO2),rm=ratio(a.CH4,b.CH4),rl=b.L/a.L;
-  if(rc>1.3)out.push(['up',`CO₂가 ${fx(rc,1)}배로 늘어 온실효과가 커졌다`]);if(rc<0.77)out.push(['down',`CO₂가 ${fx(1/rc,1)}분의 1로 줄어 온실효과가 약해졌다`]);
-  if(rm>1.5&&b.CH4>1e-5)out.push(['up',`메탄이 ${fx(rm,1)}배로 늘었다(메탄은 CO₂보다 훨씬 강한 온실기체)`]);if(rm<0.5&&a.CH4>1e-5)out.push(['down','메탄이 크게 줄었다(산소가 메탄을 분해)']);
-  if(rl>1.01)out.push(['up',`별이 ${fx((rl-1)*100,1)}% 밝아졌다(별은 나이 들수록 밝아진다)`]);if(rl<0.99)out.push(['down',`별이 ${fx((1-rl)*100,1)}% 어두워졌다`]);
-  if(F.dust>0.05)out.push(['down','충돌 먼지가 햇빛을 가리고 있다']);if(F.cold>0.05)out.push(['down','빙하기 냉각이 진행 중이다']);if(F.heat>0.05)out.push(['up','온난화 사건의 효과가 남아 있다']);if(S.clim.ice>0.4)out.push(['down',`얼음이 표면의 ${Math.round(S.clim.ice*100)}%를 덮어 햇빛을 반사한다(알베도)`]);}
- if(k==='O2'){if(b.fP-a.fP>0.08)out.push(['up',`광합성 생물이 늘었다(생물량의 ${Math.round(a.fP*100)}% → ${Math.round(b.fP*100)}%)`]);if(a.fP-b.fP>0.08)out.push(['down','광합성 생물이 줄었다']);
-  if(S.tip.goe.done&&S.tip.goe.y>S.years-dy)out.push(['up','대산화 사건 이후 산소를 먹던 화산 기체를 산소가 이기기 시작했다']);if(S.tip.eux.on)out.push(['down','해양 황화 — 황화수소가 산소를 빼앗고 있다']);if(b.land-a.land>0.05)out.push(['up','육지 식물이 늘었다(묻힌 유기물이 산소를 남긴다)']);
-  if(!out.length&&b.fP<0.05)out.push(['flat','산소를 만드는 광합성 생물이 거의 없다']);}
- if(k==='CO2'){if(b.hum-a.hum>0.1)out.push(['down','토양이 발달해 암석 풍화가 빨라졌다(CO₂를 바다로 묻음)']);if(b.T-a.T>3)out.push(['down','기온이 올라 풍화가 빨라졌다(자연 온도조절기)']);if(a.T-b.T>3)out.push(['up','기온이 내려 풍화가 느려졌다 — 화산 CO₂가 쌓인다']);if(b.fP+b.fC-(a.fP+a.fC)>0.1)out.push(['down','양분을 만드는 생물이 늘어 CO₂를 더 흡수한다']);}
+  if(rc>1.3)out.push(['up',`CO₂가 ${fx(rc,1)}배로 늘어 온실효과가 커졌습니다`]);if(rc<0.77)out.push(['down',`CO₂가 ${fx(1/rc,1)}분의 1로 줄어 온실효과가 약해졌습니다`]);
+  if(rm>1.5&&b.CH4>1e-5)out.push(['up',`메탄이 ${fx(rm,1)}배로 늘었습니다(메탄은 CO₂보다 훨씬 강한 온실기체)`]);if(rm<0.5&&a.CH4>1e-5)out.push(['down','메탄이 크게 줄었습니다(산소가 메탄을 분해)']);
+  if(rl>1.01)out.push(['up',`별이 ${fx((rl-1)*100,1)}% 밝아졌습니다(별은 나이 들수록 밝아집니다)`]);if(rl<0.99)out.push(['down',`별이 ${fx((1-rl)*100,1)}% 어두워졌습니다`]);
+  if(F.dust>0.05)out.push(['down','충돌 먼지가 햇빛을 가리고 있습니다']);if(F.cold>0.05)out.push(['down','빙하기 냉각이 진행 중입니다']);if(F.heat>0.05)out.push(['up','온난화 사건의 효과가 남아 있습니다']);if(S.clim.ice>0.4)out.push(['down',`얼음이 표면의 ${Math.round(S.clim.ice*100)}%를 덮어 햇빛을 반사합니다(알베도)`]);}
+ if(k==='O2'){if(b.fP-a.fP>0.08)out.push(['up',`광합성 생물이 늘었습니다(생물량의 ${Math.round(a.fP*100)}% → ${Math.round(b.fP*100)}%)`]);if(a.fP-b.fP>0.08)out.push(['down','광합성 생물이 줄었습니다']);
+  if(S.tip.goe.done&&S.tip.goe.y>S.years-dy)out.push(['up','대산화 사건 이후 산소를 먹던 화산 기체를 산소가 이기기 시작했습니다']);if(S.tip.eux.on)out.push(['down','해양 황화 — 황화수소가 산소를 빼앗고 있습니다']);if(b.land-a.land>0.05)out.push(['up','육지 식물이 늘었습니다(묻힌 유기물이 산소를 남깁니다)']);
+  if(!out.length&&b.fP<0.05)out.push(['flat','산소를 만드는 광합성 생물이 거의 없습니다']);}
+ if(k==='CO2'){if(b.hum-a.hum>0.1)out.push(['down','토양이 발달해 암석 풍화가 빨라졌습니다(CO₂를 바다로 묻음)']);if(b.T-a.T>3)out.push(['down','기온이 올라 풍화가 빨라졌습니다(자연 온도조절기)']);if(a.T-b.T>3)out.push(['up','기온이 내려 풍화가 느려졌습니다 — 화산 CO₂가 쌓입니다']);if(b.fP+b.fC-(a.fP+a.fC)>0.1)out.push(['down','양분을 만드는 생물이 늘어 CO₂를 더 흡수합니다']);}
  if(k==='n'||k==='sp'){for(const e of S.events)if(e.y>S.years-dy&&(e.kind==='bad'||e.key==='mass'||e.kind==='tip'))out.push(['down',e.text.split(' — ')[0]]);
-  if(b.sp>a.sp*1.2)out.push(['up','새 종이 갈라져 나오는 중이다(빈 생태적 자리를 채운다)']);if(b.n>=S.cfg.cap*0.95)out.push(['flat','개체군이 수용 한계에 닿아 경쟁으로 교체되고 있다']);}
+  if(b.sp>a.sp*1.2)out.push(['up','새 종이 갈라져 나오는 중입니다(빈 생태적 자리를 채웁니다)']);if(b.n>=S.cfg.cap*0.95)out.push(['flat','개체군이 수용 한계에 닿아 경쟁으로 교체되고 있습니다']);}
  return out.slice(0,5);}
 const KPIINFO={
  T:['표면 기온','행성 전체 표면의 연평균 기온입니다. 별빛의 양, 반사율(알베도), 온실기체가 정합니다.','기온을 바꾸려면 개입 탭의 사건(메탄 분출·빙하기 등)을 쓰거나, 장기적으로는 생물이 CO₂·메탄을 바꾸게 하세요.'],
  O2:['산소','대기 중 산소의 양(부분 압력)입니다. 산소 광합성으로 생기고, 화산 기체·암석 산화·호흡이 소비합니다. 산소가 많아야 큰 몸과 빠른 대사가 가능합니다.','산소를 늘리려면 산소 발생형 광합성 생물이 번성해야 합니다. 개입 탭의 "산소 급증"도 있습니다.'],
- CO2:['이산화탄소','대표적인 온실기체입니다. 화산이 내뿜고, 암석 풍화와 광합성이 없앱니다. 많으면 따뜻해지고 적으면 추워집니다.','장기적으로는 기온과 풍화가 CO₂를 스스로 조절합니다(따뜻하면 풍화가 빨라져 CO₂가 준다).'],
+ CO2:['이산화탄소','대표적인 온실기체입니다. 화산이 내뿜고, 암석 풍화와 광합성이 없앱니다. 많으면 따뜻해지고 적으면 추워집니다.','장기적으로는 기온과 풍화가 CO₂를 스스로 조절합니다(따뜻하면 풍화가 빨라져 CO₂가 줍니다).'],
  P:['기압','대기의 총 압력입니다. 두꺼운 대기는 열을 잘 가두고, 작은 운석을 태워 없앱니다.','기압은 행성 설정에서 정하며 시뮬레이션 중에는 천천히만 변합니다.'],
  n:['개체군 수','지도의 점 수입니다. 점 하나는 같은 유전자를 가진 생물 무리입니다. 설정한 최대치에 닿으면 덜 적합한 무리가 밀려납니다.','개체군이 줄어드는 이유는 생태계 탭의 진단과 종 정보의 생존 압박에서 볼 수 있습니다.'],
  sp:['살아있는 종','유전적으로 충분히 달라진 무리를 서로 다른 종으로 셉니다. 환경이 다양하고 안정적일수록 종이 많아집니다.','종 탭에서 모든 종을 보고, 계통수 탭에서 갈라져 나온 과정을 볼 수 있습니다.'],

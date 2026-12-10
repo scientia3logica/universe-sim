@@ -1,16 +1,16 @@
 /* 엔딩(행성 개척 성공 · 생명 멸종)과 기록 타임랩스
-   - 시뮬이 도는 동안 장면을 조금씩 적어 둔다: 지도(지형 그림 + 개체군 점), 생태계 분석, 계통(살아 있는 종), 문명 상태.
-   - 문명이 다른 별로 이주하면 '행성을 성공적으로 일궈냈습니다' 창을 띄운다.
-   - 기록 타임랩스: 화면을 2×2로 나눠 지도 · 기록 그래프 2개 · 생태계 · 문명를 시간 순서대로 다시 보여 준다.
-   ui.js 가 window.EVO_UI 로 내부 함수를 빌려준다. */
+   - 시뮬이 도는 동안 장면을 조금씩 적어 둡니다: 지도(지형 그림 + 개체군 점), 생태계 분석, 계통(살아 있는 종), 문명 상태.
+   - 문명이 다른 별로 이주하면 '행성을 성공적으로 일궈냈습니다' 창을 띄웁니다.
+   - 기록 타임랩스: 화면을 2×2로 나눠 지도 · 기록 그래프 2개 · 생태계 · 문명를 시간 순서대로 다시 보여 줍니다.
+   ui.js 가 window.EVO_UI 로 내부 함수를 빌려줍니다. */
 (function () {
   'use strict';
   const EN = () => window.EVO_LANG === 'en';
   const T = (ko, en) => (EN() ? en : ko);
   const $ = id => document.getElementById(id);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const MAXF = 720;          // 저장하는 장면 수 상한(넘으면 절반으로 솎는다)
-  const TEX_GAP = 400;       // 지형 그림은 최소 이 간격(ms)마다만 새로 굽는다
+  const MAXF = 720;          // 저장하는 장면 수 상한(넘으면 절반으로 솎습니다)
+  const TEX_GAP = 400;       // 지형 그림은 최소 이 간격(ms)마다만 새로 굽습니다
 
   let rec = null;
   function reset(S) {
@@ -23,7 +23,7 @@
   function bakeTex(S) {
     const D = window.DRAW;
     if (!texCv) { texCv = document.createElement('canvas'); smallCv = document.createElement('canvas'); smallCv.width = 384; smallCv.height = 192; }
-    // 지도가 방금 구운 지형 그림이 있으면 그것을 쓴다(같은 768×384 그림을 두 번 굽지 않는다)
+    // 지도가 방금 구운 지형 그림이 있으면 그것을 씁니다(같은 768×384 그림을 두 번 굽지 않습니다)
     const L = D.lastTex, gap = TEX_GAP * (1 + ((window.EVO_PERF && window.EVO_PERF.lv) || 0));
     const src = L && L.s === S && L.layer === 'terrain' && performance.now() - L.at < gap && L.cv.width ? L.cv : D.texture(S, 'terrain', texCv);
     const c = smallCv.getContext('2d');
@@ -149,7 +149,7 @@
     return `<optgroup label="${esc(T('기록 탭 그래프', 'Records tab charts'))}">${FIXED.map(([k, ko, en]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(T(ko, en))}</option>`).join('')}</optgroup>` +
       gs.map(g => `<optgroup label="${esc(g)}">${U.MET.filter(m => m.g === g).map(m => `<option value="${m.k}"${m.k === sel ? ' selected' : ''}>${esc(m.n)}</option>`).join('')}</optgroup>`).join('');
   }
-  // 고른 그래프의 전체 계열(한 번만 계산) → 재생 중에는 앞부분만 잘라서 그린다
+  // 고른 그래프의 전체 계열(한 번만 계산) → 재생 중에는 앞부분만 잘라서 그립니다
   function chartModel(k, h) {
     const U = window.EVO_UI, fx = U.fx;
     const P = v => Math.max(1e-7, v);
@@ -176,7 +176,7 @@
     }
     if ($('tlv')) return;
     const wasRunning = U.running; U.running = false;
-    const pane = $('pane'); if (pane) pane.innerHTML = ''; // 같은 id가 겹치지 않게 오른쪽 패널을 잠시 비운다
+    const pane = $('pane'); if (pane) pane.innerHTML = ''; // 같은 id가 겹치지 않게 오른쪽 패널을 잠시 비웁니다
     const esc = U.esc;
     const ov = document.createElement('div');
     ov.id = 'tlv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', T('기록 타임랩스', 'Record timelapse'));
@@ -232,7 +232,7 @@
     if (ret) ret(); else if (wr) U.running = true;
   }
 
-  // 장면 하나를 그린다. full=true면 모든 칸을 다시 만든다
+  // 장면 하나를 그립니다. full=true면 모든 칸을 다시 만듭니다
   function show(full) {
     if (!V) return;
     const f = V.frames[V.i];
