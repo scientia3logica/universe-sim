@@ -400,6 +400,39 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
 }
 .sndsl{display:grid;grid-template-columns:90px 1fr 36px;align-items:center;gap:10px;margin:10px 0}.sndsl b{font-family:var(--mono,monospace);font-weight:500;text-align:right;color:var(--muted)}
 .hmSnd{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:3;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:inherit;border-radius:999px;width:40px;height:40px;font-size:17px;cursor:pointer}
+/* ---------- 화면 배분 (태블릿 가로 등): 시뮬 우측 패널 넓게 · 설정 화면 빈 공간 채우기 · 타임랩스 좌하단 넓게 ---------- */
+@media(min-width:1000px){
+ :root{--sidew:clamp(400px,46vw,720px)}
+ #sim{grid-template-columns:minmax(0,1fr) var(--sidew)}
+ #toast{left:calc((100vw - var(--sidew))/2)}
+ #sim .left{gap:7px;padding-bottom:5px}
+ #sim .mapw{min-height:120px;flex:1 1 auto}
+ #mapbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:none}#mapbar::-webkit-scrollbar{display:none}#mapbar>*{flex-shrink:0}
+ #mlegend{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;flex:none}#mlegend>*{flex-shrink:0}
+ #sim .kpis,#sim .hud,#hNar,#sim .ctl{flex:none}
+ #sim .hud>div:nth-child(2){flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;max-width:100%}#sim .hud>div:nth-child(2)::-webkit-scrollbar{display:none}#sim .hud>div:nth-child(2)>*{flex-shrink:0}
+}
+#side{container-type:inline-size}
+@container (min-width:480px){
+ #spList{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:6px;align-items:start}
+ #spList>:not(.sprow){grid-column:1/-1}
+ #spList .sprow{gap:8px;padding:5px 8px 5px 5px;height:calc(100% - 6px)}
+ #spList .sprow img{width:42px;height:34px}
+ #spList .sprow .ds{font-size:12px;line-height:1.35}
+}
+@media(min-width:960px){
+ .stage.msn{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:2px;row-gap:0;column-gap:18px;align-items:start}
+ .stage.msn>.ctrls{display:contents}
+ .stage.msn>.prev{position:relative;top:auto}
+ .stage.msn>.prev,.stage.msn>.ctrls>*{align-self:start;margin:0;min-width:0}
+}
+@media(min-width:761px){
+ body #tlv .tlg{grid-template-rows:minmax(0,4fr) minmax(0,1fr) minmax(0,5fr)}
+ body #tlv .tlg>.tlq:nth-child(1){grid-column:1;grid-row:1}
+ body #tlv .tlg>.tlq:nth-child(2){grid-column:2;grid-row:1/3}
+ body #tlv .tlg>.tlq:nth-child(3){grid-column:1;grid-row:2/4}
+ body #tlv .tlg>.tlq:nth-child(4){grid-column:2;grid-row:3}
+}
 </style>
 </head>
 <body>
@@ -473,6 +506,24 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
 <script src="site-preload.js"></script>
 <script src="timelapse.js?v=20261210b"></script>
 <script src="boot.js?v=20261210b"></script>
+<script>/* 설정 화면: 넓은 화면에서 그림·총평 아래 빈 공간까지 설정 묶음으로 채운다(짧은 쪽 열에 차례로 쌓기). DOM 순서는 그대로 두고 배치만 바꾼다.
+   단계가 바뀌거나 화면 폭이 바뀔 때만 열을 다시 나누고, 펼치기·접기로 높이만 바뀌면 열은 그대로 두어 묶음이 옆 열로 튀지 않게 한다 */
+(function(){var S=document.getElementById('stage'),P=document.getElementById('prev'),C=document.getElementById('ctrls'),SU=document.getElementById('setup');
+if(!S||!P||!C||!window.ResizeObserver)return;var mq=matchMedia('(min-width:960px)'),U=2,GAP=14,raf=0,full=true,lastW=0,until=0,seen=new WeakSet();
+function clear(){S.classList.remove('msn');lastW=0;[P].concat([].slice.call(C.children)).forEach(function(e){e.style.gridColumn='';e.style.gridRow='';delete e.dataset.mc;});}
+function lay(){raf=0;var f=full||performance.now()<until;full=false;if(!mq.matches||(SU&&SU.hidden)){clear();return;}var it=[].slice.call(C.children);
+S.classList.add('msn');var w=S.clientWidth;if(w!==lastW){lastW=w;f=true;}
+P.style.gridColumn='1';it.forEach(function(e){if(f||!e.dataset.mc){e.style.gridColumn='2';delete e.dataset.mc;}});
+var sp=function(e){return Math.max(1,Math.ceil((e.getBoundingClientRect().height+GAP)/U));};
+var h=[sp(P),0];P.style.gridRow='1 / span '+h[0];
+it.forEach(function(e){var n=sp(e),c=e.dataset.mc?+e.dataset.mc:(h[1]<=h[0]?1:0);e.dataset.mc=String(c);e.style.gridColumn=String(c+1);e.style.gridRow=(h[c]+1)+' / span '+n;h[c]+=n;});}
+function q(){if(!raf)raf=requestAnimationFrame(lay);}
+function qf(){full=true;until=performance.now()+1500;setTimeout(q,1600);q();}
+var ro=new ResizeObserver(q);ro.observe(P);ro.observe(S);
+function watch(){[].slice.call(C.children).forEach(function(e){if(!seen.has(e)){seen.add(e);ro.observe(e);}});qf();}
+new MutationObserver(watch).observe(C,{childList:true});
+if(SU)new MutationObserver(qf).observe(SU,{attributes:true,attributeFilter:['hidden']});
+(mq.addEventListener?mq.addEventListener('change',qf):mq.addListener(qf));watch();})();</script>
 <script src="site-overrides.js"></script>
 <script>/* 도전 과제 잠금은 안내 상자가 있는 1·2단계에만: 예전 스크립트가 캐시돼 있어도 3·4단계 잠금을 풀어 준다 */
 (function(){var C=document.getElementById('ctrls');if(!C||!window.MutationObserver)return;
