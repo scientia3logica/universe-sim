@@ -243,7 +243,7 @@ button.xc{cursor:pointer}button.xc:hover{border-color:var(--t);color:var(--ink)}
 .modes{margin-top:12px}.modes .chip .lv{color:var(--star);font-size:11px;margin-left:2px}
 .chdesc{margin:8px 0 0;font-size:13.5px;color:var(--muted);max-width:80ch}.chdesc b{color:var(--ink)}
 .lockmsg{border:1px solid rgba(255,210,122,.45);background:rgba(255,210,122,.07);border-radius:12px;padding:10px 12px;font-size:13.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
-.ctrls.locked .grp{opacity:.5;pointer-events:none}
+.ctrls.locked:has(>.lockmsg) .grp{opacity:.5;pointer-events:none}
 .hud .era{font-size:14px;color:var(--acc);margin-top:2px;font-weight:500}
 .hud .goal{font-size:13px;margin-top:4px;border:1px solid rgba(255,210,122,.4);border-radius:8px;padding:3px 8px;display:inline-block;color:var(--muted)}
 .hud .goal b{color:var(--star);font-weight:500}.hud .goal b.bad{color:var(--bad)}
@@ -472,5 +472,9 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
 <script src="timelapse.js"></script>
 <script src="boot.js"></script>
 <script src="site-overrides.js"></script>
+<script>/* 도전 과제 잠금은 안내 상자가 있는 1·2단계에만: 예전 스크립트가 캐시돼 있어도 3·4단계 잠금을 풀어 준다 */
+(function(){var C=document.getElementById('ctrls');if(!C||!window.MutationObserver)return;
+function fix(){if(C.classList.contains('locked')&&!C.querySelector(':scope>.lockmsg'))C.classList.remove('locked');}
+new MutationObserver(fix).observe(C,{attributes:true,attributeFilter:['class'],childList:true});fix();})();</script>
 </body>
 </html>

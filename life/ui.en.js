@@ -281,7 +281,7 @@ $('bTour').onclick=()=>askTour(true);
 function chipsHTML(list,cls){return `<div class="chips">${list.map((p,i)=>`<button type="button" class="chip" data-${cls}="${i}">${esc(p[0])}</button>`).join('')}</div>`;}
 function renderStage(){
  cancelAnimationFrame(prevRAF);
- const P=$('prev'),C=$('ctrls');
+ const P=$('prev'),C=$('ctrls');C.classList.remove('locked');
  if(step===0){
   P.innerHTML=`<div class="fig" style="aspect-ratio:16/10"><canvas id="cvStar"></canvas></div><div class="stats" id="stStar"></div><p class="note">The green vertical line in the spectrum is the wavelength absorbed by the current genome's photosynthetic pigment; the green band below is the habitable zone where water can be liquid.</p>`;
   C.innerHTML=`<div class="grp" id="grpStarPre"><h3>Star type</h3><p>Pick a preset, then fine-tune the values. ↔ marks link to other factors connected to that value (tap to jump).</p>${chipsHTML(STAR_PRE,'sp')}</div><div class="grp"><h3>Star properties ${xlBox('star')}</h3>${STAR_P.map(p=>paramRow(p,cfg.star,'star',true)).join('')}</div>`;

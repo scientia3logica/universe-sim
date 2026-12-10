@@ -281,7 +281,7 @@ $('bTour').onclick=()=>askTour(true);
 function chipsHTML(list,cls){return `<div class="chips">${list.map((p,i)=>`<button type="button" class="chip" data-${cls}="${i}">${esc(p[0])}</button>`).join('')}</div>`;}
 function renderStage(){
  cancelAnimationFrame(prevRAF);
- const P=$('prev'),C=$('ctrls');
+ const P=$('prev'),C=$('ctrls');C.classList.remove('locked');
  if(step===0){
   P.innerHTML=`<div class="fig" style="aspect-ratio:16/10"><canvas id="cvStar"></canvas></div><div class="stats" id="stStar"></div><p class="note">스펙트럼의 초록 세로선은 지금 유전체의 광합성 색소가 흡수하는 파장, 아래 초록 띠는 물이 액체로 있을 수 있는 생명 가능 지대입니다.</p>`;
   C.innerHTML=`<div class="grp" id="grpStarPre"><h3>항성 종류</h3><p>프리셋을 고른 뒤 세부 값을 조정하세요. ↔ 표시는 그 값과 연결된 다른 요인입니다(누르면 이동).</p>${chipsHTML(STAR_PRE,'sp')}</div><div class="grp"><h3>항성 성질 ${xlBox('star')}</h3>${STAR_P.map(p=>paramRow(p,cfg.star,'star',true)).join('')}</div>`;
