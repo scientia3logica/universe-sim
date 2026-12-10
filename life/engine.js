@@ -761,7 +761,7 @@ const EV={
   run(s){const c=s.civ;if(!c)return null;c.peaceUntil=s.years+3000;return c.name+'이(가) 평화 조약을 맺었습니다 — 3,000년 동안 전쟁 위험이 크게 줄어듭니다';}},
  civGreen:{n:'청정 에너지 전환',d:'온실가스 배출을 지금의 30% 이하로 줄이고, 대기 CO₂의 4분의 1을 거둬들여 땅속에 묻습니다',kind:'good',civ:1,rate:()=>0,need:s=>s.civ?null:'아직 문명이 없습니다',
   run(s){const c=s.civ;if(!c)return null;c.emit=Math.min(c.emit,0.3);s.atm.CO2=Math.max(1e-7,s.atm.CO2*0.75);return c.name+'이(가) 청정 에너지로 바꾸고 대기 CO₂의 25%를 거둬들였습니다';}},
- civWar:{n:'세계 대전',d:'문명 사이의 갈등에 불을 붙입니다. 곧 대전쟁으로 문명이 무너져 1~2단계 뒤로 물러납니다',kind:'bad',civ:1,rate:()=>0,need:s=>!s.civ?'아직 문명이 없습니다':s.civ.stage<1?'농업 혁명 이후의 문명에만 쓸 수 있습니다':null,
+ civWar:{n:'세계 대전',d:'문명 사이의 갈등에 불을 붙입니다. 곧 대전쟁으로 문명이 무너져 1~2단계 뒤로 물러납니다(농업 혁명 단계는 개체군을 잃고도 버틸 수 있습니다)',kind:'bad',civ:1,rate:()=>0,need:s=>!s.civ?'아직 문명이 없습니다':s.civ.stage<1?'농업 혁명 이후의 문명에만 쓸 수 있습니다':null,
   run(s){const c=s.civ;if(!c||c.stage<1)return null;c.forceWar=1;c.peaceUntil=0;return '국경마다 긴장이 치솟습니다 — 대전쟁이 시작됩니다';}},
  civPlague:{n:'문명 팬데믹',d:'도시와 교역로를 따라 병이 번져 문명 개체군의 약 40%를 잃습니다. 발전 단계는 유지됩니다',kind:'bad',civ:1,rate:()=>0,need:s=>s.civ?null:'아직 문명이 없습니다',
   run(s){const c=s.civ;if(!c)return null;let k=0;const out=[];for(const a of s.agents){if(a.civ&&s.rng()<0.4*(0.75+0.5*a.ph.disease)){k++;s.cell.D[a.c]+=a.B*0.5;}else out.push(a);}s.agents=out;countSpecies(s);return c.name+'에 팬데믹이 번졌습니다 — 문명 개체군 '+k+'개를 잃었습니다';}},
@@ -1011,6 +1011,25 @@ function civForm(s,sp){
 function civAsk(s,key){const ev=IEV[key];if(!ev||s.pending||s.noInteract||(s.cfg.inter==null?1:s.cfg.inter)<=0)return;const ctx=ev.cond?ev.cond(s):{};if(!ctx)return;if(ev.pre)ev.pre(s);s.pending={key,ctx,t:ev.t,text:ev.text(s,ctx),ch:ev.ch.map(c=>({l:c.l,d:c.d})),y:s.years};}
 const civTickFor=c=>c.stage===0?500:c.stage<=2?100:10; // 단계가 빨라질수록 더 촘촘한 시간으로
 E.setTick=function(s,t){s.cfg.tick=t;for(const a of s.agents)a.ph=pheno(a.g,s);};
+// 수중 농업 문명의 육상 진화 시도: 농업 혁명 단계의 물속 문명은 물가에 밭을 일구며 몸이 뭍에 맞게 조금씩 바뀝니다.
+// 육상 적응 50% 이상 + 문명 개체군의 절반 이상이 육지에 살면 '정착'으로 보고 멈춥니다.
+function civLandTry(s,c,mem,tk){
+ const settled=c.hab>=0.5&&c.landFrac>=0.5;
+ const on=c.stage===1&&!settled&&(c.aquatic||c.landTry);
+ if(on&&!c.landTry){c.landTry=true;c.landY=s.years;civLog(s,'civ',EN?`${c.name} attempts to evolve onto land — farming the shores, its body slowly adapts to dry ground`:`${c.name}이(가) 육상 진화를 시도합니다 — 물가에 밭을 일구며 몸이 조금씩 뭍에 맞게 바뀌어 갑니다`);s.anim.push({k:'era',txt:c.name+(EN?' · Land-evolution attempt':' · 육상 진화 시도')});}
+ else if(!on&&c.landTry){c.landTry=false;
+  if(settled){c.landDone=s.years;civLog(s,'good',EN?`${c.name} has settled on land — the land-evolution attempt succeeded (${E.fmtYears(s.years-(c.landY||s.years))})`:`${c.name}이(가) 육지에 정착했습니다 — 육상 진화 시도 성공(${E.fmtYears(s.years-(c.landY||s.years))} 걸림)`);}
+  else logEv(s,'event',EN?`${c.name}'s land-evolution attempt paused (it left the agricultural stage)`:`${c.name}의 육상 진화 시도가 멈췄습니다(농업 혁명 단계를 벗어남)`);}
+ if(!c.landTry)return;
+ const k=Math.min(0.06,0.012*tk/1000); // 1000년에 약 1.2%p씩
+ const up=[['habitat',0.72,1],['dryTol',0.45,0.6],['radres',0.6,0.5]],dn=[['saltopt',0.08,0.6]];
+ const pB=Math.min(0.5,tk/4000),ri=GI.repro,si=GI.skeleton;
+ const push=(g,btn)=>{for(const [key,t,w] of up){const i=GI[key];if(g[i]<t)g[i]=Math.min(t,g[i]+k*w);}for(const [key,t,w] of dn){const i=GI[key];if(g[i]>t)g[i]=Math.max(t,g[i]-k*w);}
+  if(btn&&g[GI.habitat]>0.35){let m=toReal(ri,g[ri]);if((m&16)&&!(m&32)){m|=32;g[ri]=m/255;}if(toReal(si,g[si])<3)g[si]=1;}}; // 체외수정 → 체내수정, 내골격(뭍에서 몸무게를 버팀)
+ const sps=new Set();for(const a of mem){push(a.g,s.rng()<pB);a.ph=pheno(a.g,s);a.rgb=null;a.rgbP=null;sps.add(a.sp);}
+ // 종의 기준 유전체도 함께 옮깁니다: 같은 종 안의 적응으로 두어, 형질이 바뀌었다고 곧바로 새 종으로 갈라지지 않게
+ for(const id of sps){const sp=s.species[id];if(!sp)continue;push(sp.ref,true);const V=decode(sp.ref),d=E.describe(V);sp._V=null;if(d!==sp.desc){sp.desc=d;sp.kind=E.kindOf(V);sp.ver=(sp.ver||0)+1;}}
+}
 function civTick(s){
  const c=s.civ;
  if(!c){if(!s.civWin&&s.t%5===0){const cand=civCandidate(s);if(cand){const V=cand.V,R=E.CIV_REQ;if(V.neural>=R.neural&&V.social>=R.social&&V.size>=R.size&&V.multicell>0.5&&V.cell_i===1&&cand.sp.n>=R.n)civForm(s,cand.sp);}}return;}
@@ -1018,7 +1037,10 @@ function civTick(s){
  if(!mem.length){civLog(s,'bad',`${c.name}이(가) 사라졌습니다 — 문명을 이룬 종이 모두 멸종했습니다`);s.civHist=(s.civHist||[]).concat([{name:c.name,stage:c.stage,from:c.born,to:s.years}]);s.civ=null;if(s.baseTick&&s.cfg.tick!==s.baseTick){E.setTick(s,s.baseTick);logEv(s,'event','시간 흐름이 지질 시간(1단계='+E.fmtYears(s.baseTick)+')으로 돌아왔습니다');}return;}
  const tk=s.cfg.tick;const C=s.cell;
  let land=0,hab=0,via=0,aggr=0;for(const a of mem){if(!C.ocean[a.c])land++;hab+=a.ph.V.habitat;via+=a.via;aggr+=a.ph.V.aggress;}
- hab/=mem.length;via/=mem.length;aggr/=mem.length;c.aquatic=hab<0.5;c.pop=mem.length;c.via=via;c.aggr=aggr;if(mem.length>c.peak)c.peak=mem.length;
+ hab/=mem.length;via/=mem.length;aggr/=mem.length;c.aquatic=hab<0.5;c.hab=hab;c.landFrac=land/mem.length;c.pop=mem.length;c.via=via;c.aggr=aggr;if(mem.length>c.peak)c.peak=mem.length;
+ // 문명을 이끄는 종: 구성원은 세대를 거치며 새 종으로 갈라집니다(계통은 이어짐). 세운 종이 '멸종'으로 보여도 후손 종이 문명을 이어 가므로, 지금 가장 많은 종을 따로 기록합니다
+ {const cnt={};let bi=c.sp,bn=-1;for(const a of mem){const v=(cnt[a.sp]=(cnt[a.sp]||0)+1);if(v>bn){bn=v;bi=a.sp;}}c.spNow=bi;c.spCnt=cnt;}
+ civLandTry(s,c,mem,tk);
  // 문명 구성원: 협력·도구로 더 잘 살고 더 잘 퍼집니다
  const f=Math.min(1,tk/500);if(mem.length<s.cfg.cap*0.2){const bo=1+0.04*(c.stage+1)*c.growth*f;for(const a of mem){a.B=Math.min(a.ph.Bmax,a.B*bo+0.02*c.stage*f);}}
  // 다른 생물에 대한 압력(서식지 잠식·사냥)
@@ -1032,7 +1054,7 @@ function civTick(s){
  else if(c.stage>=1&&s.atm.O2<0.1)block='대기 산소가 0.1 bar보다 적어 불이 잘 붙지 않습니다(금속을 녹이려면 불이 필요)';
  c.block=block;
  // 막혀 있으면 오래 느린 시간으로 둘 이유가 없습니다 → 지질 시간으로, 막힘이 풀리면 다시 느리게
- if(block){c.blockT=(c.blockT||0)+tk;if(c.blockT>5e4&&s.baseTick&&s.cfg.tick<s.baseTick){c.wasBlocked=1;E.setTick(s,s.baseTick);civLog(s,'event',c.name+'이(가) 정체에 빠졌습니다('+block.split('(')[0]+'). 시간 흐름을 지질 시간으로 되돌립니다');}}
+ if(block){if(!c.landTry)c.blockT=(c.blockT||0)+tk;if(c.blockT>5e4&&s.baseTick&&s.cfg.tick<s.baseTick){c.wasBlocked=1;E.setTick(s,s.baseTick);civLog(s,'event',c.name+'이(가) 정체에 빠졌습니다('+block.split('(')[0]+'). 시간 흐름을 지질 시간으로 되돌립니다');}}
  else{c.blockT=0;if(c.wasBlocked&&c.stage>=1&&s.cfg.tick>1000&&c.stage<6){c.wasBlocked=0;if(!s.baseTick)s.baseTick=s.cfg.tick;E.setTick(s,civTickFor(c));civLog(s,'event',c.name+'의 정체가 풀렸습니다. 시간 흐름을 다시 늦춥니다');}
   else if(s.cfg.tick<=1000&&c.stage<6&&s.cfg.tick!==civTickFor(c))E.setTick(s,civTickFor(c));}
  if(!block&&c.stage<6){const p=1-Math.exp(-tk/CIV_ST[c.stage].dur*Math.sqrt(c.growth));if(s.rng()<p){c.stage++;c.since=s.years;const st=CIV_ST[c.stage];civLog(s,'civ',`${c.name} — ${st.n}: ${st.d}`);s.anim.push({k:'era',txt:c.name+' · '+st.n});
@@ -1041,7 +1063,7 @@ function civTick(s){
     s.civHist=(s.civHist||[]).concat([{name:c.name,stage:6,from:c.born,to:s.years,win:true}]);for(const a of mem)a.civ=0;s.civ=null;
     if(s.baseTick&&s.cfg.tick!==s.baseTick){E.setTick(s,s.baseTick);logEv(s,'event','시간 흐름이 지질 시간으로 돌아왔습니다');}return;}}}
  // 붕괴 위험(1000년당): 전쟁·기후·핵
- const agr=c.stage===1?0.25:1; // 막 농업에 들어선 문명은 수렵·채집으로 잘 되돌아가지 않습니다(붕괴 위험 1/4)
+ const agr=c.stage===1?0.1:1; // 농업 혁명 단계: 정착 농경은 쉽게 무너지지 않습니다(붕괴 위험 1/10). 무너져도 아래에서 후퇴하지 않을 확률이 따로 있습니다
  const pf=c.peaceUntil>s.years?0.2:1,war=0.012*aggr*(1+c.stage)*agr*pf,clim=(Math.max(0,0.45-via)*0.04+(c.stage>=3?Math.max(0,(s.clim.Ts-c.T0)-2)*0.05:0))*agr,nuke=c.nukes&&c.stage>=4?0.6*(0.3+aggr)*pf:0;
  c.risk={war,clim,nuke};
  if(c.stage>=1&&c.stage<6){let p=1-Math.exp(-(war+clim+nuke)*tk/1000);if(tk>2e4)p=Math.min(p,0.08);const fw=c.forceWar;c.forceWar=0;if(fw)p=1;if(s.rng()<p){
@@ -1049,9 +1071,12 @@ function civTick(s){
   if(r<nuke){why='핵전쟁';kill=0.75;drop=c.stage;s.fx.dust=Math.min(1,s.fx.dust+0.7);s.fx.uv=Math.max(s.fx.uv,0.4);}
   else if(fw||r<nuke+war){why='대전쟁';kill=0.45;drop=c.stage>=2?Math.min(c.stage-1,2):c.stage;}
   else{why='기후 재앙과 기근';kill=0.4;drop=Math.min(c.stage,1);}
+  // 농업 혁명 단계: 대전쟁·기근으로 개체군을 크게 잃어도 밭과 마을이 남으면 수렵·채집으로 돌아가지 않을 수 있습니다
+  let held=false;if(c.stage===1&&drop>0&&r>=nuke){const ph=0.5+(c.wild==='keep'?0.15:c.wild==='hunt'?-0.1:0)+Math.min(0.15,(s.years-c.since)/4e4);if(s.rng()<ph){held=true;drop=0;}}
   let k=0;const out=[];for(const a of s.agents){if(a.civ&&s.rng()<kill){k++;C.D[a.c]+=a.B*0.5;}else out.push(a);}s.agents=out;countSpecies(s);
+  if(held){c.held=(c.held||0)+1;c.lastCrisis=s.years;civLog(s,'bad',EN?`${c.name} survived a ${why} — lost ${k} populations, but its fields and villages held, so it stays in the Agricultural Revolution`:`${c.name}이(가) ${why}을 견뎌 냈습니다 — 개체군 ${k}개를 잃었지만 밭과 마을이 남아 농업 혁명 단계를 지켰습니다`);updateClimate(s);}else{
   c.stage=Math.max(0,c.stage-drop);c.since=s.years;c.collapses++;c.lastCollapse=s.years;c.collapsedFrom=c.stage+drop;
-  civLog(s,'bad',EN?`${c.name} collapsed (${why}) — lost ${k} populations and fell back to the ${CIV_ST[c.stage].n} stage`:`${c.name} 붕괴 — ${why}${/[가-힣]$/.test(why)&&((why.charCodeAt(why.length-1)-0xac00)%28)?'으로':'로'} 개체군 ${k}개를 잃고 ${CIV_ST[c.stage].n} 단계로 후퇴했습니다`);updateClimate(s);}}
+  civLog(s,'bad',EN?`${c.name} collapsed (${why}) — lost ${k} populations and fell back to the ${CIV_ST[c.stage].n} stage`:`${c.name} 붕괴 — ${why}${/[가-힣]$/.test(why)&&((why.charCodeAt(why.length-1)-0xac00)%28)?'으로':'로'} 개체군 ${k}개를 잃고 ${CIV_ST[c.stage].n} 단계로 후퇴했습니다`);updateClimate(s);}}}
  if(c.collapses&&c.stage>(c.collapsedFrom||0))c.recovered=true;
 }
 E.civTick=civTick;
