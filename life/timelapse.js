@@ -23,10 +23,12 @@
   function bakeTex(S) {
     const D = window.DRAW;
     if (!texCv) { texCv = document.createElement('canvas'); smallCv = document.createElement('canvas'); smallCv.width = 384; smallCv.height = 192; }
-    D.texture(S, 'terrain', texCv);
+    // 지도가 방금 구운 지형 그림이 있으면 그것을 쓴다(같은 768×384 그림을 두 번 굽지 않는다)
+    const L = D.lastTex, gap = TEX_GAP * (1 + ((window.EVO_PERF && window.EVO_PERF.lv) || 0));
+    const src = L && L.s === S && L.layer === 'terrain' && performance.now() - L.at < gap && L.cv.width ? L.cv : D.texture(S, 'terrain', texCv);
     const c = smallCv.getContext('2d');
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    c.drawImage(texCv, 0, 0, smallCv.width, smallCv.height);
+    c.drawImage(src, 0, 0, smallCv.width, smallCv.height);
     const ref = { blob: null, bmp: null, cv: null };
     if (smallCv.toBlob) {
       smallCv.toBlob(b => { if (b) ref.blob = b; else ref.cv = copyCv(smallCv); }, 'image/jpeg', 0.82);
@@ -39,7 +41,7 @@
   function capture(S, key) {
     const D = window.DRAW, E = window.EVO;
     const now = performance.now();
-    if (!rec.tex || key || now - rec.lastTexAt > TEX_GAP) { rec.tex = bakeTex(S); rec.lastTexAt = now; }
+    if (!rec.tex || key || now - rec.lastTexAt > TEX_GAP * (1 + ((window.EVO_PERF && window.EVO_PERF.lv) || 0))) { rec.tex = bakeTex(S); rec.lastTexAt = now; }
     const A = S.agents, n = A.length, sw = S.W, sh = S.H;
     const pos = new Uint16Array(n * 2), col = new Uint8Array(n * 5);
     const civSt = S.civ ? S.civ.stage : 0;

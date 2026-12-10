@@ -228,6 +228,7 @@ D.texture=function(s,layer,cv){
    }
    d[o]=R;d[o+1]=G;d[o+2]=B;d[o+3]=255;}}
  ctx.putImageData(P.img,0,0);
+ D.lastTex={s,layer,t:s.t,cv,at:performance.now()}; // 같은 장면을 다른 곳(타임랩스 기록)이 다시 굽지 않도록
  return cv;
 };
 D.agentRGB=function(a,s,mode){

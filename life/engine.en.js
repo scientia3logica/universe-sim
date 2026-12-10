@@ -271,7 +271,9 @@ E.init=function(cfg,opts){
  s.power=cfg.sim.power?100:0;s.score=0;s.ach={};s.era='';s.anim=[];s.civ=null;
  s.starB=E.starBase(cfg.star.mass);
  s.pb=E.planetBasic(cfg.planet);
- s.atm={N2:Math.max(0,cfg.planet.pres*(1-(cfg.planet.co2+cfg.planet.ch4+cfg.planet.o2)/100)),CO2:cfg.planet.pres*cfg.planet.co2/100,CH4:cfg.planet.pres*cfg.planet.ch4/100,O2:cfg.planet.pres*cfg.planet.o2/100,H2O:0};
+ {// 부분 압력 = 비율 × 총 기압. 비율 합이 100%를 넘는 옛 설정은 비례로 줄여 합을 100%로 맞춘다(나머지는 질소)
+  const P0=cfg.planet.pres,gs=cfg.planet.co2+cfg.planet.ch4+cfg.planet.o2,gf=gs>100?100/gs:1;
+  s.atm={N2:Math.max(0,P0*(1-gs*gf/100)),CO2:P0*cfg.planet.co2*gf/100,CH4:P0*cfg.planet.ch4*gf/100,O2:P0*cfg.planet.o2*gf/100,H2O:0};}
  s.live={volc:cfg.planet.volc,mag:cfg.planet.mag,cloud:cfg.planet.cloud};
  // 사건 효과(서서히 사라짐)
  s.fx={dust:0,cold:0,uv:0,mag:0,anox:0,acid:0,heat:0,bloom:0,mild:0,evo:0,shield:0,vent:0};
@@ -719,8 +721,26 @@ const EV={
   run(s){s.atm.CO2*=0.15;s.atm.CH4*=0.2;return 'Greenhouse gas crash — the planet begins to cool';}},
  oxygen:{n:'Oxygen injection',d:'Adds 0.05 bar of oxygen to the atmosphere',kind:'event',rate:()=>0,
   run(s){s.atm.O2+=0.05;return 'Injected 0.05 bar of oxygen into the atmosphere';}},
+ // ---- 문명 개입(문명이 있을 때만, 자연적으로는 일어나지 않는다) ----
+ civTech:{n:'Gift of knowledge',d:'The civilization advances one stage (up to the Space Age). Does not lift blocks such as living underwater or too little oxygen',kind:'good',civ:1,rate:()=>0,need:s=>!s.civ?'There is no civilization yet':s.civ.stage>=5?'Already in the Space Age':s.civ.stage>=1&&s.civ.block?s.civ.block:null,
+  run(s){const c=s.civ;if(!c)return null;if(c.block)return `${c.name} cannot advance right now — ${c.block}`;if(c.stage>=5)return null;c.stage++;c.since=s.years;const st=CIV_ST[c.stage];civLog(s,'civ',`${c.name} — ${st.n}: ${st.d}`);s.anim.push({k:'era',txt:c.name+' · '+st.n});
+   c.asked=c.asked||{};const ask={1:'civWild',3:'civInd',4:'civNuke',5:'civSpace'}[c.stage];if(ask&&!c.asked[ask]){c.asked[ask]=1;civAsk(s,ask);}
+   if(c.stage>=1&&s.cfg.tick<=1000&&s.cfg.tick!==civTickFor(c))E.setTick(s,civTickFor(c));
+   return c.name+' received new knowledge — '+st.n;}},
+ civPeace:{n:'Peace accord',d:'For the next 3,000 years the risk of collapse from war and nuclear war drops to one fifth',kind:'good',civ:1,rate:()=>0,need:s=>s.civ?null:'There is no civilization yet',
+  run(s){const c=s.civ;if(!c)return null;c.peaceUntil=s.years+3000;return c.name+' signed a peace accord — war risk is greatly reduced for 3,000 years';}},
+ civGreen:{n:'Clean energy transition',d:'Cuts greenhouse emissions to 30% or less and pulls a quarter of atmospheric CO₂ back underground',kind:'good',civ:1,rate:()=>0,need:s=>s.civ?null:'There is no civilization yet',
+  run(s){const c=s.civ;if(!c)return null;c.emit=Math.min(c.emit,0.3);s.atm.CO2=Math.max(1e-7,s.atm.CO2*0.75);return c.name+' switched to clean energy and removed 25% of atmospheric CO₂';}},
+ civWar:{n:'World war',d:'Ignites conflict within the civilization. A great war soon follows, setting it back one or two stages',kind:'bad',civ:1,rate:()=>0,need:s=>!s.civ?'There is no civilization yet':s.civ.stage<1?'Only for civilizations past the Agricultural Revolution':null,
+  run(s){const c=s.civ;if(!c||c.stage<1)return null;c.forceWar=1;c.peaceUntil=0;return 'Tension rises on every border — a great war begins';}},
+ civPlague:{n:'Civilization pandemic',d:'Disease spreads along cities and trade routes, killing about 40% of civilization populations. Its stage is kept',kind:'bad',civ:1,rate:()=>0,need:s=>s.civ?null:'There is no civilization yet',
+  run(s){const c=s.civ;if(!c)return null;let k=0;const out=[];for(const a of s.agents){if(a.civ&&s.rng()<0.4*(0.75+0.5*a.ph.disease)){k++;s.cell.D[a.c]+=a.B*0.5;}else out.push(a);}s.agents=out;countSpecies(s);return c.name+': a pandemic spread — lost '+k+' civilization populations';}},
+ civGreed:{n:'Resource frenzy',d:'Forests and fossil fuels are used without limit. Growth speeds up, but emissions double and nearby life is hunted away',kind:'bad',civ:1,rate:()=>0,need:s=>!s.civ?'There is no civilization yet':s.civ.stage<1?'Only for civilizations past the Agricultural Revolution':null,
+  run(s){const c=s.civ;if(!c||c.stage<1)return null;c.emit=Math.min(3,c.emit*2);c.wild='hunt';c.growth=Math.min(3,c.growth*1.2);s.atm.CO2+=0.002*s.P;s.atm.CH4+=0.00005*s.P;return c.name+' began plundering resources — emissions doubled, wildlife hunted';}},
 };
 E.EV=EV;
+// 개입 목록에서 뺀 사건(자연 사건으로는 그대로 일어난다). 좋은 것 3 · 나쁜 것 3 → 그 자리에 문명 개입 6개(좋은 것 3 · 나쁜 것 3)
+E.EV_HIDE=['boom','comet','vent','volcano','supernova','flare'];
 E.trigger=function(s,key,manual){const ev=EV[key];s.lastImpact=null;const txt=ev.run(s,manual);let kind=ev.kind;if(key==='impact'&&s.lastImpact&&(s.lastImpact.blocked||s.lastImpact.frac<0.15))kind='event';if(txt){logEv(s,kind,(manual?'[Intervention] ':'')+txt);const L=s.newEv[s.newEv.length-1];if(L)L.ev=key;}updateClimate(s);return txt;};
 function naturalEvents(s){
  const m=s.cfg.events==null?1:s.cfg.events;if(m<=0&&s.cfg.impact<=0)return;
@@ -839,7 +859,7 @@ E.resolve=function(s,idx){const p=s.pending;if(!p)return null;const ev=IEV[p.key
 
 /* ---------- 재미 요소: 신의 힘·업적·시대·위험한 선택 ---------- */
 E.POWER_MAX=200;
-E.EVCOST={bloom:20,mild:20,cambrian:35,ozone:20,vent:15,boom:15,impact:30,basalt:30,methane:25,grb:40,supernova:40,reversal:15,iceage:20,anoxia:25,plague:25,comet:15,flare:25,volcano:25,cool:20,oxygen:20};
+E.EVCOST={bloom:20,mild:20,cambrian:35,ozone:20,vent:15,boom:15,impact:30,basalt:30,methane:25,grb:40,supernova:40,reversal:15,iceage:20,anoxia:25,plague:25,comet:15,flare:25,volcano:25,cool:20,oxygen:20,civTech:40,civPeace:25,civGreen:25,civWar:30,civPlague:25,civGreed:20};
 E.COST={editAll:40,editSplit:30,select:25,interCall:20};
 E.canSpend=(s,c)=>!s.cfg.power||s.power>=c;
 E.spend=function(s,c){if(!s.cfg.power)return true;if(s.power<c)return false;s.power-=c;return true;};
@@ -992,12 +1012,12 @@ function civTick(s){
     if(s.baseTick&&s.cfg.tick!==s.baseTick){E.setTick(s,s.baseTick);logEv(s,'event','Time returned to geological pace');}return;}}}
  // 붕괴 위험(1000년당): 전쟁·기후·핵
  const agr=c.stage===1?0.25:1; // 막 농업에 들어선 문명은 수렵·채집으로 잘 되돌아가지 않는다(붕괴 위험 1/4)
- const war=0.012*aggr*(1+c.stage)*agr,clim=(Math.max(0,0.45-via)*0.04+(c.stage>=3?Math.max(0,(s.clim.Ts-c.T0)-2)*0.05:0))*agr,nuke=c.nukes&&c.stage>=4?0.6*(0.3+aggr):0;
+ const pf=c.peaceUntil>s.years?0.2:1,war=0.012*aggr*(1+c.stage)*agr*pf,clim=(Math.max(0,0.45-via)*0.04+(c.stage>=3?Math.max(0,(s.clim.Ts-c.T0)-2)*0.05:0))*agr,nuke=c.nukes&&c.stage>=4?0.6*(0.3+aggr)*pf:0;
  c.risk={war,clim,nuke};
- if(c.stage>=1&&c.stage<6){let p=1-Math.exp(-(war+clim+nuke)*tk/1000);if(tk>2e4)p=Math.min(p,0.08);if(s.rng()<p){
-  const r=s.rng()*(war+clim+nuke);let why,kill,drop;
+ if(c.stage>=1&&c.stage<6){let p=1-Math.exp(-(war+clim+nuke)*tk/1000);if(tk>2e4)p=Math.min(p,0.08);const fw=c.forceWar;c.forceWar=0;if(fw)p=1;if(s.rng()<p){
+  const r=fw?nuke:s.rng()*(war+clim+nuke);let why,kill,drop;
   if(r<nuke){why='nuclear war';kill=0.75;drop=c.stage;s.fx.dust=Math.min(1,s.fx.dust+0.7);s.fx.uv=Math.max(s.fx.uv,0.4);}
-  else if(r<nuke+war){why='great war';kill=0.45;drop=c.stage>=2?Math.min(c.stage-1,2):c.stage;}
+  else if(fw||r<nuke+war){why='great war';kill=0.45;drop=c.stage>=2?Math.min(c.stage-1,2):c.stage;}
   else{why='climate disaster and famine';kill=0.4;drop=Math.min(c.stage,1);}
   let k=0;const out=[];for(const a of s.agents){if(a.civ&&s.rng()<kill){k++;C.D[a.c]+=a.B*0.5;}else out.push(a);}s.agents=out;countSpecies(s);
   c.stage=Math.max(0,c.stage-drop);c.since=s.years;c.collapses++;c.lastCollapse=s.years;c.collapsedFrom=c.stage+drop;

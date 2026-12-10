@@ -31,10 +31,10 @@ const PLANET_G=[
   {k:'volc',n:'Volcanism & tectonics',min:0,max:3,d:'Source of vent chemical energy and CO₂ outgassing',f:v=>fx(v,2)+'×',x:[['planet.co2','Supplies CO₂ → warming'],['chemo','Vent energy'],['planet.o2','Reducing gases consume oxygen']]},
  ]},
  {g:'Atmosphere',items:[
-  {k:'pres',n:'Surface pressure',min:0.001,max:200,log:1,d:'Earth = 1 bar',f:v=>(v<0.01?v.toExponential(1):v<10?fx(v,2):fx(v,0))+' bar',x:[['planet.co2','Higher pressure strengthens the greenhouse effect'],['radres','A thick atmosphere blocks radiation'],['photo','Too thick and less light gets through'],['planet.ocean','Pressure sets the boiling point of water']]},
-  {k:'co2',n:'Carbon dioxide',min:0.0001,max:100,log:1,d:'The main greenhouse gas and raw material for photosynthesis',f:v=>fpct(v)+'%',x:[['photo','Raw material for photosynthesis'],['planet.volc','Supplied by volcanoes, removed by rock weathering'],['planet.ocean','Too hot and the oceans evaporate (runaway greenhouse)']]},
-  {k:'ch4',n:'Methane',min:0.00001,max:10,log:1,d:'A strong greenhouse gas',f:v=>fpct(v)+'%',x:[['planet.o2','Oxygen destroys methane'],['chemo','Anaerobic chemosynthesizers produce methane']]},
-  {k:'o2',n:'Oxygen',min:0,max:40,d:'Present-day Earth 21%. Primordial planets have almost none',f:v=>fx(v,v<1?2:1)+'%',x:[['aerobic','Fuel for aerobic respiration'],['o2tol','Toxic to anaerobes'],['radres','Ozone layer → less UV'],['size','A requirement for large animals']]},
+  {k:'pres',n:'Surface pressure',min:0.001,max:200,log:1,d:'Total pressure of all gases combined (Earth = 1 bar). The gas fractions below share this total; each gas\'s partial pressure = fraction × total pressure',f:v=>(v<0.01?v.toExponential(1):v<10?fx(v,2):fx(v,0))+' bar',x:[['planet.co2','Higher pressure strengthens the greenhouse effect'],['radres','A thick atmosphere blocks radiation'],['photo','Too thick and less light gets through'],['planet.ocean','Pressure sets the boiling point of water']]},
+  {k:'co2',n:'Carbon dioxide',min:0.0001,max:100,log:1,d:'The main greenhouse gas and raw material for photosynthesis. Value shown as fraction · partial pressure',f:v=>fpct(v)+'% · '+gasP(v),x:[['photo','Raw material for photosynthesis'],['planet.volc','Supplied by volcanoes, removed by rock weathering'],['planet.ocean','Too hot and the oceans evaporate (runaway greenhouse)']]},
+  {k:'ch4',n:'Methane',min:0.00001,max:10,log:1,d:'A strong greenhouse gas',f:v=>fpct(v)+'% · '+gasP(v),x:[['planet.o2','Oxygen destroys methane'],['chemo','Anaerobic chemosynthesizers produce methane']]},
+  {k:'o2',n:'Oxygen',min:0,max:40,d:'Present-day Earth 21% (0.21 bar). Primordial planets have almost none',f:v=>fx(v,v<1?2:1)+'% · '+gasP(v),x:[['aerobic','Fuel for aerobic respiration'],['o2tol','Toxic to anaerobes'],['radres','Ozone layer → less UV'],['size','A requirement for large animals']]},
   {k:'cloud',n:'Cloud cover',min:0,max:1,d:'Reflects light and cools the planet',f:v=>Math.round(v*100)+'%',x:[['planet.a','Reflects incoming light, lowering temperature'],['photo','Less light at the surface']]},
  ]},
  {g:'Ocean',items:[
@@ -95,10 +95,11 @@ const LSK='evo-life-sim-v2',TOURK='evo-life-tour-seen';
 let cfg=defaultCfg();
 function defaultCfg(){const c={star:Object.assign({flare:E.flareAuto(1)},STAR_PRE[0][1]),planet:{},sim:{tick:1e6,seeds:12,start:'auto',cap:2200,impact:0.4,events:1,inter:1,power:1,autoSeed:1,ch:'',evo:1,spec:0.12,seed:Math.floor(Math.random()*1e6)},genome:genomeFromPreset(GENOME_PRE[0][1])};applyPlanetPreset(c,PLANET_PRE[0][1]);return c;}
 function starL(c){return E.starAt(E.starBase(c.star.mass),c.star.age0).L;}
-function applyPlanetPreset(c,v){const o=Object.assign({},v);const S=o.S;delete o.S;Object.assign(c.planet,o);c.planet.a=clamp(Math.sqrt(starL(c)/S),0.01,30);}
+function applyPlanetPreset(c,v){const o=Object.assign({},v);const S=o.S;delete o.S;Object.assign(c.planet,o);{const t=['co2','ch4','o2'].reduce((a,k)=>a+(+c.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])c.planet[k]*=100/t;}c.planet.a=clamp(Math.sqrt(starL(c)/S),0.01,30);}
 cfg.ext={star:0,planet:0,gene:0};
 try{const raw=localStorage.getItem(LSK);if(raw){const o=JSON.parse(raw);const g=E.fromDNA(o.dna);if(g&&o.star&&o.planet&&o.sim)cfg={star:Object.assign(cfg.star,o.star),planet:Object.assign(cfg.planet,o.planet),sim:Object.assign(cfg.sim,o.sim),ext:Object.assign({star:0,planet:0,gene:0},o.ext||{}),genome:g};}}catch(e){}
 E.setGeneExt(cfg.ext.gene);
+{const t=['co2','ch4','o2'].reduce((a,k)=>a+(+cfg.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])cfg.planet[k]*=100/t;}
 function applyChallenge(id){const c=CH(id);if(!c){cfg.sim.ch='';return;}cfg.sim.ch=id;cfg.ext.star=0;cfg.ext.planet=0;Object.assign(cfg.star,STAR_PRE[c.star][1]);cfg.star.flare=E.flareAuto(cfg.star.mass);applyPlanetPreset(cfg,PLANET_PRE.find(x=>x[0]===c.planet)[1]);cfg.sim.power=1;cfg.sim.tick=1e6;}
 function renderModes(){const el=$('modes');if(!el)return;const c=CH(cfg.sim.ch);
  el.innerHTML=`<div class="chips"><button type="button" class="chip${!c?' on':''}" data-mode="">Free experiment</button>${CHALLENGES.map(x=>`<button type="button" class="chip${c&&c.id===x.id?' on':''}" data-mode="${x.id}">${esc(x.n)} <span class="lv">${'★'.repeat(x.lv)}</span></button>`).join('')}</div><p class="chdesc">${c?`<b>Challenge: ${esc(c.g)}</b> — ${esc(c.d)} The star and planet are fixed; you compete through genome design and choices.`:'Experiment mode where you set the star, planet and genome freely. Choose a challenge above to get a goal and a time limit.'}</p>`;
@@ -145,6 +146,28 @@ function bindNumX(root,list,obj,ns,after){root.querySelectorAll('input[data-nx]'
   const sl=$(`${ns}_i_${p.k}`);if(sl)sl.value=toN(p,v);const o=$(`${ns}_o_${p.k}`);if(o)o.textContent=p.f(v);xMark(p,ns,v);after(p.k);});});}
 function xMark(p,ns,v){const row=$(`p_${ns}_${p.k}`);if(row)row.classList.toggle('xv',isX(p,v));const nx=row&&row.querySelector('input[data-nx]');if(nx&&document.activeElement!==nx)nx.value=numStr(v);}
 
+
+/* ---------- 대기 조성: 총 기압 × 비율, 비율의 합은 늘 100% ----------
+   CO₂·CH₄·O₂는 사용자가 정하고, 나머지(1 − 합)는 질소 같은 완충 기체가 채운다.
+   한 기체를 올려 합이 100%를 넘으면 다른 두 기체를 같은 비율로 줄인다(서로의 비는 유지). */
+const GASK=['co2','ch4','o2'];
+const gasP=v=>fmtP(Math.max(0,v)/100*((cfg&&cfg.planet&&cfg.planet.pres)||1));
+function gasLim(k){const p=effP(PLANET_P.find(x=>x.k===k),'planet');return [p.min,p.max];}
+function normGas(pl,keep){
+ const sum=()=>GASK.reduce((a,k)=>a+(+pl[k]||0),0);if(sum()<=100)return false;
+ const others=GASK.filter(k=>k!==keep),so=others.reduce((a,k)=>a+pl[k],0);
+ if(keep){const room=Math.max(0,100-pl[keep]);const f=so>0?Math.min(1,room/so):0;for(const k of others)pl[k]=Math.max(gasLim(k)[0],pl[k]*f);
+  const s2=others.reduce((a,k)=>a+pl[k],0);if(pl[keep]+s2>100)pl[keep]=Math.max(gasLim(keep)[0],100-s2);}
+ else{const f=100/sum();for(const k of GASK)pl[k]=Math.max(gasLim(k)[0],pl[k]*f);}
+ return true;}
+function gasRowHTML(){const n=Math.max(0,100-GASK.reduce((a,k)=>a+cfg.planet[k],0));
+ return `<div class="row" id="p_planet_n2"><div class="rl"><label>Nitrogen and other gases (auto)</label><output id="planet_o_n2">${esc((n<1e-3?'0':fpct(n))+'% · '+gasP(n))}</output></div><div class="gasbar" aria-hidden="true">${['co2','ch4','o2'].map((k,i)=>`<i style="width:${Math.min(100,cfg.planet[k])}%;background:${['#ffb36b','#c9a7ff','#6cc6ff'][i]}"></i>`).join('')}<i style="flex:1;background:rgba(150,190,210,.28)"></i></div><small>Whatever is not CO₂, methane or oxygen is filled with unreactive gas such as nitrogen (N₂), so the total is always 100%. If raising one gas pushes the total past 100%, the other two shrink in proportion.</small></div>`;}
+function gasSync(changedK){
+ if(GASK.includes(changedK))normGas(cfg.planet,changedK);
+ for(const k of [...GASK,'pres']){const p=effP(PLANET_P.find(x=>x.k===k),'planet'),v=cfg.planet[k];
+  if(k!==changedK){const sl=$('planet_i_'+k);if(sl)sl.value=toN(p,v);if(p.nmin!=null)xMark(p,'planet',v);}
+  const o=$('planet_o_'+k);if(o)o.textContent=p.f(v);}
+ const r=$('p_planet_n2');if(r)r.outerHTML=gasRowHTML();}
 /* ---------- 파라미터 행 ---------- */
 const toN=(p,v)=>p.log?(Math.log(v)-Math.log(p.min))/(Math.log(p.max)-Math.log(p.min)):(v-p.min)/(p.max-p.min);
 const fromN=(p,t)=>{let v=p.log?Math.exp(Math.log(p.min)+t*(Math.log(p.max)-Math.log(p.min))):p.min+t*(p.max-p.min);if(p.int)v=Math.round(v);return v;};
@@ -291,10 +314,10 @@ function renderStage(){
  }else if(step===1){
   P.innerHTML=`<div class="fig" style="aspect-ratio:1/1;max-width:420px;align-self:center;width:100%"><canvas id="cvGlobe"></canvas></div><div class="legend"><span><i style="background:#2a6f96"></i>Ocean</span><span><i style="background:#d6e6ef"></i>Ice and snow</span><span><i style="background:#8d7656"></i>Land (ochre when hotter, gray when colder)</span></div><div class="stats" id="stPlanet"></div><div id="climNote" class="note"></div>`;
   C.innerHTML=`<div class="grp"><h3>Planet type ${xlBox('planet')}</h3><p>Presets automatically adjust the distance to suit the chosen star.</p>${chipsHTML(PLANET_PRE,'pp')}</div>`+
-   PLANET_G.map((g,gi)=>`<div class="grp" id="grpPl${gi}"><h3>${g.g}</h3>${gi===0?'<button class="btn sm" type="button" id="bHZ" style="margin:4px 0 2px">Center of the habitable zone</button>':''}${g.items.map(p=>paramRow(p,cfg.planet,'planet',true)).join('')}</div>`).join('');
+   PLANET_G.map((g,gi)=>`<div class="grp" id="grpPl${gi}"><h3>${g.g}</h3>${gi===0?'<button class="btn sm" type="button" id="bHZ" style="margin:4px 0 2px">Center of the habitable zone</button>':''}${g.items.map(p=>paramRow(p,cfg.planet,'planet',true)+(p.k==='o2'?gasRowHTML():'')).join('')}</div>`).join('');
   C.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{applyPlanetPreset(cfg,PLANET_PRE[+b.dataset.pp][1]);renderStage();changed();});
   $('bHZ').onclick=()=>{cfg.planet.a=clamp(Math.sqrt(starL(cfg)/0.85),0.01,30);renderStage();changed();};
-  bindParams(C,PLANET_P,cfg.planet,()=>changed(),'planet');bindXl(C);
+  bindParams(C,PLANET_P,cfg.planet,k=>{if(k==='pres'||GASK.includes(k))gasSync(k);changed();},'planet');bindXl(C);
   lockIfChallenge(C);
  }else if(step===2){
   P.innerHTML=`<canvas class="crea" id="cvCrea" style="margin:0"></canvas><div id="phTxt"></div><div id="verd"></div><div class="dnabox"><div class="dnah"><span>Genome code · 152 bases (one gene = 4 bases = 256 levels)</span><span style="display:flex;gap:6px"><button class="btn sm" type="button" id="bCopy">Copy</button><button class="btn sm" type="button" id="bPaste">Paste</button></span></div><div class="dna" id="dna"></div><div id="pasteBox" hidden style="margin-top:8px"><textarea class="inp mono" id="pasteTa" rows="3" placeholder="152-letter genome code made of ACGT" style="font-size:13px"></textarea><div style="display:flex;gap:6px;margin-top:6px;align-items:center"><button class="btn sm pri" type="button" id="bApply">Apply</button><span class="note" id="pasteMsg"></span></div></div></div><div class="legend">${Object.entries(E.CATS).map(([k,n])=>`<span><i style="background:${CATC[k]}"></i>${n}</span>`).join('')}</div>`;
@@ -353,7 +376,7 @@ function drawPlanetStats(s){
  const pb=s.pb,c=s.clim,L=s.star.L,hi=Math.sqrt(L/1.1),ho=Math.sqrt(L/0.36),a=cfg.planet.a;
  const hz=a<hi?'Inside (too hot)':a>ho?'Outside (too cold)':'Inside the habitable zone';const sumG=cfg.planet.co2+cfg.planet.ch4+cfg.planet.o2;
  $('stPlanet').innerHTML=stHTML([['Mean surface temperature',climateTxt(s)],['Without greenhouse effect',fx(c.Teq-273.15,0)+'°C'],['Received light (Earth = 1)',fx(s.S,2)],['Position',hz],['Radius',fx(pb.R,2)+' R⊕'],['Surface gravity',fx(pb.g,2)+' g'],['Boiling point of water',fx(c.Tb-273.15,0)+'°C'],['Ice-covered area',Math.round(c.ice*100)+'%'],['Reflectivity (albedo)',fx(c.A,2)],['Surface UV',fx(s.rad.uv,2)]]);
- let n='';if(sumG>100)n+='Gas fractions add up to more than 100%. Nitrogen becomes 0. ';
+ let n='';
  if(s.evap)n+='<b style="color:var(--bad)">It is so hot that the oceans boil away (runaway greenhouse).</b> ';
  else if(c.Ts<250&&cfg.planet.ocean>0)n+='Most of the surface ocean is frozen. Life can hold out at vents beneath the ice. ';
  if(cfg.star.mass<0.6&&a<0.25&&cfg.planet.lock<0.5)n+='A red-dwarf planet at this distance is usually tidally locked. ';
@@ -370,8 +393,8 @@ function stars(ctx,W,H,seed){let r=seed*99991;const rn=()=>{r=(r*16807)%21474836
 
 /* ---------- 구체 렌더링 ---------- */
 let gCache=null;
-function drawGlobe(ctx,td,cx,cy,R,rot,tiltDeg,s,lock){
- const d=DPR();const Rp=Math.max(10,Math.min(360,Math.round(R*d)));const size=Rp*2;
+function drawGlobe(ctx,td,cx,cy,R,rot,tiltDeg,s,lock,q,reuse){
+ const d=DPR();const Rp=Math.max(10,Math.min(360,Math.round(R*d*(q||1))));const size=Rp*2;
  if(!gCache||gCache.Rp!==Rp||gCache.tilt!==tiltDeg){
   const n=size*size,lat=new Float32Array(n),dl=new Float32Array(n),sh=new Float32Array(n),ok=new Uint8Array(n);const p0=tiltDeg*Math.PI/180;
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){const i=y*size+x;const X=(x-Rp+0.5)/Rp,Y=(Rp-y-0.5)/Rp;const rho=Math.sqrt(X*X+Y*Y);if(rho>=1)continue;ok[i]=1;const c=Math.asin(rho);
@@ -379,11 +402,11 @@ function drawGlobe(ctx,td,cx,cy,R,rot,tiltDeg,s,lock){
    lat[i]=la*180/Math.PI;dl[i]=lo*180/Math.PI;const Z=Math.sqrt(1-rho*rho);sh[i]=Math.max(0,-0.45*X+0.35*Y+0.82*Z);}
   gCache={Rp,tilt:tiltDeg,lat,dl,sh,ok,size,img:new ImageData(size,size)};}
  const g=gCache,dd=g.img.data,src=td.data,tw=td.width,th=td.height;
- for(let i=0;i<size*size;i++){const o=i*4;if(!g.ok[i]){dd[o+3]=0;continue;}
+ if(!(reuse&&g.cv&&g.cv.width===size&&g.drawn))for(let i=0;i<size*size;i++){const o=i*4;if(!g.ok[i]){dd[o+3]=0;continue;}
   const lon=g.dl[i]+rot;let u=((lon+180)/360)%1;if(u<0)u+=1;const sx=Math.min(tw-1,u*tw|0),sy=Math.min(th-1,(90-g.lat[i])/180*th|0);const si=(sy*tw+sx)*4;
   let b;if(lock){const la=g.lat[i]*Math.PI/180,lo2=lon*Math.PI/180;b=0.12+0.8*Math.max(0,Math.cos(la)*Math.cos(lo2))+0.1*g.sh[i];}else b=0.28+0.82*g.sh[i];
   dd[o]=Math.min(255,src[si]*b);dd[o+1]=Math.min(255,src[si+1]*b);dd[o+2]=Math.min(255,src[si+2]*b);dd[o+3]=255;}
- const tmp=g.cv||(g.cv=document.createElement('canvas'));tmp.width=size;tmp.height=size;tmp.getContext('2d').putImageData(g.img,0,0);
+ const tmp=g.cv||(g.cv=document.createElement('canvas'));if(!(reuse&&tmp.width===size&&g.drawn)){if(tmp.width!==size)tmp.width=size;if(tmp.height!==size)tmp.height=size;tmp.getContext('2d').putImageData(g.img,0,0);g.drawn=1;}
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(tmp,cx-R,cy-R,R*2,R*2);
  const P=s?s.P:1;const ag=ctx.createRadialGradient(cx,cy,R*0.96,cx,cy,R*1.12);const ac=s&&s.atm.O2>0.05?'120,180,255':'200,170,130';ag.addColorStop(0,`rgba(${ac},${clamp(0.15+0.1*Math.log10(P+1),0.05,0.5)})`);ag.addColorStop(1,`rgba(${ac},0)`);ctx.fillStyle=ag;ctx.beginPath();ctx.arc(cx,cy,R*1.12,0,7);ctx.fill();ctx.restore();
 }
@@ -479,9 +502,10 @@ function sndMood(){if(!window.SND)return;if(!S||$('sim').hidden){SND.setMood('ho
  else if(S.ms.smart)m='smart';else if(S.ms.land)m='land';else if(S.ms.multi)m='complex';else if(S.ms.goe)m='oxygen';else m='primordial';SND.setMood(m);}
 let sndSp=-1,sndAl=-1,sndPend=false,sndOver=false,sndMT=0;
 function frame(){
+ perfTick(performance.now());
  if(window.SND){const nw=performance.now();if(nw-sndMT>1000){sndMT=nw;sndMood();}SND.tick();}
  if(S&&!$('sim').hidden){
-  if(running&&!S.over&&!S.pending){acc+=SPEEDS[speedIdx];let n=0;const t0=performance.now();while(acc>=1&&performance.now()-t0<13){E.step(S);acc-=1;n++;if(S.over||S.pending)break;}if(acc>2)acc=Math.min(acc,SPEEDS[speedIdx]+1);if(n)afterSteps();}
+  if(running&&!S.over&&!S.pending){acc+=SPEEDS[speedIdx];let n=0;const t0=performance.now();const bud=PQ.sim[PERF.lv];/* 느린 기기에서 계산 한 번이 한 프레임보다 길면, 계산 프레임 사이에 그리기만 하는 프레임을 끼워 화면과 터치 반응을 지킨다 */const skip=PERF.lv>=2&&PERF.simMs>24&&PERF.frame-PERF.simF<2;if(!skip){while(acc>=1&&performance.now()-t0<bud){E.step(S);acc-=1;n++;if(S.over||S.pending)break;}if(n){PERF.simMs=(performance.now()-t0)/n;PERF.simF=PERF.frame;}}if(acc>2)acc=Math.min(acc,SPEEDS[speedIdx]+1);if(n)afterSteps();}
   const now=performance.now();if(now-lastRateT>1000){yrsRate=(S.years-lastRateY)/((now-lastRateT)/1000);lastRateT=now;lastRateY=S.years;updSpd();}
   drawMap();
  }
@@ -491,36 +515,62 @@ function afterSteps(){
  if(window.SND){if(sndSp>=0&&S.species.length>sndSp&&S.species.length-sndSp<20)SND.sfx('spec');if(sndAl>=0&&S.alive.length<sndAl&&sndAl-S.alive.length<5&&S.species.length===sndSp)SND.sfx('ext');sndSp=S.species.length;sndAl=S.alive.length;
   if(S.pending&&!sndPend)SND.sfx('decide',true);sndPend=!!S.pending;if(S.over&&!sndOver)SND.sfx('fade',true);sndOver=!!S.over;for(const e of S.newEv)SND.ev(e);}
  if(S.newEv.length){const ev=S.newEv.slice();for(const e of ev)if(e.kind!=='event'&&e.kind!=='birth'&&e.kind!=='era')toast(e);S.newEv.length=0;checkExplain(ev);}
- const now=performance.now();if(now-lastPanel>600){lastPanel=now;renderHUD();renderPanel(false);}
+ const now=performance.now();if(now-lastPanel>PQ.panel[PERF.lv]){lastPanel=now;renderHUD();renderPanel(false);}
  checkChallenge();
  if(window.TL)try{TL.after(S);}catch(e){console.error(e);}
  if(S.pending&&!decShown&&tourI<0&&!S.over&&$('sheetbg').hidden)showDecision();
  if(S.over&&!overShown){overShown=true;running=false;updPlay();renderHUD();renderPanel(true);if(tourI<0)showEnding();}
 }
-/* ---------- 지도 ---------- */
+/* ---------- 적응형 품질 ----------
+   프레임 간격의 이동 평균(ema)으로 기기 부담을 잰다. 느리면 한 단계씩 올려
+   ① 시뮬 계산 예산 ② 지형 그림 갱신 간격 ③ 패널 갱신 간격 ④ 구체 다시 그리기를 줄이고,
+   그래도 느릴 때만(3단계부터) 지도 캔버스의 픽셀 밀도를 조금 낮춘다. 빨라지면 천천히 되돌린다. */
+const PERF={ema:16,lv:0,hiT:0,loT:0,last:0,frame:0,simMs:0,simF:0};window.EVO_PERF=PERF;
+const PQ={sim:[13,11,9,7],tex:[350,600,900,1200],panel:[600,900,1200,1600],globeQ:[1,1,0.85,0.75],globeSkip:[1,2,2,3],dpr:[2,2,2,1.5]};
+function perfTick(now){if(PERF.last&&!document.hidden){const dt=Math.min(250,now-PERF.last);PERF.ema+=(dt-PERF.ema)*0.06;
+ if(PERF.ema>36){PERF.hiT+=dt;PERF.loT=0;if(PERF.hiT>1500&&PERF.lv<3){PERF.lv++;PERF.hiT=0;}}
+ else if(PERF.ema<21){PERF.loT+=dt;PERF.hiT=0;if(PERF.loT>5000&&PERF.lv>0){PERF.lv--;PERF.loT=0;}}
+ else{PERF.hiT=Math.max(0,PERF.hiT-dt);PERF.loT=0;}}
+ PERF.last=now;PERF.frame++;}
+/* ---------- 지도 ----------
+   두 겹: 뒤 캔버스(mapbg)에는 지형 그림·별 배경처럼 가끔만 바뀌는 것을, 앞 캔버스(map)에는 매 프레임 움직이는 점과 효과만 그린다 */
+const mapSz={w:0,h:0};let mapBg=null,bgKey='',texVer=0;
+{const cv=$('map');if(window.ResizeObserver)new ResizeObserver(en=>{const r=en[en.length-1].contentRect;mapSz.w=r.width;mapSz.h=r.height;}).observe(cv);
+ mapBg=document.createElement('canvas');mapBg.id='mapbg';mapBg.setAttribute('aria-hidden','true');cv.parentNode.insertBefore(mapBg,cv);}
+function fitMapC(cv,d){if(!mapSz.w){const r=cv.getBoundingClientRect();mapSz.w=r.width;mapSz.h=r.height;}const W=Math.max(10,Math.round(mapSz.w)),H=Math.max(10,Math.round(mapSz.h));const pw=Math.round(W*d),ph=Math.round(H*d);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;}const ctx=cv.getContext('2d');ctx.setTransform(pw/W,0,0,ph/H,0,0);return {ctx,W,H};}
 function drawMap(){
- const cv=$('map');const {ctx,W,H}=fit(cv);
+ const cv=$('map');const d=Math.min(DPR(),PQ.dpr[PERF.lv]);const {ctx,W,H}=fitMapC(cv,d);
  if(!texCv)texCv=document.createElement('canvas');
  const now=performance.now();
- if(lastTexT<0||(S.t!==lastTexT&&now-lastTexTime>(running?350:60))){D.texture(S,layer,texCv);texData=null;lastTexT=S.t;lastTexTime=now;}
- ctx.fillStyle='#01040a';ctx.fillRect(0,0,W,H);
+ if(lastTexT<0||(S.t!==lastTexT&&now-lastTexTime>(running?PQ.tex[PERF.lv]:60))){D.texture(S,layer,texCv);texData=null;lastTexT=S.t;lastTexTime=now;texVer++;}
+ // 뒤 캔버스: 바뀔 때만 다시 그린다
+ const key=texVer+'|'+W+'|'+H+'|'+d+'|'+(viewGlobe?1:0)+'|'+(S.p.lock>0.5?1:0);
+ if(key!==bgKey){bgKey=key;const b=fitMapC(mapBg,d),bx=b.ctx;bx.fillStyle='#01040a';bx.fillRect(0,0,W,H);
+  if(!viewGlobe){bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(texCv,0,0,W,H);
+   if(S.p.lock>0.5){const g=bx.createLinearGradient(0,0,W,0);g.addColorStop(0,'rgba(0,0,10,.55)');g.addColorStop(0.25,'rgba(0,0,10,0)');g.addColorStop(0.75,'rgba(0,0,10,0)');g.addColorStop(1,'rgba(0,0,10,.55)');bx.fillStyle=g;bx.fillRect(0,0,W,H);}}
+  else stars(bx,W,H,5);}
+ ctx.clearRect(0,0,W,H);
  const A=S.agents,sw=S.W,sh=S.H;
  dustA+=(S.fx.dust*0.3-dustA)*0.04;
+ dotBegin(W);
  if(!viewGlobe){
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(texCv,0,0,W,H);
-  if(S.p.lock>0.5){const g=ctx.createLinearGradient(0,0,W,0);g.addColorStop(0,'rgba(0,0,10,.55)');g.addColorStop(0.25,'rgba(0,0,10,0)');g.addColorStop(0.75,'rgba(0,0,10,0)');g.addColorStop(1,'rgba(0,0,10,.55)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
   const cw=W/sw,ch=H/sh;
   for(const a of A){glide(a,sw);dot(ctx,a,a.dx*cw,a.dy*ch,W);}
  }else{
   if(!texData)texData=texCv.getContext('2d').getImageData(0,0,texCv.width,texCv.height);
   if(!dragging&&S.p.lock<0.5)rot+=running?0.3:0.1;
-  const R=Math.min(W,H)*0.46,cx=W/2,cy=H/2;stars(ctx,W,H,5);
-  const rr=S.p.lock>0.5?rotOff:rot;drawGlobe(ctx,texData,cx,cy,R,rr,18,S,S.p.lock>0.5);
-  for(const a of A){glide(a,sw);const la=90-a.dy/sh*180,lo=a.dx/sw*360-180;const pr=projGlobe(la,lo,rr,18);if(pr[2]<=0.02)continue;dot(ctx,a,cx+pr[0]*R,cy-pr[1]*R,W);}
+  const R=Math.min(W,H)*0.46,cx=W/2,cy=H/2;
+  const rr=S.p.lock>0.5?rotOff:rot;const sk=PQ.globeSkip[PERF.lv];const reuse=!dragging&&sk>1&&PERF.frame%sk!==0&&globeTexVer===texVer;globeTexVer=texVer;
+  if(!dragging&&S.p.lock<0.5&&reuse){/* 다시 그리지 않는 프레임엔 회전도 멈춰 점과 어긋나지 않게 */rot-=running?0.3:0.1;}
+  drawGlobe(ctx,texData,cx,cy,R,S.p.lock>0.5?rotOff:rot,18,S,S.p.lock>0.5,PQ.globeQ[PERF.lv],reuse);
+  const r2=S.p.lock>0.5?rotOff:rot;
+  for(const a of A){glide(a,sw);const la=90-a.dy/sh*180,lo=a.dx/sw*360-180;const pr=projGlobe(la,lo,r2,18);if(pr[2]<=0.02)continue;dot(ctx,a,cx+pr[0]*R,cy-pr[1]*R,W);}
  }
+ dotFlush(ctx);
  if(dustA>0.01){ctx.fillStyle=`rgba(70,52,34,${dustA.toFixed(3)})`;ctx.fillRect(0,0,W,H);}
  drawAnims(ctx,W,H);
 }
+let globeTexVer=-1;
 function glide(a,sw){const tx=(a.c%sw)+0.15+a.jx*0.7,ty=Math.floor(a.c/sw)+0.15+a.jy*0.7;if(a.dx==null||Math.abs(tx-a.dx)>sw/2){a.dx=tx;a.dy=ty;}else{a.dx+=(tx-a.dx)*0.16;a.dy+=(ty-a.dy)*0.16;}a.fa=Math.min(1,(a.fa||0)+0.06);}
 let anims=[],bannerT=0;
 function animPos(c,W,H){const sw=S.W,sh=S.H;if(!viewGlobe)return [((c%sw)+0.5)/sw*W,(Math.floor(c/sw)+0.5)/sh*H];const R=Math.min(W,H)*0.46;const pr=projGlobe(S.cell.lat[c],S.cell.lon[c],S.p.lock>0.5?rotOff:rot,18);if(pr[2]<=0.05)return null;return [W/2+pr[0]*R,H/2-pr[1]*R];}
@@ -536,8 +586,17 @@ function drawAnims(ctx,W,H){const now=performance.now();
   if(a.k==='glow'){if(t>2.8)return false;const al=Math.sin(Math.PI*t/2.8)*0.22;const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.75);g.addColorStop(0,`rgba(${a.col},0)`);g.addColorStop(1,`rgba(${a.col},${al.toFixed(3)})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);return true;}
   return false;});}
 function showBanner(txt,re){const b=$('banner');if(!b)return;if(window.SND)SND.sfx(re?'era2':'era');b.innerHTML=`<small>${re?'An era returns':'New era'}</small>${esc(txt)}`;b.classList.toggle('re',!!re);b.classList.remove('show');void b.offsetWidth;b.classList.add('show');clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('show'),re?1800:3600);}
-function dot(ctx,a,x,y,W){if(a.civ&&S.civ&&S.civ.stage>=1){const st=S.civ.stage;const r=(2.5+st*1.3)*(W<500?0.8:1);const g=ctx.createRadialGradient(x,y,0,x,y,r*2.2);g.addColorStop(0,`rgba(255,230,150,${(0.35+0.08*st).toFixed(2)})`);g.addColorStop(1,'rgba(255,190,90,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*2.2,0,7);ctx.fill();}const sz=(1.1+(a.ph.ls+6)/7.5*2.6)*(W<500?0.85:1);let c=a.rgb;if(!c||a.rgbMode!==colorMode){c=a.rgb=D.agentRGB(a,S,colorMode);a.rgbMode=colorMode;}
- const al=(hiSp>=0?(a.sp===hiSp?1:0.12):0.92)*(a.fa==null?1:a.fa);ctx.fillStyle=D.rgb(c,al);ctx.beginPath();ctx.arc(x,y,sz,0,7);ctx.fill();if(hiSp===a.sp){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1;ctx.stroke();}}
+/* 점 그리기: 색이 같은 점을 한 경로로 모아 한 번에 채운다(수천 번의 fill 호출 → 종 수만큼). 문명 빛무리는 미리 구운 그림을 찍는다 */
+const dotB=new Map();let dotHi=[],dotGlow=[],glowSpr=null,glowKey='';
+function dotBegin(W){for(const v of dotB.values())v.length=0;dotHi.length=0;dotGlow.length=0;}
+function glowSprite(st,r){const k=st+'|'+r.toFixed(2);if(glowKey===k)return glowSpr;const d=2,R=Math.ceil(r*2.2*d)+1,c=glowSpr||document.createElement('canvas');c.width=c.height=R*2;const x=c.getContext('2d');const g=x.createRadialGradient(R,R,0,R,R,r*2.2*d);g.addColorStop(0,`rgba(255,230,150,${(0.35+0.08*st).toFixed(2)})`);g.addColorStop(1,'rgba(255,190,90,0)');x.fillStyle=g;x.fillRect(0,0,R*2,R*2);glowSpr=c;glowKey=k;return c;}
+function dot(ctx,a,x,y,W){if(a.civ&&S.civ&&S.civ.stage>=1)dotGlow.push(x,y);const sz=(1.1+(a.ph.ls+6)/7.5*2.6)*(W<500?0.85:1);let c=a.rgb;if(!c||a.rgbMode!==colorMode){c=a.rgb=D.agentRGB(a,S,colorMode);a.rgbMode=colorMode;}
+ const al=(hiSp>=0?(a.sp===hiSp?1:0.12):0.92)*(a.fa==null?1:a.fa);const q=Math.round(al*40);if(a._fsC!==c||a._fsQ!==q){a._fs=D.rgb(c,q/40);a._fsC=c;a._fsQ=q;}
+ let b=dotB.get(a._fs);if(!b){b=[];dotB.set(a._fs,b);}b.push(x,y,sz);if(hiSp===a.sp)dotHi.push(x,y,sz);}
+function dotFlush(ctx){
+ if(dotGlow.length&&S.civ){const st=S.civ.stage,r=(2.5+st*1.3)*(mapSz.w<500?0.8:1),spr=glowSprite(st,r),R=r*2.2;for(let i=0;i<dotGlow.length;i+=2)ctx.drawImage(spr,dotGlow[i]-R,dotGlow[i+1]-R,R*2,R*2);}
+ for(const [fs,b] of dotB){if(!b.length){if(dotB.size>600)dotB.delete(fs);continue;}ctx.fillStyle=fs;ctx.beginPath();for(let i=0;i<b.length;i+=3){const x=b[i],y=b[i+1],r=b[i+2];ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832);}ctx.fill();}
+ if(dotHi.length){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<dotHi.length;i+=3){const x=dotHi[i],y=dotHi[i+1],r=dotHi[i+2];ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832);}ctx.stroke();}}
 {const cv=$('map');let down=null;
  cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,r:rot,ro:rotOff};if(viewGlobe){dragging=down;cv.setPointerCapture(e.pointerId);}});
  cv.addEventListener('pointermove',e=>{if(dragging&&viewGlobe){const dx=e.clientX-dragging.x;if(S.p.lock>0.5)rotOff=dragging.ro-dx*0.5;else rot=dragging.r-dx*0.5;}});
@@ -912,15 +971,17 @@ function paneGoals(P){
  ${S.cfg.power?`<p class="note">Divine power ${Math.floor(S.power)} / ${E.POWER_MAX} — refills by 10 every 100 Myr, and achievements add half their points. Used for triggering events, editing genes and intervening in choices.</p>`:'<p class="note">The divine power limit is off, so you can intervene freely.</p>'}
  <h4>Achievements</h4><div class="achs">${E.ACH.map(a=>{const d=S.ach[a.k];return `<div class="ach${d?' done':''}"><b>${esc(a.n)}</b><small>${esc(a.d)}</small><span>${d?E.fmtYears(d.y):'+'+a.pts+' pts'}</span></div>`;}).join('')}</div>`;
 }
-function updCosts(){const P=$('pane');if(!P||!S)return;P.querySelectorAll('[data-a]').forEach(b=>{b.disabled=!E.canSpend(S,E.EVCOST[b.dataset.a]||0);});const bi=$('bInter');if(bi)bi.disabled=!E.canSpend(S,E.COST.interCall);}
+function updCosts(){const P=$('pane');if(!P||!S)return;P.querySelectorAll('[data-a]').forEach(b=>{const ev=E.EV[b.dataset.a],nd=ev&&ev.need?ev.need(S):null;b.disabled=!E.canSpend(S,E.EVCOST[b.dataset.a]||0)||!!nd;const em=b.querySelector('.need');if(em&&em.textContent!==(nd||''))em.textContent=nd||'';});const bi=$('bInter');if(bi)bi.disabled=!E.canSpend(S,E.COST.interCall);}
 const costTag=c=>S&&S.cfg.power&&c?`<span class="cost">Power ${c}</span>`:'';
 function paneAct(P){
- const keys=Object.keys(E.EV);
- P.innerHTML=`<h4>Trigger events</h4><div class="acts">${keys.map(k=>`<button class="act ${E.EV[k].kind}" data-a="${k}"><b>${esc(E.EV[k].n)}${costTag(E.EVCOST[k])}</b><small>${esc(E.EV[k].d)}</small></button>`).join('')}</div>
+ const hide=new Set(E.EV_HIDE||[]),all=Object.keys(E.EV).filter(k=>!hide.has(k)),keys=all.filter(k=>!E.EV[k].civ),ck=all.filter(k=>E.EV[k].civ);
+ const actB=k=>`<button class="act ${E.EV[k].kind}" data-a="${k}"><b>${esc(E.EV[k].n)}${costTag(E.EVCOST[k])}</b><small>${esc(E.EV[k].d)}</small><em class="need" data-need="${k}"></em></button>`;
+ P.innerHTML=`<h4>Trigger events</h4><div class="acts">${keys.map(actB).join('')}</div>
+ <h4>Civilization interventions</h4><p class="note">Available only once a civilization exists. Green ones help it, red ones put it to the test.</p><div class="acts">${ck.map(actB).join('')}</div>
  <h4>Choice events</h4><div class="acts"><button class="act choice" id="bInter"><b>Trigger a choice event${costTag(E.COST.interCall)}</b><small>Brings up a decision that fits the current situation</small></button></div>
  <h4>Adjust the planet live</h4><div class="grp" style="padding:4px 12px">${LIVE.map(p=>paramRow(p,S.live,'live',false)).join('')}</div>
  <h4>Artificial selection in progress</h4><div id="selList"></div><p class="note">Tap a species, then in the "Edit" tab you can edit its genes directly or apply artificial selection. Interventions are logged in blue in the Events tab.</p>`;
- P.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{if(S.over)return;if(!E.spend(S,E.EVCOST[b.dataset.a]||0)){noPower();return;}E.trigger(S,b.dataset.a,true);lastTexT=-1;afterSteps();renderHUD();updCosts();});
+ P.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{if(S.over)return;{const ev=E.EV[b.dataset.a],nd=ev.need&&ev.need(S);if(nd){toast({kind:'bad',text:nd,y:S.years});return;}}if(!E.spend(S,E.EVCOST[b.dataset.a]||0)){noPower();return;}E.trigger(S,b.dataset.a,true);lastTexT=-1;afterSteps();renderHUD();updCosts();});
  $('bInter').onclick=()=>{if(S.over||S.pending)return;if(!E.spend(S,E.COST.interCall)){noPower();return;}const nb=S.noInteract;S.noInteract=false;E.interCheck(S,true);S.noInteract=nb;if(S.pending)showDecision();};
  bindParams(P,LIVE,S.live,()=>{E.updateClimate(S);lastTexT=-1;},'live');updSelList();updCosts();
 }
@@ -1343,7 +1404,7 @@ const TOUR=[
  {page:'sim',pre:()=>{closeSheet();setTab('tree');},sel:'#side',t:'Phylogeny',h:'The horizontal axis is time. <b>Lineages of living species</b> shows only how today\'s species branched, and the <b>full phylogeny</b> also shows extinct species (gray). Tap a line to open that species.'},
  {page:'sim',pre:()=>setTab('charts'),sel:'#side',t:'Record charts',h:'Pick up to 3 of the environmental, biological and ecosystem indicators and all traits, and compare them over time on one chart. Tap the chart to read values at that moment; it also tells you how much two indicators moved together (correlation coefficient).'},
  {page:'sim',pre:()=>setTab('eco'),sel:'#side',t:'Ecosystem',h:'Shows the 4 loops by which the ecosystem balances itself and the current position of 4 tipping points that are hard to reverse once crossed (Great Oxidation, desertification, ocean euxinia, ecosystem collapse). Below are the food web, energy pyramid, keystone species and diagnosis.'},
- {page:'sim',pre:()=>setTab('act'),sel:'#side',t:'Events and interventions',h:'Trigger asteroid impacts, flood basalts, methane releases, gamma-ray bursts, supernovae, magnetic reversals, ice ages, ocean anoxia, epidemics, cometary organic rain and more yourself, and change volcanism, magnetic field and clouds in real time. Natural events also happen on their own.<br><br>Sometimes a <b>choice event</b> appears and the simulation pauses. Read the situation and the expected result of each option, pick one, and the decision is actually applied to the planet and its life.'},
+ {page:'sim',pre:()=>setTab('act'),sel:'#side',t:'Events and interventions',h:'Trigger asteroid impacts, flood basalts, methane releases, gamma-ray bursts, magnetic reversals, ice ages, ocean anoxia, epidemics and more yourself, use <b>civilization interventions</b> such as a gift of knowledge, a peace accord or a world war once a civilization exists, and change volcanism, magnetic field and clouds in real time. Natural events also happen on their own.<br><br>Sometimes a <b>choice event</b> appears and the simulation pauses. Read the situation and the expected result of each option, pick one, and the decision is actually applied to the planet and its life.'},
  {page:'sim',pre:()=>setTab('goals'),sel:'#side',t:'Goals, achievements and divine power',h:'When an intelligent, social species appears, you can watch the rise and fall of its civilization in the <b>Civilization</b> tab.<br><br>Earning the 24 <b>achievements</b> raises your score and title (Wandering observer → Creator of life). When the era changes, a "New era" label appears on the map.<br><br><b>Divine power</b> is the resource spent on interventions. It refills by 10 every 100 Myr and also comes from achievements. Active options in choice events cost power, and some have a <b>chance of failure</b>.'},
  {page:'sim',sel:null,final:true,t:'Now try it yourself',h:'Suggested experiments:<br>· Where does life gather on a tidally locked planet around a red dwarf?<br>· Start with the cyanobacteria-like genome and watch the Great Oxidation Event<br>· Pick a species and grow it large with artificial selection<br>· Change only the seed with the same settings and see how different history becomes<br><br>You can replay the tutorial from the "Science" tab or the top of the setup screen.'},
 ];

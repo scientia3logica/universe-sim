@@ -71,6 +71,7 @@ button{cursor:pointer}
 .rl label{font-size:14.5px;font-weight:500}
 .rl output{font-family:var(--mono);font-size:13px;color:var(--acc);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
 .row small{display:block;color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:1px}
+.gasbar{display:flex;height:8px;border-radius:99px;overflow:hidden;margin:7px 0 3px;background:rgba(255,255,255,.04)}.gasbar i{display:block;height:100%;flex:none}.gasbar i:last-child{flex:1}
 input[type=range]{width:100%;height:30px;margin:2px 0 0;accent-color:var(--acc);background:transparent}
 .row.hl{background:rgba(79,227,176,.08);border-radius:8px;transition:background .6s}
 .tgl{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;background:none;border:0;padding:0;text-align:left}
@@ -104,7 +105,7 @@ select,.inp{background:#0b1622;border:1px solid var(--line2);border-radius:8px;p
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;width:100%}
 .kpi{border:1px solid var(--line);border-radius:9px;padding:5px 8px;background:rgba(255,255,255,.02)}
 .kpi small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi{min-width:0}
-.kpi b{font-family:var(--mono);font-weight:500;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi b{display:block;font-family:var(--mono);font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .mapw{position:relative;width:100%;aspect-ratio:2/1;border-radius:12px;overflow:hidden;background:#01040a;border:1px solid var(--line);touch-action:manipulation}
 .mapw canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .mapbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -213,6 +214,7 @@ button.xc{cursor:pointer}button.xc:hover{border-color:var(--t);color:var(--ink)}
 .lk:hover{border-color:var(--acc)}
 .selrow{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:6px 8px;margin-bottom:6px;font-size:13px}
 .act.bad b{color:#ffb0a6}.act.good b{color:#9ff0c8}
+.act em.need{display:block;font-style:normal;font-size:11.5px;line-height:1.4;color:var(--warn);margin-top:3px}.act em.need:empty{display:none}
 .tst.good{border-color:#7fe0b0}
 #coach{position:fixed;inset:0;z-index:40;pointer-events:none}
 #coach.dim{background:rgba(1,3,6,.55)}
@@ -467,10 +469,10 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
 <div id="coach" hidden><div id="coachHole"></div><div id="coachCard" role="dialog" aria-live="polite"></div></div>
 
 </div>
-<script src="sound.js"></script>
+<script src="sound.js?v=20261210b"></script>
 <script src="site-preload.js"></script>
-<script src="timelapse.js"></script>
-<script src="boot.js"></script>
+<script src="timelapse.js?v=20261210b"></script>
+<script src="boot.js?v=20261210b"></script>
 <script src="site-overrides.js"></script>
 <script>/* 도전 과제 잠금은 안내 상자가 있는 1·2단계에만: 예전 스크립트가 캐시돼 있어도 3·4단계 잠금을 풀어 준다 */
 (function(){var C=document.getElementById('ctrls');if(!C||!window.MutationObserver)return;
