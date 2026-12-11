@@ -515,7 +515,7 @@ function buildSimUI(){
  $('bCol').onclick=()=>{colorMode=colorMode==='troph'?'species':'troph';buildSimUI();};
  $('mlegend').innerHTML=(colorMode==='troph'?'<span><i style="background:rgb(60,220,90)"></i>Photosynthesis</span><span><i style="background:rgb(255,150,40)"></i>Chemosynthesis</span><span><i style="background:rgb(240,70,120)"></i>Ingestion/predation</span>':'<span>Dot color = species (close relatives have similar colors)</span>')+'<span>Dot size = body size · tap the map for local info</span>'+(hiSp>=0?`<button class="chip" id="bUnhi" style="min-height:30px;padding:3px 10px">Clear highlight</button>`:'');
  const u=$('bUnhi');if(u)u.onclick=()=>{hiSp=-1;buildSimUI();};
- const TABS=[['species','Species'],['tree','Phylogeny'],['charts','Records'],['eco','Ecosystem'],['events','Events'],['civ','Civilization'],['goals','Goals'],['planet','Planet & star'],['act','Intervene'],['about','Science']];
+ const TABS=[['species','Species'],['fav','Favorites'],['tree','Phylogeny'],['charts','Records'],['eco','Ecosystem'],['events','Events'],['civ','Civilization'],['goals','Goals'],['planet','Planet & star'],['act','Intervene'],['about','Science']];
  $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab${k===tab?' on':''}" role="tab" aria-selected="${k===tab}" data-tab="${k}">${n}</button>`).join('');
  $('tabs').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
  $('speed').value=speedIdx;updSpd();renderHUD();renderPanel(true);
@@ -537,6 +537,7 @@ function frame(){
  requestAnimationFrame(frame);
 }
 function afterSteps(){
+ if(window.EVO_FAV)try{EVO_FAV.after(S.newEv);}catch(e){console.error(e);}
  if(window.SND){if(sndSp>=0&&S.species.length>sndSp&&S.species.length-sndSp<20)SND.sfx('spec');if(sndAl>=0&&S.alive.length<sndAl&&sndAl-S.alive.length<5&&S.species.length===sndSp)SND.sfx('ext');sndSp=S.species.length;sndAl=S.alive.length;
   if(S.pending&&!sndPend)SND.sfx('decide',true);sndPend=!!S.pending;if(S.over&&!sndOver)SND.sfx('fade',true);sndOver=!!S.over;for(const e of S.newEv)SND.ev(e);}
  if(S.newEv.length){const ev=S.newEv.slice();for(const e of ev)if(e.kind!=='event'&&e.kind!=='birth'&&e.kind!=='era')toast(e);S.newEv.length=0;checkExplain(ev);}
@@ -648,6 +649,7 @@ function fmtP(p){return p<1e-6?'≈0':p<0.001?fx(p*1e6,0)+' µbar':p<0.1?fx(p*10
 function renderPanel(force){
  if(!S)return;const P=$('pane');
  if(tab==='species')paneSpecies(P,force);
+ else if(tab==='fav'){if(window.EVO_FAV)EVO_FAV.pane(P,force);}
  else if(tab==='tree'){if(force||running)paneTree(P,force);}
  else if(tab==='charts'){if(force||running)paneCharts(P,force);}
  else if(tab==='eco'){if(force||running)paneEco(P,force);}
@@ -658,7 +660,7 @@ function renderPanel(force){
  else if(tab==='goals')paneGoals(P);
  else if(tab==='civ')paneCiv(P);
  if(tab==='act'&&!force)updCosts();
- if(force&&tab!=='charts'&&tab!=='species')try{glossify(P);}catch(e){}
+ if(force&&tab!=='charts'&&tab!=='species'&&tab!=='fav')try{glossify(P);}catch(e){}
 }
 const spV=sp=>sp._V||(sp._V=E.decode(sp.ref));
 function spIcon(sp){return D.iconURL(sp.id+'_'+(sp.ver||0),spV(sp));}
@@ -669,7 +671,7 @@ const KINDN={micro:'Microbe',plant:'Plant-like',animal:'Animal-like',colony:'Col
 const landTryOf=id=>!!(S&&S.civ&&S.civ.landTry&&S.civ.spCnt&&S.civ.spCnt[id]);
 const LT_BADGE=`<span class="ltry" style="display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:999px;border:1px solid rgba(79,227,176,.55);background:rgba(79,227,176,.12);color:#7fe8c4;margin-left:6px;vertical-align:middle;white-space:nowrap" title="This aquatic agricultural civilization is evolving traits for life on land">🏝️ Land-evolution attempt</span>`;
 function spRow(sp,tot,extra){const alive=sp.died<0;
- return `<button class="sprow" data-sp="${sp.id}"><img src="${spIcon(sp)}" alt=""><span style="min-width:0;flex:1"><span class="nm"><span class="sw" style="background:${D.hsl(sp.hue,75,62)}"></span>${esc(E.spName(sp))}${landTryOf(sp.id)?LT_BADGE:''}</span><span class="ds">${esc(sp.desc)} · ${alive?E.fmtYears(Math.max(0,S.years-sp.bornY))+' old':'extinct'}</span></span><span class="ct">${extra!=null?extra:alive?`<b>${sp.n}</b>${tot?fx(sp.n/tot*100,sp.n/tot<0.1?1:0)+'%':''}`:`<b>${sp.peak}</b> peak`}</span></button>`;}
+ return `<button class="sprow" data-sp="${sp.id}"><img src="${spIcon(sp)}" alt=""><span style="min-width:0;flex:1"><span class="nm"><span class="sw" style="background:${D.hsl(sp.hue,75,62)}"></span>${window.EVO_FAV&&EVO_FAV.is(sp.id)?'<span class="fvs" aria-hidden="true">★</span>':''}${esc(E.spName(sp))}${landTryOf(sp.id)?LT_BADGE:''}</span><span class="ds">${esc(sp.desc)} · ${alive?E.fmtYears(Math.max(0,S.years-sp.bornY))+' old':'extinct'}</span></span><span class="ct">${extra!=null?extra:alive?`<b>${sp.n}</b>${tot?fx(sp.n/tot*100,sp.n/tot<0.1?1:0)+'%':''}`:`<b>${sp.peak}</b> peak`}</span></button>`;}
 function bindSp(P){P.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>showSpecies(+b.dataset.sp));}
 const SORTS=[['n-','Most populations'],['n+','Fewest populations'],['born-','Newest'],['born+','Oldest'],['size-','Largest body'],['size+','Smallest body'],['name','Name']];
 const FILTS=[['all','All'],['micro','Microbe'],['plant','Plant-like'],['animal','Animal-like'],['colony','Colony'],['land','Terrestrial'],['water','Aquatic']];
@@ -1083,7 +1085,7 @@ function showSpecies(id,keepTab){
  const sp=S.species[id];if(!keepTab)spTab='over';const g=spMean(sp);const V=E.decode(g);const alive=sp.died<0;const ld=E.longDesc(V);
  if(editFor!==id){editG=new Float32Array(g);editFor=id;}
  const TB=[['over','Overview'],['traits','Traits'],['dna','Genome'],['edit','Edit']];
- openSheet(`<div class="shh"><img src="${spIcon(sp)}" alt="" class="shicon"><div style="min-width:0;flex:1"><h2 id="spTitle">${esc(E.spName(sp))} <button class="ren" id="bRen" aria-label="Rename">✎</button></h2><div class="ds">${esc(sp.desc)} · ${KINDN[sp.kind]}${landTryOf(id)?LT_BADGE:''}</div></div></div>
+ openSheet(`<div class="shh"><img src="${spIcon(sp)}" alt="" class="shicon"><div style="min-width:0;flex:1"><h2 id="spTitle">${esc(E.spName(sp))} <button class="ren" id="bRen" aria-label="Rename">✎</button></h2><div class="ds">${esc(sp.desc)} · ${KINDN[sp.kind]}${landTryOf(id)?LT_BADGE:''}</div>${window.EVO_FAV?EVO_FAV.btn(id):''}</div></div>
  <div id="renBox" hidden class="renbox"><input class="inp" id="renIn" maxlength="40" value="${esc(E.spName(sp))}"><button class="btn sm pri" id="renOk">Save</button><button class="btn sm" id="renReset">Original scientific name</button></div>
  <div class="tabs in" id="spTabs">${TB.map(([k,n])=>`<button class="tab${k===spTab?' on':''}" data-st="${k}">${n}</button>`).join('')}</div><div id="spBody"></div>`,
  sh=>{
@@ -1091,6 +1093,7 @@ function showSpecies(id,keepTab){
   sh.querySelector('#renOk').onclick=()=>{const r=E.rename(S,id,$('renIn').value);if(r==='blocked'){let m=$('renMsg');if(!m){m=document.createElement('p');m.id='renMsg';m.setAttribute('role','alert');m.style.cssText='margin:4px 0 0;font-size:13px;color:var(--warn)';$('renBox').insertAdjacentElement('afterend',m);}m.textContent="This name can only be used for land plants";$('renIn').focus();return;}showSpecies(id,true);renderPanel(true);if(r==='dam')damFx();};
   sh.querySelector('#renReset').onclick=()=>{E.rename(S,id,'');showSpecies(id,true);renderPanel(true);};
   sh.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{spTab=b.dataset.st;sh.querySelectorAll('[data-st]').forEach(x=>x.classList.toggle('on',x===b));body();});
+  if(window.EVO_FAV)EVO_FAV.bindSheet(sh,id);
   body();
   function body(){const B=$('spBody');
    if(spTab==='over'){
@@ -1524,6 +1527,8 @@ window.EVO_UI={get S(){return S;},get running(){return running;},set running(v){
  openSheet,closeSheet,unlockSheet(){sheetLock=false;},renderPanel,renderHUD,toast,showEnding,paneEco,paneTree,paneCiv,line,stack,MET,SHC,fmtP,fx,esc,
  withView(v,fn){const o=S,tm=treeMode,cc=E.civCandidate;S=v;treeMode='alive';if('cand' in v)E.civCandidate=()=>v.cand;try{return fn();}finally{S=o;treeMode=tm;E.civCandidate=cc;}}};
 /* 유전체 맞춤(tailor.js)이 쓰는 연결 고리 */
+/* 즐겨찾기(favs.js)가 쓰는 연결 고리 */
+window.EVO_FV={get S(){return S;},get tab(){return tab;},E,esc,fx,spRow,bindSp,showSpecies,toast,renderPanel,setTab};
 window.EVO_TL={get cfg(){return cfg;},get S(){return S;},get step(){return step;},get tourI(){return tourI;},get sheetLock(){return sheetLock;},get editFor(){return editFor;},set editFor(v){editFor=v;},set lastTexT(v){lastTexT=v;},
  E,G,GI,NG,$,esc,fmtGene,CH,chEditClamp,spMean,costTag,glossify,openSheet,closeSheet,toast,save,changed,renderStage,goStep,noPower,renderHUD,renderPanel,afterSteps,hlpShow,HLP,STAR_PRE,PLANET_PRE,GENOME_PRE,applyPlanetPreset,genomeFromPreset,starL,PLANET_G,STAR_P,clamp};
 }

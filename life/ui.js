@@ -515,7 +515,7 @@ function buildSimUI(){
  $('bCol').onclick=()=>{colorMode=colorMode==='troph'?'species':'troph';buildSimUI();};
  $('mlegend').innerHTML=(colorMode==='troph'?'<span><i style="background:rgb(60,220,90)"></i>광합성</span><span><i style="background:rgb(255,150,40)"></i>화학합성</span><span><i style="background:rgb(240,70,120)"></i>섭취·포식</span>':'<span>점 색 = 종(가까운 친척일수록 비슷한 색)</span>')+'<span>점 크기 = 몸 크기 · 지도를 누르면 그곳 정보</span>'+(hiSp>=0?`<button class="chip" id="bUnhi" style="min-height:30px;padding:3px 10px">강조 해제</button>`:'');
  const u=$('bUnhi');if(u)u.onclick=()=>{hiSp=-1;buildSimUI();};
- const TABS=[['species','종'],['tree','계통수'],['charts','기록'],['eco','생태계'],['events','사건'],['civ','문명'],['goals','목표'],['planet','행성·항성'],['act','개입'],['about','원리']];
+ const TABS=[['species','종'],['fav','즐겨찾기'],['tree','계통수'],['charts','기록'],['eco','생태계'],['events','사건'],['civ','문명'],['goals','목표'],['planet','행성·항성'],['act','개입'],['about','원리']];
  $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab${k===tab?' on':''}" role="tab" aria-selected="${k===tab}" data-tab="${k}">${n}</button>`).join('');
  $('tabs').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
  $('speed').value=speedIdx;updSpd();renderHUD();renderPanel(true);
@@ -537,6 +537,7 @@ function frame(){
  requestAnimationFrame(frame);
 }
 function afterSteps(){
+ if(window.EVO_FAV)try{EVO_FAV.after(S.newEv);}catch(e){console.error(e);}
  if(window.SND){if(sndSp>=0&&S.species.length>sndSp&&S.species.length-sndSp<20)SND.sfx('spec');if(sndAl>=0&&S.alive.length<sndAl&&sndAl-S.alive.length<5&&S.species.length===sndSp)SND.sfx('ext');sndSp=S.species.length;sndAl=S.alive.length;
   if(S.pending&&!sndPend)SND.sfx('decide',true);sndPend=!!S.pending;if(S.over&&!sndOver)SND.sfx('fade',true);sndOver=!!S.over;for(const e of S.newEv)SND.ev(e);}
  if(S.newEv.length){const ev=S.newEv.slice();for(const e of ev)if(e.kind!=='event'&&e.kind!=='birth'&&e.kind!=='era')toast(e);S.newEv.length=0;checkExplain(ev);}
@@ -648,6 +649,7 @@ function fmtP(p){return p<1e-6?'≈0':p<0.001?fx(p*1e6,0)+' µbar':p<0.1?fx(p*10
 function renderPanel(force){
  if(!S)return;const P=$('pane');
  if(tab==='species')paneSpecies(P,force);
+ else if(tab==='fav'){if(window.EVO_FAV)EVO_FAV.pane(P,force);}
  else if(tab==='tree'){if(force||running)paneTree(P,force);}
  else if(tab==='charts'){if(force||running)paneCharts(P,force);}
  else if(tab==='eco'){if(force||running)paneEco(P,force);}
@@ -658,7 +660,7 @@ function renderPanel(force){
  else if(tab==='goals')paneGoals(P);
  else if(tab==='civ')paneCiv(P);
  if(tab==='act'&&!force)updCosts();
- if(force&&tab!=='charts'&&tab!=='species')try{glossify(P);}catch(e){}
+ if(force&&tab!=='charts'&&tab!=='species'&&tab!=='fav')try{glossify(P);}catch(e){}
 }
 const spV=sp=>sp._V||(sp._V=E.decode(sp.ref));
 function spIcon(sp){return D.iconURL(sp.id+'_'+(sp.ver||0),spV(sp));}
@@ -669,7 +671,7 @@ const KINDN={micro:'미생물',plant:'식물형',animal:'동물형',colony:'군�
 const landTryOf=id=>!!(S&&S.civ&&S.civ.landTry&&S.civ.spCnt&&S.civ.spCnt[id]);
 const LT_BADGE=`<span class="ltry" style="display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:999px;border:1px solid rgba(79,227,176,.55);background:rgba(79,227,176,.12);color:#7fe8c4;margin-left:6px;vertical-align:middle;white-space:nowrap" title="농업 혁명 단계의 수중 문명이 뭍에 맞게 형질을 바꾸는 중입니다">🏝️ 육상 진화 시도</span>`;
 function spRow(sp,tot,extra){const alive=sp.died<0;
- return `<button class="sprow" data-sp="${sp.id}"><img src="${spIcon(sp)}" alt=""><span style="min-width:0;flex:1"><span class="nm"><span class="sw" style="background:${D.hsl(sp.hue,75,62)}"></span>${esc(E.spName(sp))}${landTryOf(sp.id)?LT_BADGE:''}</span><span class="ds">${esc(sp.desc)} · ${alive?E.fmtYears(Math.max(0,S.years-sp.bornY))+'째':'멸종'}</span></span><span class="ct">${extra!=null?extra:alive?`<b>${sp.n}</b>${tot?fx(sp.n/tot*100,sp.n/tot<0.1?1:0)+'%':''}`:`<b>${sp.peak}</b>최대`}</span></button>`;}
+ return `<button class="sprow" data-sp="${sp.id}"><img src="${spIcon(sp)}" alt=""><span style="min-width:0;flex:1"><span class="nm"><span class="sw" style="background:${D.hsl(sp.hue,75,62)}"></span>${window.EVO_FAV&&EVO_FAV.is(sp.id)?'<span class="fvs" aria-hidden="true">★</span>':''}${esc(E.spName(sp))}${landTryOf(sp.id)?LT_BADGE:''}</span><span class="ds">${esc(sp.desc)} · ${alive?E.fmtYears(Math.max(0,S.years-sp.bornY))+'째':'멸종'}</span></span><span class="ct">${extra!=null?extra:alive?`<b>${sp.n}</b>${tot?fx(sp.n/tot*100,sp.n/tot<0.1?1:0)+'%':''}`:`<b>${sp.peak}</b>최대`}</span></button>`;}
 function bindSp(P){P.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>showSpecies(+b.dataset.sp));}
 const SORTS=[['n-','개체군 많은 순'],['n+','개체군 적은 순'],['born-','최근 출현 순'],['born+','오래된 출현 순'],['size-','몸 큰 순'],['size+','몸 작은 순'],['name','이름순']];
 const FILTS=[['all','전체'],['micro','미생물'],['plant','식물형'],['animal','동물형'],['colony','군체'],['land','육상'],['water','수생']];
@@ -1083,7 +1085,7 @@ function showSpecies(id,keepTab){
  const sp=S.species[id];if(!keepTab)spTab='over';const g=spMean(sp);const V=E.decode(g);const alive=sp.died<0;const ld=E.longDesc(V);
  if(editFor!==id){editG=new Float32Array(g);editFor=id;}
  const TB=[['over','개요'],['traits','형질'],['dna','유전체'],['edit','조작']];
- openSheet(`<div class="shh"><img src="${spIcon(sp)}" alt="" class="shicon"><div style="min-width:0;flex:1"><h2 id="spTitle">${esc(E.spName(sp))} <button class="ren" id="bRen" aria-label="이름 바꾸기">✎</button></h2><div class="ds">${esc(sp.desc)} · ${KINDN[sp.kind]}${landTryOf(id)?LT_BADGE:''}</div></div></div>
+ openSheet(`<div class="shh"><img src="${spIcon(sp)}" alt="" class="shicon"><div style="min-width:0;flex:1"><h2 id="spTitle">${esc(E.spName(sp))} <button class="ren" id="bRen" aria-label="이름 바꾸기">✎</button></h2><div class="ds">${esc(sp.desc)} · ${KINDN[sp.kind]}${landTryOf(id)?LT_BADGE:''}</div>${window.EVO_FAV?EVO_FAV.btn(id):''}</div></div>
  <div id="renBox" hidden class="renbox"><input class="inp" id="renIn" maxlength="40" value="${esc(E.spName(sp))}"><button class="btn sm pri" id="renOk">저장</button><button class="btn sm" id="renReset">원래 학명</button></div>
  <div class="tabs in" id="spTabs">${TB.map(([k,n])=>`<button class="tab${k===spTab?' on':''}" data-st="${k}">${n}</button>`).join('')}</div><div id="spBody"></div>`,
  sh=>{
@@ -1091,6 +1093,7 @@ function showSpecies(id,keepTab){
   sh.querySelector('#renOk').onclick=()=>{const r=E.rename(S,id,$('renIn').value);if(r==='blocked'){let m=$('renMsg');if(!m){m=document.createElement('p');m.id='renMsg';m.setAttribute('role','alert');m.style.cssText='margin:4px 0 0;font-size:13px;color:var(--warn)';$('renBox').insertAdjacentElement('afterend',m);}m.textContent="이 이름은 육상 식물에만 쓸 수 있습니다";$('renIn').focus();return;}showSpecies(id,true);renderPanel(true);if(r==='dam')damFx();};
   sh.querySelector('#renReset').onclick=()=>{E.rename(S,id,'');showSpecies(id,true);renderPanel(true);};
   sh.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{spTab=b.dataset.st;sh.querySelectorAll('[data-st]').forEach(x=>x.classList.toggle('on',x===b));body();});
+  if(window.EVO_FAV)EVO_FAV.bindSheet(sh,id);
   body();
   function body(){const B=$('spBody');
    if(spTab==='over'){
@@ -1524,6 +1527,8 @@ window.EVO_UI={get S(){return S;},get running(){return running;},set running(v){
  openSheet,closeSheet,unlockSheet(){sheetLock=false;},renderPanel,renderHUD,toast,showEnding,paneEco,paneTree,paneCiv,line,stack,MET,SHC,fmtP,fx,esc,
  withView(v,fn){const o=S,tm=treeMode,cc=E.civCandidate;S=v;treeMode='alive';if('cand' in v)E.civCandidate=()=>v.cand;try{return fn();}finally{S=o;treeMode=tm;E.civCandidate=cc;}}};
 /* 유전체 맞춤(tailor.js)이 쓰는 연결 고리 */
+/* 즐겨찾기(favs.js)가 쓰는 연결 고리 */
+window.EVO_FV={get S(){return S;},get tab(){return tab;},E,esc,fx,spRow,bindSp,showSpecies,toast,renderPanel,setTab};
 window.EVO_TL={get cfg(){return cfg;},get S(){return S;},get step(){return step;},get tourI(){return tourI;},get sheetLock(){return sheetLock;},get editFor(){return editFor;},set editFor(v){editFor=v;},set lastTexT(v){lastTexT=v;},
  E,G,GI,NG,$,esc,fmtGene,CH,chEditClamp,spMean,costTag,glossify,openSheet,closeSheet,toast,save,changed,renderStage,goStep,noPower,renderHUD,renderPanel,afterSteps,hlpShow,HLP,STAR_PRE,PLANET_PRE,GENOME_PRE,applyPlanetPreset,genomeFromPreset,starL,PLANET_G,STAR_P,clamp};
 }
