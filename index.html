@@ -4657,6 +4657,10 @@ FR=viewFrame();resize();syncPlay();syncSpeed();syncLiveBtn();setAuto(true); // �
 openLaws();
 requestAnimationFrame(loop);
 window.__V=V;window.__SNAP=()=>SNAP;
+/* 사이트 전용(site-overrides.js의 '생명 시뮬로 가져가기')이 읽는 값: 행성 정보 계산과 '지금 생명이 살고 있는지' 판정 (행성 정보 창과 같은 식) */
+window.__UNI={VT,planetInfo,starProps,starTypeStr,civs:()=>S.civs||[],
+  lifeNow(st,p,t){const pi=planetInfo(st,p,t);if(pi.status||!p.life)return 0;if(p.real)return pi.hab===_t[434]?3:0;if(!ROCKY(p.type))return 0;
+    const age=t-st.tb;if(!(pi.T>195&&pi.T<345))return 0;if(p.godLife&&age<=0.6)return 1;if(age<=0.6)return 0;return p.life>=2&&age>2.2?p.life:1;}};
 
 /* ---------- 소리: Web Audio로 실시간 합성 (외부 파일 없음) ---------- */
 const SND=(()=>{
@@ -6030,6 +6034,6 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset
 })();
 
 </script>
-<script src="site-overrides.js"></script>
+<script src="site-overrides.js?v=20261211"></script>
 </body>
 </html>

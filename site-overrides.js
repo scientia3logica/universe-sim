@@ -27,53 +27,85 @@
   sync();
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
-  /* 행성 정보 창에 '이 조건으로 항성/행성 생성' 버튼:
+  /* 행성 정보 창에 '생명 시뮬로 가져가기' 버튼 (살아 있는 보통 별의 행성):
      지금 보고 있는 행성과 그 모항성의 값을 생명 진화 시뮬 설정으로 넘기고 life/ 를 연다.
+     행성 정보에 생명이 살고 있다고 표시된 행성은 '생명 거주 행성'으로 강조하고 생명 단계·문명도 함께 넘긴다.
+     넘기는 값
+       항성: 질량, 금속 함량, 이 우주에서의 주계열 수명, 지금까지 지난 나이(→ 수명 중 몇 % 지났는지), 진화 단계, 광도·온도·반지름
+       행성: 지금 궤도 반지름(별이 질량을 잃으면 벌어진 값), 질량·반지름, 자전(조석 고정이면 공전 주기), 바다 비율, 위성, 표면 온도
      (같은 사이트라 브라우저 저장소를 함께 쓴다. life/site-preload.js 가 받아서 적용한다) */
   var IMPORT_KEY = 'uni-life-import';
   var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
-  var nowT = function (V) {
-    if (V.replay && isFinite(V.replay.t)) return V.replay.t;
-    try { var sn = window.__SNAP && window.__SNAP(); if (sn && sn.length) return sn[sn.length - 1].t; } catch (e) {}
-    return null;
-  };
+  var EN = function () { return document.documentElement.lang === 'en'; };
   var planetSel = function () {
-    var V = window.__V, o = V && V.sel;
-    if (!o || o.kind !== 'planet' || !o.pl || !o.star) return null;
+    var V = window.__V, U = window.__UNI, o = V && V.sel;
+    if (!U || !o || o.kind !== 'planet' || !o.pl || !o.star) return null;
     var s = o.star;
-    if (s.dead || s.kind !== 'star') return null; // 생명 시뮬은 살아 있는 보통 별만 다룬다
-    return { V: V, o: o, s: s, p: o.pl };
+    if (s.dead || s.kind !== 'star' || !s.st || !s.st[0] || !isFinite(s.st[0].b) || s.st[0].k === 'bd') return null; // 생명 시뮬은 살아 있는 보통 별만 다룬다
+    var t; try { t = U.VT(); } catch (e) { return null; }
+    var life = 0; try { life = U.lifeNow(s, o.pl, t); } catch (e) {}
+    return { V: V, U: U, o: o, s: s, p: o.pl, t: t, life: life };
   };
-  var mkLabel = function () { return document.documentElement.lang === 'en' ? 'Create this star/planet in the life sim' : '이 조건으로 항성/행성 생성'; };
+  var mkLabel = function (life) {
+    return life ? (EN() ? '🧬 Bring this inhabited planet to the life sim' : '🧬 생명 거주 행성을 생명 시뮬로 가져가기')
+      : (EN() ? 'Create this star/planet in the life sim' : '이 조건으로 항성/행성 생성');
+  };
   var acts = document.getElementById('iActs');
   var addBtn = function () {
     if (!acts) return;
-    var have = acts.querySelector('.lifeMk');
-    if (!planetSel()) { if (have) have.remove(); return; }
-    if (have) return;
+    var have = acts.querySelector('.lifeMk'), q = planetSel();
+    if (!q) { if (have) have.remove(); return; }
+    var lab = mkLabel(q.life);
+    if (have) { if (have.textContent !== lab) have.textContent = lab; return; }
     var b = document.createElement('button');
-    b.type = 'button'; b.className = 'act lifeMk'; b.textContent = mkLabel();
-    b.title = '이 행성과 모항성의 질량·나이·금속 함량·궤도·자전을 생명 진화 시뮬레이션에 그대로 넣고 엽니다';
-    b.style.cssText = 'border-color:rgba(79,227,176,.6);color:#7ff0c4';
+    b.type = 'button'; b.className = 'act lifeMk'; b.textContent = lab;
+    b.title = EN() ? 'Opens the life evolution sim with this planet and its host star: mass, metallicity, lifetime and how much of it has passed, orbit, rotation, ocean, moons and surface temperature'
+      : '이 행성과 모항성의 질량·금속 함량·수명과 지금까지 지난 나이·궤도·자전·바다·위성·표면 온도를 생명 진화 시뮬레이션에 넣고 엽니다';
+    b.style.cssText = q.life ? 'border-color:#4fe3b0;color:#062018;background:#4fe3b0;font-weight:600' : 'border-color:rgba(79,227,176,.6);color:#7ff0c4';
     acts.appendChild(b);
   };
+
+  // 이 우주에서의 별 수명·나이를 생명 시뮬의 별로 옮긴다.
+  // 생명 시뮬은 질량으로 수명을 정하므로, 수명을 이 우주의 값으로 바꿔 쓰게 하고(tau), 수명 중 지난 비율이 같도록 나이를 맞춘다.
+  // 주계열이 끝난 별은 생명 시뮬의 거성 단계(수명의 100~112%)에, 이 우주에서 거성 단계가 지난 비율만큼 대응시킨다.
+  function starData(s, t, U) {
+    var st = s.st, ms = st[0].b, ageU = Math.max(0, t - s.tb), frac, k = st[s.si] ? st[s.si].k : 'ms';
+    if (ageU <= ms) frac = ageU / ms;
+    else {
+      var end = ms;
+      for (var i = 1; i < st.length; i++) { if (st[i].k === 'pn' || st[i].k === 'wd' || !isFinite(st[i].b)) { end = st[i].a; break; } end = st[i].b; }
+      frac = 1 + 0.12 * clamp(end > ms ? (ageU - ms) / (end - ms) : 1, 0, 1);
+    }
+    var tau = ms, age0 = frac * tau;
+    if (age0 > 14) { tau *= 14 / age0; age0 = 14; }          // 생명 시뮬의 나이 상한(140억 년): 지난 비율을 지키며 줄인다
+    if (age0 < 0.01) age0 = 0.01;
+    var total = 0; for (var j = 0; j < st.length; j++) if (isFinite(st[j].b)) total = st[j].b;
+    var P = {}; try { P = U.starProps(s, t) || {}; } catch (e) {}
+    var type = ''; try { type = U.starTypeStr(s, t); } catch (e) {}
+    var Z = isFinite(s.Z) && s.Z > 0 ? s.Z : 0.0142;
+    return { mass: clamp(s.mq, 0.08, 8), metal: clamp(Math.log10(Z / 0.0142), -1, 0.5), age0: age0, tau: tau,
+             msU: ms, ageU: ageU, totU: total, frac: frac, stage: k, type: type, L: P.L, T: P.T, R: P.R, mU: s.mq };
+  }
+
   if (acts) {
     new MutationObserver(addBtn).observe(acts, { childList: true });
     acts.addEventListener('click', function (e) {
       if (!e.target.closest || !e.target.closest('.lifeMk')) return;
       e.stopPropagation();
       var q = planetSel(); if (!q) return;
-      var s = q.s, p = q.p, t = nowT(q.V);
-      var age = t != null && isFinite(s.tb) ? t - s.tb : 4.6;
-      var Z = isFinite(s.Z) && s.Z > 0 ? s.Z : 0.0142;
-      var per = Math.sqrt(Math.pow(p.a, 3) / Math.max(s.mq, 0.05)) * 8766; // 공전 주기(시간)
-      var data = {
-        at: Date.now(), name: q.o.name || p.name || '', star: s.name || '',
-        st: { mass: clamp(s.mq, 0.08, 8), age0: clamp(age, 0.01, 14), metal: clamp(Math.log10(Z / 0.0142), -1, 0.5) },
-        pl: { a: clamp(p.a, 0.01, 30), mass: clamp(p.m, 0.05, 15), lock: p.tidal ? 1 : 0,
-              rot: clamp(p.tidal ? per : Math.abs(p.rot || 24), 2, 5000) }
-      };
-      try { localStorage.setItem(IMPORT_KEY, JSON.stringify(data)); } catch (err) { alert('브라우저 저장소를 쓸 수 없어 조건을 넘기지 못했습니다.'); return; }
+      var s = q.s, p = q.p, t = q.t, U = q.U;
+      var pi = {}; try { pi = U.planetInfo(s, p, t) || {}; } catch (err) {}
+      var a = isFinite(pi.a) ? pi.a : p.a;
+      var perH = isFinite(pi.per) ? pi.per * 8766 : Math.sqrt(Math.pow(a, 3) / Math.max(s.mq, 0.05)) * 8766; // 공전 주기(시간)
+      var civs = []; try { civs = U.civs().filter(function (c) { return c.planet === p && c.t0 <= t; }).map(function (c) { return c.name; }); } catch (err) {}
+      var pl = { a: clamp(a, 0.01, 30), mass: clamp(p.m, 0.05, 15), r: p.r, lock: p.tidal ? 1 : 0,
+                 rot: clamp(p.tidal ? perH : Math.abs(p.rot || 24), 2, 5000), type: p.type || '',
+                 moon: p.moons > 0 ? 1 : 0, T: isFinite(pi.T) ? pi.T : null, hab: pi.hab || '' };
+      if (p.water != null && isFinite(p.water)) pl.ocean = Math.round(clamp(p.water, 0.02, 1) * 100);
+      else if (p.real) pl.ocean = 71;
+      var data = { v: 2, at: Date.now(), name: q.o.name || p.name || '', star: s.name || '',
+                   st: starData(s, t, U), pl: pl, life: { level: q.life, civs: civs } };
+      try { localStorage.setItem(IMPORT_KEY, JSON.stringify(data)); } catch (err) { alert(EN() ? 'Browser storage is unavailable, so the conditions could not be passed.' : '브라우저 저장소를 쓸 수 없어 조건을 넘기지 못했습니다.'); return; }
       location.href = 'life/';
     }, true);
   }
