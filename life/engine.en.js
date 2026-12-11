@@ -625,6 +625,7 @@ E.step=function(s){
    const tries=V.sensing>0.25?3:1;let bs=V.sensing>0.25?a.via:-1;
    for(let t=0;t<tries;t++){let x=a.c%W,y=Math.floor(a.c/W);x=(x+(r()<0.5?-1:1)*(r()<0.7?1:0)+W)%W;y=clamp(y+(r()<0.5?-1:1)*(r()<0.6?1:0),0,H-1);const cc=y*W+x;
     if(tries===1){best=cc;break;}const v=stressAt(p,s,cc,null)*(0.5+energyAt(p,s,cc));if(v>bs){bs=v;best=cc;}}
+   if(a.civ&&s.civ&&s.civ.landTry&&!C.ocean[a.c]&&C.ocean[best])best=a.c; // 육상 진화 시도 중: 밭을 일군 뭍을 떠나 물속으로 돌아가지 않습니다
    if(best!==a.c){a.c=best;a.jx=r();a.jy=r();}
   }
   out.push(a);
@@ -1019,21 +1020,39 @@ E.setTick=function(s,t){s.cfg.tick=t;for(const a of s.agents)a.ph=pheno(a.g,s);}
 // 수중 농업 문명의 육상 진화 시도: 농업 혁명 단계의 물속 문명은 물가에 밭을 일구며 몸이 뭍에 맞게 조금씩 바뀝니다.
 // 육상 적응 50% 이상 + 문명 개체군의 절반 이상이 육지에 살면 '정착'으로 보고 멈춥니다.
 function civLandTry(s,c,mem,tk){
+ // 시작: 농업 혁명 단계의 물속 문명. 한번 시작하면 붕괴로 수렵·채집 단계(0)로 밀려나도 멈추지 않고 이어 갑니다.
+ // 정착 전에는 다음 단계로 넘어가지 않습니다(아래 block) → '단계를 벗어나 중간에 멈춤'이 없습니다.
  const settled=c.hab>=0.5&&c.landFrac>=0.5;
- const on=c.stage===1&&!settled&&(c.aquatic||c.landTry);
- if(on&&!c.landTry){c.landTry=true;c.landY=s.years;civLog(s,'civ',EN?`${c.name} attempts to evolve onto land — farming the shores, its body slowly adapts to dry ground`:`${c.name}이(가) 육상 진화를 시도합니다 — 물가에 밭을 일구며 몸이 조금씩 뭍에 맞게 바뀌어 갑니다`);s.anim.push({k:'era',txt:c.name+(EN?' · Land-evolution attempt':' · 육상 진화 시도')});}
+ const on=!settled&&(c.landTry?c.stage<=1:(c.stage===1&&c.aquatic));
+ if(on&&!c.landTry){c.landTry=true;c.landY=c.landY||s.years;civLog(s,'civ',EN?`${c.name} attempts to evolve onto land — farming the shores, its body slowly adapts to dry ground`:`${c.name}이(가) 육상 진화를 시도합니다 — 물가에 밭을 일구며 몸이 조금씩 뭍에 맞게 바뀌어 갑니다`);s.anim.push({k:'era',txt:c.name+(EN?' · Land-evolution attempt':' · 육상 진화 시도')});}
  else if(!on&&c.landTry){c.landTry=false;
   if(settled){c.landDone=s.years;civLog(s,'good',EN?`${c.name} has settled on land — the land-evolution attempt succeeded (${E.fmtYears(s.years-(c.landY||s.years))})`:`${c.name}이(가) 육지에 정착했습니다 — 육상 진화 시도 성공(${E.fmtYears(s.years-(c.landY||s.years))} 걸림)`);}
-  else logEv(s,'event',EN?`${c.name}'s land-evolution attempt paused (it left the agricultural stage)`:`${c.name}의 육상 진화 시도가 멈췄습니다(농업 혁명 단계를 벗어남)`);}
+  else logEv(s,'event',EN?`${c.name}'s land-evolution attempt paused`:`${c.name}의 육상 진화 시도가 멈췄습니다`);}
  if(!c.landTry)return;
+ const C=s.cell,W=s.W,H=s.H;
  const k=Math.min(0.06,0.012*tk/1000); // 1000년에 약 1.2%p씩
- const up=[['habitat',0.72,1],['dryTol',0.45,0.6],['radres',0.6,0.5]],dn=[['saltopt',0.08,0.6]];
- const pB=Math.min(0.5,tk/4000),ri=GI.repro,si=GI.skeleton;
- const push=(g,btn)=>{for(const [key,t,w] of up){const i=GI[key];if(g[i]<t)g[i]=Math.min(t,g[i]+k*w);}for(const [key,t,w] of dn){const i=GI[key];if(g[i]>t)g[i]=Math.max(t,g[i]-k*w);}
-  if(btn&&g[GI.habitat]>0.35){let m=toReal(ri,g[ri]);if((m&16)&&!(m&32)){m|=32;g[ri]=m/255;}if(toReal(si,g[si])<3)g[si]=1;}}; // 체외수정 → 체내수정, 내골격(뭍에서 몸무게를 버팀)
- const sps=new Set();for(const a of mem){push(a.g,s.rng()<pB);a.ph=pheno(a.g,s);a.rgb=null;a.rgbP=null;sps.add(a.sp);}
+ // 물속 구성원은 양서형(육상 적응 0.5)까지만 올립니다: 0.5를 넘으면 물속에서 오히려 숨이 막혀(스트레스) 개체군이 줄어듭니다.
+ // 뭍에 오른 구성원만 완전 육상형(0.72)까지 올립니다.
+ const up=[['dryTol',0.45,0.6],['radres',0.6,0.5]],dn=[['saltopt',0.08,0.6]];
+ const pB=Math.min(0.5,tk/4000),ri=GI.repro,si=GI.skeleton,hi=GI.habitat;
+ const push=(g,btn,ht)=>{const tH=toNorm(hi,ht);if(g[hi]<tH)g[hi]=Math.min(tH,g[hi]+k);
+  for(const [key,t,w] of up){const i=GI[key];if(g[i]<t)g[i]=Math.min(t,g[i]+k*w);}for(const [key,t,w] of dn){const i=GI[key];if(g[i]>t)g[i]=Math.max(t,g[i]-k*w);}
+  if(btn&&g[hi]>0.35){let m=toReal(ri,g[ri]);if((m&16)&&!(m&32)){m|=32;g[ri]=m/255;}if(toReal(si,g[si])<3)g[si]=1;}}; // 체외수정 → 체내수정, 내골격(뭍에서 몸무게를 버팀)
+ // 물가 개척: 바다 칸의 구성원 일부가 바로 옆 뭍(해안 우선)으로 옮겨 갑니다. 적응도가 높을수록 자주 옮깁니다
+ const pMove=Math.min(0.5,tk/2000)*clamp((c.hab-0.15)/0.35,0,1);
+ const sps=new Set();
+ for(const a of mem){
+  if(C.ocean[a.c]&&pMove>0&&s.rng()<pMove){const x0=a.c%W,y0=Math.floor(a.c/W);let best=-1,bs=-1;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=y0+dy;if(yy<0||yy>=H||(!dx&&!dy))continue;const q=yy*W+(x0+dx+W)%W;if(C.ocean[q])continue;const sc=(C.coast[q]?2:1)+s.rng();if(sc>bs){bs=sc;best=q;}}
+   if(best>=0)a.c=best;
+   else{let bd=1e9,bq=-1;for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){const yy=y0+dy;if(yy<0||yy>=H)continue;const q=yy*W+(x0+dx+W)%W;if(C.ocean[q])continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;bq=q;}}
+    if(bq>=0){const bx=bq%W,by=Math.floor(bq/W);let ddx=bx-x0;if(ddx>W/2)ddx-=W;if(ddx<-W/2)ddx+=W;const nq=clamp(y0+Math.sign(by-y0),0,H-1)*W+(x0+Math.sign(ddx)+W)%W;a.c=nq;}}} // 뭍이 멀면 한 칸씩 다가갑니다
+  push(a.g,s.rng()<pB,C.ocean[a.c]?0.5:0.72);a.ph=pheno(a.g,s);
+  if(!C.ocean[a.c])a.B=Math.min(a.ph.Bmax,a.B*(1+0.06*Math.min(1,tk/500))+0.03*Math.min(1,tk/500)); // 물가의 밭: 뭍에 오른 구성원은 농사로 먹고삽니다(개체군 수와 상관없이)
+ a.rgb=null;a.rgbP=null;sps.add(a.sp);}
  // 종의 기준 유전체도 함께 옮깁니다: 같은 종 안의 적응으로 두어, 형질이 바뀌었다고 곧바로 새 종으로 갈라지지 않게
- for(const id of sps){const sp=s.species[id];if(!sp)continue;push(sp.ref,true);const V=decode(sp.ref),d=E.describe(V);sp._V=null;if(d!==sp.desc){sp.desc=d;sp.kind=E.kindOf(V);sp.ver=(sp.ver||0)+1;}}
+ const refH=0.5+0.22*clamp(c.landFrac*2,0,1);
+ for(const id of sps){const sp=s.species[id];if(!sp)continue;push(sp.ref,true,refH);const V=decode(sp.ref),d=E.describe(V);sp._V=null;if(d!==sp.desc){sp.desc=d;sp.kind=E.kindOf(V);sp.ver=(sp.ver||0)+1;}}
 }
 function civTick(s){
  const c=s.civ;
@@ -1056,10 +1075,11 @@ function civTick(s){
  // 다음 단계
  let block=null;
  if(c.stage>=1&&c.aquatic)block='Fire cannot be lit underwater, so it cannot advance to metal and machines (needs 50%+ land adaptation)';
+ else if(c.landTry)block='Still moving ashore: at least half of its populations must settle on land before it can advance to metal and machines (land-evolution attempt in progress)';
  else if(c.stage>=1&&s.atm.O2<0.1)block='Atmospheric oxygen below 0.1 bar makes fire hard to sustain (smelting metal needs fire)';
  c.block=block;
  // 막혀 있으면 오래 느린 시간으로 둘 이유가 없다 → 지질 시간으로, 막힘이 풀리면 다시 느리게
- if(block){if(!c.landTry)c.blockT=(c.blockT||0)+tk;if(c.blockT>5e4&&s.baseTick&&s.cfg.tick<s.baseTick){c.wasBlocked=1;E.setTick(s,s.baseTick);civLog(s,'event',c.name+' has stagnated ('+block.split('(')[0]+'). Time returns to geological pace');}}
+ if(block){if(!c.landTry||s.years-(c.landY||s.years)>3e5)c.blockT=(c.blockT||0)+tk;if(c.blockT>5e4&&s.baseTick&&s.cfg.tick<s.baseTick){c.wasBlocked=1;E.setTick(s,s.baseTick);civLog(s,'event',c.name+' has stagnated ('+block.split('(')[0]+'). Time returns to geological pace');}}
  else{c.blockT=0;if(c.wasBlocked&&c.stage>=1&&s.cfg.tick>1000&&c.stage<6){c.wasBlocked=0;if(!s.baseTick)s.baseTick=s.cfg.tick;E.setTick(s,civTickFor(c));civLog(s,'event',c.name+'\'s stagnation ended. Time slows down again');}
   else if(s.cfg.tick<=1000&&c.stage<6&&s.cfg.tick!==civTickFor(c))E.setTick(s,civTickFor(c));}
  if(!block&&c.stage<6){const p=1-Math.exp(-tk/CIV_ST[c.stage].dur*Math.sqrt(c.growth));if(s.rng()<p){c.stage++;c.since=s.years;const st=CIV_ST[c.stage];civLog(s,'civ',`${c.name} — ${st.n}: ${st.d}`);s.anim.push({k:'era',txt:c.name+' · '+st.n});
