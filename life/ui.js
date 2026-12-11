@@ -995,15 +995,32 @@ function paneCiv(P){
 /* 숲속의 담 이스터에그: 5.5초 동안 검은 화면에 명대사가 주마등처럼 흐릿하게 스쳐 갑니다 */
 const DAM_LINES=["빛을 비추러 갈게. 너는 가족들과 함께 포근한 집에서 빵을 구우며 살아.", "너의 모든 앞날에 평온함만이 가득하기를", "명랑한 숲의 신. 세상을 떠안게 된 가여운 나의 구원자.", "언제나 어린아이일 줄 알았던 이들은 나를 두고 어른이 되어간다. 살기 위해 어른인 척 하는 어린아이가 아닌 진짜 어른이.", "우리도 실은 어린 나이였고 어떻게 흐르는지 모르는 시간은 우리를 어른으로 이끌지 못했다.", "이름을 지어주면... 잊을 수 없을 테니까...", "새벽엔, 별이 참 예쁘더라", "고마워, 미쉬", "숲과 미쉬와 너는 나에겐 새로운 세상이었어. 부디 너에게도 우리와의 추억이 그럴 수 있기를. 새로운 세상에서 작은 행복으로 남을 수 있기를.", "나는 지금 숲에서 살고 있다.", "좋아한다는 말은 뭐랄까... 너무 가볍잖아.", "키도 많이 컸고, 그때보다 많이 자랐어. 레나랑 플로는 맨날 날 연약한 어린애로만 아는데, 이제 마냥 그런 애 아니야! 튼튼해..", "이번엔 왠지... 깊은 잠을 잘것 같다", "코나, 그래서 난 지금 너랑 같이 있는 게 다행이란 생각이 들어. 태어나서 처음으로 살아있는 이유를 알 것만 같아.", "미안해..", "난 죽지 않아."];
 function damFx(){const old=document.getElementById('damfx');if(old)old.remove();const was=running;running=false;updPlay();
- const rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;const o=document.createElement('div');o.id='damfx';o.setAttribute('role','presentation');
+ const rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!document.getElementById('damfxcss')){const st=document.createElement('style');st.id='damfxcss';st.textContent='@keyframes damSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(75deg)}}@keyframes damFlick{0%,100%{opacity:1}7%{opacity:.86}9%{opacity:1}31%{opacity:.93}48%{opacity:1}63%{opacity:.88}66%{opacity:1}82%{opacity:.94}}@keyframes damFlash{0%{opacity:.55}100%{opacity:0}}@keyframes damBloom{0%{opacity:0}35%{opacity:.22}100%{opacity:0}}';document.head.appendChild(st);}
+ const o=document.createElement('div');o.id='damfx';o.setAttribute('role','presentation');
  o.style.cssText='position:fixed;inset:0;z-index:9999;background:#000;overflow:hidden;opacity:0;transition:opacity .4s ease;pointer-events:auto;cursor:default';
- // 주마등(5.5초): 대사가 0.15~3.9초 사이에 차례로 떠올라 약 1.4초씩 머물다 사라집니다. 동시에 보이는 대사끼리 겹치지 않도록 8개의 띠에 번갈아 놓습니다
- const n=DAM_LINES.length,t0=150,slot=3750/Math.max(1,n-1);let h='';DAM_LINES.forEach((t,i)=>{const top=5+((i*3)%8)*11.4,dir=i%2?-1:1,sx=rm?0:dir*7;h+='<div class="dl" style="position:absolute;left:6vw;right:6vw;top:'+top+'%;text-align:center;font:500 clamp(13px,1.9vw,21px)/1.3 var(--sans);color:#e9f3ea;letter-spacing:.01em;filter:blur(.6px);text-shadow:0 0 12px rgba(160,230,180,.35);opacity:0;transform:translateX('+sx+'vw);transition:opacity .45s ease,transform '+(rm?0:2.2)+'s linear;text-wrap:balance;word-break:keep-all" data-d="'+Math.round(t0+i*slot)+'" data-x="'+(-sx)+'">'+esc(t)+'</div>';});
- o.innerHTML=h+'<div style="position:absolute;left:0;right:0;bottom:5%;text-align:center;font:600 clamp(15px,2.2vw,20px) var(--sans);color:rgba(190,240,200,0);transition:color .8s ease" id="damT">{ 숲의 신 탄생 }</div>';
- document.body.appendChild(o);requestAnimationFrame(()=>{o.style.opacity='1';});
- o.querySelectorAll('.dl').forEach(el=>{setTimeout(()=>{el.style.opacity='.5';el.style.transform='translateX('+el.dataset.x+'vw)';setTimeout(()=>{el.style.opacity='0';},1400);},+el.dataset.d);});
- setTimeout(()=>{const t=document.getElementById('damT');if(t)t.style.color='rgba(190,240,200,.6)';},3700);
- setTimeout(()=>{o.style.opacity='0';setTimeout(()=>{o.remove();running=was;updPlay();renderPanel(true);},400);},5100);}
+ // 주마등(5.5초): 회전하는 등불 빛살 + 반딧불 + 깜빡이는 옛 필름 같은 화면 위로, 대사가 0.15~3.9초 사이에 차례로 떠올라 약 1.4초씩 머물다 사라집니다.
+ // 동시에 보이는 대사끼리 겹치지 않도록 8개의 띠에 번갈아 놓습니다
+ const n=DAM_LINES.length,t0=150,slot=3750/Math.max(1,n-1);let h='';
+ h+='<div style="position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,226,160,0) 0deg,rgba(255,226,160,.07) 7deg,rgba(255,226,160,0) 14deg,rgba(0,0,0,0) 30deg);filter:blur(10px);-webkit-mask:radial-gradient(circle,transparent 0,#000 9%,rgba(0,0,0,.55) 30%,transparent 62%);mask:radial-gradient(circle,transparent 0,#000 9%,rgba(0,0,0,.55) 30%,transparent 62%);transform:translate(-50%,-50%);'+(rm?'':'animation:damSpin 5.5s linear forwards')+'"></div>';
+ h+='<div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(255,214,150,.10),transparent 45%)"></div><canvas id="damCv" style="position:absolute;inset:0;width:100%;height:100%"></canvas>';
+ h+='<div id="damL" style="position:absolute;inset:0;'+(rm?'':'animation:damFlick 1.3s steps(1) infinite')+'">';
+ DAM_LINES.forEach((t,i)=>{const top=5+((i*3)%8)*10.8,dir=i%2?-1:1,sx=rm?0:dir*6;h+='<div class="dl" style="position:absolute;left:6vw;right:6vw;top:'+top+'%;text-align:center;font:500 clamp(13px,1.9vw,21px)/1.3 var(--sans);color:#eef6e8;letter-spacing:.01em;filter:blur(4px);text-shadow:0 0 14px rgba(255,226,160,.35);opacity:0;transform:translateX('+sx+'vw) scale(1.07);transition:opacity .45s ease,filter .5s ease,transform '+(rm?0:2.2)+'s cubic-bezier(.2,.6,.4,1);text-wrap:balance;word-break:keep-all" data-d="'+Math.round(t0+i*slot)+'" data-x="'+(-sx)+'">'+esc(t)+'</div>';});
+ h+='</div><div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.85) 100%);pointer-events:none"></div>';
+ h+='<div style="position:absolute;inset:0;background:#fff;opacity:0;'+(rm?'':'animation:damFlash .6s ease-out .05s')+'"></div><div id="damB" style="position:absolute;inset:0;background:radial-gradient(circle at 50% 88%,rgba(210,255,215,.9),transparent 60%);opacity:0"></div>';
+ h+='<div style="position:absolute;left:0;right:0;bottom:5%;text-align:center;font:600 clamp(15px,2.2vw,20px) var(--sans);color:rgba(200,245,205,0);text-shadow:0 0 18px rgba(200,255,210,0);transition:color .8s ease,text-shadow .8s ease" id="damT">{ 숲의 신 탄생 }</div>';
+ o.innerHTML=h;document.body.appendChild(o);requestAnimationFrame(()=>{o.style.opacity='1';});
+ if(window.SND&&SND.dam)try{SND.dam(n);}catch(e){}
+ // 반딧불·꽃가루: 아래에서 위로 천천히 떠오르며 깜빡입니다
+ const cv=o.querySelector('#damCv'),cx=cv.getContext('2d'),dp=Math.min(2,window.devicePixelRatio||1);cv.width=innerWidth*dp;cv.height=innerHeight*dp;
+ const P=Array.from({length:rm?0:70},()=>({x:Math.random(),y:Math.random()*1.1,r:(0.6+Math.random()*1.8)*dp,v:0.02+Math.random()*0.06,w:Math.random()*6.28,f:1+Math.random()*3,g:Math.random()<0.7}));
+ const tS=performance.now();let raf=0;const fr=now=>{const t=(now-tS)/1000,W=cv.width,H=cv.height;cx.clearRect(0,0,W,H);
+  for(const p of P){const y=((p.y-p.v*t)%1.1+1.1)%1.1,x=p.x+Math.sin(t*0.8+p.w)*0.012,a=0.25+0.55*Math.max(0,Math.sin(t*p.f+p.w));const X=x*W,Y=y*H,R=p.r*4;
+   const gr=cx.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,p.g?'rgba(214,255,170,'+a+')':'rgba(255,224,160,'+a+')');gr.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=gr;cx.beginPath();cx.arc(X,Y,R,0,7);cx.fill();}
+  if(document.body.contains(o))raf=requestAnimationFrame(fr);};if(P.length)raf=requestAnimationFrame(fr);
+ o.querySelectorAll('.dl').forEach(el=>{setTimeout(()=>{el.style.opacity='.55';el.style.filter='blur(.6px)';el.style.transform='translateX('+el.dataset.x+'vw) scale(1)';setTimeout(()=>{el.style.opacity='0';el.style.filter='blur(5px)';},1400);},+el.dataset.d);});
+ setTimeout(()=>{const t=document.getElementById('damT');if(t){t.style.color='rgba(200,245,205,.75)';t.style.textShadow='0 0 18px rgba(200,255,210,.6)';}const b=document.getElementById('damB');if(b&&!rm)b.style.animation='damBloom 1.8s ease-out forwards';},3700);
+ setTimeout(()=>{o.style.opacity='0';setTimeout(()=>{cancelAnimationFrame(raf);o.remove();running=was;updPlay();renderPanel(true);},400);},5100);}
 function damGoal(P){if(!S||!S.ms.damgod)return;const d=S.dam,sp=d&&S.species[d.sp],alive=E.damAlive(S);
  P.insertAdjacentHTML('beforeend','<h4>비밀 마일스톤</h4><div class="achs"><div class="ach done" style="border-color:#7ddc6a;background:rgba(20,40,24,.6)"><b>{ 숲의 신 탄생 }</b><small>뭍의 식물 종에게 숲의 이름을 붙였습니다</small><small>'+(alive?esc("@@ — 살아 있는 동안 사막화·해양 황화·생태계 붕괴를 막습니다".replace('@@',E.spName(sp))):esc("숲의 신은 사라졌습니다. 다시 깨우려면 뭍의 식물 종에게 그 이름을 붙이세요"))+'</small><span>'+E.fmtYears(S.ms.damgod.y)+'</span></div></div>');}
 function damHelp(out){if(!S||!E.damAlive(S))return;const rk=E.tipRisk(S),TN={"soil":"사막화","eux":"해양 황화","col":"생태계 붕괴"};
