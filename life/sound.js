@@ -133,7 +133,7 @@ window.SND=(()=>{
       case 'event':return /^\[/.test(e.text||'')?sfx('gene'):null;
     }
   }
-  // 숲속의 담 이스터에그(5.5초): 오르골 아르페지오 + 부드러운 패드의 짧은 창작 곡, 기억이 스치는 효과음. 원작 BGM은 쓰지 않습니다
+  // 숲속의 담 이스터에그(5.5초): 라단조 오르골 아르페지오 + 패드 + 천천히 내려가는 선율의 짧은 창작 곡(애잔하게), 기억이 스치는 효과음. 원작 BGM은 쓰지 않습니다
   function dam(lines){
     if(!init())return;if(ac.state==='suspended')ac.resume();if(!pref.on)return;
     const t0=ac.currentTime+0.05,T=5.5;
@@ -142,17 +142,19 @@ window.SND=(()=>{
     const bus=ac.createGain();bus.gain.value=0.0001;bus.gain.exponentialRampToValueAtTime(Math.max(0.0002,pref.music*0.9),t0+0.4);bus.gain.setValueAtTime(Math.max(0.0002,pref.music*0.9),t0+T-0.6);bus.gain.exponentialRampToValueAtTime(0.0001,t0+T+0.9);bus.connect(master);
     const wet=ac.createGain();wet.gain.value=0.6;bus.connect(wet);wet.connect(verbIn);
     const box=(t,m,pk)=>{for(const [mul,typ,v,d] of [[1,'sine',1,1.6],[2,'triangle',0.18,0.7],[4.01,'sine',0.06,0.35]]){const o=ac.createOscillator(),g=ac.createGain();o.type=typ;o.frequency.value=mtof(m)*mul;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(pk*v,t+0.006);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+0.05);}};
-    const pad=(t,ms,dur,pk)=>{for(const m of ms)for(const det of [-4,4]){const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.value=mtof(m);o.detune.value=det;f.type='lowpass';f.frequency.value=900;f.Q.value=0.3;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+0.6);g.gain.setValueAtTime(pk,t+dur-0.3);g.gain.exponentialRampToValueAtTime(0.0001,t+dur+0.5);o.connect(f);f.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+0.6);}};
-    // 화성: D△7 → Bm7 → G△7 → A(sus4→3) → D△9
-    const CH=[[0,1.4,[50,57,62,66],[62,66,69,73,74,73,69,66]],[1.4,1.4,[47,54,59,62],[59,62,66,69,71,69,66,62]],[2.8,0.9,[43,50,55,59],[55,59,62,66,67]],[3.7,0.6,[45,52,57,62],[64,62,61]],[4.3,1.2,[38,50,57,64,66],[74,78,81]]];
-    for(const [st,du,pd,ar] of CH){pad(t0+st,pd,du,0.006);const step=st>=4.3?0.22:0.175;ar.forEach((m,i)=>{if(st+i*step<st+du+0.01)box(t0+st+i*step,m,st>=4.3?0.05:0.045);});box(t0+st,pd[0]+12,0.03);}
+    const pad=(t,ms,dur,pk)=>{for(const m of ms)for(const det of [-4,4]){const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.value=mtof(m);o.detune.value=det;f.type='lowpass';f.frequency.value=700;f.Q.value=0.3;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+0.6);g.gain.setValueAtTime(pk,t+dur-0.3);g.gain.exponentialRampToValueAtTime(0.0001,t+dur+0.5);o.connect(f);f.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+0.6);}};
+    // 화성: Dm(add9) → B♭△7 → Gm6 → A7 → Dm(add9). 위에서 F5부터 한 음씩 내려와 F4에 닿는 탄식 같은 선율을 얹습니다
+    const CH=[[0,1.4,[50,57,62,65],[62,65,69,64,65]],[1.4,1.4,[46,53,58,62],[58,62,65,69,65]],[2.8,0.9,[43,50,55,58],[55,58,64]],[3.7,0.6,[45,52,57,61],[61,64]],[4.3,1.2,[38,50,57,62,64],[69,65,62]]];
+    for(const [st,du,pd,ar] of CH){pad(t0+st,pd,du,0.007);const step=st>=4.3?0.36:0.28;ar.forEach((m,i)=>{if(i*step<du+0.01)box(t0+st+i*step,m,0.032);});box(t0+st,pd[0]+12,0.026);}
+    const mel=(t,m,d,pk)=>{for(const [mul,v] of [[1,1],[2,0.12]]){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=mtof(m)*mul;const vb=ac.createOscillator(),vg=ac.createGain();vb.frequency.value=5;vg.gain.value=mtof(m)*mul*0.004;vb.connect(vg);vg.connect(o.frequency);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(pk*v,t+0.12);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(bus);o.start(t);vb.start(t);o.stop(t+d+0.05);vb.stop(t+d+0.05);}};
+    [[0.05,77,1.0],[0.75,76,0.9],[1.4,74,1.0],[2.1,72,0.9],[2.8,70,0.8],[3.35,69,0.6],[3.7,67,0.8],[4.3,65,1.9]].forEach(([at,m,d])=>mel(t0+at,m,d,0.05));
     // 효과음: 처음에 기억이 밀려드는 숨결(필터가 열리는 바람) + 낮은 심장 박동
     noise(t0,0.9,'bandpass',300,3200,1.2,0.05,0.25,true);
     tone(t0+0.05,'sine',70,48,0.25,0.22,0.004,false);tone(t0+0.38,'sine',66,46,0.3,0.16,0.004,false);
     // 대사가 떠오를 때마다 아주 작은 반짝임(펜타토닉 높은 음)
-    const pent=[86,88,90,93,95,98];for(let i=0;i<(lines||0);i++){const at=0.15+i*(3.75/Math.max(1,lines-1));bell(t0+at,mtof(pent[(i*7)%pent.length]),0.018,1.4);}
-    // 제목이 떠오를 때: 풍경 소리처럼 내려오는 종 + 부드러운 부풀음
-    [98,95,93,90,86].forEach((m,i)=>bell(t0+3.7+i*0.09,mtof(m),0.035,2.2));
+    const pent=[81,84,86,89,91,93]; // 라단조 5음음계(A C D F G)for(let i=0;i<(lines||0);i++){const at=0.15+i*(3.75/Math.max(1,lines-1));bell(t0+at,mtof(pent[(i*7)%pent.length]),0.012,1.6);}
+    // 제목이 떠오를 때: 천천히 내려오는 단조 종소리 + 부드러운 부풀음
+    [86,81,77,74].forEach((m,i)=>bell(t0+3.7+i*0.16,mtof(m),0.026,2.6));
     noise(t0+3.5,1.2,'lowpass',400,2400,0.4,0.03,0.8,true);
     // 끝: 바람이 잦아드는 소리
     noise(t0+4.9,1.0,'lowpass',2000,300,0.4,0.03,0.1,true);
