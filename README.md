@@ -15,6 +15,9 @@ Settings → Pages → Source: **Deploy from a branch**, Branch: **main** / **(r
 - `index.html` — 평행우주 시뮬레이션 (아티팩트 https://claude.ai/artifact/F35FUrDRaUV11UC2QBskxt 그대로)
 - `life/` — 생명 진화 시뮬레이션 (아티팩트 https://claude.ai/artifact/KvXDboG7UQFqAT2RmxA9Gq 의 모든 파일 그대로: `index.html`, `boot.js`, `sound.js`, `timelapse.js`(엔딩 창·기록 타임랩스), 한국어 `engine.js`·`draw.js`·`ui.js`, 영어 `*.en.js`)
 
+## 유전체 맞춤 (`life/tailor.js`)
+생명 시뮬에서 **도우미** 버튼(또는 도우미 카드 제목)을 두 번 누르면 열립니다. 적은 글(한국어/영어)을 낱말 규칙으로 44개 형질에 대응시켜 유전체를 맞추고, 알아들은 낱말과 바뀌는 형질을 먼저 보여 준 뒤 적용합니다. 서버·AI 호출 없이 브라우저 안에서만 동작합니다. 설정 화면은 첫 생명, 시뮬 화면은 고른 종을 바꾸며, 도전 과제의 시작 상한과 ±10%·한 칸 편집 제한을 따릅니다. `boot.js`가 `ui.js`(또는 `ui.en.js`) 다음에 불러오고, 두 ui 파일 끝의 `window.EVO_TL` 연결 고리를 씁니다.
+
 ## 사이트 전용 조정
 - `site-overrides.js` — 우주 시뮬에서 Claude 저장소를 쓰는 '코멘트'·'관리자 코드'를 숨기고, 위쪽 메뉴와 시작 화면에 '생명 진화 시뮬 →' 버튼을 넣습니다.
 - `life/site-overrides.js` — 생명 진화 시뮬의 시작 화면(언어 선택)과 시뮬 화면에 '← 우주 시뮬' 버튼을 넣습니다.

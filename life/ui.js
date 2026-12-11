@@ -1062,7 +1062,8 @@ function paneAbout(P){P.innerHTML=`<div class="about">
 <p><b>광합성 색소</b> — 흑체 스펙트럼에서 색소의 흡수띠에 들어오는 광자 수를 계산합니다. 물은 붉은빛과 적외선을 빨리 흡수하므로 깊이 사는 광합성 생물은 파란빛·초록빛 쪽 색소가 유리합니다.</p>
 <p><b>문명</b> — 신경 복잡도 85%, 사회성 75% 이상인 다세포 진핵 동물(1 cm 이상, 개체군 5개 이상)이 나타나면 문명이 세워집니다. 시간이 1단계 = 500년으로 늦춰지고 수렵·채집부터 항성 간 문명까지 나아갑니다. 불을 쓰려면 육지와 0.1 bar 이상의 산소가 필요합니다. 산업 이후에는 CO₂를 내뿜어 기후를 바꾸고, 전쟁·기후 재앙·핵전쟁으로 무너질 수 있으며, 우주 시대에는 소행성을 막아 냅니다.</p>
 <p><b>극한 환경 잠금해제</b> — 항성·행성·유전체 설정 칸 제목 옆의 체크로 켭니다. 켜면 정상 범위를 넘는 값을 슬라이더나 숫자 칸으로 직접 넣을 수 있습니다(예: 별 질량 0.075~150 M☉, 기압 최대 2,000 bar, 최적 온도 150~600 K). 범위만 넓어질 뿐 계산은 그대로라, 8 M☉보다 무거운 별은 초신성으로 터지고, 별 표면보다 안쪽 행성은 증발하며, 약 147°C를 넘으면 단백질이 버티지 못합니다. 돌연변이율이 너무 높으면 유전 정보가 무너지는 오류 문턱도 적용됩니다.</p>
-<p><b>진화 도우미</b> — 설정 화면과 시뮬레이션 화면의 <b>도우미</b> 버튼으로 부르는 작은 조언 카드입니다. 설정 중에는 생존을 막는 원인과 고칠 칸으로 가는 버튼을, 관찰 중에는 다음 볼거리(빨리 가기 버튼), 티핑포인트 경고, 개체군 급감 원인 등을 알려 줍니다. 머리를 끌어 옮기고(두 번 누르면 제자리), —로 접고, 조언마다 ×로 숨길 수 있습니다.</p>
+<p><b>진화 도우미</b> — 설정 화면과 시뮬레이션 화면의 <b>도우미</b> 버튼으로 부르는 작은 조언 카드입니다. 설정 중에는 생존을 막는 원인과 고칠 칸으로 가는 버튼을, 관찰 중에는 다음 볼거리(빨리 가기 버튼), 티핑포인트 경고, 개체군 급감 원인 등을 알려 줍니다. 머리를 끌어 옮기고(빈 곳을 두 번 누르면 제자리), —로 접고, 조언마다 ×로 숨길 수 있습니다.</p>
+<p><b>유전체 맞춤</b> — <b>도우미</b> 버튼이나 도우미 카드의 제목을 두 번 누르면 열립니다. 원하는 생물을 글로 적으면(예: "추위에 강하고 똑똑한 육지 포식자, 몸길이 2 m") 낱말을 44개 형질에 대응시켜 유전체를 자동으로 맞추고, 어떤 낱말을 알아들었는지와 어떤 형질이 어떻게 바뀌는지 먼저 보여 줍니다. "아주/약간"은 세기, "~하지 않은/아닌"은 반대로 읽고, 2 m·영하 5도·pH 4 같은 숫자도 읽습니다. 큰 몸에 필요한 진핵·다세포·산소 호흡·골격 같은 전제 형질은 함께 맞춥니다. 설정 화면에서는 첫 생명을, 시뮬레이션 화면에서는 고른 종을 바꿉니다(유전자 직접 편집과 같은 신의 힘이 들고, 도전 과제에서는 시작 상한과 한 번에 ±10%·한 칸 제한이 그대로 적용됩니다).</p>
 <p><b>이해를 돕는 도구</b> — 밑줄 친 낱말은 눌러서 뜻을 봅니다(위쪽 <b>용어 사전</b>에 전체 목록). 위쪽 지표 칸은 지구와 비교한 값과 최근 추세를 보여 주고, 누르면 왜 변했는지 알려 줍니다. <b>이 행성은 지금</b> 칸은 상태와 다음 단계를 쉬운 말로 요약하고, 목표 탭의 <b>진화 로드맵</b>은 다음 단계까지의 진행도와 필요한 조건을 보여 줍니다. 대산화·대멸종·티핑포인트 같은 중요한 순간에는 자동으로 멈추고 설명합니다(아래 막대의 체크로 끌 수 있음).</p>
 <p><b>사건 효과의 지속</b> — 사건이 남기는 효과(먼지 겨울, 빙하기, 영양분 풍부, 진화의 대폭발 등)는 수백만~수천만 년에 걸쳐 서서히 약해집니다. 화면 위쪽에 진행 중인 효과와 남은 시간이 표시됩니다.</p>
 <p><b>시드 자동 찾기</b> — 같은 생물이라도 지형과 우연에 따라 처음에 살아남는지가 달라집니다. 시작 전에 시드 8개로 처음 1억~1.5억 년을 미리 돌려 보고 가장 번성한 시드로 시작합니다. 시뮬레이션은 결정적이어서 미리 돌린 결과가 실제 시작과 똑같이 재현됩니다.</p>
@@ -1422,7 +1423,7 @@ function hlpTick(){ffDone();const el=$('hlp');if(!el||HLP.drag)return;if(!HLP.op
  const show=list.filter(a=>!HLP.dis.has(a.id)).slice(0,3);
  const sig=(onSetup?'s':'m')+HLP.min+show.map(a=>a.id+a.t+a.x).join('|');if(sig===HLP.sig)return;HLP.sig=sig;
  el.classList.toggle('min',HLP.min);
- el.innerHTML=`<div class="hlph" id="hlpH" title="끌어서 옮기기 · 두 번 눌러 제자리로"><span class="hlpd"></span><b>진화 도우미</b><span class="mut">${onSetup?'설정 조언':'관찰 조언'}${HLP.min&&show.length?` · ${show.length}`:''}</span><button type="button" class="hlpbt" id="hlpMin" aria-label="${HLP.min?'펼치기':'접기'}">${HLP.min?'＋':'—'}</button><button type="button" class="hlpbt" id="hlpX" aria-label="도우미 닫기">×</button></div>
+ el.innerHTML=`<div class="hlph" id="hlpH" title="끌어서 옮기기 · 제목을 두 번 누르면 유전체 맞춤 · 빈 곳을 두 번 누르면 제자리로"><span class="hlpd"></span><b>진화 도우미</b><span class="mut">${onSetup?'설정 조언':'관찰 조언'}${HLP.min&&show.length?` · ${show.length}`:''}</span><button type="button" class="hlpbt" id="hlpMin" aria-label="${HLP.min?'펼치기':'접기'}">${HLP.min?'＋':'—'}</button><button type="button" class="hlpbt" id="hlpX" aria-label="도우미 닫기">×</button></div>
  ${HLP.min?'':`<div class="hlpb">${show.length?show.map(a=>`<div class="hi ${a.lv}" data-id="${a.id}"><div class="hit"><b>${esc(a.t)}</b><button type="button" class="hx" data-x="${a.id}" aria-label="이 조언 숨기기">×</button></div><p>${esc(a.x)}</p>${a.b&&a.b.length?`<div class="hib">${a.b.map((bb,i)=>`<button type="button" class="btn sm" data-b="${a.id}:${i}">${esc(bb[0])}</button>`).join('')}</div>`:''}</div>`).join(''):'<p class="mut" style="margin:4px 0">지금은 특별히 알려 줄 것이 없습니다. 상황이 바뀌면 조용히 알려 드릴게요.</p>'}</div>`}`;
  const map={};show.forEach(a=>map[a.id]=a);
  el.querySelectorAll('[data-b]').forEach(bt=>bt.onclick=()=>{const [id,i]=bt.dataset.b.split(':');const a=map[id];if(a&&a.b[+i])a.b[+i][1]();HLP.sig='';setTimeout(hlpTick,50);});
@@ -1522,4 +1523,7 @@ if($('bSnd')){$('bSnd').onclick=showSnd;sndIcon();}
 window.EVO_UI={get S(){return S;},get running(){return running;},set running(v){running=!!v;updPlay();},get tourI(){return tourI;},
  openSheet,closeSheet,unlockSheet(){sheetLock=false;},renderPanel,renderHUD,toast,showEnding,paneEco,paneTree,paneCiv,line,stack,MET,SHC,fmtP,fx,esc,
  withView(v,fn){const o=S,tm=treeMode,cc=E.civCandidate;S=v;treeMode='alive';if('cand' in v)E.civCandidate=()=>v.cand;try{return fn();}finally{S=o;treeMode=tm;E.civCandidate=cc;}}};
+/* 유전체 맞춤(tailor.js)이 쓰는 연결 고리 */
+window.EVO_TL={get cfg(){return cfg;},get S(){return S;},get step(){return step;},get tourI(){return tourI;},get sheetLock(){return sheetLock;},get editFor(){return editFor;},set editFor(v){editFor=v;},set lastTexT(v){lastTexT=v;},
+ E,G,GI,NG,$,esc,fmtGene,CH,chEditClamp,spMean,costTag,glossify,openSheet,closeSheet,toast,save,changed,renderStage,goStep,noPower,renderHUD,renderPanel,afterSteps,hlpShow,HLP};
 }
