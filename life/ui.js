@@ -992,7 +992,23 @@ function paneCiv(P){
  <h4>연대기</h4><ul class="ev">${c.log.slice().reverse().map(e=>`<li class="civ"><span class="tm">+${Math.round(e.y-c.born).toLocaleString()}년</span><span>${esc(e.txt)}</span></li>`).join('')}</ul>`;
  P.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>showSpecies(+b.dataset.sp));
 }
-function paneGoals(P){
+/* 숲속의 담 이스터에그: 4초 동안 검은 화면에 명대사가 주마등처럼 흐릿하게 스쳐 갑니다 */
+const DAM_LINES=["난 죽지 않아.","빛을 비추러 갈게.","담 마음속에 내가 들어갈 자리는 없을 거야.","숲과 미쉬와 너는 나에겐 새로운 세상이었어.","새벽엔 별이 참 예쁘더라.","좋아한다는 말은.. 너무 가볍잖아."];
+function damFx(){const old=document.getElementById('damfx');if(old)old.remove();const was=running;running=false;updPlay();
+ const rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;const o=document.createElement('div');o.id='damfx';o.setAttribute('role','presentation');
+ o.style.cssText='position:fixed;inset:0;z-index:9999;background:#000;overflow:hidden;opacity:0;transition:opacity .45s ease;pointer-events:auto;cursor:default';
+ const n=DAM_LINES.length,slot=3600/n;let h='';DAM_LINES.forEach((t,i)=>{const top=[14,62,32,80,47,23][i%6],dir=i%2?-1:1;h+='<div class="dl" style="position:absolute;left:50%;top:'+top+'%;white-space:nowrap;font:500 clamp(17px,3.2vw,30px)/1.3 var(--sans);color:#e9f3ea;letter-spacing:.02em;filter:blur(.7px);text-shadow:0 0 14px rgba(160,230,180,.35);opacity:0;transform:translate(calc(-50% + '+(rm?0:dir*16)+'vw),0);transition:opacity .9s ease,transform '+(rm?0:2.4)+'s linear" data-d="'+Math.round(200+i*slot)+'" data-x="'+(rm?0:-dir*16)+'">'+esc(t)+'</div>';});
+ o.innerHTML=h+'<div style="position:absolute;left:0;right:0;bottom:12%;text-align:center;font:600 clamp(15px,2.2vw,20px) var(--sans);color:rgba(190,240,200,.0);transition:color 1s ease" id="damT">{ 숲의 신 탄생 }</div>';
+ document.body.appendChild(o);requestAnimationFrame(()=>{o.style.opacity='1';});
+ o.querySelectorAll('.dl').forEach(el=>{setTimeout(()=>{el.style.opacity='.45';el.style.transform='translate(calc(-50% + '+el.dataset.x+'vw),0)';setTimeout(()=>{el.style.opacity='0';},1500);},+el.dataset.d);});
+ setTimeout(()=>{const t=document.getElementById('damT');if(t)t.style.color='rgba(190,240,200,.55)';},2400);
+ setTimeout(()=>{o.style.opacity='0';setTimeout(()=>{o.remove();running=was;updPlay();renderPanel(true);},450);},3550);}
+function damGoal(P){if(!S||!S.ms.damgod)return;const d=S.dam,sp=d&&S.species[d.sp],alive=E.damAlive(S);
+ P.insertAdjacentHTML('beforeend','<h4>비밀 마일스톤</h4><div class="achs"><div class="ach done" style="border-color:#7ddc6a;background:rgba(20,40,24,.6)"><b>{ 숲의 신 탄생 }</b><small>뭍의 식물 종에게 숲의 이름을 붙였습니다</small><small>'+(alive?esc("@@ — 살아 있는 동안 사막화·해양 황화·생태계 붕괴를 막습니다".replace('@@',E.spName(sp))):esc("숲의 신은 사라졌습니다. 다시 깨우려면 뭍의 식물 종에게 그 이름을 붙이세요"))+'</small><span>'+E.fmtYears(S.ms.damgod.y)+'</span></div></div>');}
+function damHelp(out){if(!S||!E.damAlive(S))return;const rk=E.tipRisk(S),TN={"soil":"사막화","eux":"해양 황화","col":"생태계 붕괴"};
+ for(const k of ['eux','col','soil'])if(rk[k].held){for(let i=out.length-1;i>=0;i--)if(out[i].id==='t_risk_'+k)out.splice(i,1);out.push({id:'t_dam_'+k,lv:'warn',t:"@@: 숲의 신 담이 막는 중".replace('@@',TN[k]),x:"원래라면 이미 티핑포인트를 넘었을 수치입니다. 담이 멸종하거나 이름이 바뀌면 곧바로 넘어갈 수 있으니 원인을 줄여 두세요.",b:[["생태계 탭",()=>hlpTab('eco')],["개입 탭",()=>hlpTab('act')]]});}}
+function paneGoals(P){paneGoals0(P);damGoal(P);}
+function paneGoals0(P){
  const c=CH(S.cfg.ch);const sc=S.score;const nxt=E.RANKS.find(r=>r[0]>sc);const done=E.ACH.filter(a=>S.ach[a.k]).length;
  P.innerHTML=`<h4 style="margin-top:0">진화 로드맵</h4>${roadHTML()}${c?`<div class="chcard ${S.chRes?S.chRes.res:''}"><div class="dectag">도전 과제 ${'★'.repeat(c.lv)}</div><b>${esc(c.n)}</b><div>${esc(c.g)}</div><div class="mut">${S.chRes?(S.chRes.res==='win'?'성공 — '+E.fmtYears(S.chRes.y):'실패 — '+E.fmtYears(S.chRes.y)):'남은 시간 '+E.fmtYears(Math.max(0,c.limit-S.years))}</div></div>`:''}
  <div class="score"><div><small>점수</small><b>${sc.toLocaleString()}</b></div><div><small>칭호</small><b>${esc(E.rankOf(sc))}</b></div><div><small>업적</small><b>${done} / ${E.ACH.length}</b></div></div>
@@ -1052,8 +1068,8 @@ function showSpecies(id,keepTab){
  <div id="renBox" hidden class="renbox"><input class="inp" id="renIn" maxlength="40" value="${esc(E.spName(sp))}"><button class="btn sm pri" id="renOk">저장</button><button class="btn sm" id="renReset">원래 학명</button></div>
  <div class="tabs in" id="spTabs">${TB.map(([k,n])=>`<button class="tab${k===spTab?' on':''}" data-st="${k}">${n}</button>`).join('')}</div><div id="spBody"></div>`,
  sh=>{
-  sh.querySelector('#bRen').onclick=()=>{$('renBox').hidden=!$('renBox').hidden;$('renIn').focus();};
-  sh.querySelector('#renOk').onclick=()=>{E.rename(S,id,$('renIn').value);showSpecies(id,true);renderPanel(true);};
+  sh.querySelector('#renIn').addEventListener('input',()=>{const m=$('renMsg');if(m)m.remove();});sh.querySelector('#bRen').onclick=()=>{$('renBox').hidden=!$('renBox').hidden;$('renIn').focus();};
+  sh.querySelector('#renOk').onclick=()=>{const r=E.rename(S,id,$('renIn').value);if(r==='blocked'){let m=$('renMsg');if(!m){m=document.createElement('p');m.id='renMsg';m.setAttribute('role','alert');m.style.cssText='margin:4px 0 0;font-size:13px;color:var(--warn)';$('renBox').insertAdjacentElement('afterend',m);}m.textContent="이 이름은 육상 식물에만 쓸 수 있습니다";$('renIn').focus();return;}showSpecies(id,true);renderPanel(true);if(r==='dam')damFx();};
   sh.querySelector('#renReset').onclick=()=>{E.rename(S,id,'');showSpecies(id,true);renderPanel(true);};
   sh.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{spTab=b.dataset.st;sh.querySelectorAll('[data-st]').forEach(x=>x.classList.toggle('on',x===b));body();});
   body();
@@ -1357,7 +1373,8 @@ function hlpSetup(){const out=[];const st=cfg.star,pl=cfg.planet,sm=cfg.sim;cons
  out.sort((a,b)=>(a.id.startsWith('tip_')?1:0)-(b.id.startsWith('tip_')?1:0)||(a.st===step?0:1)-(b.st===step?0:1)||LVO[a.lv]-LVO[b.lv]);return out;}
 const LVO={bad:0,warn:1,tip:1,good:2,info:3};
 /* 시뮬레이션 화면 조언 */
-function hlpSim(){const out=[];if(!S)return out;const T=S.tip,F=S.fx;
+function hlpSim(){const o=hlpSim0();damHelp(o);return o;}
+function hlpSim0(){const out=[];if(!S)return out;const T=S.tip,F=S.fx;
  if(S.over||!S.agents.length){out.push({id:'x_dead',lv:'bad',t:'생명이 모두 사라졌습니다',x:S.over&&S.over.text?S.over.text:'개체군이 남지 않았습니다.',b:[['다시 시작',()=>$('bRestart').click()],['설정 고치기',()=>$('bSetup').click()]]});return out;}
  if(S.pending)out.push({id:'x_dec',lv:'info',t:'결정을 기다리고 있습니다',x:'선택을 마쳐야 시간이 다시 흐릅니다.',b:[]});
  else if(!running&&$('sheetbg').hidden)out.push({id:'x_pause',lv:'info',t:'멈춰 있습니다',x:'재생을 누르거나 +1로 한 단계씩 볼 수 있습니다.',b:[['재생',()=>{running=true;updPlay();}]]});

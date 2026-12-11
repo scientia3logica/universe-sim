@@ -992,7 +992,23 @@ function paneCiv(P){
  <h4>Chronicle</h4><ul class="ev">${c.log.slice().reverse().map(e=>`<li class="civ"><span class="tm">+${Math.round(e.y-c.born).toLocaleString()} yr</span><span>${esc(e.txt)}</span></li>`).join('')}</ul>`;
  P.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>showSpecies(+b.dataset.sp));
 }
-function paneGoals(P){
+/* 숲속의 담 이스터에그: 4초 동안 검은 화면에 명대사가 주마등처럼 흐릿하게 스쳐 갑니다 */
+const DAM_LINES=["\"I won't die.\"","\"I'll go to shine a light.\"","\"There won't be room for me in Dam's heart.\"","\"The forest, Misch and you were a new world to me.\"","\"The stars are so pretty at dawn.\"","\"Saying I like you is… too light.\""];
+function damFx(){const old=document.getElementById('damfx');if(old)old.remove();const was=running;running=false;updPlay();
+ const rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;const o=document.createElement('div');o.id='damfx';o.setAttribute('role','presentation');
+ o.style.cssText='position:fixed;inset:0;z-index:9999;background:#000;overflow:hidden;opacity:0;transition:opacity .45s ease;pointer-events:auto;cursor:default';
+ const n=DAM_LINES.length,slot=3600/n;let h='';DAM_LINES.forEach((t,i)=>{const top=[14,62,32,80,47,23][i%6],dir=i%2?-1:1;h+='<div class="dl" style="position:absolute;left:50%;top:'+top+'%;white-space:nowrap;font:500 clamp(17px,3.2vw,30px)/1.3 var(--sans);color:#e9f3ea;letter-spacing:.02em;filter:blur(.7px);text-shadow:0 0 14px rgba(160,230,180,.35);opacity:0;transform:translate(calc(-50% + '+(rm?0:dir*16)+'vw),0);transition:opacity .9s ease,transform '+(rm?0:2.4)+'s linear" data-d="'+Math.round(200+i*slot)+'" data-x="'+(rm?0:-dir*16)+'">'+esc(t)+'</div>';});
+ o.innerHTML=h+'<div style="position:absolute;left:0;right:0;bottom:12%;text-align:center;font:600 clamp(15px,2.2vw,20px) var(--sans);color:rgba(190,240,200,.0);transition:color 1s ease" id="damT">{ Birth of the Forest God }</div>';
+ document.body.appendChild(o);requestAnimationFrame(()=>{o.style.opacity='1';});
+ o.querySelectorAll('.dl').forEach(el=>{setTimeout(()=>{el.style.opacity='.45';el.style.transform='translate(calc(-50% + '+el.dataset.x+'vw),0)';setTimeout(()=>{el.style.opacity='0';},1500);},+el.dataset.d);});
+ setTimeout(()=>{const t=document.getElementById('damT');if(t)t.style.color='rgba(190,240,200,.55)';},2400);
+ setTimeout(()=>{o.style.opacity='0';setTimeout(()=>{o.remove();running=was;updPlay();renderPanel(true);},450);},3550);}
+function damGoal(P){if(!S||!S.ms.damgod)return;const d=S.dam,sp=d&&S.species[d.sp],alive=E.damAlive(S);
+ P.insertAdjacentHTML('beforeend','<h4>Secret milestone</h4><div class="achs"><div class="ach done" style="border-color:#7ddc6a;background:rgba(20,40,24,.6)"><b>{ Birth of the Forest God }</b><small>You gave a land plant species the forest&#39;s name</small><small>'+(alive?esc("@@ — while it lives, it holds back desertification, ocean euxinia and ecosystem collapse".replace('@@',E.spName(sp))):esc("The Forest God is gone. Give a land plant species the name again to wake it"))+'</small><span>'+E.fmtYears(S.ms.damgod.y)+'</span></div></div>');}
+function damHelp(out){if(!S||!E.damAlive(S))return;const rk=E.tipRisk(S),TN={"soil":"Desertification","eux":"Ocean euxinia","col":"Ecosystem collapse"};
+ for(const k of ['eux','col','soil'])if(rk[k].held){for(let i=out.length-1;i>=0;i--)if(out[i].id==='t_risk_'+k)out.splice(i,1);out.push({id:'t_dam_'+k,lv:'warn',t:"@@: held back by the Forest God Dam".replace('@@',TN[k]),x:"Values have already crossed this tipping point. If Dam goes extinct or is renamed it may tip at once, so reduce the causes now.",b:[["Ecosystem tab",()=>hlpTab('eco')],["Intervene tab",()=>hlpTab('act')]]});}}
+function paneGoals(P){paneGoals0(P);damGoal(P);}
+function paneGoals0(P){
  const c=CH(S.cfg.ch);const sc=S.score;const nxt=E.RANKS.find(r=>r[0]>sc);const done=E.ACH.filter(a=>S.ach[a.k]).length;
  P.innerHTML=`<h4 style="margin-top:0">Evolution roadmap</h4>${roadHTML()}${c?`<div class="chcard ${S.chRes?S.chRes.res:''}"><div class="dectag">Challenge ${'★'.repeat(c.lv)}</div><b>${esc(c.n)}</b><div>${esc(c.g)}</div><div class="mut">${S.chRes?(S.chRes.res==='win'?'Success — '+E.fmtYears(S.chRes.y):'Failed — '+E.fmtYears(S.chRes.y)):'Time left '+E.fmtYears(Math.max(0,c.limit-S.years))}</div></div>`:''}
  <div class="score"><div><small>Score</small><b>${sc.toLocaleString()}</b></div><div><small>Title</small><b>${esc(E.rankOf(sc))}</b></div><div><small>Achievements</small><b>${done} / ${E.ACH.length}</b></div></div>
@@ -1052,8 +1068,8 @@ function showSpecies(id,keepTab){
  <div id="renBox" hidden class="renbox"><input class="inp" id="renIn" maxlength="40" value="${esc(E.spName(sp))}"><button class="btn sm pri" id="renOk">Save</button><button class="btn sm" id="renReset">Original scientific name</button></div>
  <div class="tabs in" id="spTabs">${TB.map(([k,n])=>`<button class="tab${k===spTab?' on':''}" data-st="${k}">${n}</button>`).join('')}</div><div id="spBody"></div>`,
  sh=>{
-  sh.querySelector('#bRen').onclick=()=>{$('renBox').hidden=!$('renBox').hidden;$('renIn').focus();};
-  sh.querySelector('#renOk').onclick=()=>{E.rename(S,id,$('renIn').value);showSpecies(id,true);renderPanel(true);};
+  sh.querySelector('#renIn').addEventListener('input',()=>{const m=$('renMsg');if(m)m.remove();});sh.querySelector('#bRen').onclick=()=>{$('renBox').hidden=!$('renBox').hidden;$('renIn').focus();};
+  sh.querySelector('#renOk').onclick=()=>{const r=E.rename(S,id,$('renIn').value);if(r==='blocked'){let m=$('renMsg');if(!m){m=document.createElement('p');m.id='renMsg';m.setAttribute('role','alert');m.style.cssText='margin:4px 0 0;font-size:13px;color:var(--warn)';$('renBox').insertAdjacentElement('afterend',m);}m.textContent="This name can only be used for land plants";$('renIn').focus();return;}showSpecies(id,true);renderPanel(true);if(r==='dam')damFx();};
   sh.querySelector('#renReset').onclick=()=>{E.rename(S,id,'');showSpecies(id,true);renderPanel(true);};
   sh.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{spTab=b.dataset.st;sh.querySelectorAll('[data-st]').forEach(x=>x.classList.toggle('on',x===b));body();});
   body();
@@ -1357,7 +1373,8 @@ function hlpSetup(){const out=[];const st=cfg.star,pl=cfg.planet,sm=cfg.sim;cons
  out.sort((a,b)=>(a.id.startsWith('tip_')?1:0)-(b.id.startsWith('tip_')?1:0)||(a.st===step?0:1)-(b.st===step?0:1)||LVO[a.lv]-LVO[b.lv]);return out;}
 const LVO={bad:0,warn:1,tip:1,good:2,info:3};
 /* 시뮬레이션 화면 조언 */
-function hlpSim(){const out=[];if(!S)return out;const T=S.tip,F=S.fx;
+function hlpSim(){const o=hlpSim0();damHelp(o);return o;}
+function hlpSim0(){const out=[];if(!S)return out;const T=S.tip,F=S.fx;
  if(S.over||!S.agents.length){out.push({id:'x_dead',lv:'bad',t:'All life has vanished',x:S.over&&S.over.text?S.over.text:'No populations remain.',b:[['Restart',()=>$('bRestart').click()],['Fix settings',()=>$('bSetup').click()]]});return out;}
  if(S.pending)out.push({id:'x_dec',lv:'info',t:'Waiting for a decision',x:'Time resumes once you make a choice.',b:[]});
  else if(!running&&$('sheetbg').hidden)out.push({id:'x_pause',lv:'info',t:'Paused',x:'Press play, or step through with +1.',b:[['Play',()=>{running=true;updPlay();}]]});
