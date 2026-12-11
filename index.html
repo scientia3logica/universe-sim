@@ -4660,7 +4660,16 @@ window.__V=V;window.__SNAP=()=>SNAP;
 /* 사이트 전용(site-overrides.js의 '생명 시뮬로 가져가기')이 읽는 값: 행성 정보 계산과 '지금 생명이 살고 있는지' 판정 (행성 정보 창과 같은 식) */
 window.__UNI={VT,planetInfo,starProps,starTypeStr,civs:()=>S.civs||[],
   lifeNow(st,p,t){const pi=planetInfo(st,p,t);if(pi.status||!p.life)return 0;if(p.real)return pi.hab===_t[434]?3:0;if(!ROCKY(p.type))return 0;
-    const age=t-st.tb;if(!(pi.T>195&&pi.T<345))return 0;if(p.godLife&&age<=0.6)return 1;if(age<=0.6)return 0;return p.life>=2&&age>2.2?p.life:1;}};
+    const age=t-st.tb;if(!(pi.T>195&&pi.T<345))return 0;if(p.godLife&&age<=0.6)return 1;if(age<=0.6)return 0;return p.life>=2&&age>2.2?p.life:1;},
+  /* 종족 특징(speciesFor와 같은 조건)을 코드로: 생명 시뮬이 형질(유전자)로 옮길 때 쓴다. 문명이 있으면 그 종족 설명에서 사회 구조·수명을 읽는다 */
+  species(st,p,t){const pi=planetInfo(st,p,t),gS=p.m/(p.r*p.r),T=pi.T/SK.Ry,starT=starProps(st,t).T;
+    const civ=(S.civs||[]).find(c=>c.planet===p&&c.t0<=t),sp=civ&&civ.species,L=(sp&&sp.lines)||[];
+    const k={gS,grav:gS>1.6?'hi':gS<0.6?'lo':'mid',eye:starT<4000?'ir':starT>6500?'uv':'vis',tidal:!!p.tidal,aqua:p.water>0.85,
+      clim:T<265?'cold':T>305?'hot':'mild',nh3:T<255,T:pi.T,starT,human:!!(civ&&civ.human),xa:!!(civ&&civ.xa)};
+    const soc={669:'hive',670:'indiv',671:'matri',672:'mind'};
+    for(const ln of L){for(const i in soc)if(ln.startsWith(_t[i])){k.soc=soc[i];const j=ln.indexOf(_t[673]);if(j>=0)k.life=parseFloat(ln.slice(j+_t[673].length).replace(/[^0-9.]/g,''));}}
+    if(civ){const ai=[481,482,483,484,485,486,487].findIndex(i=>_t[i]===civ.traits.att);k.att=['peace','expand','hermit','trade','science','faith','home'][ai]||null;}
+    return{k,name:sp?sp.name:'',lines:L.slice(),civ:civ?civ.name:''};}};
 
 /* ---------- 소리: Web Audio로 실시간 합성 (외부 파일 없음) ---------- */
 const SND=(()=>{
@@ -6034,6 +6043,6 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset
 })();
 
 </script>
-<script src="site-overrides.js?v=20261211"></script>
+<script src="site-overrides.js?v=20261211b"></script>
 </body>
 </html>

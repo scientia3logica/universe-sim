@@ -105,6 +105,7 @@
       else if (p.real) pl.ocean = 71;
       var data = { v: 2, at: Date.now(), name: q.o.name || p.name || '', star: s.name || '',
                    st: starData(s, t, U), pl: pl, life: { level: q.life, civs: civs } };
+      try { if (U.species) data.sp = U.species(s, p, t); } catch (err) {} // 종족 특징(생명 시뮬에서 형질로 옮김)
       try { localStorage.setItem(IMPORT_KEY, JSON.stringify(data)); } catch (err) { alert(EN() ? 'Browser storage is unavailable, so the conditions could not be passed.' : '브라우저 저장소를 쓸 수 없어 조건을 넘기지 못했습니다.'); return; }
       location.href = 'life/';
     }, true);

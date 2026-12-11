@@ -25,6 +25,7 @@ Settings → Pages → Source: **Deploy from a branch**, Branch: **main** / **(r
 - `life/site-preload.js` — 생명 시뮬의 `ui.js`(또는 `ui.en.js`)가 실행되기 직전에, 넘어온 값을 생명 시뮬의 저장된 설정(`evo-life-sim-v2`)에 반영합니다.
   - 별의 수명은 우주 시뮬의 값을 그대로 씁니다: 가져온 질량과 같은 질량일 때만 `EVO.starBase`의 수명을 바꿉니다(`uni-life-star`에 남아 다시 열어도 유지, 질량을 바꾸면 원래 계산). 나이는 수명 중 지난 비율이 같도록 넣고, 생명 시뮬의 나이 상한(140억 년)을 넘으면 비율을 지키며 줄입니다.
   - 표면 온도가 우주 시뮬과 같아지도록 CO₂ 비율을 맞춥니다(0.03% 밑으로는 내리지 않고, 그래도 더우면 메테인을 줄임). 기압·다른 기체·유전체·시뮬 설정은 이전 값을 그대로 둡니다.
-- 우주 시뮬 `index.html`에는 `window.__V=V;window.__SNAP=()=>SNAP;` 바로 뒤에 `window.__UNI={...}`(행성 정보 계산과 '지금 생명이 사는지' 판정) 한 줄을 넣었습니다.
+  - 지적 생명이 사는 행성이면 우주 시뮬의 종족 특징(중력에 따른 체격, 별빛에 맞춘 눈·피부, 기후에 맞춘 대사, 바다 기원, 사회 구조, 수명, 문명 성향)을 생명 시뮬 유전자로 옮겨 첫 유전체로 넣습니다. 종이 혼자면 굶어 죽으므로, 그 유전체 그대로 시작하면 행성에 맞춘 원시 생산자(시드 시험으로 살아남는 후보)를 먼저 심고 생산자가 퍼지면 종이 도착합니다(`uni-life-species`). 산소는 21%로 맞춥니다.
+- 우주 시뮬 `index.html`에는 `window.__V=V;window.__SNAP=()=>SNAP;` 바로 뒤에 `window.__UNI={...}`(행성 정보 계산, '지금 생명이 사는지' 판정, 종족 특징 코드) 한 줄을 넣었습니다.
 
 아티팩트를 새 버전으로 바꿀 때는 각 `index.html`의 `</body>` 바로 앞에 `<script src="site-overrides.js"></script>`를 다시 넣고, 우주 시뮬에는 위의 `window.__UNI` 줄도 다시 넣고, `life/index.html`에는 `<script src="boot.js"></script>` 바로 앞에 `<script src="site-preload.js"></script>`도 넣습니다.

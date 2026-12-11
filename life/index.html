@@ -505,7 +505,7 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
 
 </div>
 <script src="sound.js?v=20261210e"></script>
-<script src="site-preload.js?v=20261211"></script>
+<script src="site-preload.js?v=20261211b"></script>
 <script src="timelapse.js?v=20261210e"></script>
 <script src="boot.js?v=20261211c"></script>
 <script>/* 설정 화면: 넓은 화면에서 그림·총평 아래 빈 공간까지 설정 묶음으로 채운다(짧은 쪽 열에 차례로 쌓기). DOM 순서는 그대로 두고 배치만 바꾼다.
@@ -526,7 +526,7 @@ function watch(){[].slice.call(C.children).forEach(function(e){if(!seen.has(e)){
 new MutationObserver(watch).observe(C,{childList:true});
 if(SU)new MutationObserver(qf).observe(SU,{attributes:true,attributeFilter:['hidden']});
 (mq.addEventListener?mq.addEventListener('change',qf):mq.addListener(qf));watch();})();</script>
-<script src="site-overrides.js?v=20261211"></script>
+<script src="site-overrides.js?v=20261211b"></script>
 <script>/* 도전 과제 잠금은 안내 상자가 있는 1·2단계에만: 예전 스크립트가 캐시돼 있어도 3·4단계 잠금을 풀어 준다 */
 (function(){var C=document.getElementById('ctrls');if(!C||!window.MutationObserver)return;
 function fix(){if(C.classList.contains('locked')&&!C.querySelector(':scope>.lockmsg'))C.classList.remove('locked');}
