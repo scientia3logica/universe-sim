@@ -742,8 +742,8 @@ const MET=[
   {k:'g'+i,n:ge.n,g:'형질 · '+E.CATS[ge.c],gi:i,log:ge.log,f:r=>E.toReal(i,r.mean[i]),band:r=>[E.toReal(i,clamp(r.mean[i]-r.sd[i],0,1)),E.toReal(i,clamp(r.mean[i]+r.sd[i],0,1))],fmt:v=>fmtGene(i,v)};})];
 const METK={};MET.forEach(m=>METK[m.k]=m);
 const CMPC=['#ffd27a','#6cc6ff','#ff86c8'];
-const CMPQ=[['산소 · 몸 크기 · 다세포성',['O2','g'+GI.size,'g'+GI.multicell]],['기온 · CO₂ · 종 수',['T','CO2','sp']],['포식자 · 먹이사슬 · 다양성',['prd','xTL','H']],['신경 · 사회성 · 몸 크기',['g'+GI.neural,'g'+GI.social,'g'+GI.size]],['광도 · 기온 · 광합성',['L','T','fP']],['안정성 · 다양성 · 대멸종',['stab','sp','n']],['회복력 · 재순환 · 종 수',['res','rec','sp']],['토양 · CO₂ · 기온',['hum','CO2','T']],['산소 부족 · 산소 · 기온',['eux','O2','T']]];
-let cmpSel=['O2','g'+GI.size,'sp'],cmpMode='over',cmpHov=-1;
+const CMPQ=[['생물 다양성 · 몸 크기 · 신경 복잡도',['H','g'+GI.size,'g'+GI.neural]],['산소 · 몸 크기 · 다세포성',['O2','g'+GI.size,'g'+GI.multicell]],['기온 · CO₂ · 종 수',['T','CO2','sp']],['포식자 · 먹이사슬 · 다양성',['prd','xTL','H']],['신경 · 사회성 · 몸 크기',['g'+GI.neural,'g'+GI.social,'g'+GI.size]],['광도 · 기온 · 광합성',['L','T','fP']],['안정성 · 다양성 · 대멸종',['stab','sp','n']],['회복력 · 재순환 · 종 수',['res','rec','sp']],['토양 · CO₂ · 기온',['hum','CO2','T']],['산소 부족 · 산소 · 기온',['eux','O2','T']]];
+let cmpSel=['H','g'+GI.size,'g'+GI.neural],cmpMode='over',cmpHov=-1;
 try{const v=JSON.parse(localStorage.getItem('evo-cmp')||'null');if(v&&v.sel)cmpSel=v.sel.map(k=>k&&METK[k]?k:'');if(v&&v.mode)cmpMode=v.mode;}catch(e){}
 const saveCmp=()=>{try{localStorage.setItem('evo-cmp',JSON.stringify({sel:cmpSel,mode:cmpMode}));}catch(e){}};
 function metOpts(sel,none){const gs=[];MET.forEach(m=>{if(!gs.includes(m.g))gs.push(m.g);});

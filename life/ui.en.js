@@ -742,8 +742,8 @@ const MET=[
   {k:'g'+i,n:ge.n,g:'Trait · '+E.CATS[ge.c],gi:i,log:ge.log,f:r=>E.toReal(i,r.mean[i]),band:r=>[E.toReal(i,clamp(r.mean[i]-r.sd[i],0,1)),E.toReal(i,clamp(r.mean[i]+r.sd[i],0,1))],fmt:v=>fmtGene(i,v)};})];
 const METK={};MET.forEach(m=>METK[m.k]=m);
 const CMPC=['#ffd27a','#6cc6ff','#ff86c8'];
-const CMPQ=[['Oxygen · body size · multicellularity',['O2','g'+GI.size,'g'+GI.multicell]],['Temperature · CO₂ · species count',['T','CO2','sp']],['Predators · food chain · diversity',['prd','xTL','H']],['Neural · sociality · body size',['g'+GI.neural,'g'+GI.social,'g'+GI.size]],['Luminosity · temperature · photosynthesis',['L','T','fP']],['Stability · diversity · mass extinction',['stab','sp','n']],['Resilience · recycling · species count',['res','rec','sp']],['Soil · CO₂ · temperature',['hum','CO2','T']],['Oxygen deficit · oxygen · temperature',['eux','O2','T']]];
-let cmpSel=['O2','g'+GI.size,'sp'],cmpMode='over',cmpHov=-1;
+const CMPQ=[['Biodiversity · body size · neural complexity',['H','g'+GI.size,'g'+GI.neural]],['Oxygen · body size · multicellularity',['O2','g'+GI.size,'g'+GI.multicell]],['Temperature · CO₂ · species count',['T','CO2','sp']],['Predators · food chain · diversity',['prd','xTL','H']],['Neural · sociality · body size',['g'+GI.neural,'g'+GI.social,'g'+GI.size]],['Luminosity · temperature · photosynthesis',['L','T','fP']],['Stability · diversity · mass extinction',['stab','sp','n']],['Resilience · recycling · species count',['res','rec','sp']],['Soil · CO₂ · temperature',['hum','CO2','T']],['Oxygen deficit · oxygen · temperature',['eux','O2','T']]];
+let cmpSel=['H','g'+GI.size,'g'+GI.neural],cmpMode='over',cmpHov=-1;
 try{const v=JSON.parse(localStorage.getItem('evo-cmp')||'null');if(v&&v.sel)cmpSel=v.sel.map(k=>k&&METK[k]?k:'');if(v&&v.mode)cmpMode=v.mode;}catch(e){}
 const saveCmp=()=>{try{localStorage.setItem('evo-cmp',JSON.stringify({sel:cmpSel,mode:cmpMode}));}catch(e){}};
 function metOpts(sel,none){const gs=[];MET.forEach(m=>{if(!gs.includes(m.g))gs.push(m.g);});
