@@ -1141,8 +1141,8 @@ E.editSpecies=function(s,spId,g,mode){
 E.addSelection=function(s,spId,gi,dir,str){const id=s.sel.length;let sm=0,sn=0;for(const a of s.agents)if(a.sp===spId){sm+=a.g[gi];sn++;}const se={id,root:spId,gi,dir,str,on:true,mean:sn?sm/sn:0,start:sn?sm/sn:0,from:s.years};s.sel.push(se);let k=0;for(const a of s.agents)if(a.sp===spId){a.sel=id;k++;}
  logEv(s,'event',`[Artificial selection] ${E.spName(s.species[spId])} lineage: favoring populations where '${GENES[gi].n}' is ${dir>0?'higher':'lower'}`);return se;};
 E.stopSelection=function(s,id){const se=s.sel[id];if(!se)return;se.on=false;logEv(s,'event',`[Artificial selection] '${GENES[se.gi].n}' selection stopped`);};
-/* 숲속의 담: 뭍에 사는 식물 종의 이름을 '담'·'숲속의 담'(띄어쓰기 무시) 또는 'Dam'·'Dam in the forest'(대소문자 무시)로 바꾸면 숲의 신이 깨어납니다 */
-const damKey=n=>String(n||'').replace(/\s+/g,'').toLowerCase();const DAM_NAMES=['담','숲속의 담','dam','dam in the forest'].map(damKey);
+/* 숲속의 담: 뭍에 사는 식물 종의 이름을 '담'·'숲속의 담'(띄어쓰기 무시) 또는 'Dam'·'Dam in the forest'·'Dam of the Forest'(대소문자 무시)로 바꾸면 숲의 신이 깨어납니다 */
+const damKey=n=>String(n||'').replace(/\s+/g,'').toLowerCase();const DAM_NAMES=['담','숲속의 담','dam','dam in the forest','dam of the forest'].map(damKey);
 E.damName=n=>DAM_NAMES.includes(damKey(n));
 E.damOK=sp=>{const V=decode(sp.ref);return E.kindOf(V)==='plant'&&V.habitat>0.55;};
 E.damAlive=s=>{const d=s.dam;if(!d)return false;const sp=s.species[d.sp];return !!sp&&sp.died<0&&E.damName(E.spName(sp));};

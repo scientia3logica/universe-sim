@@ -29,7 +29,7 @@
  function tr(root){if(!Object.keys(SHELL_EN).length)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const ns=[];let n;while((n=w.nextNode()))ns.push(n);
   for(const t of ns){const v=t.nodeValue,k=v.trim();if(k&&SHELL_EN[k]!=null)t.nodeValue=v.replace(k,SHELL_EN[k]);}
   root.querySelectorAll('[title],[placeholder],[aria-label]').forEach(el=>{for(const a of ['title','placeholder','aria-label']){const v=el.getAttribute(a);if(v&&SHELL_EN[v.trim()]!=null)el.setAttribute(a,SHELL_EN[v.trim()]);}});}
- function load(src,cb){const emb=document.getElementById('src-'+src);const s=document.createElement('script');if(emb){s.textContent=emb.textContent;document.body.appendChild(s);cb();}else{s.src=src+'?v=20261211f';s.onload=cb;s.onerror=()=>{home.querySelector('.hmQ').textContent='Load error: '+src;};document.body.appendChild(s);}}
+ function load(src,cb){const emb=document.getElementById('src-'+src);const s=document.createElement('script');if(emb){s.textContent=emb.textContent;document.body.appendChild(s);cb();}else{s.src=src+'?v=20261211g';s.onload=cb;s.onerror=()=>{home.querySelector('.hmQ').textContent='Load error: '+src;};document.body.appendChild(s);}}
  function start(tour){const en=lang==='en';window.EVO_LANG=lang;window.EVO_TOUR=tour;const b=home.querySelector('.hmBtns');if(b)b.innerHTML=`<span class="hmLoad">${TX[lang].load}</span>`;
   if(en){tr(document.getElementById('app'));document.title='Evolution of Life Simulation';document.documentElement.lang='en';const ax=document.querySelector('.apx');if(ax){ax.textContent='Pause at ';if(ax.nextSibling)ax.nextSibling.nodeValue='key moments';}}
   const files=['engine','draw','ui'].map(f=>f+(en?'.en':'')+'.js');let i=0;
