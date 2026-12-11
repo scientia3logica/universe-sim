@@ -47,6 +47,19 @@ const PLANET_G=[
  ]},
 ];
 const PLANET_P=PLANET_G.flatMap(g=>g.items);
+function fmtYr(y){if(y<1e6)return Math.round(y).toLocaleString()+' yr';if(y<1e9)return fx(y/1e6,y<1e7?1:0)+' Myr';if(y<1e12)return fmtGyr(y/1e9);if(y<1e16)return fx(y/1e12,y<1e13?1:0)+' trillion yr';return 'over 10 quadrillion yr';}
+const TLX={rotSame:' · same as the orbit',
+ forced:(T,A,P)=>`<b>Locked automatically</b> — at this distance the star's tides stop the spin in about ${T}, far less than the planet's age of ${A}, so it must already be locked. A day lasts one orbit (${P}).`,
+ never:(T,A,L)=>`<b>Cannot be locked</b> — stopping the spin would take about ${T}, far longer than the planet's age of ${A}. Move it closer to the star to lock it.${L?` It will lock during the simulation once the star is older than ${L}.`:''}`,
+ free:(T,A,L)=>`<b>Your choice</b> — stopping the spin takes about ${T}, close to the planet's age of ${A}. The real outcome depends strongly on the interior and on ocean and atmospheric friction, so science leaves it open.${L?` If left unlocked, it locks once the star is older than ${L}.`:''}`};
+function tidalSync(){const p=cfg.planet;if(!p||!(p.a>0)||!(p.mass>0))return null;const r=E.tidalLock(cfg.star,p);
+ if(r.zone==='forced')p.lock=1;else if(r.zone==='never')p.lock=0;if(p.lock>0.5)p.rot=r.Porb;tidalUI(r);return r;}
+function tidalUI(r){const row=$('p_planet_lock');if(!row)return;const on=cfg.planet.lock>0.5;const b=row.querySelector('[data-tog="lock"]');if(b){b.setAttribute('aria-pressed',on);b.disabled=r.zone!=='free';}
+ const rp=PLANET_P.find(x=>x.k==='rot'),ri=$('planet_i_rot'),ro=$('planet_o_rot'),rn=document.querySelector('#p_planet_rot input[data-nx]');
+ if(ri){ri.disabled=on;ri.value=toN(effP(rp,'planet'),cfg.planet.rot);}if(ro)ro.textContent=rp.f(cfg.planet.rot)+(on?TLX.rotSame:'');if(rn){rn.disabled=on;if(on)rn.value=numStr(cfg.planet.rot);}
+ let n=row.querySelector('.tlnote');if(!n){n=document.createElement('p');n.className='tlnote';row.appendChild(n);}
+ const T=fmtYr(r.t),A=fmtYr(r.age),L=r.t*10<14e9?fmtYr(r.t*10):'';n.className='tlnote '+r.zone;
+ n.innerHTML=r.zone==='forced'?TLX.forced(T,A,rp.f(r.Porb)):r.zone==='never'?TLX.never(T,A,L):TLX.free(T,A,on?'':L);}
 const SIM_P=[
  {k:'tick',n:'Time per step',min:1e4,max:1e7,log:1,d:'This much time passes each step. The star and atmosphere change in real time, and evolution speed is converted via generation length',f:v=>E.fmtYears(v)},
  {k:'seeds',n:'Starting populations',min:1,max:60,int:1,d:'Number of populations (dots) starting with the same genome',f:v=>Math.round(v)+''},
@@ -321,7 +334,7 @@ function renderStage(){
   C.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{applyPlanetPreset(cfg,PLANET_PRE[+b.dataset.pp][1]);renderStage();changed();});
   $('bHZ').onclick=()=>{cfg.planet.a=clamp(Math.sqrt(starL(cfg)/0.85),0.01,30);renderStage();changed();};
   bindParams(C,PLANET_P,cfg.planet,k=>{if(k==='pres'||GASK.includes(k))gasSync(k);changed();},'planet');bindXl(C);
-  lockIfChallenge(C);
+  lockIfChallenge(C);tidalSync();
  }else if(step===2){
   P.innerHTML=`<canvas class="crea" id="cvCrea" style="margin:0"></canvas><div id="phTxt"></div><div id="verd"></div><div class="dnabox"><div class="dnah"><span>Genome code · 176 bases (one gene = 4 bases = 256 levels)</span><span style="display:flex;gap:6px"><button class="btn sm" type="button" id="bCopy">Copy</button><button class="btn sm" type="button" id="bPaste">Paste</button></span></div><div class="dna" id="dna"></div><div id="pasteBox" hidden style="margin-top:8px"><textarea class="inp mono" id="pasteTa" rows="3" placeholder="152-letter genome code made of ACGT" style="font-size:13px"></textarea><div style="display:flex;gap:6px;margin-top:6px;align-items:center"><button class="btn sm pri" type="button" id="bApply">Apply</button><span class="note" id="pasteMsg"></span></div></div></div><div class="legend">${Object.entries(E.CATS).map(([k,n])=>`<span><i style="background:${CATC[k]}"></i>${n}</span>`).join('')}</div>`;
   const cats=Object.keys(E.CATS);
@@ -343,7 +356,7 @@ function renderStage(){
  changed(true);
 }
 function lockIfChallenge(C){const c=CH(cfg.sim.ch);C.classList.toggle('locked',!!c);if(!c)return;C.insertAdjacentHTML('afterbegin',`<div class="lockmsg"><span>Challenge <b>${esc(c.n)}</b> in progress — star and planet conditions are fixed.</span><button class="btn sm" type="button" id="bUnlock">Switch to free experiment</button></div>`);$('bUnlock').onclick=()=>{applyChallenge('');save();renderModes();renderStage();};}
-function changed(now){save();clearTimeout(diagT);diagT=setTimeout(updatePreview,now?0:140);updateFootSum();}
+function changed(now){tidalSync();save();clearTimeout(diagT);diagT=setTimeout(updatePreview,now?0:140);updateFootSum();}
 function updateFootSum(){const b=E.starBase(cfg.star.mass);$('fsum').textContent=`${E.specType(b.T)} · ${fx(cfg.planet.a,2)} AU · ${fx(cfg.planet.mass,2)} M⊕ · ${E.describe(E.decode(cfg.genome))}`;}
 function updatePreview(){
  if($('setup').hidden)return;
@@ -382,7 +395,6 @@ function drawPlanetStats(s){
  let n='';
  if(s.evap)n+='<b style="color:var(--bad)">It is so hot that the oceans boil away (runaway greenhouse).</b> ';
  else if(c.Ts<250&&cfg.planet.ocean>0)n+='Most of the surface ocean is frozen. Life can hold out at vents beneath the ice. ';
- if(cfg.star.mass<0.6&&a<0.25&&cfg.planet.lock<0.5)n+='A red-dwarf planet at this distance is usually tidally locked. ';
  n+='Once started, volcanic CO₂ outgassing and rock weathering balance each other and regulate the climate.';$('climNote').innerHTML=n;
 }
 function startGlobePrev(s){
@@ -448,7 +460,7 @@ let S=null,running=false,acc=0,speedIdx=6,layer='terrain',viewGlobe=false,colorM
 let spSort='n-',spFilt='all',spQuery='',treeMode='alive';
 const SPEEDS=[0.05,0.1,0.2,0.35,0.5,1,2,3,5,8,12,20,40];
 function startSim(skipSearch){
- save();if(cfg.sim.autoSeed&&tourI<0&&!skipSearch){seedSearch();return;}S=E.init({star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome});S.noInteract=tourI>=0;decShown=false;
+ tidalSync();save();if(cfg.sim.autoSeed&&tourI<0&&!skipSearch){seedSearch();return;}S=E.init({star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome});S.noInteract=tourI>=0;decShown=false;
  firstG=E.normShare(new Float32Array(cfg.genome));anims=[];D.clearThumbs();gCache=null;overShown=false;hiSp=-1;acc=0;lastTexT=-1;dustA=0;
  $('setup').hidden=true;$('sim').hidden=false;cancelAnimationFrame(prevRAF);
  buildSimUI();running=true;updPlay();window.scrollTo({top:0});

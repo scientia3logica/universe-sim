@@ -47,6 +47,19 @@ const PLANET_G=[
  ]},
 ];
 const PLANET_P=PLANET_G.flatMap(g=>g.items);
+function fmtYr(y){if(y<1e4)return Math.round(y).toLocaleString()+'년';if(y<1e8)return fx(y/1e4,y<1e5?1:0)+'만 년';if(y<1e12)return fmtGyr(y/1e9);if(y<1e16)return fx(y/1e12,y<1e13?1:0)+'조 년';return '1경 년 이상';}
+const TLX={rotSame:' · 공전 주기와 같음',
+ forced:(T,A,P)=>`<b>자동으로 고정됨</b> — 이 거리에서는 별의 조석력이 자전을 약 ${T} 만에 멈춰 세웁니다. 행성 나이 ${A}보다 훨씬 짧으니 이미 고정되어 있어야 합니다. 하루 길이는 공전 주기(${P})와 같습니다.`,
+ never:(T,A,L)=>`<b>고정될 수 없음</b> — 자전이 멈추기까지 약 ${T}이 걸려 행성 나이 ${A}보다 훨씬 깁니다. 고정하려면 별에 더 가까이 두세요.${L?` 시뮬레이션 중 별 나이가 ${L}를 넘으면 그때 고정됩니다.`:''}`,
+ free:(T,A,L)=>`<b>직접 고를 수 있음</b> — 자전이 멈추기까지 약 ${T}로 행성 나이 ${A}와 비슷합니다. 실제 결과는 행성 내부와 바다·대기의 마찰에 따라 크게 달라 과학적으로도 열려 있습니다.${L?` 고정하지 않으면 별 나이가 ${L}를 넘을 때 고정됩니다.`:''}`};
+function tidalSync(){const p=cfg.planet;if(!p||!(p.a>0)||!(p.mass>0))return null;const r=E.tidalLock(cfg.star,p);
+ if(r.zone==='forced')p.lock=1;else if(r.zone==='never')p.lock=0;if(p.lock>0.5)p.rot=r.Porb;tidalUI(r);return r;}
+function tidalUI(r){const row=$('p_planet_lock');if(!row)return;const on=cfg.planet.lock>0.5;const b=row.querySelector('[data-tog="lock"]');if(b){b.setAttribute('aria-pressed',on);b.disabled=r.zone!=='free';}
+ const rp=PLANET_P.find(x=>x.k==='rot'),ri=$('planet_i_rot'),ro=$('planet_o_rot'),rn=document.querySelector('#p_planet_rot input[data-nx]');
+ if(ri){ri.disabled=on;ri.value=toN(effP(rp,'planet'),cfg.planet.rot);}if(ro)ro.textContent=rp.f(cfg.planet.rot)+(on?TLX.rotSame:'');if(rn){rn.disabled=on;if(on)rn.value=numStr(cfg.planet.rot);}
+ let n=row.querySelector('.tlnote');if(!n){n=document.createElement('p');n.className='tlnote';row.appendChild(n);}
+ const T=fmtYr(r.t),A=fmtYr(r.age),L=r.t*10<14e9?fmtYr(r.t*10):'';n.className='tlnote '+r.zone;
+ n.innerHTML=r.zone==='forced'?TLX.forced(T,A,rp.f(r.Porb)):r.zone==='never'?TLX.never(T,A,L):TLX.free(T,A,on?'':L);}
 const SIM_P=[
  {k:'tick',n:'한 단계의 시간',min:1e4,max:1e7,log:1,d:'단계마다 이만큼 시간이 흐릅니다. 항성·대기는 실제 시간에 맞춰 바뀌고, 진화 속도는 세대 길이로 환산됩니다',f:v=>E.fmtYears(v)},
  {k:'seeds',n:'처음 개체군 수',min:1,max:60,int:1,d:'같은 유전체로 시작하는 개체군(점) 수',f:v=>Math.round(v)+'개'},
@@ -321,7 +334,7 @@ function renderStage(){
   C.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{applyPlanetPreset(cfg,PLANET_PRE[+b.dataset.pp][1]);renderStage();changed();});
   $('bHZ').onclick=()=>{cfg.planet.a=clamp(Math.sqrt(starL(cfg)/0.85),0.01,30);renderStage();changed();};
   bindParams(C,PLANET_P,cfg.planet,k=>{if(k==='pres'||GASK.includes(k))gasSync(k);changed();},'planet');bindXl(C);
-  lockIfChallenge(C);
+  lockIfChallenge(C);tidalSync();
  }else if(step===2){
   P.innerHTML=`<canvas class="crea" id="cvCrea" style="margin:0"></canvas><div id="phTxt"></div><div id="verd"></div><div class="dnabox"><div class="dnah"><span>유전체 코드 · 176 염기 (유전자 하나 = 염기 4개 = 256단계)</span><span style="display:flex;gap:6px"><button class="btn sm" type="button" id="bCopy">복사</button><button class="btn sm" type="button" id="bPaste">붙여넣기</button></span></div><div class="dna" id="dna"></div><div id="pasteBox" hidden style="margin-top:8px"><textarea class="inp mono" id="pasteTa" rows="3" placeholder="ACGT로 된 152자 유전체 코드" style="font-size:13px"></textarea><div style="display:flex;gap:6px;margin-top:6px;align-items:center"><button class="btn sm pri" type="button" id="bApply">적용</button><span class="note" id="pasteMsg"></span></div></div></div><div class="legend">${Object.entries(E.CATS).map(([k,n])=>`<span><i style="background:${CATC[k]}"></i>${n}</span>`).join('')}</div>`;
   const cats=Object.keys(E.CATS);
@@ -343,7 +356,7 @@ function renderStage(){
  changed(true);
 }
 function lockIfChallenge(C){const c=CH(cfg.sim.ch);C.classList.toggle('locked',!!c);if(!c)return;C.insertAdjacentHTML('afterbegin',`<div class="lockmsg"><span>도전 과제 <b>${esc(c.n)}</b> 진행 중 — 항성·행성 조건은 고정됩니다.</span><button class="btn sm" type="button" id="bUnlock">자유 실험으로 바꾸기</button></div>`);$('bUnlock').onclick=()=>{applyChallenge('');save();renderModes();renderStage();};}
-function changed(now){save();clearTimeout(diagT);diagT=setTimeout(updatePreview,now?0:140);updateFootSum();}
+function changed(now){tidalSync();save();clearTimeout(diagT);diagT=setTimeout(updatePreview,now?0:140);updateFootSum();}
 function updateFootSum(){const b=E.starBase(cfg.star.mass);$('fsum').textContent=`${E.specType(b.T)} · ${fx(cfg.planet.a,2)} AU · ${fx(cfg.planet.mass,2)} M⊕ · ${E.describe(E.decode(cfg.genome))}`;}
 function updatePreview(){
  if($('setup').hidden)return;
@@ -382,7 +395,6 @@ function drawPlanetStats(s){
  let n='';
  if(s.evap)n+='<b style="color:var(--bad)">너무 뜨거워 바다가 끓어 증발합니다(폭주 온실).</b> ';
  else if(c.Ts<250&&cfg.planet.ocean>0)n+='표면 바다가 대부분 얼어 있습니다. 생명은 얼음 아래 열수구에서 버틸 수 있습니다. ';
- if(cfg.star.mass<0.6&&a<0.25&&cfg.planet.lock<0.5)n+='이 거리의 적색왜성 행성은 대개 조석 고정됩니다. ';
  n+='시작 후에는 화산의 CO₂ 방출과 암석 풍화가 균형을 이루며 기후를 조절합니다.';$('climNote').innerHTML=n;
 }
 function startGlobePrev(s){
@@ -448,7 +460,7 @@ let S=null,running=false,acc=0,speedIdx=6,layer='terrain',viewGlobe=false,colorM
 let spSort='n-',spFilt='all',spQuery='',treeMode='alive';
 const SPEEDS=[0.05,0.1,0.2,0.35,0.5,1,2,3,5,8,12,20,40];
 function startSim(skipSearch){
- save();if(cfg.sim.autoSeed&&tourI<0&&!skipSearch){seedSearch();return;}S=E.init({star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome});S.noInteract=tourI>=0;decShown=false;
+ tidalSync();save();if(cfg.sim.autoSeed&&tourI<0&&!skipSearch){seedSearch();return;}S=E.init({star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome});S.noInteract=tourI>=0;decShown=false;
  firstG=E.normShare(new Float32Array(cfg.genome));anims=[];D.clearThumbs();gCache=null;overShown=false;hiSp=-1;acc=0;lastTexT=-1;dustA=0;
  $('setup').hidden=true;$('sim').hidden=false;cancelAnimationFrame(prevRAF);
  buildSimUI();running=true;updPlay();window.scrollTo({top:0});

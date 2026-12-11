@@ -141,6 +141,10 @@ E.pigTables=function(T){
 /* ---------- 행성 기후 ---------- */
 E.boilT=P=>1/(1/373.15-Math.log(Math.max(P,1e-4))/4890);
 E.planetBasic=function(p){const R=Math.pow(p.mass,0.28);const g=p.mass/(R*R);const vesc=11.2*Math.sqrt(p.mass/R);return {R,g,vesc};};
+E.tidalLock=function(st,p,age){/* 조석 고정 시간(Gladman 외 1996): t = ω·a⁶·I·Q / (3G·M*²·k₂·R⁵), I=0.33mR², Q=100, k₂=0.3, 처음 하루 12시간.
+ 지구 질량 행성·태양·1 AU 기준 약 1.6조 년이고 거리의 6제곱에 비례합니다. Q·k₂ 불확실성이 10배쯤이라 나이의 1/10~10배는 열어 둡니다. */
+ const R=Math.pow(p.mass,0.28);const t=1.6e12*Math.pow(p.a,6)*(p.mass/(R*R*R))/(st.mass*st.mass);const ag=(age!=null?age:st.age0)*1e9;
+ return {t,age:ag,Porb:Math.sqrt(Math.pow(p.a,3)/st.mass)*8766,zone:t<ag/10?'forced':t>ag*10?'never':'free'};};
 E.globalClimate=function(o){
  const sq=Math.min(1,Math.sqrt(o.P));
  const tau=0.5*Math.sqrt(o.P)+sq*(0.34*Math.log2(1+o.pCO2/4e-4)+0.08*Math.log2(1+o.pCH4/2e-6))+0.9*Math.log2(1+(o.pH2O||0));
@@ -649,6 +653,7 @@ E.step=function(s){
  at.N2=Math.max(0,at.N2-esc*at.N2*10);at.CO2=Math.max(1e-7,at.CO2-esc*at.CO2*10);
  // 시간·항성
  s.t++;s.years+=s.cfg.tick;s.starAge+=s.cfg.tick/1e9;
+ if(s.p.lock<0.5&&s.t%20===0){const tl=E.tidalLock(s.st,s.p,s.starAge);if(tl.zone==='forced'){s.p.lock=1;s.p.rot=tl.Porb;logEv(s,'tip','조석 고정 — 별의 조석력이 마침내 자전을 멈춰 세웠습니다. 이제 한쪽 면은 영원한 낮, 반대쪽은 영원한 밤입니다.');}}
  // 사건 효과 감쇠(실제 시간 기준)
  const fx=s.fx;const dec=(v,tau)=>v*Math.exp(-s.cfg.tick/tau);
  for(const kk in E.FXTAU)fx[kk]=dec(fx[kk]||0,E.FXTAU[kk]);
