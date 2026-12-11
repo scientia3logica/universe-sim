@@ -805,8 +805,8 @@ function paneEco(P,force){const e=S.eco;
  if(!e||!e.S){P.innerHTML='<p class="note">아직 분석할 생태계가 없습니다. 잠시 진행한 뒤 다시 보세요.</p>';return;}
  if(force||!$('cvWeb')){
   P.innerHTML=`<div class="ecok" id="ecoK"></div>
-  <h4>스스로 균형 잡기 — 음의 되먹임</h4><p class="note" style="margin-top:0">한쪽으로 치우치면 거꾸로 밀어내는 고리입니다. 생태계가 출렁여도 원래 상태로 돌아오게 합니다.</p><div id="ecoBal"></div>
-  <h4>티핑포인트 — 양의 되먹임</h4><p class="note" style="margin-top:0">문턱을 넘으면 변화가 스스로를 키워 다른 상태로 굴러떨어집니다. 되돌아오려면 넘어간 문턱보다 훨씬 좋은 조건이 필요합니다(이력 현상). 그림의 점이 지금 위치입니다.</p><div id="ecoTip"></div>
+  <details class="fbk" data-fb="tip" open><summary>티핑포인트 — 양의 되먹임</summary><p class="note" style="margin-top:0">문턱을 넘으면 변화가 스스로를 키워 다른 상태로 굴러떨어집니다. 되돌아오려면 넘어간 문턱보다 훨씬 좋은 조건이 필요합니다(이력 현상). 그림의 점이 지금 위치입니다.</p><div id="ecoTip"></div></details>
+  <details class="fbk" data-fb="bal" open><summary>스스로 균형 잡기 — 음의 되먹임</summary><p class="note" style="margin-top:0">한쪽으로 치우치면 거꾸로 밀어내는 고리입니다. 생태계가 출렁여도 원래 상태로 돌아오게 합니다.</p><div id="ecoBal"></div></details>
   <h4>먹이 그물</h4><p class="note" style="margin-top:0">위로 갈수록 높은 영양 단계 · 원 크기 = 생물량 · 선 굵기 = 최근에 실제로 먹은 양(아래 종 → 위 종). 원을 누르면 종 정보(이름은 큰 종·핵심종만 표시).</p>
   <div class="fig" style="aspect-ratio:4/3;max-height:480px"><canvas id="cvWeb"></canvas></div><div class="ecoleg">${Object.entries(E.ROLES).map(([k,[n,c]])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i class="key"></i>핵심종</span></div>
   <h4>에너지 피라미드</h4><div id="ecoPyr"></div><p class="note">먹고 먹힐 때 에너지의 일부만 다음 단계로 넘어갑니다(이 모델에서 포식 효율 약 16%, 실제 생태계는 약 10%). 그래서 위 단계로 갈수록 생물량이 급격히 줄고, 먹이사슬은 보통 4~5단계를 넘기 어렵습니다.</p>
@@ -823,6 +823,7 @@ function paneEco(P,force){const e=S.eco;
   <p><b>음의 되먹임과 양의 되먹임</b> — 온도조절기처럼 "너무 뜨거우면 끕니다"는 고리가 음의 되먹임(균형), 마이크 하울링처럼 "커질수록 더 커집니다"는 고리가 양의 되먹임(티핑)입니다. 실제 생태계는 둘이 함께 작동합니다.</p>
   <p><b>이력 현상</b> — 상태가 지금 조건뿐 아니라 지나온 길에도 달려 있는 현상. 그림에서 위쪽 길(좋은 상태)은 오른쪽 문턱에서 끊기고, 아래쪽 길(나쁜 상태)은 왼쪽 문턱까지 이어집니다. 그래서 같은 조건이라도 어느 길에 있느냐에 따라 상태가 다르고, 한 번 떨어지면 조건을 문턱 조금 아래로 되돌리는 것만으로는 회복되지 않습니다.</p>
   <p><b>생태계 안정성</b> — 같은 일을 하는 종이 여럿일수록(기능 중복성), 종들이 고르게 퍼질수록, 먹이 관계가 촘촘할수록 높게 매긴 점수입니다. 높을수록 사건이 닥쳐도 생태계 기능(생산·분해·포식)이 유지될 가능성이 큽니다.</p></div></details>`;
+  {let fo={};try{fo=JSON.parse(localStorage.getItem('evo-fb')||'{}')||{};}catch(_){}P.querySelectorAll('details.fbk').forEach(d=>{if(fo[d.dataset.fb]===0)d.open=false;d.ontoggle=()=>{fo[d.dataset.fb]=d.open?1:0;try{localStorage.setItem('evo-fb',JSON.stringify(fo));}catch(_){}if(d.open)balTip();};});}
   const cv=$('cvWeb');cv.onclick=ev=>{const r=cv.getBoundingClientRect();const x=ev.clientX-r.left,y=ev.clientY-r.top;let best=null,bd=1e9;for(const nd of webNodes){const d=Math.hypot(nd.x-x,nd.y-y);if(d<Math.max(16,nd.r+6)&&d<bd){bd=d;best=nd;}}if(best)showSpecies(best.id);};}
  const st=e.stab,grade=st>0.75?['매우 안정','#4fe3b0']:st>0.55?['안정','#9ff0c8']:st>0.35?['보통','#ffd27a']:st>0.18?['불안정','#ffb36b']:['매우 불안정','#ff7a6b'];
  $('ecoK').innerHTML=[['생태계 안정성',`<b style="color:${grade[1]}">${Math.round(st*100)}점</b> <small>${grade[0]}</small>`,st],['다양성 H',`<b>${fx(e.H,2)}</b> <small>실효 ${fx(Math.exp(e.H),0)}종</small>`,Math.min(1,e.H/4.5)],['균등도',`<b>${Math.round(e.J*100)}%</b>`,e.J],['먹이사슬 길이',`<b>${fx(e.xTL,1)}</b> <small>단계</small>`,Math.min(1,(e.xTL-1)/3.5)],['먹이 관계 밀도',`<b>${fx(e.conn,1)}</b> <small>종당</small>`,Math.min(1,e.conn/4)],['평균 영양 단계',`<b>${fx(e.mTL,2)}</b>`,Math.min(1,(e.mTL-1)/2)]].map(([t,v,f])=>`<div class="ek"><small>${t}</small><div>${v}</div><div class="bar"><b style="width:${Math.round(clamp(f,0,1)*100)}%"></b></div></div>`).join('');
