@@ -94,14 +94,18 @@ const GENOME_PRE=[
  ['육상 식물형',{photo:1,chemo:0,hetero:0.05,oxygenic:1,pigment:670,cell:1,multicell:0.85,size:0.4,skeleton:3,habitat:0.85,aerobic:2,o2tol:0.7,topt:293,ttol:25,saltopt:5,radres:0.6,dispersal:0.7,repro:4|32,fecund:500,motility:0,symmetry:1,vasc:2,dryTol:0.6,hgt:0}],
  ['무작위 유전체',null],
 ];
+/* 도전 과제: 시작 유전체 상한(원핵 단세포 출발), 고정 시뮬 설정, 편집 폭 제한 — 프리셋·기본 셋업·설정 조작으로 바로 깨는 꼼수를 막는다 */
+const CH_LOCK={cell:0,multicell:0.2,size:2e-5,habitat:0.05,neural:0.05,thermo:0,skeleton:0,vasc:0};
+const CH_SIM={tick:1e6,seeds:12,cap:2200,impact:0.4,events:1,inter:1,power:1,evo:1,spec:0.12};
+const CH_GN={'cell': '세포 구조', 'multicell': '다세포성', 'size': '몸 크기', 'habitat': '육상성', 'neural': '신경', 'thermo': '항온성', 'skeleton': '골격', 'vasc': '순환계', 'oxygenic': '광합성 방식'};
 const CHALLENGES=[
- {id:'first',n:'첫걸음',lv:1,star:0,planet:'원시 지구형',limit:30e8,type:'reach',goal:s=>!!s.ms.multi,g:'30억 년 안에 다세포 생물 탄생',d:'태양 같은 별, 원시 지구 같은 행성. 가장 쉬운 도전입니다. 힌트: 진핵형 세포로 시작하면 다세포로 가는 길이 짧아집니다.'},
- {id:'desert',n:'사막의 기적',lv:2,star:0,planet:'사막 행성',limit:15e8,type:'reach',goal:s=>s.alive.length>=60,g:'15억 년 안에 살아있는 종 60종',d:'바다가 12%뿐인 짠 행성. 좁은 바다에서 다양성을 키워야 합니다. 힌트: 높은 염도를 견디게 하세요.'},
- {id:'ice',n:'얼음 밑의 생명',lv:2,star:0,planet:'얼음 바다 위성형',limit:30e8,type:'hold',goal:s=>s.alive.length>=20,g:'30억 년 뒤에도 살아있는 종 20종 이상',d:'햇빛이 약해 바다 표면이 얼어붙은 위성. 열수구가 유일한 오아시스입니다. 힌트: 깊은 물의 화학합성.'},
- {id:'red',n:'붉은 태양의 정원',lv:3,star:2,planet:'조석 고정 바다 행성',limit:30e8,type:'reach',goal:s=>!!s.ms.land,g:'30억 년 안에 생명을 육지에 올리기',d:'어둡고 붉은 적색왜성, 한쪽만 낮인 행성. 플레어가 잦고 물속엔 빛이 부족합니다. 힌트: 붉은 별빛에 맞는 색소와 방사선 대비.'},
- {id:'giant',n:'거인의 행성',lv:3,star:0,planet:'슈퍼지구',limit:35e8,type:'reach',goal:s=>!!s.ms.big,g:'35억 년 안에 몸길이 1 m 생물',d:'중력이 지구의 2배가 넘는 슈퍼지구. 큰 몸에는 튼튼한 골격과 산소가 필요합니다. 힌트: 내골격과 호기성 호흡.'},
- {id:'stars',n:'별을 향하여',lv:5,star:0,planet:'원시 지구형',limit:50e8,type:'reach',goal:s=>!!s.civWin,g:'50억 년 안에 항성 간 문명',d:'지적이고 사회적인 종을 키워 문명을 세우고, 붕괴를 피해 다른 별까지 보내야 합니다. 힌트: 문명의 선택이 생사를 가릅니다.'},
- {id:'mind',n:'지성을 향해',lv:4,star:0,planet:'원시 지구형',limit:45e8,type:'reach',goal:s=>!!s.ms.smart,g:'45억 년 안에 지적 생명체',d:'가장 어려운 도전. 산소, 다세포, 큰 뇌까지 모든 단계를 거쳐야 합니다. 힌트: 산소를 빨리 쌓을수록 유리합니다.'},
+ {id:'first',n:'첫걸음',lv:1,star:0,planet:'원시 지구형',limit:10e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.ms.multi,g:'10억 년 안에 다세포 생물 탄생',d:'태양 같은 별, 원시 지구 같은 행성. 원핵 단세포·비산소 광합성에서 출발해 진핵세포와 다세포를 서둘러 진화시켜야 합니다. 힌트: 세대를 짧게 하고 돌연변이율을 높이고, 인공 선택으로 다세포성과 몸 크기를 끌어올리세요.'},
+ {id:'desert',n:'사막의 기적',lv:2,star:0,planet:'사막 행성',limit:15e8,type:'reach',lock:CH_LOCK,goal:s=>s.alive.length>=70,g:'15억 년 안에 살아있는 종 70종',d:'바다가 12%뿐인 짠 행성. 기본 미생물은 곧바로 멸종합니다. 힌트: 높은 염도·건조·넓은 온도 내성을 함께 갖추세요.'},
+ {id:'ice',n:'얼음 밑의 생명',lv:2,star:0,planet:'얼음 바다 위성형',limit:30e8,type:'hold',lock:CH_LOCK,goal:s=>s.alive.length>=120&&!!s.ms.euk,g:'30억 년 뒤 살아있는 종 120종 이상 + 진핵세포 출현',d:'햇빛이 약해 바다 표면이 얼어붙은 위성. 열수구가 유일한 오아시스이고, 그냥 버티기만 해서는 종 다양성이 모자랍니다. 힌트: 깊은 물의 화학합성, 그리고 진화 속도.'},
+ {id:'red',n:'붉은 태양의 정원',lv:3,star:2,planet:'조석 고정 바다 행성',limit:30e8,type:'reach',lock:Object.assign({},CH_LOCK,{habitat:0.2}),goal:s=>!!s.ms.land,g:'30억 년 안에 생명을 육지에 올리기',d:'어둡고 붉은 적색왜성, 한쪽만 낮인 행성. 플레어가 잦고 물속엔 빛이 부족합니다. 바다 생물에서 출발합니다(육상성 20% 이하). 힌트: 붉은 별빛에 맞는 색소와 방사선 대비, 그 다음 육상성·건조 내성을 인공 선택과 편집으로 끌어올리세요.'},
+ {id:'giant',n:'거인의 행성',lv:3,star:0,planet:'슈퍼지구',limit:35e8,type:'reach',lock:CH_LOCK,goal:s=>!!s.ms.big,g:'35억 년 안에 몸길이 1 m 생물',d:'중력이 지구의 2배가 넘는 슈퍼지구. 큰 몸에는 튼튼한 골격과 산소가 필요합니다. 힌트: 내골격과 호기성 호흡.'},
+ {id:'stars',n:'별을 향하여',lv:5,star:0,planet:'원시 지구형',limit:50e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.civWin,g:'50억 년 안에 항성 간 문명',d:'지적이고 사회적인 종을 키워 문명을 세우고, 붕괴를 피해 다른 별까지 보내야 합니다. 힌트: 문명의 선택이 생사를 가릅니다.'},
+ {id:'mind',n:'지성을 향해',lv:4,star:0,planet:'원시 지구형',limit:25e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.ms.smart,g:'25억 년 안에 지적 생명체',d:'산소, 진핵세포, 다세포, 큰 뇌까지 모든 단계를 원핵 단세포에서부터 거쳐야 합니다. 힌트: 산소를 빨리 쌓고, 인공 선택으로 신경계를 키우세요.'},
 ];
 const CH=id=>CHALLENGES.find(c=>c.id===id);
 function genomeFromPreset(v){const base={};G.forEach(g=>base[g.k]=g.def);return E.genomeFromReal(Object.assign(base,v));}
@@ -116,9 +120,13 @@ cfg.ext={star:0,planet:0,gene:0};
 try{const raw=localStorage.getItem(LSK);if(raw){const o=JSON.parse(raw);const g=E.fromDNA(o.dna);if(g&&o.star&&o.planet&&o.sim)cfg={star:Object.assign(cfg.star,o.star),planet:Object.assign(cfg.planet,o.planet),sim:Object.assign(cfg.sim,o.sim),ext:Object.assign({star:0,planet:0,gene:0},o.ext||{}),genome:g};}}catch(e){}
 E.setGeneExt(cfg.ext.gene);
 {const t=['co2','ch4','o2'].reduce((a,k)=>a+(+cfg.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])cfg.planet[k]*=100/t;}
-function applyChallenge(id){const c=CH(id);if(!c){cfg.sim.ch='';return;}cfg.sim.ch=id;cfg.ext.star=0;cfg.ext.planet=0;Object.assign(cfg.star,STAR_PRE[c.star][1]);cfg.star.flare=E.flareAuto(cfg.star.mass);applyPlanetPreset(cfg,PLANET_PRE.find(x=>x[0]===c.planet)[1]);cfg.sim.power=1;cfg.sim.tick=1e6;}
+function applyChallenge(id){const c=CH(id);if(!c){cfg.sim.ch='';return;}cfg.sim.ch=id;cfg.ext.star=0;cfg.ext.planet=0;Object.assign(cfg.star,STAR_PRE[c.star][1]);cfg.star.flare=E.flareAuto(cfg.star.mass);applyPlanetPreset(cfg,PLANET_PRE.find(x=>x[0]===c.planet)[1]);Object.assign(cfg.sim,CH_SIM);}
+/* 도전 규칙 적용: 시뮬 설정 고정 + 시작 유전체를 상한까지 낮춤. 바뀐 형질 이름 목록을 돌려준다 */
+function chEnforce(){const c=CH(cfg.sim.ch);if(!c)return [];Object.assign(cfg.sim,CH_SIM);const g=cfg.genome,ch=[];for(const k in (c.lock||{})){const i=GI[k];if(i==null)continue;const r=E.toReal(i,g[i]);if(r>c.lock[k]+1e-12){g[i]=E.toNorm(i,c.lock[k]);ch.push(CH_GN[k]||k);}}if(ch.length){E.normShare(g);save();}return ch;}
+/* 도전 중 직접 편집: 연속 형질은 ±0.1(정규화), 버튼 형질은 한 칸까지만 */
+function chEditClamp(ref,g){if(!CH(S.cfg.ch))return g;const o=new Float32Array(g);for(let i=0;i<NG;i++){const ge=G[i];if(ge.opt){const n=ge.opt.length-1;const k0=Math.round(ref[i]*n);let k1=Math.round(o[i]*n);k1=Math.max(k0-1,Math.min(k0+1,k1));o[i]=k1/n;}else if(ge.type==='cont')o[i]=Math.max(ref[i]-0.1,Math.min(ref[i]+0.1,o[i]));}return E.normShare(o);}
 function renderModes(){const el=$('modes');if(!el)return;const c=CH(cfg.sim.ch);
- el.innerHTML=`<div class="chips"><button type="button" class="chip${!c?' on':''}" data-mode="">자유 실험</button>${CHALLENGES.map(x=>`<button type="button" class="chip${c&&c.id===x.id?' on':''}" data-mode="${x.id}">${esc(x.n)} <span class="lv">${'★'.repeat(x.lv)}</span></button>`).join('')}</div><p class="chdesc">${c?`<b>도전: ${esc(c.g)}</b> — ${esc(c.d)} 항성·행성은 고정되고, 유전체 설계와 선택으로 도전합니다.`:'항성·행성·유전체를 마음대로 정하는 실험 모드입니다. 위의 도전 과제를 고르면 목표와 제한 시간이 생깁니다.'}</p>`;
+ el.innerHTML=`<div class="chips"><button type="button" class="chip${!c?' on':''}" data-mode="">자유 실험</button>${CHALLENGES.map(x=>`<button type="button" class="chip${c&&c.id===x.id?' on':''}" data-mode="${x.id}">${esc(x.n)} <span class="lv">${'★'.repeat(x.lv)}</span></button>`).join('')}</div><p class="chdesc">${c?`<b>도전: ${esc(c.g)}</b> — ${esc(c.d)} 항성·행성은 고정되고, 유전체 설계와 선택으로 도전합니다. 도전 과제 공통 규칙: 원핵 단세포(다세포성·몸 크기·육상성·신경·골격·항온 등은 낮게)에서 출발하고, 시뮬레이션 설정(진화 속도·사건 빈도·종 구분 등)은 표준값으로 고정되며, 유전자 직접 편집은 한 번에 조금씩만 바뀝니다.`:'항성·행성·유전체를 마음대로 정하는 실험 모드입니다. 위의 도전 과제를 고르면 목표와 제한 시간이 생깁니다.'}</p>`;
  el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{applyChallenge(b.dataset.mode);save();renderModes();renderStage();});}
 function save(){try{localStorage.setItem(LSK,JSON.stringify({star:cfg.star,planet:cfg.planet,sim:cfg.sim,ext:cfg.ext,dna:E.toDNA(cfg.genome)}));}catch(e){}}
 const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};const lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
@@ -351,6 +359,7 @@ function renderStage(){
   P.innerHTML=`<div class="fig" style="aspect-ratio:2/1"><canvas id="cvSum"></canvas></div><div id="verd"></div><div class="stats" id="stSum"></div>`;
   C.innerHTML=`<div class="grp" id="grpSim"><h3>시뮬레이션 설정</h3>${SIM_P.map(p=>paramRow(p,cfg.sim,'sim',false)).join('')}</div><div class="grp"><h3>점 하나는 무엇인가요?</h3><p style="font-size:14px;color:var(--ink)">지도 위 점 하나는 개체 하나가 아니라 같은 유전형을 공유하는 <b>개체군</b>입니다. 개체군은 에너지를 모으고, 돌연변이를 지닌 새 개체군을 퍼뜨리고, 환경이 맞지 않으면 사라집니다. 유전 거리가 충분히 벌어지면 새 종이 됩니다.</p></div>`;
   bindParams(C,SIM_P,cfg.sim,()=>changed(),'sim');
+  if(CH(cfg.sim.ch)){Object.assign(cfg.sim,CH_SIM);$('grpSim').insertAdjacentHTML('afterbegin','<p class="note"><b>도전 과제 중에는 시뮬레이션 설정이 표준값으로 고정됩니다(처음 나타날 장소만 고를 수 있음).</b></p>');Object.keys(CH_SIM).forEach(k=>C.querySelectorAll('#sim_i_'+k+',[id^="sim_"][id$="_'+k+'"]').forEach(x=>{if(x.tagName==='INPUT'||x.tagName==='SELECT'||x.tagName==='BUTTON')x.disabled=true;}));}
  }
  bindXChips(C);
  changed(true);
@@ -460,6 +469,7 @@ let S=null,running=false,acc=0,speedIdx=6,layer='terrain',viewGlobe=false,colorM
 let spSort='n-',spFilt='all',spQuery='',treeMode='alive';
 const SPEEDS=[0.05,0.1,0.2,0.35,0.5,1,2,3,5,8,12,20,40];
 function startSim(skipSearch){
+ const chFix=chEnforce();if(chFix.length)setTimeout(()=>toast({kind:'ms',text:'도전 조건에 맞춰 시작 유전체를 조정했습니다: '+chFix.join(', '),y:0}),400);
  tidalSync();save();if(cfg.sim.autoSeed&&tourI<0&&!skipSearch){seedSearch();return;}S=E.init({star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome});S.noInteract=tourI>=0;decShown=false;
  firstG=E.normShare(new Float32Array(cfg.genome));anims=[];D.clearThumbs();gCache=null;overShown=false;hiSp=-1;acc=0;lastTexT=-1;dustA=0;
  $('setup').hidden=true;$('sim').hidden=false;cancelAnimationFrame(prevRAF);
@@ -1086,7 +1096,7 @@ function showSpecies(id,keepTab){
      <div class="rl" style="margin-top:8px"><label for="selS">선택 세기</label><output id="selSo">0.6</output></div><input type="range" id="selS" min="0.1" max="1" step="0.05" value="0.6">
      <button class="btn pri" id="selGo" style="margin-top:6px">인공 선택 시작${costTag(E.COST.select)}</button>
      ${sels.length?`<div style="margin-top:10px">${sels.map(se=>`<div class="selrow"><span>${esc(G[se.gi].n)} ${se.dir>0?'↑':'↓'} · 세기 ${fx(se.str,2)}</span><button class="btn sm" data-stop="${se.id}">중지</button></div>`).join('')}</div>`:''}</div>
-     <div class="grp" style="margin-bottom:10px"><h3>유전자 직접 편집</h3><p>아래 값을 바꾼 뒤 적용하세요. "전체에 적용"은 이 종의 모든 개체군을 바꾸고, "절반을 새 종으로"는 절반만 바꿔 새 종으로 갈라 비교 실험을 할 수 있습니다.</p>
+     <div class="grp" style="margin-bottom:10px"><h3>유전자 직접 편집</h3><p>${CH(S.cfg.ch)?'<b>도전 과제 중에는 한 번에 조금씩만 바뀝니다(연속 형질 ±10%, 버튼 형질 한 칸).</b> ':''}아래 값을 바꾼 뒤 적용하세요. "전체에 적용"은 이 종의 모든 개체군을 바꾸고, "절반을 새 종으로"는 절반만 바꿔 새 종으로 갈라 비교 실험을 할 수 있습니다.</p>
      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn pri sm" id="edAll">이 종 전체에 적용${costTag(E.COST.editAll)}</button><button class="btn sm" id="edSplit">절반을 새 종으로 분리${costTag(E.COST.editSplit)}</button><button class="btn sm" id="edReset">편집 되돌리기</button></div><p class="note" id="edMsg"></p></div>
      <div id="edBox">${geneEditorHTML(editG,'ed_',false)}</div>`;
     let dir=1;B.querySelectorAll('#selDir button').forEach(b=>b.onclick=()=>{dir=+b.dataset.d;B.querySelectorAll('#selDir button').forEach(x=>x.classList.toggle('on',x===b));});
@@ -1094,7 +1104,7 @@ function showSpecies(id,keepTab){
     $('selGo').onclick=()=>{if(!E.spend(S,E.COST.select)){noPower();return;}renderHUD();E.addSelection(S,id,+$('selG').value,dir,+$('selS').value);body();updSelList();};
     B.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>{E.stopSelection(S,+b.dataset.stop);body();updSelList();});
     bindGeneEditor($('edBox'),editG,'ed_',()=>{$('edMsg').textContent='편집 중 — 적용을 눌러야 반영됩니다. 유전 거리 '+fx(E.gdist(editG,g),3);});
-    const apply=mode=>{if(!E.spend(S,mode==='split'?E.COST.editSplit:E.COST.editAll)){noPower();return;}renderHUD();const t=E.editSpecies(S,id,editG,mode);if(!t)return;sp.ver=(sp.ver||0)+1;sp._V=null;t._V=null;t.ver=(t.ver||0)+1;editFor=-1;lastTexT=-1;afterSteps();renderPanel(true);showSpecies(mode==='split'?t.id:id,false);toast({kind:'ms',text:mode==='split'?'새 종으로 분리했습니다':'유전체를 다시 썼습니다',y:S.years});};
+    const apply=mode=>{if(!E.spend(S,mode==='split'?E.COST.editSplit:E.COST.editAll)){noPower();return;}renderHUD();const t=E.editSpecies(S,id,chEditClamp(sp.ref,editG),mode);if(!t)return;sp.ver=(sp.ver||0)+1;sp._V=null;t._V=null;t.ver=(t.ver||0)+1;editFor=-1;lastTexT=-1;afterSteps();renderPanel(true);showSpecies(mode==='split'?t.id:id,false);toast({kind:'ms',text:mode==='split'?'새 종으로 분리했습니다':'유전체를 다시 썼습니다',y:S.years});};
     $('edAll').onclick=()=>apply('all');$('edSplit').onclick=()=>apply('split');$('edReset').onclick=()=>{editFor=-1;showSpecies(id,true);};
    }
   }
