@@ -442,9 +442,9 @@ function drawCreaturePrev(){const cv=$('cvCrea');if(!cv)return;const {ctx,W,H}=f
 function fmtGen(y){return y<1/365?fx(y*8760,1)+'시간':y<1?fx(y*365,1)+'일':fx(y,1)+'년';}
 function verdict(){
  const el=$('verd');if(!el)return;const d=diag;const parts=Object.entries(d.parts).filter(([k,v])=>v>0.05).sort((a,b)=>b[1]-a[1]).slice(0,3);
- let cls,title;const ok=d.via>0.6&&d.net>0.045;
+ let cls,title;const esc2=d.tlEscort;const ok=esc2?(esc2.ok&&d.via>0.6):d.via>0.6&&d.net>0.045;
  if(d.s.evap){cls='bad';title='이 행성은 바다가 끓고 있어 생존이 불가능합니다';}
- else if(ok&&d.viable>0.08){cls='ok';title='살아남을 수 있습니다';}else if(d.via>0.25&&d.net>-0.01){cls='warn';title='아슬아슬합니다';}else{cls='bad';title='금방 멸종할 가능성이 큽니다';}
+ else if(ok&&(esc2||d.viable>0.08)){cls='ok';title='살아남을 수 있습니다';}else if(d.via>0.25&&d.net>-0.01){cls='warn';title='아슬아슬합니다';}else{cls='bad';title='금방 멸종할 가능성이 큽니다';}
  const ps=parts.length?'주요 부담: '+parts.map(([k])=>E.SNAMES[k]+(k==='temp'?` (최적 ${fmtGene(GI.topt,d.ph.V.topt)}, 그곳 ${fx(d.s.cell.T[d.best]-273.15,0)}°C)`:'')).join(', '):'환경 스트레스 없음';
  const tips=[];const V=d.ph.V,ph=d.ph;
  if(d.net<0.01&&ph.wP>0.25){const tb=E.pigTables(d.s.star.T);const oc=d.s.cell.ocean[d.best];let bq=0,bv=0;for(let q=0;q<256;q++){const v=oc?tb.aq[q*E.ZL+ph.zi]:tb.land[q];if(v>bv){bv=v;bq=q;}}const cur=oc?tb.aq[ph.pig*E.ZL+ph.zi]:tb.land[ph.pig];if(bv>cur*1.3)tips.push(`이 별빛과 수심에는 색소 파장 약 ${Math.round(380+bq/255*720)} nm가 유리합니다(효율 ${Math.round(cur*100)}% → ${Math.round(bv*100)}%).`);if(oc&&V.depth>0.3)tips.push('얕은 곳으로 올라오면 빛을 더 받습니다.');}
@@ -454,8 +454,8 @@ function verdict(){
  if(d.parts.oxy>0.2)tips.push('산소가 독이 됩니다. 산소 독성 내성을 높이거나 호흡 방식을 바꾸세요.');
  if(d.parts.rad>0.2)tips.push('자외선·방사선이 강합니다. 방사선 내성·외피를 높이거나 더 깊이 살게 하세요.');
  if(d.parts.size>0.2)tips.push('몸이 크면 진핵형 세포와 다세포성이 필요합니다.');
- if(d.net<0.01&&!tips.length)tips.push(`얻는 에너지가 유지비(${fx(ph.cost*100,1)}%/단계)를 못 따라갑니다. 비싼 형질을 낮추거나 영양 방식 비율을 바꿔 보세요.`);
- el.innerHTML=`<div class="verdict ${cls}"><b>${title}</b>가장 좋은 곳: ${esc(d.place)} · 살 수 있는 면적 ${Math.round(d.viable*100)}% · 에너지 수지 ${d.net>0?'흑자':'적자'} (${d.net>=0?'+':''}${fx(d.net*100,1)}%/단계)<br><span class="mut">${esc(ps)}</span>${tips.length?'<br>'+tips.map(t=>'· '+esc(t)).join('<br>'):''}</div>`;
+ if(d.net<0.01&&!tips.length&&!esc2)tips.push(`얻는 에너지가 유지비(${fx(ph.cost*100,1)}%/단계)를 못 따라갑니다. 비싼 형질을 낮추거나 영양 방식 비율을 바꿔 보세요.`);
+ el.innerHTML=`<div class="verdict ${cls}"><b>${title}</b>가장 좋은 곳: ${esc(d.place)} · 살 수 있는 면적 ${Math.round(d.viable*100)}% · 에너지 수지 ${d.net>0?'흑자':'적자'} (${d.net>=0?'+':''}${fx(d.net*100,1)}%/단계)<br><span class="mut">${esc(ps)}</span>${tips.length?'<br>'+tips.map(t=>'· '+esc(t)).join('<br>'):''}${esc2?'<br>🌱 '+esc(esc2.note):''}</div>`;
 }
 function drawSumPrev(s){const cv=$('cvSum');if(!cv)return;const {ctx,W,H}=fit(cv);const tex=document.createElement('canvas');D.texture(s,'terrain',tex);ctx.imageSmoothingEnabled=true;ctx.drawImage(tex,0,0,W,H);
  const c=diag.best;const x=((c%s.W)+0.5)/s.W*W,y=(Math.floor(c/s.W)+0.5)/s.H*H;ctx.strokeStyle='#4fe3b0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.stroke();ctx.fillStyle='#4fe3b0';ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill();
@@ -1063,7 +1063,7 @@ function paneAbout(P){P.innerHTML=`<div class="about">
 <p><b>문명</b> — 신경 복잡도 85%, 사회성 75% 이상인 다세포 진핵 동물(1 cm 이상, 개체군 5개 이상)이 나타나면 문명이 세워집니다. 시간이 1단계 = 500년으로 늦춰지고 수렵·채집부터 항성 간 문명까지 나아갑니다. 불을 쓰려면 육지와 0.1 bar 이상의 산소가 필요합니다. 산업 이후에는 CO₂를 내뿜어 기후를 바꾸고, 전쟁·기후 재앙·핵전쟁으로 무너질 수 있으며, 우주 시대에는 소행성을 막아 냅니다.</p>
 <p><b>극한 환경 잠금해제</b> — 항성·행성·유전체 설정 칸 제목 옆의 체크로 켭니다. 켜면 정상 범위를 넘는 값을 슬라이더나 숫자 칸으로 직접 넣을 수 있습니다(예: 별 질량 0.075~150 M☉, 기압 최대 2,000 bar, 최적 온도 150~600 K). 범위만 넓어질 뿐 계산은 그대로라, 8 M☉보다 무거운 별은 초신성으로 터지고, 별 표면보다 안쪽 행성은 증발하며, 약 147°C를 넘으면 단백질이 버티지 못합니다. 돌연변이율이 너무 높으면 유전 정보가 무너지는 오류 문턱도 적용됩니다.</p>
 <p><b>진화 도우미</b> — 설정 화면과 시뮬레이션 화면의 <b>도우미</b> 버튼으로 부르는 작은 조언 카드입니다. 설정 중에는 생존을 막는 원인과 고칠 칸으로 가는 버튼을, 관찰 중에는 다음 볼거리(빨리 가기 버튼), 티핑포인트 경고, 개체군 급감 원인 등을 알려 줍니다. 머리를 끌어 옮기고(빈 곳을 두 번 누르면 제자리), —로 접고, 조언마다 ×로 숨길 수 있습니다.</p>
-<p><b>유전체 맞춤</b> — <b>도우미</b> 버튼이나 도우미 카드의 제목을 두 번 누르면 열립니다. 원하는 생물을 글로 적으면(예: "추위에 강하고 똑똑한 육지 포식자, 몸길이 2 m") 낱말을 44개 형질에 대응시켜 유전체를 자동으로 맞추고, 어떤 낱말을 알아들었는지와 어떤 형질이 어떻게 바뀌는지 먼저 보여 줍니다. "아주/약간"은 세기, "~하지 않은/아닌"은 반대로 읽고, 2 m·영하 5도·pH 4 같은 숫자도 읽습니다. 큰 몸에 필요한 진핵·다세포·산소 호흡·골격 같은 전제 형질은 함께 맞춥니다. 설정 화면에서는 첫 생명을, 시뮬레이션 화면에서는 고른 종을 바꿉니다(유전자 직접 편집과 같은 신의 힘이 들고, 도전 과제에서는 시작 상한과 한 번에 ±10%·한 칸 제한이 그대로 적용됩니다).</p>
+<p><b>유전체 맞춤</b> — 시작 전 설정 화면에서 <b>도우미</b> 버튼이나 도우미 카드의 제목을 두 번 누르면 열립니다. 이 시뮬레이션에서 만들 수 있는 생물 종류(미생물·해초·풀·나무·해파리·물고기·곤충·늑대·영장류 등 36가지)가 버튼으로 나오고, 하나를 고르면 첫 생명의 유전체가 그 생물로 바뀝니다. 위쪽 스위치 ① <b>문명 지능</b>은 문명이 생길 수 있는 수준의 뇌·사회성·몸집으로 맞추고(미생물 제외), ② <b>환경까지 최적화</b>는 이 생물이 살기 좋게 별 종류·궤도·대기·바다를 자동으로 바꿉니다. 동물이나 분해자처럼 다른 생물을 먹고 사는 생물은 혼자서는 굶으므로, 시작하면 원시 생산자를 먼저 심고 생산자가 퍼지면 그 생물이 도착합니다(유전체를 손으로 바꾸면 이 동작은 꺼집니다). 도전 과제 중에는 스위치가 꺼지고 시작 상한이 적용됩니다.</p>
 <p><b>이해를 돕는 도구</b> — 밑줄 친 낱말은 눌러서 뜻을 봅니다(위쪽 <b>용어 사전</b>에 전체 목록). 위쪽 지표 칸은 지구와 비교한 값과 최근 추세를 보여 주고, 누르면 왜 변했는지 알려 줍니다. <b>이 행성은 지금</b> 칸은 상태와 다음 단계를 쉬운 말로 요약하고, 목표 탭의 <b>진화 로드맵</b>은 다음 단계까지의 진행도와 필요한 조건을 보여 줍니다. 대산화·대멸종·티핑포인트 같은 중요한 순간에는 자동으로 멈추고 설명합니다(아래 막대의 체크로 끌 수 있음).</p>
 <p><b>사건 효과의 지속</b> — 사건이 남기는 효과(먼지 겨울, 빙하기, 영양분 풍부, 진화의 대폭발 등)는 수백만~수천만 년에 걸쳐 서서히 약해집니다. 화면 위쪽에 진행 중인 효과와 남은 시간이 표시됩니다.</p>
 <p><b>시드 자동 찾기</b> — 같은 생물이라도 지형과 우연에 따라 처음에 살아남는지가 달라집니다. 시작 전에 시드 8개로 처음 1억~1.5억 년을 미리 돌려 보고 가장 번성한 시드로 시작합니다. 시뮬레이션은 결정적이어서 미리 돌린 결과가 실제 시작과 똑같이 재현됩니다.</p>
@@ -1371,11 +1371,11 @@ function hlpSetup(){const out=[];const st=cfg.star,pl=cfg.planet,sm=cfg.sim;cons
   if(pl.pres<0.05)out.push({id:'p_pres',lv:'warn',st:1,t:'대기가 아주 얇습니다',x:'기압이 낮으면 물이 쉽게 끓고 운석과 방사선을 막지 못합니다.',b:[['기압으로',()=>hlpGo('planet.pres')]]});
   // 유전체
   const parts=Object.entries(d.parts).filter(([k,v])=>v>0.15&&STRESS_GENE[k]).sort((a,b)=>b[1]-a[1]);
-  const ok=d.via>0.6&&d.net>0.045&&d.viable>0.08;
+  const ok=(d.via>0.6&&d.net>0.045&&d.viable>0.08)||!!(d.tlEscort&&d.tlEscort.ok&&d.via>0.6);
   if(parts.length&&!ok){const [k]=parts[0];const gk=STRESS_GENE[k];let x=`첫 생물에게 가장 큰 부담은 ${E.SNAMES[k]}입니다.`;
    if(k==='temp')x+=` 가장 살기 좋은 곳의 온도는 ${fx(d.s.cell.T[d.best]-273.15,0)}°C인데, 최적 온도는 ${fmtGene(GI.topt,d.ph.V.topt)}입니다.`;
    out.push({id:'g_'+k,lv:'bad',st:2,t:`부담: ${E.SNAMES[k]}`,x:x+` "${gName(gk)}" 유전자를 조정해 보세요.`,b:[[`${gName(gk)}(으)로`,()=>hlpGo(gk)]]});}
-  if(d.net<0){const V=d.ph.V,ph=d.ph;let x='얻는 에너지보다 쓰는 에너지가 많습니다.',bt=[['광합성 비중으로',()=>hlpGo('photo')]];
+  if(d.net<0&&!d.tlEscort){const V=d.ph.V,ph=d.ph;let x='얻는 에너지보다 쓰는 에너지가 많습니다.',bt=[['광합성 비중으로',()=>hlpGo('photo')]];
    if(ph.wP>0.4&&V.depth>0.6){x+=' 깊은 물을 좋아하는데 광합성 비중이 높습니다 — 빛은 깊이 들어가지 못합니다.';bt=[['수심 선호로',()=>hlpGo('depth')],['화학합성 비중으로',()=>hlpGo('chemo')]];}
    else if(ph.wC>0.4&&V.depth<0.4){x+=' 화학합성은 깊은 해저 열수구 근처에서 잘 됩니다.';bt=[['수심 선호로',()=>hlpGo('depth')]];}
    else if(ph.wP>0.4)x+=' 이 별빛에 맞는 색소 파장을 고르면 광합성 효율이 오릅니다.',bt.push(['색소 파장으로',()=>hlpGo('pigment')]);
@@ -1423,7 +1423,7 @@ function hlpTick(){ffDone();const el=$('hlp');if(!el||HLP.drag)return;if(!HLP.op
  const show=list.filter(a=>!HLP.dis.has(a.id)).slice(0,3);
  const sig=(onSetup?'s':'m')+HLP.min+show.map(a=>a.id+a.t+a.x).join('|');if(sig===HLP.sig)return;HLP.sig=sig;
  el.classList.toggle('min',HLP.min);
- el.innerHTML=`<div class="hlph" id="hlpH" title="끌어서 옮기기 · 제목을 두 번 누르면 유전체 맞춤 · 빈 곳을 두 번 누르면 제자리로"><span class="hlpd"></span><b>진화 도우미</b><span class="mut">${onSetup?'설정 조언':'관찰 조언'}${HLP.min&&show.length?` · ${show.length}`:''}</span><button type="button" class="hlpbt" id="hlpMin" aria-label="${HLP.min?'펼치기':'접기'}">${HLP.min?'＋':'—'}</button><button type="button" class="hlpbt" id="hlpX" aria-label="도우미 닫기">×</button></div>
+ el.innerHTML=`<div class="hlph" id="hlpH" title="끌어서 옮기기 · 설정 화면에서 제목을 두 번 누르면 유전체 맞춤 · 빈 곳을 두 번 누르면 제자리로"><span class="hlpd"></span><b>진화 도우미</b><span class="mut">${onSetup?'설정 조언':'관찰 조언'}${HLP.min&&show.length?` · ${show.length}`:''}</span><button type="button" class="hlpbt" id="hlpMin" aria-label="${HLP.min?'펼치기':'접기'}">${HLP.min?'＋':'—'}</button><button type="button" class="hlpbt" id="hlpX" aria-label="도우미 닫기">×</button></div>
  ${HLP.min?'':`<div class="hlpb">${show.length?show.map(a=>`<div class="hi ${a.lv}" data-id="${a.id}"><div class="hit"><b>${esc(a.t)}</b><button type="button" class="hx" data-x="${a.id}" aria-label="이 조언 숨기기">×</button></div><p>${esc(a.x)}</p>${a.b&&a.b.length?`<div class="hib">${a.b.map((bb,i)=>`<button type="button" class="btn sm" data-b="${a.id}:${i}">${esc(bb[0])}</button>`).join('')}</div>`:''}</div>`).join(''):'<p class="mut" style="margin:4px 0">지금은 특별히 알려 줄 것이 없습니다. 상황이 바뀌면 조용히 알려 드릴게요.</p>'}</div>`}`;
  const map={};show.forEach(a=>map[a.id]=a);
  el.querySelectorAll('[data-b]').forEach(bt=>bt.onclick=()=>{const [id,i]=bt.dataset.b.split(':');const a=map[id];if(a&&a.b[+i])a.b[+i][1]();HLP.sig='';setTimeout(hlpTick,50);});
@@ -1525,5 +1525,5 @@ window.EVO_UI={get S(){return S;},get running(){return running;},set running(v){
  withView(v,fn){const o=S,tm=treeMode,cc=E.civCandidate;S=v;treeMode='alive';if('cand' in v)E.civCandidate=()=>v.cand;try{return fn();}finally{S=o;treeMode=tm;E.civCandidate=cc;}}};
 /* 유전체 맞춤(tailor.js)이 쓰는 연결 고리 */
 window.EVO_TL={get cfg(){return cfg;},get S(){return S;},get step(){return step;},get tourI(){return tourI;},get sheetLock(){return sheetLock;},get editFor(){return editFor;},set editFor(v){editFor=v;},set lastTexT(v){lastTexT=v;},
- E,G,GI,NG,$,esc,fmtGene,CH,chEditClamp,spMean,costTag,glossify,openSheet,closeSheet,toast,save,changed,renderStage,goStep,noPower,renderHUD,renderPanel,afterSteps,hlpShow,HLP};
+ E,G,GI,NG,$,esc,fmtGene,CH,chEditClamp,spMean,costTag,glossify,openSheet,closeSheet,toast,save,changed,renderStage,goStep,noPower,renderHUD,renderPanel,afterSteps,hlpShow,HLP,STAR_PRE,PLANET_PRE,GENOME_PRE,applyPlanetPreset,genomeFromPreset,starL,PLANET_G,STAR_P,clamp};
 }

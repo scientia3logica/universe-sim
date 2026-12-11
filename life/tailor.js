@@ -1,255 +1,187 @@
-/* 유전체 맞춤: 도우미 버튼(또는 도우미 카드 제목)을 두 번 누르면, 사용자가 글로 적은 생물 모습에 맞춰 유전체를 자동으로 고친다.
-   서버·AI 없이 브라우저 안에서 한국어/영어 낱말을 형질 규칙에 대응시킨다. ui.js(또는 ui.en.js) 다음에 불러온다(같은 전역 이름을 쓴다).
-   - 설정 화면: 첫 생명 유전체(cfg.genome)를 바꾼다. 도전 과제면 시작 유전체 상한(lock)을 넘지 않는다.
-   - 시뮬레이션 화면: 고른 종을 '유전자 직접 편집'과 같은 길로 바꾼다(신의 힘, 도전 과제의 ±10%·한 칸 제한 그대로). */
+/* 유전체 맞춤: 설정(시작 전) 화면에서 도우미 버튼이나 도우미 카드 제목을 두 번 누르면 열린다.
+   이 시뮬에서 만들 수 있는 생물 종류(엔진의 '지구에서 비슷한 생물' 분류와 같은 목록)를 버튼으로 보여 주고, 하나를 고르면 첫 생명 유전체를 그 생물로 바꾼다.
+   위쪽 스위치: ① 문명 지능(문명이 생길 수 있는 수준의 뇌·사회성·몸집) ② 환경까지 최적화(이 생물에 맞게 항성·행성 조건을 찾아 바꿈).
+   ui.js(또는 ui.en.js)의 window.EVO_TL 연결 고리를 쓴다. */
 (function(){
 'use strict';
 const U=window.EVO_TL;if(!U)return;
-const {E,G,GI,NG,$,esc,fmtGene,CH,chEditClamp,spMean,costTag,glossify,openSheet,closeSheet,toast,save,changed,renderStage,goStep,noPower,renderHUD,renderPanel,afterSteps,hlpShow,HLP}=U;
+const {E,GI,NG,$,esc,CH,openSheet,closeSheet,toast,save,changed,renderStage,goStep,hlpShow,HLP,STAR_PRE,PLANET_PRE,applyPlanetPreset,genomeFromPreset,starL,clamp}=U;
 const TL_EN=window.EVO_LANG==='en';
 const L=(ko,en)=>TL_EN?en:ko;
 
-/* ---------- 규칙 ----------
-   re: 찾을 낱말(소문자로 바꾼 글에서), set: 형질 실제값(또는 현재값→새값 함수), neg: 부정 표현일 때 값(없으면 연속 형질만 뒤집음)
-   앞쪽 규칙이 찾은 글자는 지워서 뒤쪽 규칙이 다시 잡지 않는다(예: '냉혈'이 '추위' 규칙에 걸리지 않게). */
-const SZ=v=>v; // 몸 크기(m)
-const addBits=b=>cur=>((cur|0)|b)&127;
-const R=[];
-const rule=(ko,en,re,set,o)=>R.push(Object.assign({ko,en,re,set},o||{}));
-// 생물 원형(여러 형질을 한꺼번에)
-rule('사람 같은 지적 생물','human-like','인간|사람|human(oid)?s?',{size:1.7,cell:1,multicell:0.9,habitat:0.9,dryTol:0.5,skeleton:3,thermo:2,neural:0.9,sensing:0.8,social:0.85,parental:0.85,fecund:1,maturity:0.15,aerobic:2,vasc:2,hetero:1,photo:0,chemo:0,motility:0.7,repro:32,symmetry:2});
-rule('공룡형','dinosaur','공룡|dinosaurs?|dino',{size:6,cell:1,multicell:0.9,habitat:0.9,skeleton:3,thermo:1,aerobic:2,vasc:2,hetero:1,photo:0,chemo:0,motility:0.6,repro:32,symmetry:2,fecund:12});
-rule('상어형','shark','상어|sharks?',{size:3,cell:1,multicell:0.9,habitat:0,depth:0.3,skeleton:3,aerobic:2,vasc:2,hetero:1,photo:0,chemo:0,aggress:0.9,motility:0.9,sensing:0.8,symmetry:2});
-rule('고래형','whale','고래|whales?',{size:18,cell:1,multicell:0.9,habitat:0,depth:0.3,skeleton:3,thermo:2,aerobic:2,vasc:2,hetero:1,photo:0,chemo:0,social:0.7,neural:0.65,parental:0.8,fecund:1,maturity:0.15,motility:0.7,migrate:0.7,symmetry:2});
-rule('물고기형','fish','물고기|어류|fish(es)?',{size:0.25,cell:1,multicell:0.85,habitat:0,skeleton:3,aerobic:2,vasc:2,hetero:1,photo:0,chemo:0,motility:0.75,fecund:500,repro:16,symmetry:2});
-rule('해파리형','jellyfish','해파리|jelly ?fish',{size:0.15,cell:1,multicell:0.6,habitat:0,depth:0.15,skeleton:1,symmetry:1,toxin:0.75,motility:0.3,hetero:1,photo:0,chemo:0,aggress:0.4});
-rule('문어·오징어형','octopus/squid','문어|오징어|octop(us|i)|squids?|cephalopods?',{size:0.6,cell:1,multicell:0.85,habitat:0,depth:0.4,skeleton:0,neural:0.7,sensing:0.85,camo:0.85,motility:0.8,hetero:1,photo:0,chemo:0,aggress:0.6,aerobic:2,vasc:2,symmetry:2});
-rule('늑대형','wolf','늑대|wol(f|ves)',{size:1.3,cell:1,multicell:0.9,habitat:0.9,skeleton:3,thermo:2,aerobic:2,vasc:2,hetero:1,photo:0,chemo:0,aggress:0.85,social:0.8,motility:0.85,sensing:0.75,parental:0.6,repro:32,symmetry:2});
-rule('개미형','ant','개미|ants?\\b',{size:0.005,cell:1,multicell:0.8,habitat:0.85,skeleton:2,social:0.95,hetero:1,photo:0,chemo:0,motility:0.6,repro:32,symmetry:2});
-rule('곤충형','insect','곤충|벌레|절지|insects?|bugs?\\b|arthropods?',{size:0.015,cell:1,multicell:0.8,habitat:0.85,dryTol:0.5,skeleton:2,aerobic:2,vasc:1,hetero:1,photo:0,chemo:0,motility:0.7,fecund:300,repro:32,symmetry:2});
-rule('버섯·균류형','fungus','버섯|균류|곰팡이|fung(us|i|al)|mushrooms?|molds?|moulds?',{cell:1,multicell:0.55,size:0.05,hetero:1,photo:0,chemo:0,aggress:0,motility:0,repro:4|8,dormancy:0.7,dispersal:0.85,habitat:0.7,symbio:0.6});
-rule('나무형','tree','나무|trees?\\b',{photo:1,chemo:0,hetero:0,oxygenic:1,pigment:670,cell:1,multicell:0.9,size:10,skeleton:3,habitat:0.9,aerobic:2,vasc:2,motility:0,dispersal:0.7,repro:4|32,fecund:1000,maturity:0.15});
-rule('이끼형','moss','이끼|moss(es)?',{photo:1,chemo:0,hetero:0,oxygenic:1,pigment:670,cell:1,multicell:0.7,size:0.01,habitat:0.75,dryTol:0.8,dormancy:0.6,motility:0,repro:4});
-rule('플랑크톤형','plankton','플랑크톤|plankton',{size:2e-5,depth:0.05,habitat:0,dispersal:0.7,motility:0.25});
-rule('미생물형','microbe','미생물|세균|박테리아|microb(e|es|ial)|bacteri(a|um|al)|germs?',{size:2e-6,cell:0,multicell:0,neural:0,skeleton:0,thermo:0,vasc:0,repro:1});
-// 영양 방식
-rule('열수구 화학합성','hydrothermal vent','열수구|심해 ?분출|hydrothermal|(deep[- ]sea )?vents?\\b',{chemo:0.85,photo:0.02,hetero:0.13,depth:0.85,topt:340});
-rule('화학합성','chemosynthesis','화학 ?합성|chemosynth\\w*',{chemo:0.85,photo:0.03,hetero:0.12});
-rule('광합성 생산자','photosynthesis','광합성|식물|녹조|photosynth\\w*|plants?\\b|algae|algal',{photo:0.92,chemo:0.02,hetero:0.06,oxygenic:1,motility:0.05,aggress:0});
-rule('초식','herbivore','초식|풀을 먹|풀 먹|herbivor\\w*|graz(er|ers|ing)',{hetero:1,photo:0,chemo:0,aggress:0.2,motility:0.55});
-rule('분해·청소','decomposer/scavenger','분해자|분해하|청소부|청소동물|사체|부패|scaveng\\w*|decompos\\w*|detritivor\\w*',{hetero:1,photo:0,chemo:0,aggress:0});
-rule('포식자','predator','포식|육식|사냥|맹수|최상위|predat\\w*|carnivor\\w*|hunt(er|ers|ing|s)?|apex',{hetero:1,photo:0,chemo:0,aggress:0.85,motility:0.8,sensing:0.7},{neg:{aggress:0}});
-// 생식·생활사 (빠른/느린 같은 일반 낱말보다 먼저)
-rule('빠른 진화','fast evolution','빨리 진화|빠른 진화|빠르게 진화|빠른 세대|세대가 짧|fast[- ]evolving|evolves? (fast|quickly)|rapid(ly)? evolv\\w*|short generations?',{maturity:0.9,mutrate:5e-8});
-rule('빠른 성장','fast growth','성장이 빠|빨리 자라|빠르게 자라|빠른 성장|fast[- ]growing|grows? (fast|quickly)|rapid growth',{growth:0.9},{neg:{growth:0.3}});
-rule('무성생식','asexual','무성 ?생식|분열로|복제로|asexual\\w*|clon(al|es|ing)',{repro:1|2});
-rule('유성생식','sexual','유성 ?생식|암수|짝짓기|sexual(ly)?|mating',{repro:addBits(32)});
-rule('다산','many offspring','다산|많이 낳|알을 많이|새끼를 많이|번식력|prolific|fertile|many (offspring|eggs|young)|lots of (eggs|offspring)|r[- ]strateg\\w*',{fecund:2000,parental:0.05},{neg:{fecund:3,parental:0.7}});
-rule('정성 어린 양육','parental care','양육|돌보|돌봄|적게 낳|parental care|nurtur\\w*|cares? for (its |their )?young|k[- ]strateg\\w*',{parental:0.85,fecund:3},{neg:{parental:0}});
-rule('장수','long-lived','장수|오래 사는|오래 살|수명이 긴|long[- ]lived|longevity|lives? long',{maturity:0.12},{neg:{maturity:0.85}});
-rule('휴면·포자','dormancy','휴면|포자|겨울잠|동면|dorman\\w*|spores?|hibernat\\w*',{dormancy:0.85,repro:addBits(4)},{neg:{dormancy:0.05}});
-rule('돌연변이 많음','high mutation','돌연변이|변이가 많|mutat\\w*',{mutrate:1e-7},{neg:{mutrate:1e-9}});
-rule('공생','symbiosis','공생|symbio\\w*|mutualis\\w*',{symbio:0.85});
-rule('질소 고정','nitrogen fixing','질소 ?고정|nitrogen[- ]fix\\w*',{nfix:0.75});
-rule('계절 이동','migration','계절 이동|철새|회유|이주|migrat\\w*',{migrate:0.85,motility:cur=>Math.max(cur,0.6)});
-rule('멀리 퍼짐','dispersal','멀리 퍼|퍼뜨|씨앗|확산|dispers\\w*|seeds?\\b|spread(s|ing)? (far|widely)',{dispersal:0.85});
-rule('에너지 저장','energy storage','저장|지방|비축|굶주림|굶어도|fat reserves?|stores? energy|starvation|storage',{storage:0.85});
-// 몸 구조
-rule('온혈','warm-blooded','온혈|항온|정온|warm[- ]blooded|endotherm\\w*',{thermo:2});
-rule('냉혈','cold-blooded','냉혈|변온|cold[- ]blooded|ectotherm\\w*',{thermo:0});
-rule('비대칭','asymmetric','비대칭|asymmetr\\w*',{symmetry:0});
-rule('방사 대칭','radial','방사 ?대칭|radial(ly)?( symmetr\\w*)?',{symmetry:1});
-rule('좌우 대칭','bilateral','좌우 ?대칭|bilateral\\w*',{symmetry:2});
-rule('외골격','exoskeleton','외골격|갑각|exoskelet\\w*|crustacean\\w*',{skeleton:2});
-rule('내골격(뼈)','endoskeleton','척추|내골격|뼈|vertebrat\\w*|bon(e|es|y)\\b|endoskelet\\w*|skelet\\w*',{skeleton:3,cell:1,multicell:cur=>Math.max(cur,0.8)});
-rule('다세포','multicellular','다세포|multicell\\w*',{cell:1,multicell:0.8},{neg:{multicell:0}});
-rule('단세포','single-celled','단세포|unicell\\w*|single[- ]cell\\w*',{multicell:0,size:cur=>Math.min(cur,2e-5)});
-rule('진핵','eukaryote','진핵|eukaryot\\w*',{cell:1},{neg:{cell:0}});
-rule('원핵','prokaryote','원핵|prokaryot\\w*|archae\\w*',{cell:0,multicell:0,size:cur=>Math.min(cur,1e-5)});
-rule('순환계','circulatory system','혈관|심장|순환계|blood vessels?|heart|circulat\\w*',{vasc:2});
-rule('산소 호흡','aerobic','호기성|산소 호흡|산소를 쓰|산소로 숨|aerobic|breath(e|es|ing) oxygen',{aerobic:2,o2tol:cur=>Math.max(cur,0.5)},{neg:{aerobic:0}});
-rule('혐기성','anaerobic','혐기|산소 없이|무산소|anaerobic|without oxygen',{aerobic:0});
-rule('산소 내성','oxygen tolerant','산소에 강|산소 내성|oxygen[- ]toleran\\w*',{o2tol:0.85});
-// 감각·행동
-rule('뛰어난 감각','keen senses','눈이 좋|눈이 밝|큰 눈|시각|시력|감각|오감|keen|eyes?\\b|eyesight|vision|senses?\\b|sensory',{sensing:0.85},{neg:{sensing:0.05}});
-rule('지능','intelligence','똑똑|지능|영리|지적|총명|두뇌|뇌|머리가 좋|머리 좋|smart|intelligen\\w*|clever|brain\\w*|wise|sapien\\w*|sentient',{neural:0.85,sensing:cur=>Math.max(cur,0.6),cell:1,multicell:cur=>Math.max(cur,0.85)},{neg:{neural:0}});
-rule('혼자 삶','solitary','혼자|단독|홀로|solitary|loners?|alone',{social:0});
-rule('사회성','social','사회|무리|떼를|떼로|군집|협동|집단|social\\w*|packs?\\b|herds?\\b|swarm\\w*|colon(y|ies|ial)|cooperat\\w*|groups?\\b',{social:0.85},{neg:{social:0}});
-rule('공격적','aggressive','공격적|사나운|사납|난폭|흉포|aggressiv\\w*|fierce|feroci\\w*|violent',{aggress:0.85},{neg:{aggress:0.05}});
-rule('온순','gentle','온순|순한|순하|평화|얌전|gentle|peaceful|docile|harmless|friendly',{aggress:0,toxin:0});
-rule('독','poisonous','독(?!특|립|서|일|창|자|재)|poison\\w*|venom\\w*|toxi(c|n|ns)\\b',{toxin:0.85},{neg:{toxin:0}});
-rule('위장','camouflage','위장|보호색|숨어|숨는|camouflag\\w*|stealth\\w*|hid(den|es|ing)',{camo:0.85},{neg:{camo:0}});
-rule('단단한 껍질','armor','갑옷|껍질|껍데기|단단|딱딱|armou?r\\w*|shell\\w*|carapace|tough|hard[- ]bodied',{armor:0.85},{neg:{armor:0.05}});
-rule('고착 생활','sessile','고착|정착해|붙어 사|움직이지 않|움직이지 못|sessile|immobile|stationary|rooted',{motility:0.02});
-rule('빠름','fast','빠른|빠르|빨리|날쌘|날렵|민첩|재빠|fast|swift|agile|quick\\w*|speedy',{motility:0.9},{neg:{motility:0.15}});
-rule('느림','slow','느린|느리|느릿|굼뜬|slow\\w*|sluggish',{motility:0.15});
-// 사는 곳
-rule('해안·양서','coastal/amphibious','해안|갯벌|바닷가|물가|양서|coast\\w*|shore\\w*|tidal|intertidal|amphibi\\w*|semi[- ]aquatic',{habitat:0.5,dryTol:cur=>Math.max(cur,0.3)});
-rule('심해','deep sea','심해|깊은 바다|깊은 물|깊은 곳|deep[- ]?(sea|ocean|water)s?|abyss\\w*|benthic',{depth:0.9,habitat:0},{neg:{depth:0.1}});
-rule('얕은 물·수면','shallow water','얕은|수면|표층|shallow|surface',{depth:0.05});
-rule('민물','fresh water','민물|담수|호수|강물|fresh ?water|rivers?\\b|lakes?\\b|ponds?\\b',{saltopt:2,habitat:0});
-rule('물속','aquatic','물속|수생|수중|바다|해양|헤엄|aquatic|marine|oceans?\\b|seas?\\b|underwater|swim\\w*',{habitat:0},{neg:{habitat:0.85}});
-rule('사막·건조','desert/dry','사막|건조|가뭄|메마른|dry|desert\\w*|drought|arid',{dryTol:0.85,habitat:cur=>Math.max(cur,0.75),ttol:cur=>Math.max(cur,30)},{neg:{dryTol:0.05}});
-rule('육지','land','육지|육상|땅|뭍|지상|land\\w*|terrestrial|ground|walk\\w*',{habitat:0.9,dryTol:cur=>Math.max(cur,0.45)},{neg:{habitat:0}});
-// 환경 내성
-rule('넓은 온도 내성','wide temperature tolerance','온도 변화에 강|기온 변화|넓은 온도|강인|튼튼|hardy|robust|wide temperature|temperature[- ]toleran\\w*',{ttol:45});
-rule('방사선 내성','radiation resistant','방사선|자외선|radiation|radioresist\\w*|uv\\b|ultraviolet',{radres:0.92},{neg:{radres:0.1}});
-rule('고염(짠물)','salt-loving','짠|염분|소금|고염|염도|salt\\w*|saline|halophil\\w*|briny',{saltopt:150},{neg:{saltopt:5}});
-rule('산성 환경','acidic','산성|acid\\w*',{phopt:3});
-rule('알칼리 환경','alkaline','알칼리|염기성|alkalin\\w*',{phopt:10.5});
-rule('더위에 강함','heat-loving','뜨거운|뜨겁|더운|더위|고온|열대|열에|화산|hot\\b|heat\\w*|tropic\\w*|thermophil\\w*|warm\\b|volcan\\w*',{topt:335,ttol:cur=>Math.max(cur,20)},{neg:{topt:280}});
-rule('추위에 강함','cold-tolerant','추운|추위|춥|한랭|얼음|극지|빙하|눈 덮|cold\\b|cold[- ]toleran\\w*|ice\\b|icy|arctic|antarctic|polar|frost\\w*|frozen|freez\\w*|psychrophil\\w*',{topt:276,ttol:cur=>Math.max(cur,24)},{neg:{topt:320}});
-// 크기 (마지막 쪽: '큰 눈' 같은 말이 먼저 잡히도록)
-rule('거대함','huge','거대|거인|어마어마|huge|giant|gigantic|enormous|colossal|massive',{size:cur=>Math.max(cur,8),cell:1,multicell:cur=>Math.max(cur,0.9)});
-rule('큰 몸','big','큰|크고|크게|크지|커다란|대형|덩치|큼직|big|large|bigger|tall',{size:cur=>Math.max(cur,1.2),cell:1,multicell:cur=>Math.max(cur,0.85)},{neg:{size:cur=>Math.min(cur,5e-4)}});
-rule('작은 몸','small','작은|작고|작게|작지|조그만|자그마|소형|미세|tiny|small|little|minute|micro\\w*|miniature',{size:cur=>Math.min(cur,5e-4)},{neg:{size:cur=>Math.max(cur,0.5),cell:1,multicell:cur=>Math.max(cur,0.8)}});
-// 체색
-const HUES=[['빨간|붉은|빨강|적색|red','빨강','red',0],['주황|오렌지|orange','주황','orange',30],['노란|노랑|금빛|황금|yellow|golden','노랑','yellow',55],['초록|녹색|연두|green','초록','green',120],['파란|파랑|푸른|청색|하늘색|blue','파랑','blue',215],['보라|자주|purple|violet','보라','purple',280],['분홍|핑크|pink','분홍','pink',330]];
-for(const [re,ko,en,h] of HUES)rule('체색 '+ko,en+' body',re.split('|').map(w=>w+(/[a-z]/.test(w)?'\\b':'')+'(?:\\s*(?:색|빛|몸|colou?r(?:ed)?|body|skin))?').join('|'),{hue:h});
-// 영어 낱말은 앞쪽 낱말 경계를 붙인다(tolerant 속 ant, swarm 속 warm, island 속 land를 잡지 않게)
-function wb(re){const out=[];let d=0,cur='';for(let i=0;i<re.length;i++){const c=re[i];if(c==='\\'){cur+=c+re[++i];continue;}if(c==='(')d++;else if(c===')')d--;if(c==='|'&&d===0){out.push(cur);cur='';}else cur+=c;}out.push(cur);
- return out.map(x=>/^\(?[a-z]/.test(x)?'\\b'+x:x).join('|');}
-for(const r of R){r.rx=new RegExp(wb(r.re),'g');}
-
-const STRONG=/(아주|매우|엄청|굉장히|굉장한|정말|무척|극도로|극히|최고로|가장|너무|very|extremely|super|ultra|highly|really|incredibly|most)\s*$/;
-const WEAK=/(약간|조금|살짝|다소|좀|적당히|slightly|somewhat|a bit|a little|mildly|moderately|fairly)\s*$/;
-const NEG_BEFORE=/(안\s*|못\s*|비|not\s+(very\s+)?|no\s+|non-?|without\s+|never\s+|(is|are|do|does)n'?t\s+(very\s+)?|sensitive to\s+|intolerant (of|to)\s+|weak (to|against)\s+|hat(e|es)\s+|avoid(s)?\s+)$/;
-const NEG_AFTER=/^[가-힣]{0,4}\s*(지\s*않|지\s*마|지\s*못|않|없|말고|아닌|아니|빼고|싫|에\s*약|에\s*취약|하지 않)/;
-const NUMS=[
- // 몸 크기
- {re:/(\d+(?:\.\d+)?)\s*(km|킬로미터|cm|센티미터|센티|mm|밀리미터|밀리|µm|um|마이크로미터|마이크로|미터|m)(?![a-z])/g,f:(m)=>{const v=+m[1];const u=m[2];const k=/^(km|킬로)/.test(u)?1000:/^(cm|센티)/.test(u)?0.01:/^(mm|밀리)/.test(u)?0.001:/^(µm|um|마이크로)/.test(u)?1e-6:1;return {k:'size',v:v*k,lab:m[0].trim()};}},
- // 최적 온도
- {re:/(영하\s*)?(-?\d+(?:\.\d+)?)\s*(°c|℃|도씨|도|degrees?\s*c?)/g,f:(m)=>{let v=+m[2];if(m[1])v=-Math.abs(v);return {k:'topt',v:v+273.15,lab:m[0].trim()};}},
- // pH
- {re:/ph\s*(\d+(?:\.\d+)?)/g,f:(m)=>({k:'phopt',v:+m[1],lab:m[0].trim()})},
+/* ---------- 생물 종류 ----------
+   각 항목은 기본 유전체에 덮어쓸 형질 실제값. 엔진의 longDesc 분류(지구에서 비슷한 생물)가 이름과 같게 나오도록 맞춘 값이다. */
+const AN={cell:1,multicell:0.8,aerobic:2,o2tol:0.7,photo:0,chemo:0,hetero:1,symmetry:2,repro:16|8,vasc:1,hgt:0,topt:293,ttol:20,depth:0.2,habitat:0,nfix:0,growth:0.5};
+const LAND={habitat:0.9,dryTol:0.6,repro:32,saltopt:5,radres:0.6,vasc:2};
+const PL={photo:1,chemo:0,hetero:0,oxygenic:1,pigment:670,cell:1,aerobic:2,o2tol:0.7,motility:0,hgt:0,topt:293,ttol:22,aggress:0};
+const a=(...o)=>Object.assign({},...o);
+const KINDS=[
+ {g:'micro',id:'cyano',e:'🟢',ko:'시아노박테리아',en:'Cyanobacteria',dk:'물을 쪼개 산소를 내놓는 광합성 세균',de:'Photosynthetic bacteria that split water and release oxygen',v:{photo:0.9,chemo:0.02,hetero:0.08,oxygenic:1,pigment:680,aerobic:1,o2tol:0.55,topt:303,ttol:18,depth:0.12,radres:0.45,nfix:0.5,hgt:0.4}},
+ {g:'micro',id:'purple',e:'🟣',ko:'홍색세균',en:'Purple bacteria',dk:'황화수소를 쓰는 원시 광합성 세균',de:'Primitive photosynthesis using hydrogen sulfide',v:{photo:0.9,chemo:0.05,hetero:0.05,oxygenic:0,pigment:800,depth:0.03,ttol:25,topt:305}},
+ {g:'micro',id:'vent',e:'🌋',ko:'열수구 화학합성 세균',en:'Vent chemosynthetic microbe',dk:'심해 열수구의 화학 에너지로 사는 세균',de:'Lives on chemical energy at deep-sea vents',v:{photo:0.05,chemo:0.8,hetero:0.15,pigment:850,topt:330,ttol:18,depth:0.8,o2tol:0.1,nfix:0.2,hgt:0.5}},
+ {g:'micro',id:'extremo',e:'🔥',ko:'극한 고세균',en:'Extremophile archaea',dk:'뜨겁고 짜고 산성인 곳에서도 사는 미생물',de:'Thrives where it is hot, salty and acidic',v:{photo:0,chemo:0.9,hetero:0.1,topt:355,ttol:25,phopt:2.5,saltopt:150,radres:0.95,dormancy:0.6,depth:0.85,armor:0.4,repro:1|4,dryTol:0.8,hgt:0.4}},
+ {g:'micro',id:'rot',e:'🍂',ko:'부패 세균',en:'Decomposer bacteria',dk:'죽은 생물과 유기물을 분해',de:'Breaks down dead matter',v:{photo:0,chemo:0.05,hetero:0.95,aggress:0.1,motility:0.2}},
+ {g:'micro',id:'predbac',e:'🎯',ko:'포식성 세균',en:'Predatory bacteria',dk:'다른 세균을 공격해 먹는 세균',de:'Bacteria that attack other bacteria',v:{photo:0,chemo:0,hetero:1,aggress:0.7,motility:0.6,sensing:0.2}},
+ {g:'micro',id:'amoeba',e:'🫧',ko:'아메바·짚신벌레',en:'Amoeba / paramecium',dk:'먹이를 삼키는 단세포 진핵생물',de:'Single-celled eukaryote that engulfs prey',v:{cell:1,multicell:0,size:5e-5,photo:0,chemo:0,hetero:1,aggress:0.7,motility:0.6,sensing:0.2,aerobic:1,o2tol:0.5,hgt:0.05}},
+ {g:'micro',id:'yeast',e:'🍞',ko:'효모·단세포 곰팡이',en:'Yeast',dk:'유기물을 분해하는 단세포 균류',de:'Single-celled fungus living on organic matter',v:{cell:1,multicell:0,size:8e-6,photo:0,chemo:0,hetero:1,aggress:0,motility:0,repro:2|4,aerobic:1,o2tol:0.5,hgt:0.05}},
+ {g:'micro',id:'volvox',e:'🟩',ko:'볼복스(군체 조류)',en:'Volvox (colonial alga)',dk:'세포가 공처럼 모인 광합성 군체',de:'Photosynthetic cells forming a ball-shaped colony',v:{cell:1,multicell:0.3,size:5e-4,photo:0.9,hetero:0.1,chemo:0,oxygenic:1,pigment:680,motility:0.4,aerobic:1,o2tol:0.6,hgt:0.05}},
+ {g:'plant',id:'seaweed',e:'🌿',ko:'해초(미역·녹조류)',en:'Seaweed / green algae',dk:'얕은 바다의 다세포 조류',de:'Multicellular algae of shallow seas',v:a(PL,{multicell:0.7,size:0.2,habitat:0,depth:0.08,repro:4|16,vasc:0,fecund:500})},
+ {g:'plant',id:'kelp',e:'🌊',ko:'다시마(거대 해조류)',en:'Kelp',dk:'바닷속 숲을 이루는 거대 해조류',de:'Giant algae forming underwater forests',v:a(PL,{multicell:0.85,size:6,habitat:0,depth:0.1,repro:4|16,vasc:1,fecund:1000,maturity:0.3})},
+ {g:'plant',id:'moss',e:'🍀',ko:'이끼',en:'Moss',dk:'메마름을 버티는 작은 육상 식물',de:'Small land plant that survives drying',v:a(PL,{multicell:0.7,size:0.01,habitat:0.75,dryTol:0.8,dormancy:0.6,repro:4|32,saltopt:5,radres:0.6,vasc:0})},
+ {g:'plant',id:'grass',e:'🌾',ko:'풀·관목',en:'Grass / shrub',dk:'관다발이 있는 육상 식물',de:'Land plant with vascular tissue',v:a(PL,{multicell:0.85,size:0.4,habitat:0.9,dryTol:0.6,skeleton:1,vasc:2,repro:4|32,fecund:500,dispersal:0.7,saltopt:5,radres:0.6})},
+ {g:'plant',id:'tree',e:'🌳',ko:'나무',en:'Tree',dk:'목질 줄기로 높이 자라는 식물',de:'Grows tall on a woody trunk',v:a(PL,{multicell:0.9,size:12,habitat:0.9,dryTol:0.6,skeleton:3,vasc:2,repro:4|32,fecund:1000,dispersal:0.7,maturity:0.15,saltopt:5,radres:0.6})},
+ {g:'plant',id:'tubeworm',e:'🪸',ko:'열수구 관벌레 군체',en:'Vent tubeworm colony',dk:'공생 세균의 화학합성으로 사는 심해 군체',de:'Deep-sea colony fed by symbiotic chemosynthesis',v:{cell:1,multicell:0.85,size:0.3,chemo:0.85,photo:0,hetero:0.15,depth:0.9,topt:310,motility:0,symbio:0.9,aerobic:2,o2tol:0.7,vasc:1,skeleton:1,hgt:0}},
+ {g:'sea',id:'sponge',e:'🧽',ko:'해면',en:'Sponge',dk:'물을 걸러 먹는 단순한 동물',de:'Simple animal that filters water',v:a(AN,{symmetry:0,motility:0.02,size:0.1,skeleton:0,vasc:0,aggress:0})},
+ {g:'sea',id:'jelly',e:'🪼',ko:'해파리',en:'Jellyfish',dk:'독침으로 먹이를 잡는 방사 대칭 동물',de:'Radial animal catching prey with stingers',v:a(AN,{symmetry:1,motility:0.4,toxin:0.7,size:0.2,skeleton:1,aggress:0.4,multicell:0.6})},
+ {g:'sea',id:'anemone',e:'⭐',ko:'말미잘·불가사리',en:'Anemone / starfish',dk:'바닥에 붙어 사는 방사 대칭 동물',de:'Radial animal living on the sea floor',v:a(AN,{symmetry:1,motility:0.1,size:0.1,aggress:0.3,skeleton:1})},
+ {g:'sea',id:'polychaete',e:'〰️',ko:'갯지렁이',en:'Marine worm',dk:'물주머니 몸으로 바닥을 기는 벌레',de:'Worm with a fluid-filled body crawling the floor',v:a(AN,{skeleton:1,motility:0.4,size:0.05,aggress:0.2})},
+ {g:'sea',id:'flatworm',e:'🐌',ko:'편형동물·민달팽이',en:'Flatworm / slug',dk:'뼈도 껍질도 없는 납작한 동물',de:'Flat animal with no skeleton or shell',v:a(AN,{skeleton:0,motility:0.35,size:0.02,aggress:0.2})},
+ {g:'sea',id:'clam',e:'🐚',ko:'조개·멍게',en:'Clam / sea squirt',dk:'단단한 껍데기 속에서 물을 걸러 먹음',de:'Filters water inside a hard shell',v:a(AN,{skeleton:0,motility:0.05,armor:0.85,size:0.08,aggress:0})},
+ {g:'sea',id:'shrimp',e:'🦐',ko:'새우·삼엽충',en:'Shrimp / trilobite',dk:'외골격을 가진 바다 절지동물',de:'Sea arthropod with an exoskeleton',v:a(AN,{skeleton:2,aggress:0.2,size:0.05,motility:0.6,armor:0.4})},
+ {g:'sea',id:'lobster',e:'🦞',ko:'바닷가재·투구게',en:'Lobster / horseshoe crab',dk:'집게로 사냥하는 갑각류',de:'Crustacean hunting with claws',v:a(AN,{skeleton:2,aggress:0.7,size:0.4,armor:0.7,motility:0.5,sensing:0.5})},
+ {g:'sea',id:'fish',e:'🐟',ko:'물고기(초식 어류)',en:'Fish (grazing)',dk:'뼈가 있는 헤엄치는 바다 동물',de:'Swimming vertebrate',v:a(AN,{skeleton:3,aggress:0.2,size:0.3,motility:0.75,vasc:2,fecund:500,sensing:0.5})},
+ {g:'sea',id:'shark',e:'🦈',ko:'상어·육식 어류',en:'Shark / predatory fish',dk:'바다의 큰 포식자',de:'Large predator of the sea',v:a(AN,{skeleton:3,aggress:0.85,size:3,motility:0.9,sensing:0.8,vasc:2,fecund:10})},
+ {g:'sea',id:'octopus',e:'🐙',ko:'문어·돌고래',en:'Octopus / dolphin',dk:'바다의 영리한 동물',de:'Clever animal of the sea',v:a(AN,{neural:0.88,multicell:0.9,skeleton:0,camo:0.8,size:0.8,aggress:0.6,sensing:0.85,motility:0.8,vasc:2})},
+ {g:'land',id:'earthworm',e:'🪱',ko:'지렁이',en:'Earthworm',dk:'흙 속을 파고드는 벌레',de:'Burrows through soil',v:a(AN,LAND,{skeleton:1,motility:0.3,size:0.15,aggress:0,repro:32|64})},
+ {g:'land',id:'insect',e:'🐜',ko:'곤충',en:'Insect',dk:'외골격을 가진 작은 육상 절지동물',de:'Small land arthropod with an exoskeleton',v:a(AN,LAND,{skeleton:2,size:0.015,aggress:0.2,motility:0.7,fecund:300,vasc:1})},
+ {g:'land',id:'spider',e:'🕷️',ko:'거미·사마귀',en:'Spider / mantis',dk:'독으로 사냥하는 절지동물',de:'Arthropod hunting with venom',v:a(AN,LAND,{skeleton:2,aggress:0.8,size:0.03,toxin:0.6,motility:0.6,sensing:0.6,vasc:1})},
+ {g:'land',id:'tortoise',e:'🐢',ko:'거북·이구아나',en:'Tortoise / iguana',dk:'변온성 초식 파충류',de:'Cold-blooded plant-eating reptile',v:a(AN,LAND,{skeleton:3,thermo:0,aggress:0.15,size:0.6,armor:0.8,motility:0.3,fecund:10,topt:303})},
+ {g:'land',id:'croc',e:'🐊',ko:'도마뱀·악어',en:'Lizard / crocodile',dk:'변온성 육식 파충류',de:'Cold-blooded predatory reptile',v:a(AN,LAND,{skeleton:3,thermo:0,aggress:0.8,size:2,motility:0.6,sensing:0.6,fecund:20,topt:303})},
+ {g:'land',id:'deer',e:'🦌',ko:'사슴·소',en:'Deer / cattle',dk:'무리 지어 풀을 뜯는 온혈 동물',de:'Warm-blooded grazer living in herds',v:a(AN,LAND,{skeleton:3,thermo:2,aggress:0.1,size:1.5,social:0.6,motility:0.7,sensing:0.6,fecund:1,parental:0.6})},
+ {g:'land',id:'wolf',e:'🐺',ko:'늑대·고양이과',en:'Wolf / big cat',dk:'온혈 육식 동물',de:'Warm-blooded predator',v:a(AN,LAND,{skeleton:3,thermo:2,aggress:0.85,size:1.2,social:0.7,sensing:0.8,motility:0.85,fecund:4,parental:0.6})},
+ {g:'land',id:'primate',e:'🐒',ko:'영장류·까마귀',en:'Primate / crow',dk:'뇌가 발달한 육상 동물',de:'Land animal with a large brain',v:a(AN,LAND,{neural:0.88,multicell:0.9,skeleton:3,thermo:2,size:1,social:0.7,sensing:0.8,motility:0.7,parental:0.8,fecund:1,aggress:0.3})},
 ];
-const CHAIN_N=L('함께 맞춤','linked');
+const GROUPS=[['micro',L('미생물','Microbes')],['plant',L('식물·조류·군체','Plants, algae & colonies')],['sea',L('바다 동물','Sea animals')],['land',L('육지 동물','Land animals')]];
+/* 문명 지능: 엔진의 문명 조건(E.CIV_REQ: 신경 0.85·사회성 0.75·몸 1 cm 이상)을 넉넉히 넘긴다 */
+function civify(v){const R=E.CIV_REQ||{neural:0.85,social:0.75,size:0.01};return Object.assign({},v,{cell:1,multicell:Math.max(v.multicell||0,0.9),neural:Math.max(0.92,R.neural+0.05),social:Math.max(v.social||0,R.social+0.1),sensing:Math.max(v.sensing||0,0.85),size:Math.max(v.size||0,Math.max(0.5,R.size)),parental:Math.max(v.parental||0,0.75),aerobic:2,vasc:2,o2tol:Math.max(v.o2tol||0,0.7)},(v.habitat||0)>0.55&&(v.skeleton||0)<2?{skeleton:3}:{});} // 뭍에서 큰 몸은 골격이 있어야 중력을 버틴다
+const isMicro=k=>k.g==='micro';
+function genomeOf(k,civ){return genomeFromPreset(civ&&!isMicro(k)?civify(k.v):k.v);}
 
-/* 글 → 바꿀 형질(실제값)과 근거 */
-function tlParse(text,base){
- const want={},hits=[];const realOf=k=>E.toReal(GI[k],base[GI[k]]);
- const put=(k,v,src)=>{if(GI[k]==null)return;want[k]={v,src};};
- const clauses=String(text||'').toLowerCase().replace(/[“”"'`]/g,' ').split(/[,.;!?\n·/]|\s그리고\s|\s하지만\s|\s그러나\s|\sbut\s|\sand\s|\swith\s/);
- for(let cl of clauses){if(!cl.trim())continue;
-  const nums=[];for(const n of NUMS){n.re.lastIndex=0;let m;while((m=n.re.exec(cl))){const o=n.f(m);if(o)nums.push(o);cl=cl.slice(0,m.index)+'¦'.repeat(m[0].length)+cl.slice(m.index+m[0].length);}}
-  for(const r of R){r.rx.lastIndex=0;let m;
-   while((m=r.rx.exec(cl))){if(!m[0])break;const s=m.index,e=s+m[0].length;
-    const before=cl.slice(Math.max(0,s-16),s),after=cl.slice(e,e+10);
-    const neg=NEG_BEFORE.test(before)||NEG_AFTER.test(after);
-    const lvl=neg?0:STRONG.test(before)?1:WEAK.test(before)?-1:0;
-    const word=m[0].trim();
-    let set=r.set;if(neg){if(r.neg)set=r.neg;else{set={};for(const k in r.set){const i=GI[k];const v=r.set[k];if(typeof v!=='number'||G[i].type!=='cont'||G[i].share)continue;set[k]=E.toReal(i,1-E.toNorm(i,v));}}}
-    const lab=(neg?L('아님: ','not: '):'')+L(r.ko,r.en)+(lvl>0?L(' (강하게)',' (strong)'):lvl<0?L(' (약하게)',' (mild)'):'');
-    let any=false;
-    for(const k in set){const i=GI[k];if(i==null)continue;const cur=want[k]?want[k].v:realOf(k);let v=typeof set[k]==='function'?set[k](cur):set[k];
-     if(G[i].type==='cont'&&!G[i].share&&lvl){const c=E.toNorm(i,cur),t=E.toNorm(i,v);const nt=lvl>0?t+((t>=c?1:0)-t)*0.5:c+(t-c)*0.5;v=E.toReal(i,Math.max(0,Math.min(1,nt)));}
-     put(k,v,word);any=true;}
-    if(any)hits.push({w:word,lab,neg});
-    cl=cl.slice(0,s)+'¦'.repeat(e-s)+cl.slice(e);r.rx.lastIndex=e;}
-  }
-  // 숫자는 낱말 규칙보다 우선(예: '30 cm 해파리'는 해파리 기본 크기 대신 30 cm)
-  for(const o of nums){put(o.k,o.v,o.lab);hits.push({w:o.lab,lab:gN(o.k)+' = '+o.lab,neg:false});}
- }
- return {want,hits};}
-function gN(k){return G[GI[k]]?G[GI[k]].n:k;}
+/* ---------- 먹이가 되는 생산자와 함께 시작 ----------
+   섭취형 생물(동물·분해자·포식 미생물)은 혼자 시작하면 먹을 것이 없어 굶어 죽는다(엔진 규칙). 그래서 여기서 고른 섭취형 생물이 첫 유전체로
+   남아 있으면, 시작할 때 이 행성에 맞춘 원시 생산자(광합성 미생물)를 먼저 심고, 생산자가 퍼지면 가장 큰 생산자 개체군 절반을 고른 생물로 바꿔 '도착'시킨다.
+   (우주 시뮬에서 가져온 지적 종을 위한 site-preload.js의 방식과 같다. 유전체를 손으로 바꾸면 이 동작은 꺼진다.) */
+const SPK='evo-tailor-sp';
+let SP=null;try{SP=JSON.parse(localStorage.getItem(SPK)||'null');}catch(e){}
+const setSP=v=>{SP=v;try{if(v)localStorage.setItem(SPK,JSON.stringify(v));else localStorage.removeItem(SPK);}catch(e){}};
+const needsEscort=g=>E.decode(g).hetero>=0.5;
+const dnaOf=g=>{try{return E.toDNA(g);}catch(e){return '';}};
+const isSP=cfg=>!!(SP&&cfg&&cfg.genome&&dnaOf(cfg.genome)===SP.dna);
+const pigFor=T=>clamp(3.67e6/(T||5772)+45,400,1050); // 별빛 광자 수가 가장 많은 파장 바로 위(지구 약 680 nm)
+const oDiag=E.diagnose,oInit=E.init,oStep=E.step;
+const okOf=d=>d.via>0.6&&d.net>0.045&&d.viable>0.08;
+function score(d){return Math.min(1,d.via)+4*clamp(d.net,-0.25,0.25)+d.viable;}
+const prodCache=new Map();
+function producerFor(cfg,d0){
+ const key=JSON.stringify([cfg.star,cfg.planet]);if(prodCache.has(key))return prodCache.get(key);
+ const s=d0.s,T=s.clim.Ts,aer=(+cfg.planet.o2||0)>1;
+ const a0={photo:0.9,chemo:0.03,hetero:0.07,oxygenic:aer?1:0,aerobic:aer?1:0,o2tol:aer?0.7:0.15,pigment:pigFor(s.star.T),topt:clamp(T+5,240,370),ttol:24,depth:0.12,radres:0.5,nfix:0.4,hgt:0.4,saltopt:clamp(+cfg.planet.salinity||35,0,250),phopt:clamp(+cfg.planet.ph||7,1,13)};
+ const cands=[a0,Object.assign({},a0,{photo:0.3,chemo:0.65,hetero:0.05,depth:0.6,topt:clamp(T+20,250,370),ttol:30}),Object.assign({},a0,{photo:0.05,chemo:0.85,hetero:0.1,depth:0.8,pigment:850,topt:clamp(Math.max(T+35,300),250,380),ttol:25,dormancy:0.5})];
+ let best=null;for(const v of cands){const g=genomeFromPreset(v);const d=oDiag(Object.assign({},cfg,{genome:g}));const sc=score(d);if(!best||sc>best.sc)best={g,d,sc};if(okOf(d))break;}
+ if(prodCache.size>40)prodCache.clear();prodCache.set(key,best);return best;}
+E.diagnose=function(cfg){const d=oDiag.apply(this,arguments);
+ try{if(isSP(cfg)){const p=producerFor(cfg,d);const ok=okOf(p.d);
+  d.tlEscort={ok,dp:p.d,note:L(`혼자서는 먹이가 없어서, 시작하면 이 행성에 맞춘 원시 생산자를 먼저 심고 생산자가 퍼지면 이 생물이 도착합니다(위 에너지 수지는 먹이가 없을 때의 값). 원시 생산자: ${ok?'살아남을 수 있습니다':'살아남기 어렵습니다'}.`,`On its own it has nothing to eat, so the simulation first plants a primordial producer suited to this planet and this organism arrives once the producers spread (the energy balance above is without food). Primordial producer: ${ok?'can survive':'struggles to survive'}.`)};}}catch(e){}
+ return d;};
+E.init=function(cfg,opts){
+ if((opts&&opts.noLife)||!isSP(cfg))return oInit.apply(this,arguments);
+ const p=producerFor(cfg,oDiag(cfg));const s=oInit.call(this,Object.assign({},cfg,{genome:p.g}),opts);
+ try{if(s.species[0])E.rename(s,0,L('원시 생산자','Primordial producer'));s._tlSp={g:E.fromDNA(SP.dna),name:SP.name,n:0};}catch(e){}
+ return s;};
+E.step=function(s){const r=oStep.apply(this,arguments);const u=s&&s._tlSp;if(!u||u.done)return r;u.n++;
+ const cap=(s.cfg&&s.cfg.sim&&s.cfg.sim.cap)||2200;
+ // 생산자가 상한의 35%까지 퍼지면, 늦어도 150단계가 지나 생산자 개체군이 80개 이상이면 도착
+ if(s.agents.length>=Math.max(300,cap*0.35)||(u.n>=150&&s.agents.length>=80)){u.done=true;
+  try{const cnt={};s.agents.forEach(a=>{cnt[a.sp]=(cnt[a.sp]||0)+1;});const big=Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x])[0];
+   const t=E.editSpecies(s,+big,u.g,'split');
+   if(t){const ev=s.events[s.events.length-1];if(ev&&/^\[(유전자 조작|Genetic engineering)\]/.test(ev.text)){s.events.pop();const i=s.newEv.indexOf(ev);if(i>=0)s.newEv.splice(i,1);}
+    const C=s.cell;if(C&&E.decode(u.g).habitat>0.6){const land=[],coast=[];for(let c=0;c<C.ocean.length;c++)if(!C.ocean[c]){land.push(c);if(C.coast&&C.coast[c])coast.push(c);}const pool=coast.length?coast:land;if(pool.length)s.agents.forEach(a=>{if(a.sp===t.id&&C.ocean[a.c])a.c=pool[Math.floor(s.rng()*pool.length)];});}
+    try{E.rename(s,t.id,u.name);}catch(e){}
+    E.logEv(s,'birth',L(`${u.name} 도착 — 원시 생산자 위에 개체군 ${Math.floor(cnt[big]/2)}개가 자리 잡음`,`${u.name} arrives — ${Math.floor(cnt[big]/2)} populations settle on top of the primordial producers`));}}catch(e){}}
+ return r;};
 
-/* 형질 사이의 전제 조건(엔진 규칙)에 맞춰 함께 바꾼다: 진핵·다세포 없이 큰 몸 불가 등 */
-function tlChain(real,want){const ch={};const set=(k,v)=>{if(real[k]!==v){real[k]=v;ch[k]=1;}};
- const shareSum=()=>real.photo+real.chemo+real.hetero||1;
- if(real.size>2e-5&&real.cell<1&&!(want.cell&&want.cell.v<1&&!want.size))set('cell',1);
- if(real.size>1e-4&&real.multicell<0.75)set('multicell',0.75);
- if(real.neural>0.3){if(real.cell<1)set('cell',1);if(real.multicell<real.neural)set('multicell',Math.min(1,real.neural));}
- if(real.multicell>0.35&&real.cell<1)set('cell',1);
- if(real.size>1e-3){if(real.aerobic<2)set('aerobic',2);if(real.vasc<1)set('vasc',real.size>0.05?2:1);if(real.o2tol<0.5)set('o2tol',0.5);}
- if(real.size>0.05&&real.habitat>0.5&&real.skeleton<2)set('skeleton',real.size>0.5?3:2);
- if(real.size>1.5&&real.skeleton===2)set('skeleton',3);
- if(real.aggress>0.3&&real.hetero/shareSum()<0.6){set('photo',real.photo*0.15);set('chemo',real.chemo*0.15);if(real.hetero<0.5)set('hetero',0.85);}
- if(real.aggress>0.3&&real.motility<0.5)set('motility',0.6);
- if(real.habitat>0.6&&(real.repro&16)&&!(real.repro&32)&&!(real.repro&(1|2|4|8)))set('repro',(real.repro|32)&127);
- if(real.size>0.01&&real.multicell>0.5&&!(real.repro&(16|32|64)))set('repro',(real.habitat>0.5?32:16)|(real.repro&4));
- return ch;}
-
-/* 기준 유전체 + 글 → 새 유전체와 바뀐 목록 */
-function tlBuild(text,base,mode,ref){
- const {want,hits}=tlParse(text,base);
- const real={};for(let i=0;i<NG;i++)real[G[i].k]=E.toReal(i,base[i]);
- for(const k in want)real[k]=want[k].v;
- const chain=Object.keys(want).length?tlChain(real,want):{};
- const g=new Float32Array(base);for(const k in real){const i=GI[k];if(i==null)continue;if(want[k]||chain[k])g[i]=E.toNorm(i,real[k]);}
- E.normShare(g);
- const capped={};let out=g;
- if(mode==='setup'){const c=CH(U.cfg.sim.ch);if(c)for(const k in (c.lock||{})){const i=GI[k];if(i==null)continue;if(E.toReal(i,out[i])>c.lock[k]+1e-12){out[i]=E.toNorm(i,c.lock[k]);capped[k]=1;}}
-  for(let i=0;i<NG;i++)out[i]=Math.round(out[i]*255)/255;E.normShare(out);}
- else if(ref&&CH(U.S.cfg.ch)){const pre=new Float32Array(out);out=chEditClamp(ref,out);for(let i=0;i<NG;i++)if(Math.abs(out[i]-pre[i])>1e-4)capped[G[i].k]=1;}
- const rows=[];
- for(let i=0;i<NG;i++){const ge=G[i],k=ge.k;const d=Math.abs(out[i]-base[i]);const touched=want[k]||chain[k];
-  if(d<0.5/255&&!(touched&&capped[k]))continue;if(!touched&&!ge.share&&!capped[k])continue;
-  rows.push({i,k,from:fmtGene(i,E.toReal(i,base[i]),base),to:fmtGene(i,E.toReal(i,out[i]),out),src:want[k]?want[k].src:chain[k]?CHAIN_N:'',chain:!want[k]&&!!chain[k],cap:!!capped[k],same:d<0.5/255});}
- return {g:out,hits,rows,capped:Object.keys(capped).length>0};}
+/* ---------- 환경 최적화 ----------
+   생물의 최적 온도·염도·pH·호흡 방식에 맞춰 행성을 만들고, 표면 온도가 최적 온도에 오도록 궤도 거리를 이분 탐색한 뒤
+   엔진의 생존 판정(E.diagnose)이 가장 좋은 별을 고른다. */
+const PR=k=>{const p=U.PLANET_G.flatMap(g=>g.items).find(x=>x.k===k);return p?[p.min,p.max]:[0,1e9];};
+function envFor(g){
+ const V=E.decode(g);const tgt=V.topt-273.15;const land=V.habitat>0.55;
+ const stars=V.photo>=0.5?[0,1,4,2]:[0,1];const needE=needsEscort(g);
+ let best=null;
+ for(const si of stars){
+  const c={star:Object.assign({},U.cfg.star,STAR_PRE[si][1]),planet:Object.assign({},U.cfg.planet),sim:Object.assign({},U.cfg.sim),genome:g};
+  c.star.flare=E.flareAuto(c.star.mass);
+  applyPlanetPreset(c,PLANET_PRE[V.aerobic_i>=1?1:0][1]);
+  const P=c.planet;P.lock=0;P.ecc=0.017;P.tilt=23.4;
+  P.ocean=land?(V.habitat>0.8?45:60):V.depth>0.6?92:80;
+  P.salinity=clamp(V.saltopt,...PR('salinity'));P.ph=clamp(V.phopt,...PR('ph'));
+  P.o2=V.aerobic_i===2?21:V.aerobic_i===1?5:0;if(V.aerobic_i===0)P.o2=Math.min(P.o2,V.o2tol*2);
+  if(V.chemo>=0.4){P.volc=Math.max(P.volc,2);P.iron=Math.max(P.iron,50);}
+  if(V.radres<0.5)P.mag=Math.max(P.mag,1.2);
+  P.co2=Math.max(P.co2,0.3); // 광합성 재료(생산자에게도 필요). 늘어난 온실효과는 아래 궤도 탐색이 맞춘다
+  const Lum=starL(c);let lo=0.25,hi=2.2;
+  for(let it=0;it<8;it++){const S=(lo+hi)/2;P.a=clamp(Math.sqrt(Lum/S),0.01,30);const d=oDiag(c);const Ts=d.s.evap?999:d.s.clim.Ts-273.15;if(Ts<tgt)lo=S;else hi=S;}
+  // 이분 탐색 끝 근처 몇 곳 중 판정이 가장 좋은 곳
+  let bs=null;for(const f of [0.92,1,1.08]){const S=(lo+hi)/2*f;P.a=clamp(Math.sqrt(Lum/S),0.01,30);const dd=oDiag(c);const sc=needE?Math.min(1,dd.via)+score(producerFor(c,dd).d):score(dd);if(!bs||sc>bs.sc)bs={sc,a:P.a,d:dd};}
+  P.a=bs.a;
+  if(!best||bs.sc>best.sc+0.02)best={sc:bs.sc,star:c.star,planet:Object.assign({},P),d:bs.d,si};}
+ return best;}
 
 /* ---------- 창 ---------- */
-const TLK='evo-tailor-txt';
-const EXAMPLES=TL_EN?['big land predator with a smart brain, cold tolerant','tiny heat-loving microbe near deep-sea vents, radiation resistant','social aquatic grazer, fast, green body','tree that survives drought','venomous jellyfish 30 cm']
- :['추위에 강하고 똑똑한 육지 포식자','심해 열수구의 작은 고온성 미생물, 방사선에 강함','무리 지어 사는 바다 초식동물, 빠르고 초록색 몸','가뭄에 강한 나무','독이 있는 30 cm 해파리'];
-let tlSp=-1,tlT=0;
-function tlAliveSpecies(){if(!U.S)return [];const cnt={};for(const a of U.S.agents)cnt[a.sp]=(cnt[a.sp]||0)+1;return U.S.species.filter(sp=>sp.died<0&&cnt[sp.id]).map(sp=>({sp,n:cnt[sp.id]})).sort((a,b)=>b.n-a.n).slice(0,40);}
+const OPT_K='evo-tailor-opt';
+let OPT={civ:false,env:false};try{Object.assign(OPT,JSON.parse(localStorage.getItem(OPT_K)||'{}'));}catch(e){}
+const saveOpt=()=>{try{localStorage.setItem(OPT_K,JSON.stringify(OPT));}catch(e){}};
 function tlOpen(){
+ if(!$('setup')||$('setup').hidden)return; // 시작 전 설정 단계에서만
  if(U.tourI>=0)return;
- if(!$('sheetbg').hidden&&U.sheetLock)return; // 결정 창 등 잠긴 창 위에는 열지 않는다
- const onSetup=!$('setup').hidden||!U.S;
- let txt='';try{txt=localStorage.getItem(TLK)||'';}catch(e){}
- let target='';
- if(onSetup){const c=CH(U.cfg.sim.ch);
-  target=`<p class="note">${L('바꿀 대상','Target')}: <b>${L('첫 생명의 유전체(설정 3단계)','the first organism’s genome (setup step 3)')}</b>${c?` · <span class="tlw">${L('도전 과제 «'+esc(c.n)+'» — 원핵 단세포 출발 상한(다세포성·몸 크기·육상성·신경 등)을 넘지 않게 맞춥니다','Challenge “'+esc(c.n)+'” — kept under the single-celled starting caps (multicellularity, size, land, nerves…)')}</span>`:''}</p>`;}
- else{const list=tlAliveSpecies();if(!list.length){toast({kind:'bad',text:L('바꿀 수 있는 살아 있는 종이 없습니다','No living species to edit'),y:U.S.years});return;}
-  if(!list.some(x=>x.sp.id===tlSp))tlSp=(list.some(x=>x.sp.id===U.editFor))?U.editFor:list[0].sp.id;
-  target=`<div class="rl" style="margin-top:4px"><label for="tlSp">${L('바꿀 종','Species to edit')}</label></div><select id="tlSp">${list.map(x=>`<option value="${x.sp.id}"${x.sp.id===tlSp?' selected':''}>${esc(E.spName(x.sp))} · ${esc(x.sp.desc)} (${x.n})</option>`).join('')}</select>
-  ${CH(U.S.cfg.ch)?`<p class="note tlw">${L('도전 과제 중에는 한 번에 조금씩만 바뀝니다(연속 형질 ±10%, 버튼 형질 한 칸). 여러 번 나눠 적용하세요.','During a challenge each edit moves only a little (continuous traits ±10%, button traits one step). Apply several times.')}</p>`:''}`;}
- openSheet(`<div class="dectag">${L('유전체 맞춤','Genome tailoring')}</div><h2 class="np">${L('원하는 생물을 글로 적어 보세요','Describe the organism you want')}</h2>
- <p class="sdesc">${L('적은 낱말을 44개 형질에 대응시켜 유전체를 자동으로 맞춥니다. 크기·사는 곳·먹이·온도·성격·몸 구조·생식 같은 말을 쓰면 되고, "아주/약간"으로 세기를, "~하지 않은/아닌"으로 반대를 나타낼 수 있습니다. 숫자도 읽습니다(예: 2 m, 영하 5도, pH 4).','Words are mapped onto the 44 traits to rewrite the genome. Mention size, habitat, food, temperature, temperament, body plan or reproduction; use “very/slightly” for strength and “not/non-” for the opposite. Numbers are read too (e.g. 2 m, -5°C, pH 4).')}</p>
- ${target}
- <textarea id="tlIn" class="inp tlin" rows="3" maxlength="400" placeholder="${esc(L('예: ','e.g. ')+EXAMPLES[0])}">${esc(txt)}</textarea>
- <div class="chips tlex">${EXAMPLES.map((x,i)=>`<button type="button" class="chip" data-ex="${i}">${esc(x)}</button>`).join('')}</div>
- <div id="tlOut" class="tlout" aria-live="polite"></div>
- <div class="tlbtn">${onSetup?`<button class="btn pri" id="tlGo" disabled>${L('유전체에 적용','Apply to genome')}</button>`:`<button class="btn pri" id="tlGo" disabled>${L('이 종 전체에 적용','Apply to whole species')}${costTag(E.COST.editAll)}</button><button class="btn" id="tlSplit" disabled>${L('절반을 새 종으로 분리','Split half into a new species')}${costTag(E.COST.editSplit)}</button>`}<button class="btn" id="tlClose">${L('닫기','Close')}</button></div>`,
- sh=>{const inp=sh.querySelector('#tlIn');let cur=null;
-  const baseG=()=>{if(onSetup)return new Float32Array(U.cfg.genome);const sp=U.S.species[tlSp];return spMean(sp);};
-  const refG=()=>onSetup?null:new Float32Array(U.S.species[tlSp].ref);
-  const upd=()=>{const t=inp.value;try{localStorage.setItem(TLK,t);}catch(e){}
-   const out=sh.querySelector('#tlOut');const go=sh.querySelector('#tlGo'),sp=sh.querySelector('#tlSplit');
-   if(!t.trim()){cur=null;out.innerHTML=`<p class="note">${L('위 칸에 적거나 예시를 눌러 보세요.','Type above or tap an example.')}</p>`;go.disabled=true;if(sp)sp.disabled=true;return;}
-   cur=tlBuild(t,baseG(),onSetup?'setup':'sim',refG());
-   const real=cur.rows.filter(r=>!r.same);
-   if(!cur.hits.length){out.innerHTML=`<p class="note tlw">${L('알아들은 낱말이 없습니다. 예: 큰, 작은, 육지, 바다, 심해, 포식자, 초식, 광합성, 똑똑한, 무리, 빠른, 독, 껍질, 추위, 더위, 짠물, 방사선, 온혈, 뼈, 다산, 장수…','No words recognised. Try: big, small, land, ocean, deep sea, predator, grazer, photosynthetic, smart, social, fast, venomous, shell, cold, heat, salty, radiation, warm-blooded, bones, prolific, long-lived…')}</p>`;go.disabled=true;if(sp)sp.disabled=true;return;}
-   out.innerHTML=`<h5>${L('알아들은 말','Recognised')}</h5><div class="tlhit">${cur.hits.map(h=>`<span class="tlh${h.neg?' n':''}"><b>${esc(h.w)}</b> → ${esc(h.lab)}</span>`).join('')}</div>
-   <h5>${L('바뀌는 형질','Traits that change')} (${real.length})</h5>
-   ${cur.rows.length?`<table class="tt tlt">${cur.rows.map(r=>`<tr class="${r.chain?'ch':''}${r.same?' same':''}"><td class="n">${esc(G[r.i].n)}</td><td class="v">${esc(r.from)}</td><td class="ar">→</td><td class="v to">${esc(r.to)}</td><td class="src">${r.cap?`<span class="tlcap">${onSetup?L('도전 상한','challenge cap'):L('도전 제한','challenge limit')}</span>`:''}${r.src?`<span class="${r.chain?'tlc':'tls'}">${esc(r.src)}</span>`:''}</td></tr>`).join('')}</table>`:`<p class="note">${L('지금 유전체가 이미 그렇게 되어 있습니다.','The genome already matches.')}</p>`}
-   ${cur.rows.some(r=>r.chain)?`<p class="note">${L('“함께 맞춤”은 엔진 규칙상 함께 있어야 하는 형질입니다(예: 0.1 mm보다 크려면 진핵·다세포, 1 mm보다 크면 산소 호흡·순환계, 육지에서 크려면 골격).','“Linked” traits are prerequisites the engine needs (e.g. >0.1 mm needs eukaryotic multicellularity, >1 mm needs aerobic respiration and circulation, large land bodies need a skeleton).')}</p>`:''}
-   ${cur.capped?`<p class="note tlw">${onSetup?L('도전 과제의 시작 상한 때문에 일부는 상한까지만 반영됩니다. 나머지는 시작 뒤 인공 선택·편집으로 키우세요.','Some traits stop at the challenge’s starting caps. Grow them after the start with selection and editing.'):L('도전 과제 제한으로 이번에는 일부만 움직입니다. 같은 글로 다시 적용하면 더 다가갑니다.','The challenge limit moves traits only partly this time. Apply again to get closer.')}</p>`:''}
-   ${onSetup?`<p class="note">${L('적용한 뒤 설정 3단계의 판정 칸에서 이 행성에서 살아남을 수 있는지 확인하세요.','After applying, check the verdict in setup step 3 to see whether it can survive on this planet.')}</p>`:''}`;
-   go.disabled=!real.length;if(sp)sp.disabled=!real.length;try{glossify(out);}catch(e){}};
-  inp.oninput=()=>{clearTimeout(tlT);tlT=setTimeout(upd,120);};
-  sh.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{inp.value=EXAMPLES[+b.dataset.ex];upd();inp.focus();});
-  const sel=sh.querySelector('#tlSp');if(sel)sel.onchange=()=>{tlSp=+sel.value;upd();};
-  sh.querySelector('#tlClose').onclick=closeSheet;
-  const apply=mode=>{if(!cur)return;
-   if(onSetup){U.cfg.genome=cur.g;save();closeSheet();if(typeof goStep==='function'&&U.step!==2)goStep(2);else renderStage();changed(true);
-    toast({kind:'good',text:L('유전체를 맞췄습니다 — ','Genome tailored — ')+cur.rows.filter(r=>!r.same).length+L('개 형질',' traits'),y:0});return;}
-   if(!E.spend(U.S,mode==='split'?E.COST.editSplit:E.COST.editAll)){noPower();return;}renderHUD();
-   const sp=U.S.species[tlSp];const t=E.editSpecies(U.S,tlSp,cur.g,mode);if(!t)return;
-   sp.ver=(sp.ver||0)+1;sp._V=null;t._V=null;t.ver=(t.ver||0)+1;U.editFor=-1;U.lastTexT=-1;afterSteps();renderPanel(true);closeSheet();
-   if(mode==='split')tlSp=t.id;
-   toast({kind:'ms',text:(mode==='split'?L('유전체 맞춤: 새 종으로 분리했습니다 — ','Genome tailoring: split into a new species — '):L('유전체 맞춤: 유전체를 다시 썼습니다 — ','Genome tailoring: genome rewritten — '))+E.spName(t),y:U.S.years});};
-  sh.querySelector('#tlGo').onclick=()=>apply('all');const spb=sh.querySelector('#tlSplit');if(spb)spb.onclick=()=>apply('split');
-  upd();setTimeout(()=>{try{inp.focus({preventScroll:true});}catch(e){}},60);
+ if(!$('sheetbg').hidden&&U.sheetLock)return;
+ const ch=CH(U.cfg.sim.ch);
+ const tgl=(id,on,t,d,dis)=>`<div class="row tlrow"><button type="button" class="tgl" id="${id}" aria-pressed="${on&&!dis}"${dis?' disabled':''}><span><b>${t}</b><small>${d}</small></span><i></i></button></div>`;
+ openSheet(`<div class="dectag">${L('유전체 맞춤','Genome tailoring')}</div><h2 class="np">${L('첫 생명을 고르세요','Pick the first organism')}</h2>
+ <p class="sdesc">${L('이 시뮬레이션에서 만들 수 있는 생물 종류입니다. 하나를 누르면 첫 생명의 유전체가 그 생물로 바뀝니다.','These are the kinds of life this simulation can build. Tap one to rewrite the first organism’s genome.')}</p>
+ <div class="grp tlsw">
+ ${tgl('tlCiv',OPT.civ,L('① 문명 지능','① Civilization-level intelligence'),L('문명이 생길 수 있는 수준의 뇌·사회성·몸집으로 맞춥니다(미생물 제외)','Brain, sociality and body size high enough for a civilization (not for microbes)'),!!ch)}
+ ${tgl('tlEnv',OPT.env,L('② 환경까지 최적화','② Optimize the environment too'),L('이 생물이 살기 좋게 항성과 행성 조건(별 종류·궤도·대기·바다)을 자동으로 바꿉니다','Automatically changes the star and planet (star type, orbit, atmosphere, ocean) to suit this organism'),!!ch)}
+ ${ch?`<p class="note tlw">${L('도전 과제 «'+esc(ch.n)+'» 중에는 항성·행성이 고정되고 원핵 단세포에서 출발하므로, 스위치는 꺼지고 고른 생물도 시작 상한(다세포성·몸 크기·육상성·신경 등)까지만 반영됩니다.','During the challenge “'+esc(ch.n)+'” the star and planet are fixed and life starts single-celled, so the switches are off and the chosen organism is kept under the starting caps.')}</p>`:''}
+ </div>
+ ${GROUPS.map(([gk,gn])=>`<h5>${gn}</h5><div class="tlgrid">${KINDS.filter(k=>k.g===gk).map(k=>`<button type="button" class="tlk" data-k="${k.id}"><span class="tle">${k.e}</span><b>${esc(L(k.ko,k.en))}</b><small>${esc(L(k.dk,k.de))}</small></button>`).join('')}</div>`).join('')}
+ <p class="note" id="tlMsg" aria-live="polite"></p>`,
+ sh=>{
+  const bt=(id,key)=>{const b=sh.querySelector('#'+id);if(!b||b.disabled)return;b.onclick=()=>{OPT[key]=!OPT[key];saveOpt();b.setAttribute('aria-pressed',OPT[key]);};};
+  bt('tlCiv','civ');bt('tlEnv','env');
+  sh.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=KINDS.find(x=>x.id===b.dataset.k);if(!k)return;
+   const civ=!ch&&OPT.civ&&!isMicro(k),env=!ch&&OPT.env;
+   if(env){sh.querySelectorAll('.tlk').forEach(x=>x.disabled=true);b.classList.add('busy');$('tlMsg').textContent=L('이 생물에 맞는 별과 행성을 찾는 중…','Searching for a star and planet that suit it…');}
+   setTimeout(()=>pick(k,civ,env),30);});
  });
 }
+function pick(k,civ,env){
+ const g=genomeOf(k,civ);for(let i=0;i<NG;i++)g[i]=Math.round(g[i]*255)/255;E.normShare(g);
+ let envRes=null;
+ if(env){envRes=envFor(g);if(envRes){U.cfg.ext.star=0;U.cfg.ext.planet=0;Object.assign(U.cfg.star,envRes.star);Object.assign(U.cfg.planet,envRes.planet);}}
+ // 도전 과제면 시작 상한까지 낮춘다(시작할 때와 같은 규칙)
+ const c=CH(U.cfg.sim.ch);const capped=[];if(c)for(const kk in (c.lock||{})){const i=GI[kk];if(i==null)continue;if(E.toReal(i,g[i])>c.lock[kk]+1e-12){g[i]=E.toNorm(i,c.lock[kk]);capped.push(kk);}}
+ if(capped.length)E.normShare(g);
+ U.cfg.genome=g;
+ setSP(needsEscort(g)?{dna:dnaOf(g),name:L(k.ko,k.en)}:null);
+ save();closeSheet();
+ if(U.step!==2)goStep(2);else renderStage();changed(true);
+ let msg=L(k.ko,k.en)+(civ?L(' · 문명 지능',' · civilization intelligence'):'')+L('(으)로 유전체를 맞췄습니다',': genome set');
+ const fd=E.diagnose({star:U.cfg.star,planet:U.cfg.planet,sim:Object.assign({},U.cfg.sim),genome:U.cfg.genome});
+ const fok=fd.tlEscort?(fd.tlEscort.ok&&fd.via>0.6):okOf(fd);
+ if(envRes){const Ts=fd.s.clim.Ts-273.15;msg+=L(` — 환경: ${STAR_PRE[envRes.si][0]}, 궤도 ${envRes.planet.a.toFixed(2)} AU, 평균 ${Ts.toFixed(0)}°C`,` — environment: ${STAR_PRE[envRes.si][0]}, orbit ${envRes.planet.a.toFixed(2)} AU, mean ${Ts.toFixed(0)}°C`);}
+ if(fd.tlEscort)msg+=L(' · 원시 생산자와 함께 시작',' · starts with primordial producers');
+ msg+=fok?L(' · 살아남을 수 있습니다',' · it can survive'):L(' · 생존이 어렵습니다(판정 칸 참고)',' · survival is hard (see the verdict)');
+ if(capped.length)msg+=L(' — 도전 과제 시작 상한 적용',' — challenge starting caps applied');
+ toast({kind:'good',text:msg,y:0});
+}
 
-/* ---------- 두 번 누르기 감지: 도우미 버튼, 도우미 카드 제목 ---------- */
-// 도우미 카드 머리는 누르는 순간 포인터를 붙잡아(끌기) click이 머리 전체로 가므로, 누른 곳이 제목이었는지는 pointerdown에서 기억한다
+/* ---------- 두 번 누르기 감지(설정 화면만): 도우미 버튼, 도우미 카드 제목 ----------
+   카드 머리는 누르는 순간 포인터를 붙잡아(끌기) click이 머리 전체로 가므로, 누른 곳이 제목이었는지는 pointerdown에서 기억한다 */
 let last={t:0,kind:'',open:null},downTitle=false;
+const onSetup=()=>$('setup')&&!$('setup').hidden;
 document.addEventListener('pointerdown',e=>{downTitle=!!(e.target.closest&&e.target.closest('#hlpH b,#hlpH .hlpd'));},true);
-document.addEventListener('click',e=>{if(!e.target.closest)return;
+document.addEventListener('click',e=>{if(!e.target.closest||!onSetup())return;
  const btn=e.target.closest('.bHelp');const kind=btn?'btn':(downTitle&&e.target.closest('#hlpH'))?'title':'';
  if(!kind)return;const now=performance.now();
  if(last.kind===kind&&now-last.t<450){const was=last.open;last={t:0,kind:'',open:null};
@@ -257,23 +189,19 @@ document.addEventListener('click',e=>{if(!e.target.closest)return;
   if(kind==='btn'&&was!=null)setTimeout(()=>{if(HLP.open!==was)hlpShow(was);},0);
   setTimeout(tlOpen,10);return;}
  last={t:now,kind,open:HLP.open};},true);
-// 카드 제목을 두 번 누르면 원래 '제자리로' 대신 유전체 맞춤(제목 밖의 머리 부분은 그대로 제자리로)
-document.addEventListener('dblclick',e=>{if(e.target.closest&&e.target.closest('#hlpH b,#hlpH .hlpd'))e.stopPropagation();},true);
-document.querySelectorAll('.bHelp').forEach(b=>{b.title=L('누르면 진화 도우미 · 두 번 누르면 유전체 맞춤','Tap: evolution helper · double-tap: genome tailoring');});
+// 설정 화면에서 카드 제목을 두 번 누르면 '제자리로' 대신 유전체 맞춤(제목 밖 머리 부분은 그대로 제자리로)
+document.addEventListener('dblclick',e=>{if(onSetup()&&e.target.closest&&e.target.closest('#hlpH b,#hlpH .hlpd'))e.stopPropagation();},true);
+{const b=$('bHelp');if(b)b.title=L('누르면 진화 도우미 · 두 번 누르면 유전체 맞춤','Tap: evolution helper · double-tap: genome tailoring');}
 
 const st=document.createElement('style');
-st.textContent=`.bHelp{touch-action:manipulation}#hlpH b{cursor:pointer}
-.tlin{min-height:84px;resize:vertical;margin-top:10px;line-height:1.5}
-.tlex{margin-top:8px}.tlex .chip{min-height:32px;padding:4px 10px;font-size:12.5px;text-align:left}
-.tlout{margin-top:4px}.tlhit{display:flex;flex-wrap:wrap;gap:5px}
-.tlh{font-size:12.5px;border:1px solid rgba(79,227,176,.35);background:rgba(79,227,176,.07);border-radius:99px;padding:3px 9px}.tlh b{font-weight:600;color:var(--acc)}
-.tlh.n{border-color:rgba(255,195,92,.45);background:rgba(255,195,92,.07)}.tlh.n b{color:var(--warn)}
-.tlt td.ar{width:1%;color:var(--muted);padding:5px 2px}.tlt td.v{text-align:left;color:var(--muted)}.tlt td.v.to{color:var(--ink)}
-.tlt td.src{text-align:right;white-space:normal}.tlt tr.ch td.n{color:#c9d6de}.tlt tr.same td{opacity:.6}
-.tls,.tlc,.tlcap{display:inline-block;font-size:11px;border-radius:99px;padding:1px 7px;margin:1px 0 1px 4px;white-space:nowrap}
-.tls{background:rgba(79,227,176,.1);color:var(--acc)}.tlc{background:rgba(108,198,255,.1);color:var(--t)}.tlcap{background:rgba(255,195,92,.12);color:var(--warn)}
-.tlw{color:var(--warn)}
-.tlbtn{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:sticky;bottom:-20px;background:#0a131c;padding:10px 0 4px}`;
+st.textContent=`.bHelp{touch-action:manipulation}
+.tlsw{padding:4px 14px;margin:6px 0 4px}.tlrow{padding:9px 0}.tlrow .tgl span{display:flex;flex-direction:column;gap:1px}.tlrow .tgl b{font-weight:600;font-size:14.5px}.tlrow .tgl small{color:var(--muted);font-size:12.5px;line-height:1.45}
+.tlrow .tgl[disabled]{opacity:.5;cursor:not-allowed}
+.tlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.tlk{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:10px;padding:8px 10px;min-height:64px}
+.tlk:hover{border-color:var(--acc)}.tlk:disabled{opacity:.45;cursor:wait}.tlk.busy{opacity:1;border-color:var(--acc);background:rgba(79,227,176,.08)}
+.tlk .tle{font-size:20px;line-height:1.1}.tlk b{font-size:13.5px;font-weight:600}.tlk small{font-size:11.5px;color:var(--muted);line-height:1.35}
+.tlw{color:var(--warn)}`;
 document.head.appendChild(st);
-window.EVO_TAILOR={open:tlOpen,parse:tlParse,build:tlBuild};
+window.EVO_TAILOR={open:tlOpen,kinds:KINDS,genomeOf,envFor};
 })();
