@@ -5810,8 +5810,8 @@ const ANIM=(()=>{
     if(kind==='closed'){const ca=Math.cos(r0)**2-0.5*Math.sin(r0)**2;cA=ca<=-0.999999?-1:ca/(1+ca);}
     else{const ch=Math.cosh(r0)**2+0.5*Math.sinh(r0)**2;cA=isFinite(ch)?ch/(1+ch):1;}
     return 3*Math.acos(clamp(cA,-1,1))*180/Math.PI;}
-  function shapeFrame(){let F=null,b=Infinity; /* 지금(T₀)에 가장 가까운, 은하가 있는 기록 화면. T₀ 전에 끝난 우주면 은하가 가장 많던 화면 */
-    if(T0&&T0<=T_END)for(const x of SNAP){if(!(x.nGal>0))continue;const d=Math.abs(Math.log(Math.max(x.t,1e-30)/T0));if(d<b){b=d;F=x;}}
+  function shapeFrame(tg){let F=null,b=Infinity; /* 장면 시각 tg에 가장 가까운, 은하가 있는 기록 화면. 없으면 은하가 가장 많던 화면 */
+    for(const x of SNAP){if(!(x.nGal>0))continue;const d=Math.abs(Math.log(Math.max(x.t,1e-30)/tg));if(d<b){b=d;F=x;}}
     if(!F){let n=0;for(const x of SNAP)if((x.nGal||0)>n){n=x.nGal;F=x;}}return F||SNAP[SNAP.length-1]||null;}
   function shapeGeom(kind,kap){const G={kind};
     if(kind==='closed'){const th=Math.min(kap,Math.PI);G.th=th;if(th<1e-4){G.kind='flat';return G;}G.R=1/th;G.zc=(1+Math.cos(th))/2;G.sc=th<Math.PI/2?th/Math.sin(th):th;}
@@ -5957,14 +5957,14 @@ const ANIM=(()=>{
     if(war)add({sc:'war',t0:war.t,t1:war.t*1.0001,dur:6,civ:war.contact[0],civ2:war.contact[1],title:_t[2742],sub:short(war.detail)});
     if(T0&&T_END>T0*1.02){const f=SNAP.find(x=>x.t>=T0)||SNAP[SNAP.length-1]||{};add({sc:'web',t0:T0,t1:T0*1.05,dur:6,title:_t[912],sub:'H₀ = '+(COS.HofT(T0)*977.8).toFixed(1)+' km/s/Mpc · Ωm = '+COS.Om.toFixed(3)+', ΩΛ = '+COS.OL.toFixed(3)+_t[2743]+ko(f.nGal||0)+_t[1161]});}
     { /* 이 우주의 공간 모양 (공간 곡률 Ωk) */
-      const F=shapeFrame(),Ok=LAW.k||0,kind=Ok<0?'closed':Ok>0?'open':'flat',kap=Math.sqrt(Math.abs(Ok)),Rg=kap>0?1/(H0*kap):Infinity,tS=F?F.t:Math.min(T_END,T0||T_END);
+      const tP=T_END>1.2?1.19:T_END*0.8,F=shapeFrame(tP),Ok=LAW.k||0,kind=Ok<0?'closed':Ok>0?'open':'flat',kap=Math.sqrt(Math.abs(Ok)),Rg=kap>0?1/(H0*kap):Infinity;
       const sum=triSum(kind,kind==='closed'?Math.min(0.62*kap,1):0.62*kap),nm=kind==='closed'?XL('닫힌 우주','closed universe'):kind==='open'?XL('열린 우주','open universe'):XL('평탄한 우주','flat universe');
       const caps=[XL('3차원 공간을 한 차원 줄여 2차원 면으로 그린 모습 · 면 위의 빛은 이번 우주에 실제로 기록된 은하 배치','Space drawn with one dimension removed, as a 2D sheet · the lights are the galaxy layout actually recorded in this run'),
         kind==='closed'?XL('양의 곡률: 공의 겉면처럼 끝은 없지만 크기는 유한 · 한 방향으로 곧장 가면 제자리로 돌아옴 · 우주 한 바퀴 2πR ≈ ','Positive curvature: like the surface of a ball, finite yet without edge · go straight on and you come back · once around 2πR ≈ ')+fmtGly(TAU*Rg)+(kap>=Math.PI?XL(' · 우주 전체가 허블 반지름보다 작아 한 구면에 다 보임',' · the whole universe is smaller than the Hubble radius, so all of it fits on one sphere'):'')
         :kind==='open'?XL('음의 곡률: 말안장처럼 휘어 끝없이 펼쳐짐 · 멀리 갈수록 원의 둘레와 넓이가 평면보다 빨리 커짐 (쌍곡면은 3차원에 다 넣을 수 없어 가운데만 말안장으로 그림)','Negative curvature: bent like a saddle and endless · circles grow faster with distance than on a plane (a hyperbolic plane cannot fit whole in 3D, so its middle is drawn as a saddle)')
         :XL('곡률 0: 끝없이 펼쳐진 평면(유클리드 기하) · 평행선은 끝까지 평행','Zero curvature: an endless plane (Euclidean geometry) · parallel lines stay parallel'),
         XL('금색 삼각형의 내각의 합 ≈ ','Gold triangle angle sum ≈ ')+sum.toFixed(1)+XL('° (평면이면 180°) · 휘는 정도 √|Ωk| = 허블 반지름(','° (180° on a plane) · bending √|Ωk| = Hubble radius (')+fmtGly(1/H0)+XL(') ÷ 곡률 반지름 = ',') ÷ curvature radius = ')+(+kap.toPrecision(3))];
-      const early=!(T0&&T_END>T0*1.02)||!(tS*1.01<=T_END),tP=early?Math.min(fs?fs.t*0.9:0.1,T_END*0.5):tS*1.01; /* 수명이 짧아 '현재' 장면이 없는 우주는 초반(암흑 시대 바로 뒤)에 꼭 넣음 */
+      /* 모든 우주에 꼭 넣음: '우주의 새벽'(stage 2) 끝, '별과 은하'(stage 3) 바로 앞 = 1.2 Gyr 직전. 그보다 일찍 끝나는 우주는 끝나기 전 */
       add({sc:'shape',t0:tP,t1:tP,dur:12,F,kind,kap,title:XL('이 우주의 모양 · ','The shape of this universe · ')+nm+(kind!=='flat'&&Math.abs(Ok)<0.005?XL(' (거의 평탄)',' (nearly flat)'):''),caps,
         sub:'Ωk = '+(Ok>0?'+':Ok<0?'−':'')+sci(Math.abs(Ok),3)+' · Ω = 1 − Ωk = '+(Ok>1?'−':'')+sci(Math.abs(1-Ok),3)+' · '+XL('곡률 반지름 R = c/(H₀√|Ωk|) ≈ ','curvature radius R = c/(H₀√|Ωk|) ≈ ')+fmtGly(Rg)});}
     if(real&&sun&&sun.st){const rg=sun.st.find(x=>x.k==='rgb'),wd=sun.st.find(x=>x.k==='wd');
