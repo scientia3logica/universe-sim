@@ -165,11 +165,14 @@ body.auto-speed #speed{opacity:.35}
 #atomPop .x{position:absolute;right:10px;top:8px;background:none;border:0;color:#aab3c8;font-size:24px;line-height:1;padding:6px 10px;cursor:pointer;z-index:2}
 #atomPop h2{margin:0 34px 6px 0;font-size:18px}#atomPop .note{margin:0 0 8px}
 .apEls{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.apEls .chip.on{border-color:rgba(125,211,252,.7);background:rgba(125,211,252,.14)}.apEls .chip b{color:#9fd8f7}
-#apCv{display:block;width:100%;height:300px;border-radius:10px;border:1px solid var(--line);background:radial-gradient(ellipse at 30% 50%,rgba(40,60,110,.35),rgba(5,7,14,0) 70%),#05070e}
+#apCv{display:block;width:100%;height:250px;border-radius:10px;border:1px solid var(--line);background:radial-gradient(ellipse at 30% 50%,rgba(40,60,110,.35),rgba(5,7,14,0) 70%),#05070e}
 .apCap{margin:6px 0 4px;font-size:12px;line-height:1.5}.apCap b.ok{color:#86efac;font-weight:600}.apCap b.warn{color:#ffc861;font-weight:600}.apCap b.bad{color:#ff8a7a;font-weight:600}.apCap .mut{font-size:10.5px}
 .apVer{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px}.apVer span{font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--line)}.apVer .ok{color:#86efac;border-color:rgba(134,239,172,.4)}.apVer .no{color:#ff8a7a;border-color:rgba(255,138,122,.45);background:rgba(255,138,122,.06)}.apVer .mid{color:#ffc861;border-color:rgba(255,200,97,.45)}
-.apG{border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:10px 10px 4px;background:rgba(255,255,255,.012)}.apG h3{display:flex;align-items:center;gap:8px;margin:0 0 2px;font-size:14px}.apG h3 i{width:11px;height:11px;border-radius:50%;flex:none}.apG>small{display:block;color:var(--muted);font-size:11px;line-height:1.45;margin:0 0 8px}
-.apFoot{position:sticky;bottom:0;display:flex;gap:8px;justify-content:flex-end;padding:10px 0 14px;background:linear-gradient(rgba(10,14,25,0),#0a0e19 30%)}
+#apList{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}#apList .apG:last-child:nth-child(odd){grid-column:1/-1}@media (max-width:700px){#apList{grid-template-columns:1fr}}
+#atomPop .law{padding:7px 9px;margin-bottom:6px}#atomPop .law>p{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;font-size:10.5px;margin-top:2px}#atomPop .law>p::before{content:'▸ ';color:#7dd3fc}#atomPop .law.dOpen>p{display:block}#atomPop .law.dOpen>p::before{content:'▾ '}#atomPop .lnk{font-size:10.5px;padding:3px 7px;margin-top:4px}
+.apDet{margin:4px 0 0}.apDet>summary{cursor:pointer;font-size:12px;color:#9fd8f7;padding:4px 0;list-style-position:inside}.apDet .kv{padding-top:6px}
+.apG{border:1px solid var(--line);border-radius:12px;margin:0;padding:8px 8px 2px;background:rgba(255,255,255,.012)}.apG h3{display:flex;align-items:center;gap:8px;margin:0 0 2px;font-size:14px}.apG h3 i{width:11px;height:11px;border-radius:50%;flex:none}.apG>small{display:block;color:var(--muted);font-size:10.5px;line-height:1.4;margin:0 0 6px}
+.apFoot{position:sticky;bottom:0;display:flex;gap:8px;justify-content:flex-end;padding:8px 0 12px;background:linear-gradient(rgba(10,14,25,0),#0a0e19 30%)}
 @media (max-width:640px){#atomPop{padding:6px}#atomPop .apCard{padding:14px 12px 0}#lawMicro{font-size:10.5px}}
 #laws .card.lawCard{width:min(860px,100%);display:flex;gap:0;padding:0;overflow:hidden;position:relative}
 .lawMain{flex:1;min-width:0;overflow:auto;padding:20px 18px 18px 20px}
@@ -4502,10 +4505,10 @@ let atEl=2,atRaf=0,atT0=0,atK=null;
 const atPop=document.createElement('div');atPop.id='atomPop';atPop.hidden=true;
 atPop.innerHTML='<div class="apCard" role="dialog" aria-modal="true" aria-labelledby="apTitle"><button class="x" id="apX" aria-label="'+XL('닫기','Close')+'">×</button>'+
   '<h2 id="apTitle">'+XL('법칙 자세히 보기 · 원자의 구성 요소','Laws in detail · what atoms are made of')+'</h2>'+
-  '<p class="note">'+XL('이 우주의 원자를 이루는 양성자·중성자·전자와 그 비율을 직접 정합니다. 미시 세계의 작은 차이가 별·원소·생명 전체를 바꾸므로, 레버 가운데의 밝은 구간(정상 범위)에서 결과가 크게 갈리는 곳을 자세히 조절할 수 있습니다. 바꾼 값은 본문의 같은 법칙과 연결되어 있습니다.','Set the protons, neutrons and electrons that make up the atoms of this universe, and their proportions. Small changes in the micro world reshape stars, elements and life, so the bright middle band of each lever (the normal range) gives fine control where outcomes change most. Changes here are linked to the same laws in the main list.')+'</p>'+
+  '<p class="note">'+XL('양성자·중성자·전자와 그 비율을 정합니다. 레버 가운데 밝은 구간이 정상 범위이고, 값은 본문의 같은 법칙과 연결됩니다. 설명은 눌러서 펼칩니다.','Set protons, neutrons, electrons and their proportions. The bright middle band of each lever is the normal range; values are linked to the main list. Tap a description to expand it.')+'</p>'+
   '<div class="apEls" id="apEls" role="group" aria-label="'+XL('그림에 보일 원자','Atom to draw')+'"></div>'+
   '<canvas id="apCv" role="img" aria-label="'+XL('원자 그림','Picture of an atom')+'"></canvas><p class="apCap" id="apCap"></p>'+
-  '<div class="apVer" id="apVer"></div><div class="kv" id="apOut"></div><div id="apList"></div>'+
+  '<div class="apVer" id="apVer"></div><details class="apDet"><summary>'+XL('자세한 수치 보기','Show detailed numbers')+'</summary><div class="kv" id="apOut"></div></details><div id="apList"></div>'+
   '<div class="apFoot"><button class="act" id="apReset">'+XL('원자 법칙만 기본값으로','Reset atomic laws only')+'</button><button class="primary" id="apDone">'+XL('완료','Done')+'</button></div></div>';
 lawsEl.appendChild(atPop);
 {const b=document.createElement('button');b.id='lawMicro';b.className='act';const r=$('lawReset');r.parentNode.insertBefore(b,r);}
@@ -4532,7 +4535,7 @@ function atomStats(){const L=pendingLaw,K=atK=starK(L),a=L.alpha||1,me=L.me||1,m
   $('apVer').innerHTML=ok(K.nofus!=='ecap',XL('수소 원자','Hydrogen atoms'))+ok(!K.nofus,XL('별의 핵융합','Fusion in stars'))+ok(K.fSF>=1?true:K.fSF>0?null:false,XL('별의 탄생 (중력 > 전기 반발)','Star birth (gravity > repulsion)'))+
     ok(K.fCO>0.3&&K.fZ>0.5?true:K.fCO>0.03&&K.fZ>0?null:false,XL('탄소·산소','Carbon and oxygen'))+ok(K.fMu>=1&&K.fQc>=1?true:K.fMu>0&&K.fQc>0?null:false,XL('분자 화학','Molecular chemistry'))+
     ok(fLife>0.5?true:fLife>0.01?null:false,XL('생명 단계 ×','Life step ×')+(fLife>=0.01?fLife.toFixed(2):sci(fLife,1)));
-  $('apCap').innerHTML='<b class="'+st[0]+'">'+esc(el[3])+' ('+el[0]+'-'+(el[1]+el[2])+') · '+esc(st[1])+'</b><br><span class="mut">'+XL('그림은 원자핵을 실제보다 수만 배 크게, 전자 껍질 간격은 줄여서 그렸습니다. 전자 궤도의 크기는 보어 반지름 a₀ ∝ 1/(α·mₑ), 도는 빠르기는 α, 원자핵의 떨림은 μ^(−1/4)에 따라 바뀝니다.','Nuclei are drawn tens of thousands of times larger than life and shell spacing is compressed. Orbit size follows the Bohr radius a₀ ∝ 1/(α·mₑ), orbital speed follows α, and nuclear jitter follows μ^(−1/4).')+'</span>';
+  $('apCap').innerHTML='<b class="'+st[0]+'">'+esc(el[3])+' ('+el[0]+'-'+(el[1]+el[2])+') · '+esc(st[1])+'</b> <span class="mut">'+XL('(원자핵은 확대, 궤도 크기 ∝ 1/(α·mₑ), 속도 ∝ α, 떨림 ∝ μ^(−1/4))','(nucleus enlarged; orbit ∝ 1/(α·mₑ), speed ∝ α, jitter ∝ μ^(−1/4))')+'</span>';
   const nN=K.Yp/2*100,nP=100-nN,mn=938.272*mp+K.dn,sym=z=>z<1?'—':z<=118?EL_SYM[Math.max(0,Math.round(z)-1)]:XL('주기율표 너머','beyond the table'),Zm=Math.max(0,Math.min(K.Zst,K.Zrel));
   $('apOut').innerHTML=rows([
     [XL('입자 질량','Particle masses'),'mₚ = '+sci(938.272*mp,4)+' MeV · mₙ = '+sci(mn,4)+' MeV · mₑ = '+sci(0.511*me,3)+' MeV'],
@@ -4553,16 +4556,16 @@ lawsEl.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('
   if(b.id==='apX'||b.id==='apDone'){atClose();return;}
   if(b.id==='apReset'){for(const k of AT_KS){const d=LAWS.find(x=>(x.k||x.sw)===k);if(!d)continue;if(d.sw)pendingLaw[d.sw]=LAW_DEF[d.sw];if(d.k)pendingLaw[d.k]=LAW_DEF[d.k];}renderLaws();return;}
   if(b.dataset.ael!=null){atEl=+b.dataset.ael;atomRefresh(true);}});
-atPop.addEventListener('click',e=>{if(e.target===atPop)atClose();});
+atPop.addEventListener('click',e=>{if(e.target===atPop){atClose();return;}const q=e.target.closest&&e.target.closest('.law>p');if(q)q.parentNode.classList.toggle('dOpen');});
 lawsEl.addEventListener('input',()=>{if(!atPop.hidden)atomRefresh(false);else atomRefresh(false);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!atPop.hidden&&$('lawDoc').hidden&&!(e.target.classList&&e.target.classList.contains('lvIn'))){e.preventDefault();atClose();}});
 /* 2D 원자 그림: 왼쪽(좁은 화면은 위) 원자, 오른쪽(아래) 재료 비율·질량·힘 */
-function atDraw(now){const cv=$('apCv');if(!cv||atPop.hidden)return;const W=cv.clientWidth;if(!W)return;const wide=W>=560,Hc=wide?300:490;
+function atDraw(now){const cv=$('apCv');if(!cv||atPop.hidden)return;const W=cv.clientWidth;if(!W)return;const wide=W>=560,Hc=wide?250:470;
   if(cv.style.height!==Hc+'px')cv.style.height=Hc+'px';const H=Hc,dpr=Math.min(2,window.devicePixelRatio||1);
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
   const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
   const L=pendingLaw,K=atK||starK(L),t=(now-atT0)/1000,a=L.alpha||1,me=L.me||1,el=AT_EL[atEl],Z=el[1],N=el[2],A=Z+N,st=atStatus(el,K);
-  const aw=wide?W*0.58:W,ah=wide?H:255,ax=aw/2,ay=ah/2+6,Ra=Math.min(aw,ah)*0.43,FONT="'Noto Sans KR',system-ui,sans-serif";
+  const aw=wide?W*0.58:W,ah=wide?H:225,ax=aw/2,ay=ah/2+6,Ra=Math.min(aw,ah)*0.43,FONT="'Noto Sans KR',system-ui,sans-serif";
   /* 알짜 전하의 빛무리 (R이 클수록 붉게) */
   if(L.qdOn&&K.qdR>1e-6){const g=clamp((Math.log10(K.qdR)+6)/7,0,1),gr=c.createRadialGradient(ax,ay,Ra*0.2,ax,ay,Ra*1.15);gr.addColorStop(0,'rgba(255,90,90,'+(0.28*g)+')');gr.addColorStop(1,'rgba(255,90,90,0)');c.fillStyle=gr;c.fillRect(0,0,aw,ah);}
   /* 전자 껍질: 크기 ∝ a₀ = 1/(α·mₑ) (로그로 줄여 표시) */
@@ -4609,7 +4612,7 @@ function atDraw(now){const cv=$('apCv');if(!cv||atPop.hidden)return;const W=cv.c
   for(const p of pts){const x=lx(p[1]);c.fillStyle=p[2];c.beginPath();c.arc(x,ly,4,0,TAU);c.fill();c.font='10.5px '+FONT;c.fillText(p[0],x+(p[0]==='n⁰'?9:p[0]==='p⁺'?-9:0),p[3]<0?ly-17:ly+5);}
   c.textAlign='left';
   /* 같은 물질 사이의 힘: 중력(안쪽) vs 전기 반발(바깥) */
-  const fy=my+62;c.font='600 11.5px '+FONT;c.fillStyle='#d9c39a';c.fillText(XL('물질 사이의 힘','Force between lumps of matter'),px,fy);
+  const fy=my+(wide?54:58);c.font='600 11.5px '+FONT;c.fillStyle='#d9c39a';c.fillText(XL('물질 사이의 힘','Force between lumps of matter'),px,fy);
   const R=L.qdOn?K.qdR:0,cx1=px+pw*0.3,cx2=px+pw*0.7,cy=fy+(wide?44:40),gL=Math.min(22,pw*0.1),eL=R<=0?0:gL*clamp((Math.log10(R)+6)/6,0,2.4),sep=R>=1?Math.min(pw*0.08,(t%2)*8):0;
   const blob=(x,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,cy,9,0,TAU);c.fill();};
   const arrow=(x0,x1,col)=>{if(Math.abs(x1-x0)<2)return;c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2;c.beginPath();c.moveTo(x0,cy);c.lineTo(x1,cy);c.stroke();const d=Math.sign(x1-x0);c.beginPath();c.moveTo(x1,cy);c.lineTo(x1-d*6,cy-4);c.lineTo(x1-d*6,cy+4);c.fill();c.lineWidth=1;};
