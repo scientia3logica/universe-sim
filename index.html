@@ -507,7 +507,7 @@ body.bright #era{color:#8a3d00}
   <div class="ctrl">
     <button id="play" aria-label="재생/일시정지"></button>
     <button id="slower" class="sb" aria-label="느리게">−</button>
-    <input id="speed" type="range" min="0" max="1000" aria-label="시간 흐름 속도">
+    <input id="speed" type="range" min="0" max="10000" aria-label="시간 흐름 속도">
     <button id="autoBtn" class="autoSw" role="switch" aria-checked="false" aria-label="자동 속도"><i></i><span>자동</span></button>
     <select id="autoMode" aria-label="자동 속도 방식"><option value="0">이벤트에 집중</option><option value="1" selected>기본</option><option value="2">가벼운 확인</option></select>
     <button id="faster" class="sb" aria-label="빠르게">+</button>
@@ -2520,16 +2520,23 @@ const CATKO={cosmo:_t[985],birth:_t[986],death:_t[78],sn:_t[987],merge:_t[988],b
 const POP_MS=1000;
 
 const V={qa:[],ox:0,oy:0,cx:BOX/2,cy:BOX/2,scale:1,mode:'comoving',follow:null,anim:null,showDM:true,showFog:true,showLabels:true,
-  cats:{cosmo:1,birth:1,death:1,sn:1,merge:1,bh:1,evo:1,civ:1,god:1,iv:1},showCiv:true,playing:false,sv:0.2611,favs:new Set(),auto:false,autoMode:1,autoSpd:0,evRate:0,ffOn:true,ended:false,ff:null,sel:null,panel:null,replay:null,started:false,placing:false};
+  cats:{cosmo:1,birth:1,death:1,sn:1,merge:1,bh:1,evo:1,civ:1,god:1,iv:1},showCiv:true,playing:false,sv:0.3697,favs:new Set(),auto:false,autoMode:1,autoSpd:0,evRate:0,ffOn:true,ended:false,ff:null,sel:null,panel:null,replay:null,started:false,placing:false};
 let seed=(Math.random()*1e9)|0;
 let pendingLaw=Object.assign({},LAW_DEF,DRAKE_DEF);
 initUniverse(seed,pendingLaw);
 
 /* ---------- 속도 ---------- */
-const SV_MIN=-3,SV_MAX=15; // log10(Myr/초): 최대 10^15 Myr = 10^21년
-const speedMyr=()=>Math.pow(10,lerp(SV_MIN,SV_MAX,V.sv));
-const speedText=()=>{if(V.auto)return _t[993]+fmtYears(V.autoSpd*1e9);const set=speedMyr()/1000,r=V.realRate,fresh=V.playing&&V.realT&&performance.now()-V.realT<400&&S.t<T_END;
-  return _t[994]+fmtYears(set*1e9)+(fresh&&r!=null&&r<set*0.85?_t[995]+fmtYears(Math.max(r,0)*1e9)+')':'');};
+/* 수동 속도 막대 → log10(Myr/초). 구간마다 기울기가 다른 로그 눈금:
+   0~0.2  : 10^-13.5 Myr ≈ 1초(실시간) ~ 1천 년      (빅뱅 핵합성·재결합처럼 짧은 초기 우주를 실시간에 가깝게)
+   0.2~0.85: 1천 년 ~ 10^21년                        (예전 막대 전체 범위 · 가장 넓게 써서 세밀하게)
+   0.85~1 : 10^21년 ~ 10^101년 = T_MAX              (항성 시대 이후 · 블랙홀 증발과 열죽음까지 1초 만에) */
+const SV_PTS=[[0,-13.5],[0.2,-3],[0.85,15],[1,95]],SV_STEP=0.0175,SV_RES=10000; // −/+ 한 번 = 가운데 구간에서 약 10^0.5배 · 막대 눈금 수
+const svLog=s=>{s=clamp(s,0,1);let i=1;while(i<SV_PTS.length-1&&s>SV_PTS[i][0])i++;const[a,la]=SV_PTS[i-1],[b,lb]=SV_PTS[i];return la+(lb-la)*(s-a)/(b-a);};
+const logSv=l=>{let i=1;while(i<SV_PTS.length-1&&l>SV_PTS[i][1])i++;const[a,la]=SV_PTS[i-1],[b,lb]=SV_PTS[i];return clamp(a+(b-a)*(l-la)/(lb-la),0,1);};
+const speedMyr=()=>Math.pow(10,svLog(V.sv));
+const fmtRate=g=>g>0?fmtGyr(g):fmtYears(0); // 1년 미만 속도는 일·시간·분·초로
+const speedText=()=>{if(V.auto)return _t[993]+fmtRate(V.autoSpd);const set=speedMyr()/1000,r=V.realRate,fresh=V.playing&&V.realT&&performance.now()-V.realT<400&&S.t<T_END;
+  return _t[994]+fmtRate(set)+(fresh&&r!=null&&r<set*0.85?_t[995]+fmtRate(Math.max(r,0))+')':'');};
 /* 자동 속도의 기본 원리: "사건이 많으면 느리게, 적으면 빠르게".
    최근 재생 약 2초 분량의 시뮬레이션 시간 동안 일어난 사건(중요도 가중, 팝업으로 켜 둔 종류만)을 세어
    로그 시간 1배(e배)당 사건 밀도 ρ를 구하고, 속도(우주 나이 대비) ∝ ρ^-0.6 으로 정함 → 사건이 4배 몰리면 약 2.3배 느려짐.
@@ -4012,19 +4019,19 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-inf]');if(
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lawDoc').hidden){$('lawDoc').hidden=true;e.stopPropagation();}},true);
 window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='range')return;if(e.target.tagName==='SELECT'||!$('ivp').hidden||!$('ivWarn').hidden)return;if(!V.started)return;
   if(e.code==='Space'){e.preventDefault();V.playing=!V.playing;syncPlay();}
-  if(e.key==='+'||e.key==='='){V.sv=clamp(V.sv+0.025,0,1);syncSpeed();}if(e.key==='-'){V.sv=clamp(V.sv-0.025,0,1);syncSpeed();}
+  if(e.key==='+'||e.key==='='){V.sv=clamp(V.sv+SV_STEP,0,1);syncSpeed();}if(e.key==='-'){V.sv=clamp(V.sv-SV_STEP,0,1);syncSpeed();}
   if(e.key==='ArrowLeft'){seekTo(Math.max(0,VT()-Math.max(VT()*0.05,1e-3)),true);}if(e.key==='ArrowRight'&&V.replay){seekTo(VT()+Math.max(VT()*0.05,1e-3),true);}
   if(e.key==='Escape'){if(V.placing){V.placing=false;toast(_t[2206]);}else if(V.panel)closePanel();else hideInfo();}});
 
 /* ---------- 컨트롤 ---------- */
 const sp=$('speed');
-function setAuto(on){if(V.auto===on)return;V.auto=on;const b=$('autoBtn');b.setAttribute('aria-checked',on);document.body.classList.toggle('auto-speed',on);if(!on&&V.autoSpd>0){const lv=Math.log10(V.autoSpd*1000);V.sv=clamp((lv-SV_MIN)/(SV_MAX-SV_MIN),0,1);sp.value=V.sv*1000;}$('speedTxt').textContent=speedText();}
+function setAuto(on){if(V.auto===on)return;V.auto=on;const b=$('autoBtn');b.setAttribute('aria-checked',on);document.body.classList.toggle('auto-speed',on);if(!on&&V.autoSpd>0){const lv=Math.log10(V.autoSpd*1000);V.sv=logSv(lv);sp.value=V.sv*SV_RES;}$('speedTxt').textContent=speedText();}
 $('autoMode').onchange=e=>{V.autoMode=+e.target.value;toast(_t[2207]+AUTO_NAME[V.autoMode]+(V.autoMode===0?_t[2208]:V.autoMode===2?_t[2209]:_t[2210]));};
 $('autoBtn').onclick=()=>{setAuto(!V.auto);if(V.auto){V.ff=null;toast(_t[2211]);}};
-function syncSpeed(){sp.value=V.sv*1000;$('speedTxt').textContent=speedText();}
-sp.addEventListener('input',()=>{V.sv=sp.value/1000;V.ff=null;V.tDebt=0;V.realRate=null;setAuto(false);$('speedTxt').textContent=speedText();});
-$('slower').onclick=()=>{setAuto(false);V.sv=clamp(V.sv-0.025,0,1);V.ff=null;syncSpeed();};
-$('faster').onclick=()=>{setAuto(false);V.sv=clamp(V.sv+0.025,0,1);V.ff=null;syncSpeed();};
+function syncSpeed(){sp.value=V.sv*SV_RES;$('speedTxt').textContent=speedText();}
+sp.addEventListener('input',()=>{V.sv=sp.value/SV_RES;V.ff=null;V.tDebt=0;V.realRate=null;setAuto(false);$('speedTxt').textContent=speedText();});
+$('slower').onclick=()=>{setAuto(false);V.sv=clamp(V.sv-SV_STEP,0,1);V.ff=null;syncSpeed();};
+$('faster').onclick=()=>{setAuto(false);V.sv=clamp(V.sv+SV_STEP,0,1);V.ff=null;syncSpeed();};
 function syncPlay(){const b=$('play');b.innerHTML=V.playing?_t[2212]:_t[2213];}
 $('play').onclick=()=>{if(!V.replay&&S.t>=T_END){toast(_t[2214]);return;}V.playing=!V.playing;syncPlay();};
 let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800);}
