@@ -5791,6 +5791,114 @@ const ANIM=(()=>{
   function webCam(dt,tgtDist,focus,u){const sm=1-Math.exp(-dt*1.6);const tx=focus?focus[0]:CX,ty=focus?focus[1]:CY,tz=focus?focus[2]:0;
     cam.tx+=(tx-cam.tx)*sm;cam.ty+=(ty-cam.ty)*sm;cam.tz+=(tz-cam.tz)*sm;cam.dist+=(tgtDist-cam.dist)*sm;cam.yaw+=dt*0.07;cam.pitch=0.5+0.15*Math.sin(elapsed*0.09);cam.fov=Math.min(W,H)*1.2;}
 
+  /* ===== 이 우주의 공간 모양: 공간 곡률 Ωk → 닫힌 우주(구면) · 평탄한 우주(평면) · 열린 우주(말안장) =====
+     3차원 공간을 한 차원 줄여 2차원 면으로 그린 모습(고무판 비유). 보이는 조각의 반지름은 허블 반지름 c/H₀,
+     곡률 반지름은 R = c/(H₀√|Ωk|) → 조각이 휘는 정도 κ = (c/H₀)/R = √|Ωk|. 닫힌 우주는 κ ≥ π이면 우주 전체가 한 구면에 다 들어옴.
+     열린 우주의 쌍곡면은 3차원에 통째로 넣을 수 없어(힐베르트 정리) 가운데 곡률이 같은 말안장 z = (x² − y²)/2R로 그리고, 많이 휘면 높이를 tanh로 눌러 화면에 담음.
+     면 위에는 이번 우주에서 실제로 기록된 은하 배치(공동 좌표)를 중심에서의 거리·방향을 지켜 얹는다(방위 등거리 사상). */
+  const fmtGly=g=>!isFinite(g)?'∞':EN_FLAG?(g<1e4?(+g.toPrecision(3)).toLocaleString('en-US'):sci(g,3))+' billion ly':(g*10<1e5?Math.round(g*10).toLocaleString('ko-KR'):sci(g*10,3))+'억 광년';
+  // 외접원 반지름 r0(곡률 반지름 단위)인 정삼각형의 내각 합(도): 구면·쌍곡 코사인 법칙 → cos A = cos a/(1+cos a), cosh 판은 cosh a/(1+cosh a)
+  function triSum(kind,r0){if(kind==='flat'||r0<1e-6)return 180;let cA;
+    if(kind==='closed'){const ca=Math.cos(r0)**2-0.5*Math.sin(r0)**2;cA=ca<=-0.999999?-1:ca/(1+ca);}
+    else{const ch=Math.cosh(r0)**2+0.5*Math.sinh(r0)**2;cA=isFinite(ch)?ch/(1+ch):1;}
+    return 3*Math.acos(clamp(cA,-1,1))*180/Math.PI;}
+  function shapeFrame(){let F=null,b=Infinity; /* 지금(T₀)에 가장 가까운, 은하가 있는 기록 화면. T₀ 전에 끝난 우주면 은하가 가장 많던 화면 */
+    if(T0&&T0<=T_END)for(const x of SNAP){if(!(x.nGal>0))continue;const d=Math.abs(Math.log(Math.max(x.t,1e-30)/T0));if(d<b){b=d;F=x;}}
+    if(!F){let n=0;for(const x of SNAP)if((x.nGal||0)>n){n=x.nGal;F=x;}}return F||SNAP[SNAP.length-1]||null;}
+  function shapeGeom(kind,kap){const G={kind};
+    if(kind==='closed'){const th=Math.min(kap,Math.PI);G.th=th;if(th<1e-4){G.kind='flat';return G;}G.R=1/th;G.zc=(1+Math.cos(th))/2;G.sc=th<Math.PI/2?th/Math.sin(th):th;}
+    else if(kind==='open'){const kv=Math.tanh(kap);G.kv=kv;G.sc=1/(1+0.25*kv);}
+    return G;}
+  function shapeXY(G,x,y){if(G.kind==='open'){const k=G.sc;return[k*x,k*y,k*(x*x-y*y)*G.kv*0.5];}return[x,y,0];}
+  function shapeP(G,rho,phi){const c=Math.cos(phi),s=Math.sin(phi);
+    if(G.kind==='closed'){const a=rho*G.th,r=G.R*Math.sin(a),k=G.sc;return[k*r*c,k*r*s,k*G.R*(Math.cos(a)-G.zc)];}
+    return shapeXY(G,rho*c,rho*s);}
+  const shRot=(p,V)=>[p[0]*V.cy-p[1]*V.sy,p[0]*V.sy+p[1]*V.cy,p[2]];
+  function shProj(r,V){const d=V.dist+r[1]*V.ce-r[2]*V.se;if(d<0.2)return null;const f=V.f/d;return[V.ox+r[0]*f,V.oy-(r[1]*V.se+r[2]*V.ce)*f,d];}
+  function shFace(G,r,V){if(G.kind!=='closed')return true;const cz=-G.sc*G.R*G.zc,nx=r[0],ny=r[1],nz=r[2]-cz;
+    return nx*(0-r[0])+ny*(-V.dist*V.ce-r[1])+nz*(V.dist*V.se-r[2])>0;}
+  function shapeData(sh){if(sh._sd)return sh._sd;const F=sh.F,out={g:[],feat:[]};sh._sd=out;if(!F)return out;
+    const gf=F.gf,gi=F.gi,n=F.ng,d=[];for(let i=0;i<n;i++){if(gi[i*4+1]&8)continue;d.push(Math.hypot(gf[i*GF]-CX,gf[i*GF+1]-CY));}d.sort((a,b)=>a-b);
+    const Re=Math.max(RAD*0.25,d[Math.floor(d.length*0.95)]||RAD),byI=new Map();let iBig=-1,iBH=-1;
+    for(let i=0;i<n;i++){const o=i*GF,fl=gi[i*4+1];if(fl&8)continue;const dx=gf[o]-CX,dy=gf[o+1]-CY,rho=Math.hypot(dx,dy)/Re;if(rho>1.04)continue;const formed=fl&1,Ms=gf[o+9];
+      const e={i,rho,phi:Math.atan2(dy,dx),formed,R:formed?clamp((Math.log10(Math.max(Ms,1))-7)*0.85,0.5,6):1.2,spr:(fl&4)?'white':(fl&2)?'warm':'blue',L:clamp(gf[o+20]||1,0.08,1)};out.g.push(e);byI.set(i,e);
+      if(formed&&(iBig<0||Ms>gf[iBig*GF+9]))iBig=i;if(formed&&gf[o+10]>0&&(iBH<0||gf[o+10]>gf[iBH*GF+10]))iBH=i;}
+    const gname=i=>{const g=F.gl[i];return g&&g.name||'';};
+    const feat=(i,kind,title,detail,col)=>{const e=byI.get(i);if(!e||out.feat.length>=6)return;out.feat.push({e,kind,title,detail,col,v:0});};
+    if(S.real&&S.mw){const i=F.gl.indexOf(S.mw);if(i>=0)feat(i,'home',XL('우리 은하','Milky Way'),XL('태양과 지구가 있는 은하','home of the Sun and Earth'),'125,211,252');}
+    const civ=(S.civs||[]).filter(c=>!c.human&&c.star&&c.star.g).sort((a,b)=>a.t0-b.t0)[0];
+    if(civ){const i=F.gl.indexOf(civ.star.g);if(i>=0)feat(i,'civ',civ.name,XL('외계 문명의 고향 은하 · ','home galaxy of an alien civilization · ')+gname(i),'110,255,180');}
+    if(iBig>=0)feat(iBig,'big',XL('가장 무거운 은하','Most massive galaxy'),gname(iBig)+XL(' · 별 ',' · stars ')+fmtMass(gf[iBig*GF+9]),'255,210,110');
+    if(iBH>=0)feat(iBH,'smbh',XL('가장 무거운 블랙홀','Most massive black hole'),XL('초대질량 · ','supermassive · ')+fmtMass(gf[iBH*GF+10])+' · '+gname(iBH),'255,170,90');
+    let sb=-1,sm=0,ls=-1,lm=0;for(let j=0;j<F.ns;j++){const k=F.sk[j]&3,gj=F.sg[j];if(gj<0||!byI.has(gj))continue;const s=F.sl[j];if(!s)continue;
+      if(k===3){if(s.mrem>sm){sm=s.mrem;sb=j;}}else if(k===0){const Lj=F.sf[j*4+3];if(Lj>lm){lm=Lj;ls=j;}}}
+    if(sb>=0)feat(F.sg[sb],'sbh',XL('항성 블랙홀','Stellar black hole'),F.sl[sb].name+' · '+fmtMass(sm),'255,150,120');
+    if(ls>=0)feat(F.sg[ls],'star',XL('가장 밝은 별','Brightest star'),F.sl[ls].name+' · '+sci(lm,3)+' L☉','255,245,220');
+    return out;}
+  function shPath(G,V,pts,fr,bk){let prev=null,pf=true;for(const p of pts){const r=shRot(p,V),P=shProj(r,V),fc=shFace(G,r,V);if(prev&&P){const q=fc&&pf?fr:bk;q.moveTo(prev[0],prev[1]);q.lineTo(P[0],P[1]);}prev=P;pf=fc;}}
+  function drawShape(sh,u){
+    const port=H>W*1.1,bar=port?0:Math.max(0,(H-W/2.2)/2),vh=port?H*0.5:H-bar*2,mm=Math.min(W,vh),D=shapeData(sh),kap=sh.kap*ease(sstep(0.05,0.42,u)),G=shapeGeom(sh.kind,kap);
+    const full=G.kind==='closed'&&G.th>2.2,el=full?0.36:G.kind==='closed'?0.44:G.kind==='open'?0.68:0.55;
+    if(sh.yaw0==null){const f0=D.feat[0];sh.yaw0=(sh.kind==='open'?Math.PI/4:f0?-Math.PI/2-f0.e.phi:0.6)-0.1*sh.dur*0.55;} /* 열린 우주는 말안장이 잘 보이는 대각선 방향에서 */
+    const yaw=sh.yaw0+shotT*0.1,V={cy:Math.cos(yaw),sy:Math.sin(yaw),ce:Math.cos(el),se:Math.sin(el),dist:4.5,f:mm*(full?0.36:0.42)*4.5,ox:W/2+(W>mm*1.5?W*0.1:0),oy:port?H*0.43:H/2+(full?-mm*0.02:mm*0.01)};
+    starfield(0.3,0.3);
+    const col=sh.kind==='closed'?'255,170,120':sh.kind==='open'?'175,155,255':'140,200,255',ga=sstep(0,0.12,u);
+    C.globalCompositeOperation='lighter';
+    if(G.kind==='closed'&&G.th>1.2){const c=shProj(shRot([0,0,-G.sc*G.R*G.zc],V),V);if(c){const Rp=G.sc*G.R*V.f/c[2],g=C.createRadialGradient(c[0],c[1],Rp*0.2,c[0],c[1],Rp*1.05);
+      g.addColorStop(0,'rgba('+col+',0.02)');g.addColorStop(0.85,'rgba('+col+','+(0.07*sstep(1.2,2.4,G.th))+')');g.addColorStop(1,'rgba('+col+',0)');C.fillStyle=g;C.beginPath();C.arc(c[0],c[1],Rp*1.05,0,TAU);C.fill();}}
+    /* 격자: 동심원(중심에서 같은 거리) + 방사선(같은 방향) */
+    const fr=new Path2D(),bk=new Path2D(),rim=new Path2D(),rimB=new Path2D();
+    for(let k=1;k<=6;k++){const pts=[];for(let j=0;j<=96;j++)pts.push(shapeP(G,k/6,j/96*TAU));k===6?shPath(G,V,pts,rim,rimB):shPath(G,V,pts,fr,bk);}
+    for(let j=0;j<24;j++){const pts=[];for(let k=0;k<=36;k++)pts.push(shapeP(G,k/36,j/24*TAU));shPath(G,V,pts,fr,bk);}
+    C.lineWidth=1;C.strokeStyle='rgba('+col+','+0.07*ga+')';C.stroke(bk);C.strokeStyle='rgba('+col+','+0.1*ga+')';C.stroke(rimB);
+    C.strokeStyle='rgba('+col+','+0.22*ga+')';C.stroke(fr);C.lineWidth=1.6;C.strokeStyle='rgba('+col+','+0.45*ga+')';C.stroke(rim);
+    /* 은하: 이번 우주의 기록된 배치 */
+    const gk=mm/720,showG=sstep(0.02,0.2,u);
+    for(const e of D.g){const r=shRot(shapeP(G,e.rho,e.phi),V),P=shProj(r,V);if(!P)continue;const back=!shFace(G,r,V),dz=V.dist/P[2];
+      if(!e.formed){glow('red',P[0],P[1],Math.min(8,3*dz*gk),0.05*showG*(back?0.3:1));continue;}
+      glow(e.spr,P[0],P[1],Math.min(16,Math.max(0.8,e.R*1.15*dz*gk)),0.85*e.L*showG*(back?0.22:1));}
+    /* 금색 정삼각형: 면의 곡률이 내각의 합을 바꿈 (닫힌 > 180° · 평탄 = 180° · 열린 < 180°) */
+    const ta=sstep(0.42,0.56,u);let sum=180;
+    if(ta>0){const r0=G.kind==='closed'?Math.min(0.62,1/G.th):0.62,vt=[0,1,2].map(i=>0.5+i*TAU/3),tf=new Path2D(),tb=new Path2D();
+      for(let i=0;i<3;i++){const a=vt[i],b=vt[(i+1)%3],pts=[];
+        for(let k=0;k<=40;k++){const s=k/40;
+          if(G.kind==='closed'){const v=(ph)=>{const q=r0*G.th;return[Math.sin(q)*Math.cos(ph),Math.sin(q)*Math.sin(ph),Math.cos(q)];},A=v(a),B=v(b),w=Math.acos(clamp(A[0]*B[0]+A[1]*B[1]+A[2]*B[2],-1,1)),sw=Math.sin(w)||1e-9,
+              ka=Math.sin((1-s)*w)/sw,kb=Math.sin(s*w)/sw,x=A[0]*ka+B[0]*kb,y=A[1]*ka+B[1]*kb,z=A[2]*ka+B[2]*kb,k2=G.sc*G.R;pts.push([k2*x,k2*y,k2*(z-G.zc)]);}
+          else{const pull=G.kind==='open'?1-0.34*Math.tanh(G.kv*0.9)*4*s*(1-s):1,x=(r0*Math.cos(a)*(1-s)+r0*Math.cos(b)*s)*pull,y=(r0*Math.sin(a)*(1-s)+r0*Math.sin(b)*s)*pull;pts.push(shapeXY(G,x,y));}}
+        shPath(G,V,pts,tf,tb);}
+      C.lineCap='round';C.lineWidth=4;C.strokeStyle='rgba(255,200,90,'+0.12*ta+')';C.stroke(tf);C.lineWidth=1.8;C.strokeStyle='rgba(255,215,120,'+0.9*ta+')';C.stroke(tf);C.lineWidth=1.2;C.strokeStyle='rgba(255,215,120,'+0.3*ta+')';C.stroke(tb);C.lineCap='butt';
+      sum=triSum(G.kind,r0*(G.kind==='closed'?G.th:kap));
+      const c0=shProj(shRot(shapeP(G,0,0),V),V);if(c0){const fs=Math.max(11,Math.round(mm*0.02));C.globalCompositeOperation='source-over';C.font='600 '+fs+'px "IBM Plex Sans KR",system-ui,sans-serif';C.textAlign='center';
+        const tx=XL('내각의 합 ','angle sum ')+sum.toFixed(1)+'°';C.globalAlpha=ta;C.lineWidth=3;C.strokeStyle='rgba(0,0,0,0.8)';C.strokeText(tx,c0[0],c0[1]+fs*0.35);C.fillStyle='#ffd77a';C.fillText(tx,c0[0],c0[1]+fs*0.35);C.globalAlpha=1;C.globalCompositeOperation='lighter';}}
+    /* 보이는 조각의 가장자리 = 허블 반지름 */
+    if(!full){const pc=-Math.PI/2-yaw,P=shProj(shRot(shapeP(G,1,pc),V),V);if(P){const fs=Math.max(10,Math.round(mm*0.017));C.globalCompositeOperation='source-over';C.font='500 '+fs+'px "IBM Plex Sans KR",system-ui,sans-serif';C.textAlign='center';C.globalAlpha=0.75*sstep(0.3,0.45,u);C.fillStyle='rgb('+col+')';C.fillText(XL('허블 반지름 c/H₀','Hubble radius c/H₀'),P[0],P[1]+fs*1.5);C.globalAlpha=1;C.globalCompositeOperation='lighter';}}
+    /* 표본 천체: 표시 + 이름표 */
+    const la=sstep(0.3,0.46,u),L=[],off=mm*0.03;
+    for(const f of D.feat){const r=shRot(shapeP(G,f.e.rho,f.e.phi),V),P=shProj(r,V);if(!P)continue;const vis=shFace(G,r,V);f.v+=((vis?1:0)-f.v)*0.12;const a=la*f.v;if(a<0.02)continue;
+      let x=P[0],y=P[1];const k=f.kind;
+      if(k==='sbh'||k==='star'){const nx=x+(k==='sbh'?off:-off),ny=y-off*0.8;C.globalAlpha=0.5*a;C.strokeStyle='rgba('+f.col+',1)';C.lineWidth=1;C.beginPath();C.moveTo(x,y);C.lineTo(nx,ny);C.stroke();x=nx;y=ny;}
+      if(k==='smbh'||k==='sbh'){C.globalAlpha=a;const rs=Math.max(2,mm*(k==='smbh'?0.007:0.0045));drawBH(x,y,rs,elapsed,{disk:k==='smbh'?0.85:0.45});C.globalCompositeOperation='lighter';}
+      else if(k==='star'){glow('white',x,y,mm*0.014,0.9*a);glow('hot',x,y,mm*0.005,a);spikes(x,y,mm*0.03,0.45*a);}
+      else{glow(k==='home'?'blue':k==='civ'?'green':'gold',x,y,mm*0.02,0.5*a);C.globalAlpha=0.8*a;C.strokeStyle='rgba('+f.col+',1)';C.lineWidth=1.3;C.beginPath();C.arc(x,y,mm*0.016,0,TAU);C.stroke();}
+      L.push({x,y,f,a});}
+    C.globalAlpha=1;
+    if(L.length){const fs=Math.max(11,Math.round(mm*0.019)),fs2=Math.max(10,Math.round(fs*0.82)),gap=fs*2.7,top=bar+fs*1.6,bot=H-bar-fs*3.2;
+      if(W<640){const arr=L.slice().sort((a,b)=>a.x-b.x);let ly=H*0.13;for(const l of arr){const lx=12;
+          C.globalCompositeOperation='source-over';C.textAlign='left';C.font='600 '+fs+'px "IBM Plex Sans KR",system-ui,sans-serif';const tw=C.measureText(l.f.title).width;
+          C.globalAlpha=0.5*l.a;C.strokeStyle='rgba('+l.f.col+',1)';C.lineWidth=1;C.beginPath();C.moveTo(lx+tw+6,ly-fs*0.35);C.lineTo(l.x,l.y-mm*0.015);C.stroke();
+          C.lineWidth=3;C.strokeStyle='rgba(0,0,0,0.85)';C.globalAlpha=l.a;C.strokeText(l.f.title,lx,ly);C.fillStyle='rgb('+l.f.col+')';C.fillText(l.f.title,lx,ly);
+          C.font='400 '+fs2+'px "IBM Plex Sans KR",system-ui,sans-serif';C.globalAlpha=0.85*l.a;C.strokeText(l.f.detail,lx,ly+fs2*1.3);C.fillStyle='#d8dee9';C.fillText(l.f.detail,lx,ly+fs2*1.3);ly+=gap;}}
+      else for(const sd of[-1,1]){const arr=L.filter(l=>(l.x<V.ox?-1:1)===sd).sort((a,b)=>a.y-b.y);let last=-1e9;for(const l of arr){l.ly=Math.max(l.y-fs*0.3,last+gap,top);last=l.ly;}
+        const b2=sd<0&&V.ox>W/2?Math.min(bot,H*0.56):bot; /* 넓은 화면: 왼쪽 아래 자막 상자를 피함 */
+        let over=arr.length?arr[arr.length-1].ly-b2:0;for(let i=arr.length-1;i>=0&&over>0;i--){arr[i].ly-=over;if(i>0)over=arr[i-1].ly-(arr[i].ly-gap);}
+        for(const l of arr){const lx=sd>0?Math.min(W-12,Math.max(l.x+mm*0.07,V.ox+mm*0.36)):Math.max(12,Math.min(l.x-mm*0.07,V.ox-mm*0.36));
+          C.globalCompositeOperation='source-over';C.globalAlpha=0.55*l.a;C.strokeStyle='rgba('+l.f.col+',1)';C.lineWidth=1;C.beginPath();C.moveTo(l.x+sd*mm*0.017,l.y);C.lineTo(lx-sd*6,l.ly-fs*0.35);C.lineTo(lx-sd*2,l.ly-fs*0.35);C.stroke();
+          C.textAlign=sd>0?'left':'right';C.lineWidth=3;C.strokeStyle='rgba(0,0,0,0.85)';
+          C.font='600 '+fs+'px "IBM Plex Sans KR",system-ui,sans-serif';C.globalAlpha=l.a;C.strokeText(l.f.title,lx,l.ly);C.fillStyle='rgb('+l.f.col+')';C.fillText(l.f.title,lx,l.ly);
+          C.font='400 '+fs2+'px "IBM Plex Sans KR",system-ui,sans-serif';C.globalAlpha=0.85*l.a;C.strokeText(l.f.detail,lx,l.ly+fs2*1.3);C.fillStyle='#d8dee9';C.fillText(l.f.detail,lx,l.ly+fs2*1.3);}}
+      C.globalAlpha=1;}
+    C.globalCompositeOperation='source-over';C.globalAlpha=1;}
+
   /* ===== 장면 목록 ===== */
   const find=f=>S.log.find(f),byTitle=t=>find(e=>e.title===t),cosT=t=>{const tl=t.toLowerCase(),c=(S.cosmic||[]).find(x=>x.title.toLowerCase().indexOf(tl)>=0);return c?c.t:null;};
   const short=d=>(d||'').split(' · ').slice(0,2).join(' · ');
@@ -5839,6 +5947,16 @@ const ANIM=(()=>{
     const war=find(e=>e.cat==='civ'&&e.contact&&_rx[34].test(e.title||''));
     if(war)add({sc:'war',t0:war.t,t1:war.t*1.0001,dur:6,civ:war.contact[0],civ2:war.contact[1],title:_t[2742],sub:short(war.detail)});
     if(T0&&T_END>T0*1.02){const f=SNAP.find(x=>x.t>=T0)||SNAP[SNAP.length-1]||{};add({sc:'web',t0:T0,t1:T0*1.05,dur:6,title:_t[912],sub:'H₀ = '+(COS.HofT(T0)*977.8).toFixed(1)+' km/s/Mpc · Ωm = '+COS.Om.toFixed(3)+', ΩΛ = '+COS.OL.toFixed(3)+_t[2743]+ko(f.nGal||0)+_t[1161]});}
+    { /* 이 우주의 공간 모양 (공간 곡률 Ωk) */
+      const F=shapeFrame(),Ok=LAW.k||0,kind=Ok<0?'closed':Ok>0?'open':'flat',kap=Math.sqrt(Math.abs(Ok)),Rg=kap>0?1/(H0*kap):Infinity,tS=F?F.t:Math.min(T_END,T0||T_END);
+      const sum=triSum(kind,kind==='closed'?Math.min(0.62*kap,1):0.62*kap),nm=kind==='closed'?XL('닫힌 우주','closed universe'):kind==='open'?XL('열린 우주','open universe'):XL('평탄한 우주','flat universe');
+      const caps=[XL('3차원 공간을 한 차원 줄여 2차원 면으로 그린 모습 · 면 위의 빛은 이번 우주에 실제로 기록된 은하 배치','Space drawn with one dimension removed, as a 2D sheet · the lights are the galaxy layout actually recorded in this run'),
+        kind==='closed'?XL('양의 곡률: 공의 겉면처럼 끝은 없지만 크기는 유한 · 한 방향으로 곧장 가면 제자리로 돌아옴 · 우주 한 바퀴 2πR ≈ ','Positive curvature: like the surface of a ball, finite yet without edge · go straight on and you come back · once around 2πR ≈ ')+fmtGly(TAU*Rg)+(kap>=Math.PI?XL(' · 우주 전체가 허블 반지름보다 작아 한 구면에 다 보임',' · the whole universe is smaller than the Hubble radius, so all of it fits on one sphere'):'')
+        :kind==='open'?XL('음의 곡률: 말안장처럼 휘어 끝없이 펼쳐짐 · 멀리 갈수록 원의 둘레와 넓이가 평면보다 빨리 커짐 (쌍곡면은 3차원에 다 넣을 수 없어 가운데만 말안장으로 그림)','Negative curvature: bent like a saddle and endless · circles grow faster with distance than on a plane (a hyperbolic plane cannot fit whole in 3D, so its middle is drawn as a saddle)')
+        :XL('곡률 0: 끝없이 펼쳐진 평면(유클리드 기하) · 평행선은 끝까지 평행','Zero curvature: an endless plane (Euclidean geometry) · parallel lines stay parallel'),
+        XL('금색 삼각형의 내각의 합 ≈ ','Gold triangle angle sum ≈ ')+sum.toFixed(1)+XL('° (평면이면 180°) · 휘는 정도 √|Ωk| = 허블 반지름(','° (180° on a plane) · bending √|Ωk| = Hubble radius (')+fmtGly(1/H0)+XL(') ÷ 곡률 반지름 = ',') ÷ curvature radius = ')+(+kap.toPrecision(3))];
+      add({sc:'shape',t0:tS*1.01,t1:tS*1.01,dur:12,F,kind,kap,title:XL('이 우주의 모양 · ','The shape of this universe · ')+nm+(kind!=='flat'&&Math.abs(Ok)<0.005?XL(' (거의 평탄)',' (nearly flat)'):''),caps,
+        sub:'Ωk = '+(Ok>0?'+':Ok<0?'−':'')+sci(Math.abs(Ok),3)+' · Ω = 1 − Ωk = '+(Ok>1?'−':'')+sci(Math.abs(1-Ok),3)+' · '+XL('곡률 반지름 R = c/(H₀√|Ωk|) ≈ ','curvature radius R = c/(H₀√|Ωk|) ≈ ')+fmtGly(Rg)});}
     if(real&&sun&&sun.st){const rg=sun.st.find(x=>x.k==='rgb'),wd=sun.st.find(x=>x.k==='wd');
       if(rg&&sun.tb+rg.a<=T_END)add({sc:'redgiant',t0:sun.tb+rg.a,t1:sun.tb+rg.b,dur:7,title:_t[2744],sub:_t[2745]});
       if(wd&&sun.tb+wd.a<=T_END)add({sc:'wd',t0:sun.tb+wd.a,t1:sun.tb+wd.a+2,dur:6,title:_t[2746],sub:_t[2747]});}
@@ -6333,6 +6451,7 @@ const ANIM=(()=>{
         if(u>0.2&&Math.random()<0.04){glow('white',Math.random()*W,Math.random()*H,6,0.6);} // 블랙홀 증발의 호킹 섬광
         if(u>0.9){C.globalCompositeOperation='source-over';C.globalAlpha=sstep(0.9,1,u)*0.9;C.fillStyle='#000';C.fillRect(0,0,W,H);}}
       C.globalAlpha=1;},
+    shape(sh,u){drawShape(sh,u);},
     credits(sh,u){starfield(0.15*(1-u));}
   };
   function post(sh,u,t){
@@ -6345,7 +6464,7 @@ const ANIM=(()=>{
     // 장면 전환 페이드
     const fi=sh.sc==='bang'?1:sstep(0,1,shotT/0.9),fo=si===shots.length-1?1:sstep(0,1,(sh.dur-shotT)/0.9),f=Math.min(fi,fo);if(f<1){C.fillStyle='rgba(0,0,0,'+(1-f)+')';C.fillRect(0,0,W,H);}
     // 레터박스
-    const bar=Math.max(0,(H-W/2.2)/2)*sstep(0,0.03,elapsed/Math.max(1,totalDur)*10);C.fillStyle='#000';C.fillRect(0,0,W,bar);C.fillRect(0,H-bar,W,bar);
+    const bar=(sh.sc==='shape'&&H>W*1.1?0:1)*Math.max(0,(H-W/2.2)/2)*sstep(0,0.03,elapsed/Math.max(1,totalDur)*10);C.fillStyle='#000';C.fillRect(0,0,W,bar);C.fillRect(0,H-bar,W,bar);
     // 글자
     const cap=$('aCap'),tm=$('aTime');let sub=sh.sub,capA=1;if(sh.caps&&sh.caps.length){const n=sh.caps.length,i=Math.min(n-1,Math.floor(u*n)),w=u*n-i;sub=sh.caps[i]+(sh.sub?' · '+sh.sub:'');capA=Math.min(i>0?sstep(0,0.14,w):1,i<n-1?1-sstep(0.86,1,w):1);}
     const kick=sh.sc==='title'||sh.sc==='credits'?'':eraLabel(t);const html='<div class="aKick">'+esc(kick)+'</div><h2>'+esc(sh.title)+'</h2><p>'+esc(sub||'')+'</p>';if(cap.dataset.h!==html){cap.innerHTML=html;cap.dataset.h=html;}if(cap.lastChild)cap.lastChild.style.opacity=capA;
