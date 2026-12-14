@@ -5742,26 +5742,34 @@ const ANIM=(()=>{
       for(const P of arr){const near=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const b=grid.get((cx0+dx)+','+(cy0+dy));if(!b)continue;for(const Q of b){if(Q[0]<=P[0])continue;const d=Math.hypot(Q[1]-P[1],Q[2]-P[2],(Q[3]-P[3])*0.6);if(d<cell)near.push([d,Q[0]]);}}
         near.sort((a,b)=>a[0]-b[0]);for(let k=0;k<Math.min(2,near.length);k++)out.push(P[0],near[k][1],near[k][0]/cell);}}
     return F._lk=out;}
+  /* 우주 거미줄도 공간 곡률 Ωk의 모양(이 우주의 모양 장면과 같은 곡면: 닫힌 = 구면 · 평탄 = 평면 · 열린 = 말안장) 위에 은하를 얹는다.
+     거리·방향은 기록된 공동 좌표 그대로(방위 등거리 사상), 각도·이름표 같은 설명 없이 은하 빛만 */
+  let WEB_G=null;function webGeo(){const Ok=LAW.k||0;if(WEB_G&&WEB_G.k===Ok)return WEB_G;WEB_G=shapeGeom(Ok<0?'closed':Ok>0?'open':'flat',Math.sqrt(Math.abs(Ok)));WEB_G.k=Ok;return WEB_G;}
+  function webPt(x,y,k){const Re=webRe(),dx=x-CX,dy=y-CY,P=shapeP(webGeo(),Math.hypot(dx,dy)/Re,Math.atan2(dy,dx)),s=Re*k;return[CX+P[0]*s,CY+P[1]*s,P[2]*s];}
+  const webFull=()=>{const G=webGeo();return G.kind==='closed'&&G.th>2.2;};
   const WSX=new Float32Array(20000),WSY=new Float32Array(20000),WSD=new Float32Array(20000),WSM=new Float32Array(20000);
   const WFC=document.createElement('canvas'),WFX=WFC.getContext('2d');
   function drawWeb(t,o){o=o||{};const fr=framesAt(t);if(!fr)return;const A=fr.A,B=fr.B,q=fr.q,mB=B?gmap(B):null,gf=A.gf,gi=A.gi;
     const k=(o.k||kScale(t))*(o.shrink==null?1:o.shrink)*(1+(o.blow||0)*3);let fadeA=(o.fade==null?1:o.fade)*(fr.pre?0.35:1);
     const E=eraLook(t),n=Math.min(A.ng,20000);
     /* 1) 우주 전체를 감싸는 매질: 중성 수소 안개(붉은빛, 21 cm) → 이온화된 은하간 매질(옅은 푸른빛) */
-    const Pc=project(CX,CY,0,cam);if(Pc&&!o.blow){const Rp=Math.max(40,webRe()*1.08*k*Pc[2]/SC);
+    const Pw=webFull()?[CX,CY,-webGeo().sc*webGeo().R*webGeo().zc*webRe()*k]:webPt(CX,CY,k),Pc=project(Pw[0],Pw[1],Pw[2],cam);if(Pc&&!o.blow){const Rp=Math.max(40,webRe()*1.08*k*Pc[2]/SC);
       C.globalCompositeOperation='lighter';
       const fogA=0.20*E.fog*fadeA,ionA=0.10*E.ion*(1-E.dead)*fadeA;
+      C.save();if(!webFull()){const sq=Math.max(0.3,Math.sin(cam.pitch)+0.1);C.translate(Pc[0],Pc[1]);C.scale(1,sq);C.translate(-Pc[0],-Pc[1]);} /* 구가 아닌 모양(돔·평면·말안장)이면 매질 빛도 면을 따라 납작하게 */
       if(fogA>0.003){const g=C.createRadialGradient(Pc[0],Pc[1],Rp*0.05,Pc[0],Pc[1],Rp*1.05);g.addColorStop(0,'rgba(255,120,60,'+fogA+')');g.addColorStop(0.6,'rgba(190,60,40,'+fogA*0.7+')');g.addColorStop(0.92,'rgba(150,40,40,'+fogA*0.5+')');g.addColorStop(1,'rgba(0,0,0,0)');C.fillStyle=g;C.beginPath();C.arc(Pc[0],Pc[1],Rp*1.05,0,TAU);C.fill();}
       if(ionA>0.003){const g=C.createRadialGradient(Pc[0],Pc[1],Rp*0.1,Pc[0],Pc[1],Rp*1.08);g.addColorStop(0,'rgba(120,170,255,'+ionA+')');g.addColorStop(0.85,'rgba(80,120,230,'+ionA*0.6+')');g.addColorStop(1,'rgba(0,0,0,0)');C.fillStyle=g;C.beginPath();C.arc(Pc[0],Pc[1],Rp*1.08,0,TAU);C.fill();}
-      /* 구의 가장자리(관측 가능한 우주의 경계 느낌) */
-      const rimA=(0.10+0.12*E.grow)*fadeA*(1-0.7*E.dead);C.strokeStyle='rgba('+(E.fog>0.5?'255,150,110':'150,190,255')+','+rimA+')';C.lineWidth=1.2;C.beginPath();C.arc(Pc[0],Pc[1],Rp*1.0,0,TAU);C.stroke();
-      C.strokeStyle='rgba('+(E.fog>0.5?'255,150,110':'150,190,255')+','+rimA*0.35+')';C.lineWidth=6;C.beginPath();C.arc(Pc[0],Pc[1],Rp*1.0,0,TAU);C.stroke();}
+      C.restore();
+      /* 보이는 우주의 가장자리: 곡률 모양을 따라 (닫힌 우주가 구면 전체면 구의 윤곽, 아니면 가장자리 고리) */
+      const rimA=(0.10+0.12*E.grow)*fadeA*(1-0.7*E.dead),rc='rgba('+(E.fog>0.5?'255,150,110':'150,190,255')+',';C.beginPath();
+      if(webFull()){const G=webGeo();C.arc(Pc[0],Pc[1],G.sc*G.R*webRe()*k/SC*Pc[2],0,TAU);}
+      else{let st=false;for(let j=0;j<=96;j++){const a=j/96*TAU,w=webPt(CX+Math.cos(a)*webRe(),CY+Math.sin(a)*webRe(),k),P=project(w[0],w[1],w[2],cam);if(!P){st=false;continue;}st?C.lineTo(P[0],P[1]):C.moveTo(P[0],P[1]);st=true;}}
+      C.strokeStyle=rc+rimA+')';C.lineWidth=1.2;C.stroke();C.strokeStyle=rc+rimA*0.35+')';C.lineWidth=6;C.stroke();}
     /* 2) 점 위치 계산 */
     C.globalCompositeOperation='lighter';
     for(let i=0;i<n;i++){WSD[i]=-1;const p=i*GF,fl=gi[i*4+1];if(fl&8)continue;let x=gf[p],y=gf[p+1];const g=A.gl[i];
       if(B){const j=mB.get(g);if(j!=null){x=lerp(x,B.gf[j*GF],q);y=lerp(y,B.gf[j*GF+1],q);}}
-      const id=g&&g.id||i,z=zOf(gf[p],gf[p+1],id);
-      const wx=CX+(x-CX)*k,wy=CY+(y-CY)*k,wz=z*k;
+      const id=g&&g.id||i,w0=webPt(x,y,k),wx=w0[0],wy=w0[1],wz=w0[2]; /* 곡률 모양 위의 점 */
       if(o.blow){const formed=fl&1;for(let m=0;m<3;m++){const a=hash(id*7+m)*TAU,b2=hash(id*13+m)-0.5,r=o.blow*30*SC*(0.4+hash(id+m));const P=project(wx+Math.cos(a)*r,wy+Math.sin(a)*r,wz+b2*r,cam);if(!P)continue;glow(formed?'blue':'gas',P[0],P[1],(formed?2.4:3)*P[2]*0.9,(formed?0.6:0.04)*fadeA);}continue;}
       const P=project(wx,wy,wz,cam);if(!P)continue;WSX[i]=P[0];WSY[i]=P[1];WSD[i]=clamp(1.7-P[3]/600,0.2,1)*P[2];WSM[i]=gf[p+9];}
     if(o.blow){C.globalAlpha=1;C.globalCompositeOperation='source-over';return;}
