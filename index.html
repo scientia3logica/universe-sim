@@ -5847,7 +5847,7 @@ const ANIM=(()=>{
   function drawShape(sh,u){
     const port=H>W*1.1,bar=port?0:Math.max(0,(H-W/2.2)/2),vh=port?H*0.5:H-bar*2,mm=Math.min(W,vh),D=shapeData(sh),kap=sh.kap*ease(sstep(0.05,0.42,u)),G=shapeGeom(sh.kind,kap);
     const full=G.kind==='closed'&&G.th>2.2,el=full?0.36:G.kind==='closed'?0.44:G.kind==='open'?0.68:0.55;
-    if(sh.yaw0==null){const f0=D.feat[0];sh.yaw0=(sh.kind==='open'?Math.PI/4:f0?-Math.PI/2-f0.e.phi:0.6)-0.1*sh.dur*0.55;} /* 열린 우주는 말안장이 잘 보이는 대각선 방향에서 */
+    if(sh.yaw0==null){const f0=D.feat[0];sh.yaw0=(sh.kind==='open'?Math.PI/4:f0?-Math.PI/2-f0.e.phi:-Math.PI/2-0.5-Math.PI/3)-0.1*sh.dur*0.55;} /* 열린 우주는 말안장이 잘 보이는 대각선 방향에서 */
     const yaw=sh.yaw0+shotT*0.1,V={cy:Math.cos(yaw),sy:Math.sin(yaw),ce:Math.cos(el),se:Math.sin(el),dist:4.5,f:mm*(full?0.36:0.42)*4.5,ox:W/2+(W>mm*1.5?W*0.1:0),oy:port?H*0.43:H/2+(full?-mm*0.02:mm*0.01)};
     starfield(0.3,0.3);
     const col=sh.kind==='closed'?'255,170,120':sh.kind==='open'?'175,155,255':'140,200,255',ga=sstep(0,0.12,u);
@@ -5867,6 +5867,7 @@ const ANIM=(()=>{
       glow(e.spr,P[0],P[1],Math.min(16,Math.max(0.8,e.R*1.15*dz*gk)),0.85*e.L*showG*(back?0.22:1));}
     /* 금색 정삼각형: 면의 곡률이 내각의 합을 바꿈 (닫힌 > 180° · 평탄 = 180° · 열린 < 180°) */
     const ta=sstep(0.42,0.56,u);let sum=180;
+    C.globalAlpha=1; /* 은하 glow가 남긴 투명도 초기화 */
     if(ta>0){const r0=G.kind==='closed'?Math.min(0.62,1/G.th):0.62,vt=[0,1,2].map(i=>0.5+i*TAU/3),tf=new Path2D(),tb=new Path2D();
       for(let i=0;i<3;i++){const a=vt[i],b=vt[(i+1)%3],pts=[];
         for(let k=0;k<=40;k++){const s=k/40;
@@ -5963,7 +5964,8 @@ const ANIM=(()=>{
         :kind==='open'?XL('음의 곡률: 말안장처럼 휘어 끝없이 펼쳐짐 · 멀리 갈수록 원의 둘레와 넓이가 평면보다 빨리 커짐 (쌍곡면은 3차원에 다 넣을 수 없어 가운데만 말안장으로 그림)','Negative curvature: bent like a saddle and endless · circles grow faster with distance than on a plane (a hyperbolic plane cannot fit whole in 3D, so its middle is drawn as a saddle)')
         :XL('곡률 0: 끝없이 펼쳐진 평면(유클리드 기하) · 평행선은 끝까지 평행','Zero curvature: an endless plane (Euclidean geometry) · parallel lines stay parallel'),
         XL('금색 삼각형의 내각의 합 ≈ ','Gold triangle angle sum ≈ ')+sum.toFixed(1)+XL('° (평면이면 180°) · 휘는 정도 √|Ωk| = 허블 반지름(','° (180° on a plane) · bending √|Ωk| = Hubble radius (')+fmtGly(1/H0)+XL(') ÷ 곡률 반지름 = ',') ÷ curvature radius = ')+(+kap.toPrecision(3))];
-      add({sc:'shape',t0:tS*1.01,t1:tS*1.01,dur:12,F,kind,kap,title:XL('이 우주의 모양 · ','The shape of this universe · ')+nm+(kind!=='flat'&&Math.abs(Ok)<0.005?XL(' (거의 평탄)',' (nearly flat)'):''),caps,
+      const early=!(T0&&T_END>T0*1.02)||!(tS*1.01<=T_END),tP=early?Math.min(fs?fs.t*0.9:0.1,T_END*0.5):tS*1.01; /* 수명이 짧아 '현재' 장면이 없는 우주는 초반(암흑 시대 바로 뒤)에 꼭 넣음 */
+      add({sc:'shape',t0:tP,t1:tP,dur:12,F,kind,kap,title:XL('이 우주의 모양 · ','The shape of this universe · ')+nm+(kind!=='flat'&&Math.abs(Ok)<0.005?XL(' (거의 평탄)',' (nearly flat)'):''),caps,
         sub:'Ωk = '+(Ok>0?'+':Ok<0?'−':'')+sci(Math.abs(Ok),3)+' · Ω = 1 − Ωk = '+(Ok>1?'−':'')+sci(Math.abs(1-Ok),3)+' · '+XL('곡률 반지름 R = c/(H₀√|Ωk|) ≈ ','curvature radius R = c/(H₀√|Ωk|) ≈ ')+fmtGly(Rg)});}
     if(real&&sun&&sun.st){const rg=sun.st.find(x=>x.k==='rgb'),wd=sun.st.find(x=>x.k==='wd');
       if(rg&&sun.tb+rg.a<=T_END)add({sc:'redgiant',t0:sun.tb+rg.a,t1:sun.tb+rg.b,dur:7,title:_t[2744],sub:_t[2745]});
