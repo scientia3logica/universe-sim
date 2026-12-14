@@ -543,7 +543,7 @@ const nowMs=()=>(typeof performance!=='undefined'?performance.now():Date.now());
 /* =====================================================================
    물리 법칙 (사용자가 바꿀 수 있음)
    ===================================================================== */
-const LAW_DEF={G:1,dmOn:true,dm:1,bary:1,deOn:true,de:1,w:-1,k:0,Q:1,fus:1,alpha:1,gw:true,hawk:true,pdOn:false,pdLog:37,rad:1,mnu:0.06,weak:1,strong:1,me:1,decOn:true,decR:0.5,decD:1,hs:4,zc:-1.5,dnp:1,hoyle:1,ns:0.9649,mwdm:1e6,pbhOn:false,pbh:0.01,whOn:false,wh:30,wmOn:false,wm:12,imf:2.3,tov:2.3,csOn:false,cs:1e-7,qsOn:false,qs:0.2,mp:1,qdOn:false,qd:1e-21,nsym:1,nsurf:1,nr0:1,bhe:1,be8:91.84};
+const LAW_DEF={G:1,dmOn:true,dm:1,bary:1,deOn:true,de:1,w:-1,k:0,Q:1,fus:1,alpha:1,gw:true,hawk:true,pdOn:false,pdLog:37,rad:1,mnu:0.06,weak:1,strong:1,me:1,decOn:true,decR:0.5,decD:1,hs:4,zc:-1.5,dnp:1,hoyle:1,ns:0.9649,mwdm:1e6,pbhOn:false,pbh:0.01,whOn:false,wh:30,wmOn:false,wm:12,imf:2.3,tov:2.3,csOn:false,cs:1e-7,qsOn:false,qs:0.2,mp:1,qdOn:false,qd:1e-21,nsym:1,nsurf:1,nr0:1,bhe:1,be8:91.84,npair:1,eg:2,co:1};
 // 드레이크 방정식 N = R*·fp·ne·fl·fi·fc·L (기본값: R* 우리은하 관측 ~1.5/년, fp≈1, ne≈0.4 (Kepler) · 나머지는 미지수 → 시뮬레이션 기본 분포에 맞춘 값)
 const DRAKE_DEF={dR:1.5,dfp:1,dne:0.4,dfl:0.5,dfi:0.1,dfc:0.1,dL:1e6};
 // 각 인자가 우주에 실제로 반영되는 방식 (기본값에서 예전과 같은 문명 수가 나오도록 보정)
@@ -590,7 +590,7 @@ function starK(L){const Yp=bbnYp(L),X=Math.max(1-Yp,2e-3),X0=1-YP0,mu=1/(2*X+0.7
   /* 호일 공명(¹²C 0⁺₂): 강한 핵력 ±0.5%, 쿨롱 힘 ±4%를 벗어나면 탄소 또는 산소 생산이 30~1000배 감소 */
   /* 호일 공명 에너지 E_R(379.5 keV) 자체가 ±100 keV 어긋나도 같은 정도로 감소 (Schlattl 2004, Epelbaum 2013) */
   const dER=erEff(L)-379.5,fCO=Math.exp(-3.4*Math.pow(dER/100,2)); /* ② 강한 핵력·α·E_R을 합친 실효 공명 에너지의 어긋남 */
-  const M=microK(L),fCO2=(M.be8b?Math.max(fCO,0.8):fCO*M.fBe)*M.fPeak; /* ⁸Be가 안정하면 호일 공명 없이도 2단계로 탄소가 생김 (Adams & Grohs 2017) */
+  const M=microK(L),fCO2=(M.be8b?Math.max(fCO,0.8):fCO*M.fBe)*M.fPeak*M.fCOr; /* ⁸Be가 안정하면 호일 공명 없이도 2단계로 탄소가 생김 (Adams & Grohs 2017) */
   return Object.assign({Yp,X,LK,TK:TK*M.qHe/QHE0,pf,hx:Math.min(1,X/0.25)*(nofus==='ecap'?0:1),nofus,pepOnly,dER,fCO:fCO2,fCO0:fCO,dn,Bd,Ry:L.alpha*L.alpha*me},M);}
 /* ── 원자의 구성 요소 (법칙 자세히 보기) ──
    ① 양성자 질량 mₚ: 별의 질량 눈금은 찬드라세카르 질량 ∝ (ħc/G)^{3/2}/mₚ² 이므로 별의 성질은 M·G^{3/2}·mₚ²로 정해지고(GM),
@@ -606,7 +606,13 @@ function microK(L){const mp=L.mp||1,me=L.me||1,a=L.alpha||1,s=L.strong||1,mu=MU0
   const qHe=28.296*(L.bhe||1)-2*dnEff(L)+1.022*me,be8=L.be8!=null?L.be8:91.84,be8b=be8<0,fBe=be8b||be8<=91.84?1:Math.exp(-2.5*(be8/91.84-1)),fPeak=N.Apk>=20?1:sm01((N.Apk-12)/8);
   const qd=L.qdOn?(L.qd||0):0,R=qd*qd*AL0*a/(AG0*(L.G||1)*mp*mp),fbar=L.dmOn===false?1:0.049*(L.bary||1)/(0.049*(L.bary||1)+0.2621*(L.dm||1));
   const fSF=clamp(1-R,0,1),fGas=clamp(1-R*fbar,0,1),fQc=sm01((0.3-qd)/0.27);
-  return{mu,zp,fMu,Zst,Zrel,Zmax,fZ,fBind,qdR:R,fbar,fSF,fGas,fQc,fCh:fMu*fZ*fQc,qHe,be8,be8b,fBe,fPeak,Apk:N.Apk,Zpk:N.zOf(N.Apk),BApk:N.BApk,aOf:N.aOf,nuc:N};}
+  const M2=(()=>{ /* ① 질소-14 안정성: ¹⁴N과 ¹⁴C의 질량 차 156 keV에 짝짓기(+)·대칭(−)·쿨롱·Δm 항의 변화를 더함 (홀-홀 원자핵이라 짝짓기가 세면 탄소-14로 붕괴)
+       ② 전자 한 준위의 상태 수 g(스핀 1/2이면 2): 껍질 정원 g·n² → 탄소처럼 4개 결합을 하는 원자의 유무
+       ③ ¹²C(α,γ)¹⁶O 반응률 k: 헬륨 연소 뒤 탄소/산소 비 ≈ 0.6/k → 둘 다 있어야 생명 (기본에서 1) */
+    const kP=L.npair!=null?L.npair:1,kA=L.nsym||1,aCk=(L.alpha||1)/(L.nr0||1),dN=0.156+6.41*(1-kP)+6.77*(kA-1)-3.54*(aCk-1)+(dnEff(L)-1.2933),fN=dN>0?1:0.3;
+    const eg=Math.round(L.eg||2),fEg=eg===2?1:eg===1?0.3:eg===3?0.6:0.45,k=L.co||1,cO=0.6/k,fCOr=Math.min(1,(4*cO/((1+cO)*(1+cO)))/0.9375);
+    return{dN,fN,eg,fEg,fCOr,cO};})();
+  return{mu,zp,fMu,Zst,Zrel,Zmax,fZ,fBind,qdR:R,fbar,fSF,fGas,fQc,fCh:fMu*fZ*fQc*M2.fN*M2.fEg,fN:M2.fN,dN:M2.dN,fEg:M2.fEg,eg:M2.eg,fCOr:M2.fCOr,cO:M2.cO,qHe,be8,be8b,fBe,fPeak,Apk:N.Apk,Zpk:N.zOf(N.Apk),BApk:N.BApk,aOf:N.aOf,nuc:N};}
 /* 원자핵의 질량 공식 (베츠재커 1935, 액체 방울 모형): B = a_V·A − a_S·A^{2/3} − a_C·Z(Z−1)/A^{1/3} − a_A·(A−2Z)²/A
    a_V ∝ 강한 핵력, a_S(표면 장력) ∝ 강한 핵력 × 레버, a_C(쿨롱) ∝ α/r₀, a_A(대칭 에너지) = 레버.
    ① 안정 계곡: Z(A) = A/(2 + a_C·A^{2/3}/(2a_A)) → 원소마다 양성자 : 중성자 구성비
@@ -619,7 +625,7 @@ function nucM(L){const s=L.strong||1,a=L.alpha||1,aV=15.75*s,aS=17.8*s*(L.nsurf|
   const aOf=Z=>{let A=2*Z;for(let i=0;i<30;i++)A=Z*(2+aC*Math.pow(A,2/3)/(2*aA));return A;};
   return{aV,aS,aC,aA,Zst,Apk,BApk:best,zOf,aOf,B};}
 const NUC0=nucM({});const QHE0=28.296-2*1.2933+1.022; /* 4p → ⁴He 수소 연소 에너지 26.73 MeV (양전자 소멸 포함) */
-const gmOf=L=>Math.pow(L.G,1.5)*Math.pow(L.mp||1,2);
+const gmOf=L=>Math.pow(L.G,1.5)*Math.pow(L.mp||1,2)*Math.sqrt((L.eg||2)/2);
 let SK=starK(LAW_DEF);
 // 중성미자 질량 → 뜨거운 암흑물질: 자유 흐름 질량보다 작은 헤일로의 성장을 늦춤 (기본 0.06 eV 기준 상대값)
 const ONU=m=>m/42.64,FNU0=ONU(0.06)/(0.0490+0.2621);
@@ -4009,10 +4015,92 @@ Object.assign(LINFO,{mp:{p:[XL('정의: 양성자의 정지 질량 mₚ = 938.27
   XL('무차원 세기: 같은 물질 두 덩어리 사이의 전기 반발 대 중력 R = δ²·α/α_G = δ²/(8.1×10⁻³⁷). δ ≈ 9×10⁻¹⁹이면 두 힘이 같아집니다.','Dimensionless strength: the ratio of electric repulsion to gravity between two lumps of matter, R = δ²·α/α_G = δ²/(8.1×10⁻³⁷). The two forces are equal at δ ≈ 9×10⁻¹⁹.'),
   XL('물리적 역할: R ≥ 1이면 가스 구름이 스스로 뭉치지 못해 별이 생기지 않습니다. 리틀턴과 본디(1959)는 δ ≈ 2×10⁻¹⁸의 차이가 우주 팽창의 원인일 수 있다고 제안했지만, 이후 실험이 이를 배제했습니다.','Physical role: with R ≥ 1 gas clouds cannot pull themselves together and no stars form. Lyttleton and Bondi (1959) proposed that a difference of δ ≈ 2×10⁻¹⁸ might drive cosmic expansion, but later experiments ruled it out.')],
   l:[['Lyttleton & Bondi 1959 · Proc. R. Soc. A 252, 313','https://doi.org/10.1098/rspa.1959.0155'],['Bressi et al. 2011 · Phys. Rev. A 83, 052101','https://doi.org/10.1103/PhysRevA.83.052101']]}});
+Object.assign(LINFO,{
+ nsym:{p:[XL('정의: 베츠재커 질량 공식의 대칭 항 −a_A·(N−Z)²/A (a_A ≈ 23.7 MeV). 양성자와 중성자는 각자 따로 파울리 배타 원리를 따르므로, 한쪽이 많으면 남는 핵자가 더 높은 에너지 준위를 채워야 해 결합이 약해집니다.','Definition: the symmetry term −a_A·(N−Z)²/A of the Weizsäcker mass formula (a_A ≈ 23.7 MeV). Protons and neutrons obey the Pauli principle separately, so an excess of one kind must fill higher levels and the nucleus is less bound.'),
+   XL('안정 계곡: 쿨롱 반발과 대칭 항이 겨루어 안정한 원자핵은 Z ≈ A/(2 + a_C·A^(2/3)/(2a_A))를 따릅니다. 가벼운 원자핵은 N ≈ Z, 납은 N/Z ≈ 1.54입니다.','Valley of stability: Coulomb repulsion and the symmetry term compete, so stable nuclei follow Z ≈ A/(2 + a_C·A^(2/3)/(2a_A)). Light nuclei have N ≈ Z; lead has N/Z ≈ 1.54.'),
+   XL('물리적 역할: 중성자별의 반지름, 무거운 원소를 만드는 r-과정의 경로, 질소-14 같은 홀-홀 원자핵의 안정성이 이 값에 민감합니다.','Physical role: neutron-star radii, the r-process path that makes heavy elements and the stability of odd–odd nuclei such as nitrogen-14 are all sensitive to it.')],
+   l:[['Wikipedia · Semi-empirical mass formula','https://en.wikipedia.org/wiki/Semi-empirical_mass_formula'],['Wikipedia · Valley of stability','https://en.wikipedia.org/wiki/Valley_of_stability']]},
+ nr0:{p:[XL('정의: 원자핵 반지름 R = r₀·A^(1/3), r₀ ≈ 1.2 fm. 원자핵의 밀도가 핵자 수와 상관없이 거의 일정하다는 뜻입니다 (전자 산란 실험, 호프스태터 1956).','Definition: the nuclear radius R = r₀·A^(1/3), r₀ ≈ 1.2 fm, meaning nuclear density is almost the same for every nucleus (electron-scattering experiments, Hofstadter 1956).'),
+   XL('쿨롱 항: 양성자끼리의 정전 에너지 a_C·Z(Z−1)/A^(1/3), a_C = (3/5)·e²/(4πε₀r₀) ≈ 0.71 MeV는 r₀에 반비례합니다.','Coulomb term: the electrostatic energy a_C·Z(Z−1)/A^(1/3), with a_C = (3/5)·e²/(4πε₀r₀) ≈ 0.71 MeV, scales as 1/r₀.'),
+   XL('물리적 역할: 원자핵이 작을수록 무거운 원소가 일찍 분열·알파 붕괴하고(분열 기준 Z²/A ∝ a_S/a_C, 보어·휠러 1939), 별 속 핵융합의 쿨롱 장벽도 높아집니다.','Physical role: smaller nuclei make heavy elements fission and alpha-decay sooner (fissility Z²/A ∝ a_S/a_C, Bohr & Wheeler 1939) and raise the Coulomb barrier for fusion in stars.')],
+   l:[['Wikipedia · Atomic nucleus','https://en.wikipedia.org/wiki/Atomic_nucleus'],['Bohr & Wheeler 1939 · The mechanism of nuclear fission','https://doi.org/10.1103/PhysRev.56.426']]},
+ nsurf:{p:[XL('정의: 질량 공식의 표면 항 −a_S·A^(2/3) (a_S ≈ 17.8 MeV). 원자핵 겉면의 핵자는 이웃이 적어 덜 묶이므로, 물방울의 표면 장력과 같은 역할을 합니다.','Definition: the surface term −a_S·A^(2/3) of the mass formula (a_S ≈ 17.8 MeV). Surface nucleons have fewer neighbours and are less bound, like the surface tension of a droplet.'),
+   XL('철 봉우리: 표면 항(작은 원자핵에 불리)과 쿨롱 항(큰 원자핵에 불리)이 균형을 이루는 곳에서 핵자당 결합 에너지가 가장 큽니다(실제로는 니켈-62·철-56, 8.8 MeV). 별의 핵융합은 여기서 멈춥니다.','Iron peak: binding per nucleon is greatest where the surface term (bad for small nuclei) balances the Coulomb term (bad for large ones), at nickel-62 and iron-56 (8.8 MeV). Fusion in stars stops there.'),
+   XL('물리적 역할: 봉우리가 가벼워지면 별이 일찍 핵융합을 멈추고, 산소보다 가벼우면 산소가 만들어지지 않습니다.','Physical role: a lighter peak stops stellar fusion early; below oxygen, no oxygen is made.')],
+   l:[['Wikipedia · Nuclear binding energy','https://en.wikipedia.org/wiki/Nuclear_binding_energy'],['Weizsäcker 1935 · Zur Theorie der Kernmassen','https://doi.org/10.1007/BF01337700']]},
+ npair:{p:[XL('정의: 질량 공식의 짝짓기 항 ±a_P/√A (a_P ≈ 12 MeV). 짝수-짝수 원자핵은 그만큼 더 묶이고, 홀수-홀수 원자핵은 덜 묶입니다. 전자의 초전도처럼 핵자 두 개가 쿠퍼 쌍을 이루는 효과입니다(보어·모텔손·파인스 1958).','Definition: the pairing term ±a_P/√A of the mass formula (a_P ≈ 12 MeV): even–even nuclei are bound more, odd–odd ones less. It is nucleons forming Cooper pairs, as electrons do in superconductors (Bohr, Mottelson & Pines 1958).'),
+   XL('질소-14: 안정한 홀-홀 원자핵은 중수소·리튬-6·붕소-10·질소-14뿐입니다. 질소-14는 탄소-14보다 156 keV 가벼워 안정하며, 이 여유가 짝짓기·대칭·쿨롱 항의 작은 차이로 정해집니다.','Nitrogen-14: the only stable odd–odd nuclei are deuterium, lithium-6, boron-10 and nitrogen-14. Nitrogen-14 is stable because it is 156 keV lighter than carbon-14, a margin set by small differences between the pairing, symmetry and Coulomb terms.'),
+   XL('물리적 역할: 짝수 원소가 홀수 원소보다 흔한 우주의 원소 분포(오도–하킨스 규칙)도 이 효과에서 나옵니다.','Physical role: it also explains why even elements are more abundant than odd ones (the Oddo–Harkins rule).')],
+   l:[['Wikipedia · Oddo–Harkins rule','https://en.wikipedia.org/wiki/Oddo%E2%80%93Harkins_rule'],['Wikipedia · Nitrogen-14','https://en.wikipedia.org/wiki/Isotopes_of_nitrogen']]},
+ bhe:{p:[XL('정의: ⁴He 원자핵의 결합 에너지 28.296 MeV. 핵자당 7.07 MeV로, 이웃한 가벼운 원자핵보다 유난히 단단합니다(이중 마법수).','Definition: the binding energy of the ⁴He nucleus, 28.296 MeV, or 7.07 MeV per nucleon, unusually tight compared with its light neighbours (doubly magic).'),
+   XL('수소 연소: 4p → ⁴He + 2e⁺ + 2ν 에서 Q = B(⁴He) − 2Δm_np + 2mₑ ≈ 26.73 MeV를 얻습니다. 이것이 질량의 0.7%가 에너지로 바뀌는 별의 연료 효율 ε입니다.','Hydrogen burning: 4p → ⁴He + 2e⁺ + 2ν releases Q = B(⁴He) − 2Δm_np + 2mₑ ≈ 26.73 MeV, the 0.7% mass-to-energy efficiency ε of stellar fuel.'),
+   XL('물리적 역할: Q가 크면 같은 연료로 더 오래 빛나 별의 수명이 늘고, 작으면 줄어듭니다.','Physical role: a larger Q lets stars shine longer on the same fuel; a smaller one shortens their lives.')],
+   l:[['Wikipedia · Helium-4','https://en.wikipedia.org/wiki/Helium-4'],['Wikipedia · Proton–proton chain','https://en.wikipedia.org/wiki/Proton%E2%80%93proton_chain']]},
+ be8:{p:[XL('정의: ⁸Be의 바닥 상태는 두 ⁴He보다 91.84 keV 높아 약 8×10⁻¹⁷초 만에 붕괴합니다.','Definition: the ground state of ⁸Be lies 91.84 keV above two ⁴He nuclei and decays in about 8×10⁻¹⁷ s.'),
+   XL('삼중 알파 과정: 별 중심(약 10⁸ K)에서는 잠깐 생긴 ⁸Be가 10⁹개 중 하나꼴로 존재하고, 여기에 세 번째 헬륨이 호일 공명으로 붙어 탄소-12가 됩니다(살피터 1952, 호일 1954).','Triple-alpha process: in a stellar core (~10⁸ K) about one ⁸Be per 10⁹ helium nuclei exists at any moment, and a third helium joins it through the Hoyle resonance to make carbon-12 (Salpeter 1952, Hoyle 1954).'),
+   XL('물리적 역할: ⁸Be가 안정한 우주에서는 헬륨이 낮은 온도에서 차근차근 탄소가 되므로 호일 공명의 미세 조정이 필요 없다는 계산이 있습니다(애덤스·그로스 2017).','Physical role: in a universe with stable ⁸Be, helium turns into carbon step by step at lower temperatures, so the Hoyle-resonance fine-tuning is not needed (Adams & Grohs 2017).')],
+   l:[['Wikipedia · Beryllium-8','https://en.wikipedia.org/wiki/Beryllium-8'],['Wikipedia · Triple-alpha process','https://en.wikipedia.org/wiki/Triple-alpha_process']]},
+ co:{p:[XL('정의: 헬륨 연소 중 ¹²C + ⁴He → ¹⁶O + γ 반응의 열핵 반응률. 별 속 에너지(약 300 keV)에서는 너무 느려 직접 잴 수 없어, 높은 에너지 측정에서 외삽합니다.','Definition: the thermonuclear rate of ¹²C + ⁴He → ¹⁶O + γ during helium burning. At stellar energies (~300 keV) it is too slow to measure directly and is extrapolated from higher energies.'),
+   XL('세기: 지금 값에서 헬륨 연소가 끝난 별 중심의 탄소 : 산소 비는 대략 0.6 : 1입니다. 파울러(1983 노벨상 강연)는 이를 핵천체물리학에서 가장 중요한 반응으로 꼽았습니다.','Strength: with today\'s value, a star\'s core ends helium burning with carbon : oxygen of roughly 0.6 : 1. Fowler (1983 Nobel lecture) called it the most important reaction in nuclear astrophysics.'),
+   XL('물리적 역할: 이 비율이 백색왜성의 조성, 무거운 별의 진화와 블랙홀 질량, 그리고 행성의 탄소·물의 양을 정합니다.','Physical role: the ratio sets the make-up of white dwarfs, the evolution of massive stars and black-hole masses, and the amounts of carbon and water on planets.')],
+   l:[['Wikipedia · Alpha process','https://en.wikipedia.org/wiki/Alpha_process'],['Wikipedia · Helium burning (triple-alpha)','https://en.wikipedia.org/wiki/Triple-alpha_process']]},
+ eg:{p:[XL('정의: 파울리 배타 원리(1925)에 따라 페르미온인 전자는 한 양자 상태에 하나만 들어갑니다. 스핀 1/2은 위·아래 두 상태를 주므로 한 궤도에 2개, n번째 껍질에 2n²개가 들어갑니다.','Definition: by the Pauli exclusion principle (1925), electrons, being fermions, occupy one quantum state each. Spin 1/2 gives two states, so two electrons per orbital and 2n² in the n-th shell.'),
+   XL('물질의 안정성: 다이슨·레나드(1967)와 리브·서링(1975)은 이 원리 덕분에 물질이 무너지지 않고 부피가 원자 수에 비례함을 증명했습니다. 전자가 보손이었다면 물질은 붕괴합니다.','Stability of matter: Dyson & Lenard (1967) and Lieb & Thirring (1975) proved that thanks to this principle matter does not collapse and its volume grows with the number of atoms. Bosonic electrons would make matter collapse.'),
+   XL('물리적 역할: 껍질 정원이 주기율표(비활성 기체 2, 10, 18, …)와 원자가 결합 수를 정하고, 백색왜성·중성자별을 버티는 축퇴압도 같은 원리에서 나옵니다.','Physical role: shell capacities set the periodic table (noble gases at 2, 10, 18, …) and how many bonds atoms make, and the degeneracy pressure holding up white dwarfs and neutron stars comes from the same principle.')],
+   l:[['Wikipedia · Pauli exclusion principle','https://en.wikipedia.org/wiki/Pauli_exclusion_principle'],['Dyson & Lenard 1967 · Stability of matter I','https://doi.org/10.1063/1.1705209']]}});
+/* i 창 맨 아래 '관련 논문': 항목마다 그 법칙을 다루는 논문(가능하면 arXiv) 1편 이상 */
+const AX=(t,id)=>[t+' (arXiv:'+id+')','https://arxiv.org/abs/'+id];
+const PAPERS={G:[AX('Uzan 2003 · The fundamental constants and their variation','hep-ph/0205340')],
+ dm:[AX('Bertone, Hooper & Silk 2005 · Particle dark matter: evidence, candidates and constraints','hep-ph/0404175')],
+ bary:[AX('Planck Collaboration 2020 · Planck 2018 results VI: cosmological parameters','1807.06209')],
+ de:[AX('Riess et al. 1998 · Observational evidence from supernovae for an accelerating universe','astro-ph/9805201')],
+ w:[AX('Caldwell, Kamionkowski & Weinberg 2003 · Phantom energy and cosmic doomsday','astro-ph/0302506')],
+ k:[AX('Planck Collaboration 2020 · Planck 2018 results VI: cosmological parameters','1807.06209')],
+ Q:[AX('Tegmark & Rees 1998 · Why is the CMB fluctuation level 10⁻⁵?','astro-ph/9709058')],
+ fus:[AX('Adams 2008 · Stars in other universes: stellar structure with different fundamental constants','0807.3697')],
+ alpha:[AX('Uzan 2003 · The fundamental constants and their variation','hep-ph/0205340')],
+ rad:[AX('Planck Collaboration 2020 · Planck 2018 results VI: cosmological parameters','1807.06209')],
+ mnu:[AX('Lesgourgues & Pastor 2006 · Massive neutrinos and cosmology','astro-ph/0603494')],
+ weak:[AX('Harnik, Kribs & Perez 2006 · A universe without weak interactions','hep-ph/0604027')],
+ strong:[AX('Epelbaum et al. 2013 · Viability of carbon-based life as a function of the light quark mass','1212.4181')],
+ me:[AX('Hogan 2006 · Quarks, electrons and atoms in closely related universes','astro-ph/0407086')],
+ pdLog:[AX('Adams & Laughlin 1997 · A dying universe','astro-ph/9701131')],
+ dnp:[AX('Borsanyi et al. 2015 · Ab initio calculation of the neutron–proton mass difference','1406.4088')],
+ hoyle:[AX('Oberhummer, Csótó & Schlattl 2000 · Stellar production rates of carbon and its abundance in the universe','astro-ph/0007178')],
+ ns:[AX('Planck Collaboration 2020 · Planck 2018 results X: constraints on inflation','1807.06211')],
+ mwdm:[AX('Iršič et al. 2017 · New constraints on the free-streaming of warm dark matter','1702.01764')],
+ pbh:[AX('Carr & Kühnel 2020 · Primordial black holes as dark matter','2006.02838')],
+ gw:[AX('LIGO & Virgo 2016 · Observation of gravitational waves from a binary black hole merger','1602.03837')],
+ hawk:[AX('Page 2005 · Hawking radiation and black hole thermodynamics','hep-th/0409024')],
+ dR:[AX('Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox','1806.02404')],dfp:[AX('Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox','1806.02404')],
+ dne:[AX('Petigura, Howard & Marcy 2013 · Prevalence of Earth-size planets orbiting Sun-like stars','1311.6806')],
+ dfl:[AX('Spiegel & Turner 2012 · Bayesian analysis of the astrobiological implications of life\'s early emergence on Earth','1107.3835')],
+ dfi:[AX('Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox','1806.02404')],dfc:[AX('Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox','1806.02404')],
+ dL:[AX('Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox','1806.02404')],
+ hs:[AX('Hanson et al. 2021 · If loud aliens explain human earliness, quiet aliens are also rare','2102.01522')],
+ zc:[AX('Johnson & Li 2012 · The first planets: the critical metallicity for planet formation','1203.4817')],
+ dec:[AX('Sandberg, Drexler & Ord 2018 · Dissolving the Fermi paradox (문명 수명 L의 분포)','1806.02404')],
+ wh:[AX('Haggard & Rovelli 2015 · Black hole fireworks: quantum-gravity effects outside the horizon spark black to white hole tunneling','1407.0989')],
+ wm:[AX('González-Díaz 2004 · Achronal cosmic future','astro-ph/0404045')],
+ mp:[AX('Adams 2019 · The degree of fine-tuning in our universe — and others','1902.03928')],
+ qd:[AX('Bressi et al. 2011 · Testing the neutrality of matter by acoustic means in a spherical resonator','1102.2766')],
+ nsym:[AX('Möller et al. 2016 · Nuclear ground-state masses and deformations: FRDM(2012)','1508.06294')],
+ nr0:[AX('Möller et al. 2016 · Nuclear ground-state masses and deformations: FRDM(2012)','1508.06294')],
+ nsurf:[AX('Möller et al. 2016 · Nuclear ground-state masses and deformations: FRDM(2012)','1508.06294')],
+ npair:[AX('Dean & Hjorth-Jensen 2003 · Pairing in nuclear systems: from neutron stars to finite nuclei','nucl-th/0210033')],
+ bhe:[AX('Adams 2019 · The degree of fine-tuning in our universe — and others','1902.03928')],
+ be8:[AX('Adams & Grohs 2017 · Stellar helium burning in other universes: a solution to the triple alpha fine-tuning problem','1608.04690')],
+ co:[AX('deBoer et al. 2017 · The ¹²C(α,γ)¹⁶O reaction and its implications for stellar helium burning','1709.03144')],
+ eg:[AX('Lieb 2004 · The role of the exclusion principle for atoms to stars','quant-ph/0403199')],
+ imf:[AX('Kroupa 2001 · On the variation of the initial mass function','astro-ph/0009005')],
+ tov:[AX('Rezzolla, Most & Weih 2018 · Using gravitational-wave observations and quasi-universal relations to constrain the maximum mass of neutron stars','1711.00314')],
+ cs:[AX('Planck Collaboration 2014 · Planck 2013 results XXV: searches for cosmic strings and other topological defects','1303.5085')],
+ qs:[AX('Weber 2005 · Strange quark matter and compact stars','astro-ph/0407155')]};
 function infBtn(k,name){return LINFO[k]?'<button class="lInf" data-inf="'+k+'" aria-label="'+esc(name)+_t[2204]:'';}
 function openInf(k,name){const o=LINFO[k];if(!o)return;$('liDocH').textContent=name;
   $('liDocB').innerHTML=o.p.map(p=>{const m=/^([^:：]{1,26})[:：]\s*/.exec(p);return'<p>'+(m?'<b>'+esc(m[1])+'</b> · '+esc(p.slice(m[0].length)):esc(p))+'</p>';}).join('')+
-   (o.l.length?_t[2205]+o.l.map(a=>'<li><a href="'+esc(a[1])+'" target="_blank" rel="noopener noreferrer">'+esc(a[0])+' ↗</a></li>').join('')+'</ul>':'');
+   (o.l.length?_t[2205]+o.l.map(a=>'<li><a href="'+esc(a[1])+'" target="_blank" rel="noopener noreferrer">'+esc(a[0])+' ↗</a></li>').join('')+'</ul>':'')+
+   (PAPERS[k]?'<h3>'+XL('관련 논문','Papers')+'</h3><ul class="infL infP">'+PAPERS[k].map(a=>'<li><a href="'+esc(a[1])+'" target="_blank" rel="noopener noreferrer">'+esc(a[0])+' ↗</a></li>').join('')+'</ul>':'');
   $('lawDoc').hidden=false;$('liDocX').focus();}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-inf]');if(b){e.preventDefault();e.stopPropagation();const row=b.closest('.lh'),nm=row&&row.querySelector('b')?row.querySelector('b').firstChild.textContent.trim():'';openInf(b.dataset.inf,nm);return;}
   if(e.target.id==='lawDoc'||e.target.id==='liDocX')$('lawDoc').hidden=true;},true);
@@ -4343,6 +4431,9 @@ function microTag(k,v){const L=Object.assign({},curL(),{[k]:v}),K=microK(L);
   if(K.fMu<=0)return XL(' (μ = '+K.mu.toPrecision(3)+': 분자가 유지되지 않음)',' (μ = '+K.mu.toPrecision(3)+': molecules fall apart)');
   if(K.fMu<1)return XL(' (μ = '+K.mu.toPrecision(3)+': 원자핵이 흔들림)',' (μ = '+K.mu.toPrecision(3)+': nuclei jitter)');
   if(k==='nsym'||k==='nsurf'||k==='nr0'){const z=Math.round(Math.min(K.Zst,K.Zrel));return K.fBind<1?XL(' (탄소·산소 원자핵이 묶이지 않음)',' (carbon and oxygen nuclei unbound)'):XL(' (안정 한계 Z ≈ '+z+' '+(EL_SYM[z-1]||'')+')',' (stable up to Z ≈ '+z+' '+(EL_SYM[z-1]||'')+')');}
+  if(k==='npair')return K.dN>0?XL(' (질소-14 안정, 여유 '+(K.dN*1000).toFixed(0)+' keV)',' (nitrogen-14 stable, margin '+(K.dN*1000).toFixed(0)+' keV)'):XL(' (질소-14가 탄소-14로 붕괴)',' (nitrogen-14 decays to carbon-14)');
+  if(k==='eg'){const g=Math.round(v);return XL(' (껍질 정원 '+[1,2,3].map(n=>g*n*n).join(', ')+'…'+(g===2?' · 실제 우주':g===1?' · 4결합 원자 없음':' · 화학이 낯설어짐')+')',' (shell capacity '+[1,2,3].map(n=>g*n*n).join(', ')+'…'+(g===2?' · our universe':g===1?' · no four-bond atom':' · unfamiliar chemistry')+')');}
+  if(k==='co')return XL(' (탄소 : 산소 ≈ '+K.cO.toPrecision(2)+' : 1)',' (carbon : oxygen ≈ '+K.cO.toPrecision(2)+' : 1)');
   if(k==='bhe')return XL(' (수소 연소 '+K.qHe.toFixed(1)+' MeV → 별 수명 ×'+(K.qHe/QHE0).toFixed(2)+')',' (hydrogen burning '+K.qHe.toFixed(1)+' MeV → star lifetimes ×'+(K.qHe/QHE0).toFixed(2)+')');
   if(k==='be8')return K.be8b?XL(' (⁸Be 안정: 호일 공명 없이도 탄소 생성)',' (⁸Be stable: carbon forms without the Hoyle resonance)'):K.fBe<0.98?XL(' (탄소 생산 ×',' (carbon production ×')+(K.fBe>=0.01?K.fBe.toFixed(2):sci(K.fBe,1))+')':XL(' (불안정, 10⁻¹⁶초 만에 붕괴)',' (unstable, decays in 10⁻¹⁶ s)');
   return k==='mp'?' (μ = '+K.mu.toPrecision(4)+')':'';}
@@ -4367,7 +4458,16 @@ LAWS.push(
       'The energy released when two protons and two neutrons bind into helium-4 (28.3 MeV, why a helium atom is 0.75% lighter than its parts). Stars gain 26.7 MeV (= B − 2Δm + 2mₑ) turning four hydrogens into one helium, so this sets their fuel efficiency and their lifetimes stretch or shrink with it. The helium mass m(⁴He) = 2mₚ + 2mₙ − B changes too.')},
   {k:'be8',micro:1,lin:1,win:[-100,300],pre:'E(⁸Be)',unit:'keV',name:XL('베릴륨-8의 바닥 상태 에너지','Ground-state energy of beryllium-8'),min:-1000,max:2000,log:false,step:0.1,fmt:v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+' keV'+microTag('be8',v),
     desc:XL('헬륨-4 두 개가 붙은 베릴륨-8은 실제로는 두 헬륨보다 92 keV 무거워 10⁻¹⁶초 만에 다시 쪼개집니다. 그래서 별은 잠깐 생긴 ⁸Be에 세 번째 헬륨이 들어오는 호일 공명(삼중 알파 과정)으로만 탄소를 만듭니다. 이 값이 커지면 ⁸Be가 더 드물어져 탄소가 줄고, 0 아래(⁸Be가 안정)로 내리면 헬륨이 두 단계로 차근차근 탄소가 되어 호일 공명에 기대지 않아도 탄소·산소가 생깁니다 (Adams & Grohs 2017).',
-      'Beryllium-8, two helium-4 nuclei stuck together, is really 92 keV heavier than the two heliums and falls apart in 10⁻¹⁶ s. So stars make carbon only when a third helium hits a fleeting ⁸Be through the Hoyle resonance (the triple-alpha process). Raising this makes ⁸Be rarer and carbon scarcer; pushing it below 0 (stable ⁸Be) lets helium turn into carbon in two easy steps, so carbon and oxygen form without relying on the Hoyle resonance (Adams & Grohs 2017).')});
+      'Beryllium-8, two helium-4 nuclei stuck together, is really 92 keV heavier than the two heliums and falls apart in 10⁻¹⁶ s. So stars make carbon only when a third helium hits a fleeting ⁸Be through the Hoyle resonance (the triple-alpha process). Raising this makes ⁸Be rarer and carbon scarcer; pushing it below 0 (stable ⁸Be) lets helium turn into carbon in two easy steps, so carbon and oxygen form without relying on the Hoyle resonance (Adams & Grohs 2017).')},
+  {k:'npair',micro:1,win:[0.8,1.25],pre:'a_P',ref:12,unit:'MeV',name:XL('원자핵의 짝짓기 에너지','Pairing energy of nuclei'),min:0.01,max:10,log:true,fmt:v=>'×'+sci(v,3)+microTag('npair',v),
+    desc:XL('양성자끼리, 중성자끼리 둘씩 짝을 지으면 더 단단히 묶이는 효과입니다 (약 12 MeV/√A). 그래서 양성자·중성자 수가 모두 짝수인 원자핵이 흔하고, 둘 다 홀수인 안정한 원자핵은 중수소·리튬-6·붕소-10·질소-14 넷뿐입니다. 질소-14는 탄소-14보다 겨우 156 keV 가벼워 안정한데, 짝짓기 에너지가 약 2%만 세져도 질소-14가 탄소-14로 붕괴해 단백질·DNA의 재료인 질소가 사라집니다.',
+      'Protons and neutrons bind more tightly in pairs (about 12 MeV/√A). That is why nuclei with even numbers of both are common, and only four stable nuclei have odd numbers of both: deuterium, lithium-6, boron-10 and nitrogen-14. Nitrogen-14 is stable because it is just 156 keV lighter than carbon-14; strengthen pairing by about 2% and nitrogen-14 decays into carbon-14, removing the nitrogen that proteins and DNA need.')},
+  {k:'eg',micro:1,lin:1,win:[1.5,4.5],pre:'g',unit:XL('개','states'),name:XL('전자 한 자리에 들어가는 수 (파울리 배타 원리)','Electrons per orbital state (Pauli exclusion)'),min:1,max:8,log:false,step:1,fmt:v=>Math.round(v)+XL('개','')+microTag('eg',v),
+    desc:XL('전자는 파울리 배타 원리 때문에 같은 상태에 하나씩만 들어가고, 스핀이 1/2이라 한 궤도에 2개가 들어갑니다. 그래서 전자 껍질의 정원이 2, 8, 18, …(= 2n²)이고, 탄소가 네 손으로 결합하는 주기율표가 생깁니다. 이 수를 바꾸면 껍질 정원이 g·n²로 바뀌어 주기율표와 화학이 달라지고, 그림의 전자 배치도 바뀝니다. 한 준위에 더 많이 들어가면 축퇴압이 약해져 백색왜성 한계(찬드라세카르 질량 ∝ g^(−1/2))도 낮아집니다.',
+      'The Pauli exclusion principle puts one electron per state, and spin 1/2 gives two per orbital. So shells hold 2, 8, 18, … (= 2n²) and we get a periodic table where carbon bonds with four hands. Changing this number makes shells hold g·n², reshaping the periodic table, chemistry and the electron layout in the picture. More electrons per level also soften degeneracy pressure and lower the white-dwarf limit (Chandrasekhar mass ∝ g^(−1/2)).')},
+  {k:'co',micro:1,win:[0.2,5],pre:'k',name:XL('탄소 → 산소 반응률 ¹²C(α,γ)¹⁶O','Carbon → oxygen reaction rate ¹²C(α,γ)¹⁶O'),min:0.01,max:100,log:true,fmt:v=>'×'+sci(v,3)+microTag('co',v),
+    desc:XL('별의 헬륨 연소에서 막 생긴 탄소-12가 헬륨을 하나 더 붙잡아 산소-16이 되는 반응의 빠르기입니다. 이 값이 별이 남기는 탄소와 산소의 비율(지금 약 0.6 : 1)을 정해 "핵천체물리학의 성배"라 불립니다. 너무 빠르면 탄소가 거의 산소로 바뀌고, 너무 느리면 산소가 부족해 물이 드물어집니다. 생명에는 둘 다 필요합니다.',
+      'How fast freshly made carbon-12 captures one more helium to become oxygen-16 during helium burning in stars. It sets the carbon-to-oxygen ratio stars leave behind (about 0.6 : 1 today) and is called the "holy grail of nuclear astrophysics". Too fast and carbon turns almost all into oxygen; too slow and oxygen, and so water, is scarce. Life needs both.')});
 const DRAKES=[
   {k:'dR',pre:'R*',unit:_t[2475],name:_t[2476],min:1e-4,max:1e5,log:true,fmt:v=>(v<1?v.toFixed(2):v.toPrecision(3))+_t[2477],desc:_t[2478],auto:true},
   {k:'dfp',pre:'fp',unit:'%',name:_t[2479],min:1e-4,max:1,log:true,pct:1,fmt:v=>pct(v),desc:_t[2480]},
@@ -4506,7 +4606,7 @@ function lawOutcome(){clearTimeout(outT);outT=setTimeout(()=>{
   if(Math.abs(C.fnu-FNU0)>1e-6)out.push([_t[2648],(C.fnu*100).toFixed(1)+_t[2649]+nuSupp(1e10,C,L).toFixed(2)+_t[2650]+nuSupp(1e15,C,L).toFixed(2)]);
   out.push([_t[2651],(1.4/Gm).toFixed(2)+' M☉']);
   out.push([_t[2652],L.hawk?_t[1267]+sci(2.1e67*G*G,2)+_t[573]:_t[2653]]);
-  {const M=microK(L),nucChg=['nsym','nsurf','nr0'].some(k=>(L[k]||1)!==1),chg=(L.mp||1)!==1||L.qdOn||M.fCh<1||nucChg||(L.bhe||1)!==1||M.be8!==91.84;if(chg){const p=[];if(nucChg)p.push(XL('안정 원자핵 Z ≤ ','stable nuclei Z ≤ ')+Math.round(M.Zmax)+XL(' · 가장 단단한 A ≈ ',' · most bound A ≈ ')+M.Apk);if((L.bhe||1)!==1)p.push(XL('헬륨-4 결합 ×','helium-4 binding ×')+sci(L.bhe,3)+XL(' → 별 수명 ×',' → star lifetimes ×')+(M.qHe/QHE0).toFixed(2));if(M.be8!==91.84)p.push('E(⁸Be) '+M.be8.toFixed(1)+' keV'+(M.be8b?XL(' → ⁸Be 안정',' → stable ⁸Be'):XL(' → 탄소 ×',' → carbon ×')+(M.fBe>=0.01?M.fBe.toFixed(2):sci(M.fBe,1))));if((L.mp||1)!==1)p.push(XL('양성자 질량 ×','proton mass ×')+sci(L.mp,3)+' (μ = '+M.mu.toPrecision(4)+')');if(L.qdOn)p.push(XL('전기 반발/중력 ','repulsion/gravity ')+sci(M.qdR,2)+(M.qdR>=1?' → <b class="bad">'+XL('별이 생기지 않음','no stars form')+'</b>':''));if(M.fCh<1)p.push(XL('분자 화학 ×','molecular chemistry ×')+(M.fCh>=0.01?M.fCh.toFixed(2):sci(M.fCh,1))+(M.Zmax<8?XL(' (산소까지 안정하지 않음)',' (nuclei unstable up to oxygen)'):''));out.push([XL('원자의 구성 요소','Ingredients of atoms'),p.join(' · ')]);}}
+  {const M=microK(L),nucChg=['nsym','nsurf','nr0'].some(k=>(L[k]||1)!==1),chg=(L.mp||1)!==1||L.qdOn||M.fCh<1||(L.co||1)!==1||nucChg||(L.bhe||1)!==1||M.be8!==91.84;if(chg){const p=[];if(nucChg)p.push(XL('안정 원자핵 Z ≤ ','stable nuclei Z ≤ ')+Math.round(M.Zmax)+XL(' · 가장 단단한 A ≈ ',' · most bound A ≈ ')+M.Apk);if((L.bhe||1)!==1)p.push(XL('헬륨-4 결합 ×','helium-4 binding ×')+sci(L.bhe,3)+XL(' → 별 수명 ×',' → star lifetimes ×')+(M.qHe/QHE0).toFixed(2));if(M.be8!==91.84)p.push('E(⁸Be) '+M.be8.toFixed(1)+' keV'+(M.be8b?XL(' → ⁸Be 안정',' → stable ⁸Be'):XL(' → 탄소 ×',' → carbon ×')+(M.fBe>=0.01?M.fBe.toFixed(2):sci(M.fBe,1))));if((L.mp||1)!==1)p.push(XL('양성자 질량 ×','proton mass ×')+sci(L.mp,3)+' (μ = '+M.mu.toPrecision(4)+')');if(L.qdOn)p.push(XL('전기 반발/중력 ','repulsion/gravity ')+sci(M.qdR,2)+(M.qdR>=1?' → <b class="bad">'+XL('별이 생기지 않음','no stars form')+'</b>':''));if(M.fCh<1)p.push(XL('분자 화학 ×','molecular chemistry ×')+(M.fCh>=0.01?M.fCh.toFixed(2):sci(M.fCh,1))+(M.Zmax<8?XL(' (산소까지 안정하지 않음)',' (nuclei unstable up to oxygen)'):''));out.push([XL('원자의 구성 요소','Ingredients of atoms'),p.join(' · ')]);}}
   if(!lawDefault(L))out.push([_t[2370],_t[2654]]);
   $('lawOut').innerHTML=rows(out);drakeOut();
 },60);}
@@ -4552,14 +4652,14 @@ function openLaws(){pendingLaw=Object.assign({},LAW_DEF,DRAKE_DEF,LAW);V.wasPlay
    레버는 본문과 같은 LAWS 항목(lawRowHtml)이라 입력·개별 기본값·스위치·직접 입력·정상 범위(win) 표시가 그대로 동작 */
 const AT_GR=[
   {t:XL('양성자 p⁺','Proton p⁺'),c:'#ff7a6b',s:XL('원자핵의 양전하 · 질량이 별의 크기와 분자의 단단함을 정합니다','The positive charge of the nucleus · its mass sets the size of stars and the stiffness of molecules'),ks:['mp']},
-  {t:XL('원자핵의 p · n 구성','p · n make-up of nuclei'),c:'#aab3c5',s:XL('원소마다 양성자와 중성자를 몇 개씩 담는지, 어디까지 안정한지를 정합니다 (액체 방울 모형)','How many protons and neutrons each element holds, and how far the stable elements go (liquid-drop model)'),ks:['nsym','nr0','nsurf']},
-  {t:XL('특정 원자','Specific nuclei'),c:'#ffc861',s:XL('헬륨-4는 별의 연료 효율을, 베릴륨-8은 탄소가 생기는 길을 정합니다','Helium-4 sets the fuel efficiency of stars; beryllium-8 sets the road to carbon'),ks:['bhe','be8']},
-  {t:XL('전자와 전하 균형','Electrons and charge balance'),c:'#7dd3fc',s:XL('전자 수 : 양성자 수 (원자 하나에 남는 알짜 전하)','Electrons : protons (the net charge left on each atom)'),ks:['qd']}];
+  {t:XL('원자핵의 p · n 구성','p · n make-up of nuclei'),c:'#aab3c5',s:XL('원소마다 양성자와 중성자를 몇 개씩 담는지, 어디까지 안정한지를 정합니다 (액체 방울 모형)','How many protons and neutrons each element holds, and how far the stable elements go (liquid-drop model)'),ks:['nsym','nr0','nsurf','npair']},
+  {t:XL('특정 원자','Specific nuclei'),c:'#ffc861',s:XL('헬륨-4는 별의 연료 효율을, 베릴륨-8은 탄소가 생기는 길을, 탄소→산소 반응은 둘의 비율을 정합니다','Helium-4 sets the fuel efficiency of stars, beryllium-8 the road to carbon, and carbon → oxygen their ratio'),ks:['bhe','be8','co']},
+  {t:XL('전자와 전하 균형','Electrons and charge balance'),c:'#7dd3fc',s:XL('전자 껍질의 정원과, 전자 수 : 양성자 수 (원자 하나에 남는 알짜 전하)','How many electrons fit in a shell, and electrons : protons (the net charge left on each atom)'),ks:['eg','qd']}];
 const AT_KS=AT_GR.flatMap(g=>g.ks);
-const AT_EL=[['H',1,0,XL('수소','Hydrogen')],['He',2,2,XL('헬륨','Helium')],['C',6,6,XL('탄소','Carbon')],['O',8,8,XL('산소','Oxygen')],['Fe',26,30,XL('철','Iron')],['U',92,146,XL('우라늄','Uranium')]];
+const AT_EL=[['H',1,0,XL('수소','Hydrogen')],['He',2,2,XL('헬륨','Helium')],['Li',3,4,XL('리튬','Lithium')],['C',6,6,XL('탄소','Carbon')],['N',7,7,XL('질소','Nitrogen')],['O',8,8,XL('산소','Oxygen')],['Na',11,12,XL('나트륨','Sodium')],['Si',14,14,XL('규소','Silicon')],['Ca',20,20,XL('칼슘','Calcium')],['Fe',26,30,XL('철','Iron')],['Au',79,118,XL('금','Gold')],['Pb',82,126,XL('납','Lead')],['U',92,146,XL('우라늄','Uranium')]];
 const atN=(el,K)=>el[1]<=2||!K.aOf?el[2]:Math.max(0,Math.round((el[1]+el[2])*K.aOf(el[1])/NUC0.aOf(el[1]))-el[1]);
 const EL_SYM='H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og'.split(' ');
-let atEl=2,atRaf=0,atT0=0,atK=null;
+let atEl=3,atRaf=0,atT0=0,atK=null;
 const atPop=document.createElement('div');atPop.id='atomPop';atPop.hidden=true;
 atPop.innerHTML='<div class="apCard" role="dialog" aria-modal="true" aria-labelledby="apTitle"><button class="x" id="apX" aria-label="'+XL('닫기','Close')+'">×</button>'+
   '<h2 id="apTitle">'+XL('법칙 자세히 보기 · 원자의 구성 요소','Laws in detail · what atoms are made of')+'</h2>'+
@@ -4583,6 +4683,7 @@ function atStatus(el,K){const Z=el[1],N=atN(el,K);
   if(Z>K.Zrel)return['bad',XL('원자가 될 수 없음: Zα > 1이라 가장 안쪽 전자가 원자핵에 빨려 들어갑니다','Cannot form an atom: with Zα > 1 the innermost electron falls into the nucleus')];
   if(Z>K.Zst)return Z<=K.Zst*1.2?['warn',XL('방사성 원자핵: 수십억 년에 걸쳐 천천히 붕괴합니다, 실제 우주의 우라늄처럼 (안정 한계 Z ≈ ','Radioactive nucleus: it slowly decays over billions of years, like uranium in our universe (stability limit Z ≈ ')+Math.max(0,Math.round(K.Zst))+')']:['bad',XL('원자핵이 불안정: 양성자끼리의 전기 반발이 핵력보다 커서 쪼개집니다 (안정 한계 Z ≈ ','Unstable nucleus: proton–proton repulsion beats the nuclear force and it splits (stability limit Z ≈ ')+Math.max(0,Math.round(K.Zst))+')'];
   if(Z>2&&K.fBind<1)return['bad',XL('원자핵이 묶이지 않음: 표면 장력이 너무 커서 탄소·산소 크기의 원자핵이 흩어집니다','Nucleus unbound: surface tension is so large that carbon- and oxygen-sized nuclei fly apart')];
+  if(Z===7&&K.dN<=0)return['bad',XL('질소가 불안정: 짝짓기 에너지 때문에 질소-14가 탄소-14로 붕괴합니다 (단백질·DNA 재료 부족)','Nitrogen unstable: pairing makes nitrogen-14 decay into carbon-14 (no building block for proteins and DNA)')];
   if(Z===6&&K.be8b)return['ok',XL('안정한 원자 · ⁸Be가 안정해 호일 공명 없이도 쉽게 만들어집니다','Stable atom · stable ⁸Be makes it easy to form without the Hoyle resonance')];
   if(N>0&&K.Bd<=0)return['bad',XL('만들어질 수 없음: 중수소가 결합하지 않아 무거운 원자핵을 쌓는 첫 계단이 없습니다','Cannot be made: deuterium is unbound, so the first step toward heavier nuclei is missing')];
   if(N>0&&K.nofus==='dnp')return['warn',XL('별에서 만들어지지 않음: 중수소가 베타 붕괴해 별이 수소를 태우지 못합니다','Not made in stars: deuterium beta-decays, so stars cannot burn hydrogen')];
@@ -4593,7 +4694,7 @@ function atomStats(){const L=pendingLaw,K=atK=starK(L),a=L.alpha||1,me=L.me||1,m
   const ok=(b,t)=>'<span class="'+(b===true?'ok':b===false?'no':'mid')+'">'+(b===true?'✓ ':b===false?'✗ ':'△ ')+t+'</span>';
   const fLife=K.hx*K.fCO*K.fCh;
   $('apVer').innerHTML=ok(K.nofus!=='ecap',XL('수소 원자','Hydrogen atoms'))+ok(!K.nofus,XL('별의 핵융합','Fusion in stars'))+ok(K.fSF>=1?true:K.fSF>0?null:false,XL('별의 탄생 (중력 > 전기 반발)','Star birth (gravity > repulsion)'))+
-    ok(K.fCO>0.3&&K.fZ>0.5?true:K.fCO>0.03&&K.fZ>0?null:false,XL('탄소·산소','Carbon and oxygen'))+ok(K.fMu>=1&&K.fQc>=1?true:K.fMu>0&&K.fQc>0?null:false,XL('분자 화학','Molecular chemistry'))+
+    ok(K.fCO>0.3&&K.fZ>0.5?true:K.fCO>0.03&&K.fZ>0?null:false,XL('탄소·산소','Carbon and oxygen'))+ok(K.fCh>=0.999?true:K.fCh>0?null:false,XL('분자 화학 (질소·전자 껍질 포함)','Molecular chemistry (incl. nitrogen, shells)'))+
     ok(fLife>0.5?true:fLife>0.01?null:false,XL('생명 단계 ×','Life step ×')+(fLife>=0.01?fLife.toFixed(2):sci(fLife,1)));
   $('apCap').innerHTML='<b class="'+st[0]+'">'+esc(el[3])+' ('+el[0]+'-'+(el[1]+atN(el,K))+') · '+esc(st[1])+'</b> <span class="mut">'+XL('(원자핵은 확대, 궤도 크기 ∝ 1/(α·mₑ), 속도 ∝ α, 떨림 ∝ μ^(−1/4))','(nucleus enlarged; orbit ∝ 1/(α·mₑ), speed ∝ α, jitter ∝ μ^(−1/4))')+'</span>';
   const nN=K.Yp/2*100,nP=100-nN,mn=938.272*mp+K.dn,sym=z=>z<1?'—':z<=118?EL_SYM[Math.max(0,Math.round(z)-1)]:XL('주기율표 너머','beyond the table'),Zm=Math.max(0,Math.min(K.Zst,K.Zrel));
@@ -4603,9 +4704,10 @@ function atomStats(){const L=pendingLaw,K=atK=starK(L),a=L.alpha||1,me=L.me||1,m
     [XL('원자 크기 (보어 반지름)','Atom size (Bohr radius)'),'a₀ = '+sci(0.529/(a*me),3)+' Å'+(a*me!==1?' (×'+sci(1/(a*me),3)+')':'')+XL(' · 수소 이온화 에너지 ',' · hydrogen ionization energy ')+sci(13.6*a*a*me,3)+' eV'],
     [XL('중성자 − 양성자','Neutron − proton'),'Δm = '+K.dn.toFixed(3)+' MeV · '+XL('중수소 결합 ','deuteron binding ')+'B_d = '+K.Bd.toFixed(3)+' MeV'+(K.nofus==='ecap'?' · <b class="bad">'+XL('mₑ > Δm: 수소가 전자 포획으로 사라짐','mₑ > Δm: hydrogen is lost to electron capture')+'</b>':K.nofus==='deut'?' · <b class="bad">'+XL('중수소가 결합하지 않음','deuterium is unbound')+'</b>':K.nofus==='dnp'?' · <b class="bad">'+XL('중수소가 붕괴함','deuterium decays')+'</b>':K.pepOnly?XL(' · pep 반응만 가능',' · only the pep reaction works'):'')],
     [XL('빅뱅 직후 재료 비율','Ingredients after the Big Bang'),XL('핵자 100개당 ','Per 100 nucleons: ')+'p '+nP.toFixed(1)+' : n '+nN.toFixed(1)+' : e '+nP.toFixed(1)+XL(' → 질량으로 수소 ',' → by mass hydrogen ')+(K.X*100).toFixed(1)+XL('% · 헬륨 ','% · helium ')+(K.Yp*100).toFixed(1)+'% · η = '+sci(6.1e-10*(L.bary||1),2)+XL(' (광자 하나당 핵자)',' (nucleons per photon)')],
-    [XL('원자핵 구성','Make-up of nuclei'),AT_EL.slice(2).map(e=>{const n=atN(e,K);return e[0]+'-'+(e[1]+n)+' ('+e[1]+'p : '+n+'n)';}).join(' · ')+XL(' · 무거운 원자핵의 n/p ',' · n/p of heavy nuclei ')+((K.aOf(82)-82)/82).toFixed(2)+XL(' (실제 1.54)',' (real 1.54)')],
+    [XL('원자핵 구성','Make-up of nuclei'),AT_EL.filter(e=>['C','N','O','Fe','U'].includes(e[0])).map(e=>{const n=atN(e,K);return e[0]+'-'+(e[1]+n)+' ('+e[1]+'p : '+n+'n)';}).join(' · ')+XL(' · 무거운 원자핵의 n/p ',' · n/p of heavy nuclei ')+((K.aOf(82)-82)/82).toFixed(2)+XL(' (실제 1.54)',' (real 1.54)')],
     [XL('가장 단단한 원자핵','Most tightly bound nucleus'),'A ≈ '+K.Apk+' ('+(EL_SYM[Math.round(K.Zpk)-1]||'?')+') · '+XL('핵자당 ','per nucleon ')+K.BApk.toFixed(2)+' MeV'+(K.fPeak<1?' · <b class="bad">'+XL('산소 전에 봉우리 → 별이 산소를 거의 만들지 못함','peak before oxygen → stars make little oxygen')+'</b>':XL(' · 별의 핵융합이 여기서 멈춤',' · stellar fusion stops here'))],
     [XL('헬륨-4 · 베릴륨-8','Helium-4 · beryllium-8'),'B(⁴He) = '+(28.296*(L.bhe||1)).toFixed(2)+' MeV → '+XL('수소 연소 ','hydrogen burning ')+K.qHe.toFixed(2)+' MeV ('+XL('별 수명 ×','star lifetime ×')+(K.qHe/QHE0).toFixed(2)+') · E(⁸Be) = '+K.be8.toFixed(1)+' keV → '+(K.be8b?XL('안정 (탄소가 쉽게 생김)','stable (carbon forms easily)'):XL('탄소 생산 ×','carbon production ×')+(K.fBe>=0.01?K.fBe.toFixed(2):sci(K.fBe,1)))],
+    [XL('질소 · 전자 껍질 · 탄소/산소','Nitrogen · shells · carbon/oxygen'),XL('질소-14 ','nitrogen-14 ')+(K.dN>0?XL('안정 (여유 ','stable (margin ')+(K.dN*1000).toFixed(0)+' keV)':'<b class="bad">'+XL('탄소-14로 붕괴','decays to carbon-14')+'</b>')+XL(' · 껍질 정원 ',' · shell capacity ')+[1,2,3,4].map(n=>K.eg*n*n).join(', ')+XL(' · 별이 남기는 탄소 : 산소 ≈ ',' · carbon : oxygen left by stars ≈ ')+K.cO.toPrecision(2)+' : 1'],
     [XL('가장 무거운 안정 원자핵','Heaviest stable nucleus'),'Z ≈ <b>'+Math.round(Zm)+'</b> ('+sym(Zm)+')'+(K.Zrel<K.Zst?XL(' · 상대론 한계 Z < 1/α',' · relativistic limit Z < 1/α'):XL(' · 핵력 대 전기 반발',' · nuclear force vs electric repulsion'))+(Zm<8?' · <b class="bad">'+XL('산소까지 안정하지 않음 → 물·유기물 없음','not stable up to oxygen → no water or organics')+'</b>':'')],
     [XL('전하 균형','Charge balance'),L.qdOn?'δ = '+sci(L.qd,2)+' → '+XL('전기 반발/중력 ','repulsion/gravity ')+'R = <b>'+sci(K.qdR,2)+'</b>'+(K.qdR>=1?' · <b class="bad">'+XL('가스가 스스로 뭉치지 못해 별이 생기지 않음','gas cannot pull itself together, so no stars form')+'</b>':K.qdR>0.01?XL(' · 별 형성 ×',' · star formation ×')+K.fSF.toFixed(2):XL(' · 영향 없음',' · no effect')):XL('원자는 정확히 중성 (전자 수 = 양성자 수, |q_p| = |q_e|)','atoms are exactly neutral (electrons = protons, |q_p| = |q_e|)')],
     [XL('별에 주는 영향','Effect on stars'),XL('별 질량 눈금(찬드라세카르) ×','stellar mass scale (Chandrasekhar) ×')+sci(1/gmOf(L),3)+XL(' · 같은 눈금 별의 밝기 ×',' · luminosity of a star on that scale ×')+sci(K.LK,3)+XL(', 수명 ×',', lifetime ×')+sci(K.TK,3)],
@@ -4632,7 +4734,7 @@ function atDraw(now){const cv=$('apCv');if(!cv||atPop.hidden)return;const W=cv.c
   /* 알짜 전하의 빛무리 (R이 클수록 붉게) */
   if(L.qdOn&&K.qdR>1e-6){const g=clamp((Math.log10(K.qdR)+6)/7,0,1),gr=c.createRadialGradient(ax,ay,Ra*0.2,ax,ay,Ra*1.15);gr.addColorStop(0,'rgba(255,90,90,'+(0.28*g)+')');gr.addColorStop(1,'rgba(255,90,90,0)');c.fillStyle=gr;c.fillRect(0,0,aw,ah);}
   /* 전자 껍질: 크기 ∝ a₀ = 1/(α·mₑ) (로그로 줄여 표시) */
-  const sA=clamp(1+0.22*Math.log10(1/(a*me)),0.3,1.3),caps=[2,8,18,32,32,18,8],sh=[];let rem=Z;for(const cp of caps){if(rem<=0)break;sh.push(Math.min(cp,rem));rem-=cp;}
+  const sA=clamp(1+0.22*Math.log10(1/(a*me)),0.3,1.3),eg=Math.round(L.eg||2),caps=[1,4,9,16,25,36,49,64,81].map(x=>x*eg),sh=[];let rem=Z;for(const cp of caps){if(rem<=0)break;sh.push(Math.min(cp,rem));rem-=cp;}
   const nS=sh.length,rK=k=>Ra*sA*(nS===1?0.72:0.3+0.7*(k+1)/nS);
   const ecap=Z===1&&K.nofus==='ecap',fall=Z>K.Zrel,ph=(t%4)/4;
   c.lineWidth=1;for(let k=0;k<nS;k++){c.strokeStyle='rgba(125,211,252,'+(0.16+0.06*(nS-k)/nS)+')';c.setLineDash(ecap||fall&&k===0?[3,4]:[]);c.beginPath();c.arc(ax,ay,rK(k),0,TAU);c.stroke();}c.setLineDash([]);
