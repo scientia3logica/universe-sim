@@ -159,6 +159,18 @@ body.auto-speed #speed{opacity:.35}
 .qaA p{margin:0 0 6px;line-height:1.6;font-size:12.5px}.qaA ul{margin:2px 0 8px;padding-left:18px;font-size:12.5px;line-height:1.6}.qaA .mut{color:var(--muted)}
 .modeEnv{margin:8px 0 0;padding-left:18px;font-size:11.5px;color:var(--muted);line-height:1.6}.modeEnv b{color:#d8dce6;font-weight:600}
 .note{font-size:12.5px;color:#c4cad8;line-height:1.6;margin:0 0 12px}
+#lawMicro{font-size:11.5px;padding:7px 6px!important;line-height:1.3;border-style:dashed}#lawMicro small{display:block;font-size:10px;color:var(--accent);margin-top:2px}#lawMicro.chg{border-color:rgba(255,191,94,.6)}
+#atomPop{position:fixed;inset:0;z-index:12;background:rgba(2,3,8,.78);display:flex;align-items:center;justify-content:center;padding:16px}#atomPop[hidden]{display:none}
+#atomPop .apCard{position:relative;width:min(780px,100%);max-height:100%;overflow:auto;background:#0a0e19;border:1px solid rgba(125,211,252,.28);border-radius:14px;padding:18px 20px 0;box-shadow:0 20px 60px rgba(0,0,0,.6);text-align:left}
+#atomPop .x{position:absolute;right:10px;top:8px;background:none;border:0;color:#aab3c8;font-size:24px;line-height:1;padding:6px 10px;cursor:pointer;z-index:2}
+#atomPop h2{margin:0 34px 6px 0;font-size:18px}#atomPop .note{margin:0 0 8px}
+.apEls{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.apEls .chip.on{border-color:rgba(125,211,252,.7);background:rgba(125,211,252,.14)}.apEls .chip b{color:#9fd8f7}
+#apCv{display:block;width:100%;height:300px;border-radius:10px;border:1px solid var(--line);background:radial-gradient(ellipse at 30% 50%,rgba(40,60,110,.35),rgba(5,7,14,0) 70%),#05070e}
+.apCap{margin:6px 0 4px;font-size:12px;line-height:1.5}.apCap b.ok{color:#86efac;font-weight:600}.apCap b.warn{color:#ffc861;font-weight:600}.apCap b.bad{color:#ff8a7a;font-weight:600}.apCap .mut{font-size:10.5px}
+.apVer{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px}.apVer span{font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--line)}.apVer .ok{color:#86efac;border-color:rgba(134,239,172,.4)}.apVer .no{color:#ff8a7a;border-color:rgba(255,138,122,.45);background:rgba(255,138,122,.06)}.apVer .mid{color:#ffc861;border-color:rgba(255,200,97,.45)}
+.apG{border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:10px 10px 4px;background:rgba(255,255,255,.012)}.apG h3{display:flex;align-items:center;gap:8px;margin:0 0 2px;font-size:14px}.apG h3 i{width:11px;height:11px;border-radius:50%;flex:none}.apG>small{display:block;color:var(--muted);font-size:11px;line-height:1.45;margin:0 0 8px}
+.apFoot{position:sticky;bottom:0;display:flex;gap:8px;justify-content:flex-end;padding:10px 0 14px;background:linear-gradient(rgba(10,14,25,0),#0a0e19 30%)}
+@media (max-width:640px){#atomPop{padding:6px}#atomPop .apCard{padding:14px 12px 0}#lawMicro{font-size:10.5px}}
 #laws .card.lawCard{width:min(860px,100%);display:flex;gap:0;padding:0;overflow:hidden;position:relative}
 .lawMain{flex:1;min-width:0;overflow:auto;padding:20px 18px 18px 20px}
 .lawSide{flex:0 0 172px;display:flex;flex-direction:column;gap:10px;justify-content:center;padding:44px 14px 18px;border-left:1px solid var(--line);background:rgba(255,255,255,.025)}
@@ -527,7 +539,7 @@ const nowMs=()=>(typeof performance!=='undefined'?performance.now():Date.now());
 /* =====================================================================
    물리 법칙 (사용자가 바꿀 수 있음)
    ===================================================================== */
-const LAW_DEF={G:1,dmOn:true,dm:1,bary:1,deOn:true,de:1,w:-1,k:0,Q:1,fus:1,alpha:1,gw:true,hawk:true,pdOn:false,pdLog:37,rad:1,mnu:0.06,weak:1,strong:1,me:1,decOn:true,decR:0.5,decD:1,hs:4,zc:-1.5,dnp:1,hoyle:1,ns:0.9649,mwdm:1e6,pbhOn:false,pbh:0.01,whOn:false,wh:30,wmOn:false,wm:12,imf:2.3,tov:2.3,csOn:false,cs:1e-7,qsOn:false,qs:0.2};
+const LAW_DEF={G:1,dmOn:true,dm:1,bary:1,deOn:true,de:1,w:-1,k:0,Q:1,fus:1,alpha:1,gw:true,hawk:true,pdOn:false,pdLog:37,rad:1,mnu:0.06,weak:1,strong:1,me:1,decOn:true,decR:0.5,decD:1,hs:4,zc:-1.5,dnp:1,hoyle:1,ns:0.9649,mwdm:1e6,pbhOn:false,pbh:0.01,whOn:false,wh:30,wmOn:false,wm:12,imf:2.3,tov:2.3,csOn:false,cs:1e-7,qsOn:false,qs:0.2,mp:1,qdOn:false,qd:1e-21};
 // 드레이크 방정식 N = R*·fp·ne·fl·fi·fc·L (기본값: R* 우리은하 관측 ~1.5/년, fp≈1, ne≈0.4 (Kepler) · 나머지는 미지수 → 시뮬레이션 기본 분포에 맞춘 값)
 const DRAKE_DEF={dR:1.5,dfp:1,dne:0.4,dfl:0.5,dfi:0.1,dfc:0.1,dL:1e6};
 // 각 인자가 우주에 실제로 반영되는 방식 (기본값에서 예전과 같은 문명 수가 나오도록 보정)
@@ -566,7 +578,7 @@ const YP0=bbnYp(LAW_DEF);
 // 별의 밝기·수명 배율과 중심핵 붕괴 초신성 실패 확률 (기본 법칙에서 LK=TK=1, pf=0)
 function starK(L){const Yp=bbnYp(L),X=Math.max(1-Yp,2e-3),X0=1-YP0,mu=1/(2*X+0.75*Yp),mu0=1/(2*X0+0.75*YP0);
   const s=L.strong||1,me=L.me||1;
-  const LK=Math.pow(mu/mu0,4)*me*me/(L.alpha*L.alpha),TK=L.fus*s*(X/X0)/LK,lg=Math.log(L.weak||1),pf=1-Math.exp(-(lg/1.1)*(lg/1.1));
+  const LK=Math.pow(mu/mu0,4)*me*me/(L.alpha*L.alpha)*(L.mp||1),TK=L.fus*s*(X/X0)/LK,lg=Math.log(L.weak||1),pf=1-Math.exp(-(lg/1.1)*(lg/1.1));
   /* 핵융합 불가: 중수소가 결합하지 않거나(강한 핵력 −4%), 중성자가 안정해 수소가 전자 포획으로 사라짐(mₑ > mₙ−mₚ) */
   /* 중성자–양성자 질량 차 Δm: 전자보다 가벼우면 수소가 전자 포획으로 사라지고(ecap), 중수소 결합 에너지 + mₑ보다 크면 중수소 자체가 베타 붕괴해 pp·pep 반응이 모두 막힘(dnp).
      B_d − mₑ < Δm < B_d + mₑ 구간에서는 p+p→d+e⁺+ν가 흡열이라 pep 반응(p+e⁻+p→d+ν)만으로 타며, 중심이 더 뜨거워야 하지만 수명은 거의 같음 (Hogan 2000) */
@@ -574,7 +586,22 @@ function starK(L){const Yp=bbnYp(L),X=Math.max(1-Yp,2e-3),X0=1-YP0,mu=1/(2*X+0.7
   /* 호일 공명(¹²C 0⁺₂): 강한 핵력 ±0.5%, 쿨롱 힘 ±4%를 벗어나면 탄소 또는 산소 생산이 30~1000배 감소 */
   /* 호일 공명 에너지 E_R(379.5 keV) 자체가 ±100 keV 어긋나도 같은 정도로 감소 (Schlattl 2004, Epelbaum 2013) */
   const dER=erEff(L)-379.5,fCO=Math.exp(-3.4*Math.pow(dER/100,2)); /* ② 강한 핵력·α·E_R을 합친 실효 공명 에너지의 어긋남 */
-  return{Yp,X,LK,TK,pf,hx:Math.min(1,X/0.25)*(nofus==='ecap'?0:1),nofus,pepOnly,dER,fCO,dn,Bd,Ry:L.alpha*L.alpha*me};}
+  return Object.assign({Yp,X,LK,TK,pf,hx:Math.min(1,X/0.25)*(nofus==='ecap'?0:1),nofus,pepOnly,dER,fCO,dn,Bd,Ry:L.alpha*L.alpha*me},microK(L));}
+/* ── 원자의 구성 요소 (법칙 자세히 보기) ──
+   ① 양성자 질량 mₚ: 별의 질량 눈금은 찬드라세카르 질량 ∝ (ħc/G)^{3/2}/mₚ² 이므로 별의 성질은 M·G^{3/2}·mₚ²로 정해지고(GM),
+      별 내부 전자 산란 불투명도(질량당) ∝ 1/mₚ 이라 같은 눈금의 별은 mₚ에 비례해 밝고 짧게 삶 (카·리스 1979: t ∝ α²/(G·mₑ²·mₚ))
+   ② 양성자/전자 질량비 μ = mₚ/mₑ = 1836: 원자핵이 전자구름 속에 제자리를 지키는 정도(영점 진동/결합 길이 ≈ (A·μ)^{-1/4}).
+      탄소(A=12)에서 0.15를 넘으면 분자 모양이 흔들리고 0.25를 넘으면(μ ≲ 20) 분자·결정이 유지되지 않음 (Barrow & Tipler 1986; Tegmark 1998)
+   ③ 가장 무거운 안정 원자핵: 핵력(표면 결합) 대 쿨롱 반발의 비로 Z ≈ 82·(α_s/α_s0)/(α/α0), 상대론 한계 Z < 1/α ≈ 137. 산소(Z=8)까지 안정해야 물·유기물이 있음
+   ④ 양성자·전자 전하 불균형 δ = |q_p + q_e|/e: 원자 하나에 δe의 알짜 전하 → 같은 물질끼리 전기 반발/중력 R = δ²·α/α_G (α_G = G·mₚ²/ħc = 5.9×10⁻³⁹).
+      R ≥ 1(δ ≳ 9×10⁻¹⁹)이면 스스로 뭉치는 가스 구름이 없어 별이 생기지 않고, R·f_b ≥ 1이면 가스가 암흑물질 헤일로에도 떨어지지 않음 (리틀턴·본디 1959; 실험 상한 δ < 10⁻²¹, Bressi 외 2011) */
+const MU0=1836.153,AG0=5.906e-39,AL0=7.2974e-3,sm01=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+function microK(L){const mp=L.mp||1,me=L.me||1,a=L.alpha||1,s=L.strong||1,mu=MU0*mp/me,zp=Math.pow(12*mu,-0.25),fMu=sm01((0.25-zp)/0.1);
+  const Zst=82*s/a,Zrel=137.036/a,Zmax=Math.min(Zst,Zrel),fZ=sm01((Zmax-6)/4);
+  const qd=L.qdOn?(L.qd||0):0,R=qd*qd*AL0*a/(AG0*(L.G||1)*mp*mp),fbar=L.dmOn===false?1:0.049*(L.bary||1)/(0.049*(L.bary||1)+0.2621*(L.dm||1));
+  const fSF=clamp(1-R,0,1),fGas=clamp(1-R*fbar,0,1),fQc=sm01((0.3-qd)/0.27);
+  return{mu,zp,fMu,Zst,Zrel,Zmax,fZ,qdR:R,fbar,fSF,fGas,fQc,fCh:fMu*fZ*fQc};}
+const gmOf=L=>Math.pow(L.G,1.5)*Math.pow(L.mp||1,2);
 let SK=starK(LAW_DEF);
 // 중성미자 질량 → 뜨거운 암흑물질: 자유 흐름 질량보다 작은 헤일로의 성장을 늦춤 (기본 0.06 eV 기준 상대값)
 const ONU=m=>m/42.64,FNU0=ONU(0.06)/(0.0490+0.2621);
@@ -1052,6 +1079,7 @@ function galRadii(g,z){
   g.Vc=clamp(220*Math.pow(Math.max(g.Ms,1e6)/6e10,0.26)*Math.pow(1+Math.max(z,0),0.15)*Math.sqrt(LAW.G),12,900);
 }
 function formGalaxy(g,t){
+  if(SK.fSF<=0)return;
   g.formed=true;g.tForm=t;g.tMean=t;
   if(!g.script){g.name=genName(2+(rnd()<0.5?1:0))+_t[244];g.cat='G-'+pad(g.id,4);}
   g.Mg=Math.max(g.Mg,S.fb*g.Mh*0.4);g.Z=0;
@@ -1124,9 +1152,10 @@ function galStep(g,t,h){
   const Ms=g.formed?g.Mfin:g.Mthr; /* 은하가 되기 전에는 첫 별을 품을 작은 전구 헤일로(Mthr)의 요동이 시점을 정함 */
   const nS=nuSupp(Ms)*smallF(Ms),MhNew=g.Mfin*Math.exp(-g.alpha*Math.max(nS===1?S.zeff:(1+S.zeff)/nS-1,0));const dMh=Math.max(0,MhNew-g.Mh);g.Mh=Math.max(g.Mh,MhNew);
   if(!g.formed){if(!g.script&&LAW.dmOn&&g.Mfin<0.5*wdmMhm())return; /* 반모드 질량보다 훨씬 작은 헤일로는 따뜻한 암흑물질 때문에 끝내 은하가 되지 못함 */
-    if(g.Mh>=g.Mthr*Math.pow(LAW.G,-1.5)*Math.pow(LAW.alpha,3)*Math.pow(LAW.me||1,1.5)&&t>0.03&&S.Tc<1e4*LAW.alpha*LAW.alpha*(LAW.me||1))formGalaxy(g,t);return;}
+    if(SK.fSF<=0){if(!S.flags.qRep&&t>0.3&&g.Mh>=g.Mthr){S.flags.qRep=t;emit('cosmo',XL('전기 반발이 중력을 이김','Electric repulsion beats gravity'),XL('원자마다 남은 알짜 전하의 반발이 중력의 '+sci(SK.qdR,2)+'배라서 가스가 뭉치지 못합니다. 별도 은하도 생기지 않습니다.','The repulsion of the net charge left on every atom is '+sci(SK.qdR,2)+'× gravity, so gas cannot clump. No stars or galaxies form.'),t,g,5);}return;} /* 양성자·전자 전하 불균형: 같은 물질끼리 밀어내는 힘이 중력보다 크면 별이 생기지 않음 */
+    if(g.Mh>=g.Mthr*Math.pow(LAW.G,-1.5)*Math.pow(LAW.alpha,3)*Math.pow(LAW.me||1,1.5)*Math.pow(LAW.mp||1,-1.5)&&t>0.03&&S.Tc<1e4*LAW.alpha*LAW.alpha*(LAW.me||1))formGalaxy(g,t);return;}
   let fcool=(g.Mh>1.5e12&&z<2)?0.25:1;if(g.quenched)fcool=0.03;if(z<6&&g.Mh<3e9)fcool*=0.15;if(g.iv)fcool=Math.min(1,fcool*g.iv.cool);
-  const inflow=S.fb*dMh*fcool/h;
+  const inflow=S.fb*dMh*fcool/h*SK.fGas; /* 전하 불균형: 가스가 헤일로로 떨어지는 힘 = 중력 − 전기 반발 */
   baryons(g,t,h,inflow,z);
   if(g.Mbh<=0&&g.Ms>1e9){g.Mbh=1e5;g.bhName=g.name+_t[165];hist(g,t,_t[283]);}
   if(g.Mbh>1e5&&g.qsoUntil<t&&z>1.2&&h<1&&g.Mg/(g.Mg+g.Ms+1)>0.3&&rnd()<0.25*h)igniteQSO(g,t,_t[284]);
@@ -1136,7 +1165,7 @@ function galStep(g,t,h){
   morphStep(g,t,z,h);
 }
 function baryons(g,t,h,inflow,z){
-  let tdep=2.0*Math.pow(1+Math.max(z,0),-1.3)/Math.sqrt(LAW.G);if(g.burstUntil>t)tdep/=5;if(g.quenched)tdep*=6;if(g.iv)tdep/=g.iv.sf;
+  let tdep=2.0*Math.pow(1+Math.max(z,0),-1.3)/Math.sqrt(LAW.G);if(g.burstUntil>t)tdep/=5;if(g.quenched)tdep*=6;if(SK.fSF<1)tdep/=Math.max(SK.fSF,0.02);if(g.iv)tdep/=g.iv.sf;
   const eta=clamp(3*Math.pow(g.Mh/1e11,-0.55),0.2,25)*(g.iv?g.iv.fb:1)*imfR(),Rr=0.35; /* 초신성 되먹임 ∝ 무거운 별 비율 (IMF) */
   if(g.qsoUntil>t&&g.Mbh>0){const d=Math.min(g.Mbh*(Math.exp(Math.min(h/0.045,30))-1),0.08*g.Mg);g.Mbh+=d;g.Mg-=d*4;if(g.Mg<0)g.Mg=0;}
   const k=(1-Rr+eta)/tdep,ek=Math.exp(-k*h);
@@ -1259,8 +1288,8 @@ function scriptStep(g,t,h){
   if(sc.offset){const o=sc.offset(t);const p=sc.parent;if(p&&!p.dead){g.x=p.x+o[0]/S.a;g.y=p.y+o[1]/S.a;}}
   const zz=Math.max(z,0);
   g.Mh=T[1]*Math.exp(-0.8*zz)+(g.MhAdd||0);
-  if(!g.formed){if(t>=sc.tForm)formGalaxy(g,t);else return;}
-  const sfr=sfrScript(key,t)*T.k*(g.iv?g.iv.sf:1);const formed=sfr*1e9*h;
+  if(!g.formed){if(t>=sc.tForm)formGalaxy(g,t);if(!g.formed)return;}
+  const sfr=sfrScript(key,t)*T.k*(g.iv?g.iv.sf:1)*SK.fSF;const formed=sfr*1e9*h;
   const _m0=Math.max(g.Ms,0),_dm=0.65*formed;if(_dm>0)g.tMean=((g.tMean!=null?g.tMean:t)*_m0+t*_dm)/(_m0+_dm);g.sfr=sfr;g.Ms+=0.65*formed;g.formedAcc+=formed;g.cumFormed+=formed;{const kk=1-Math.exp(-h/Math.max(0.05,0.15*t));g.sfrV=g.sfrV==null?g.sfr:g.sfrV+(g.sfr-g.sfrV)*kk;}
   g.Mg=Math.max(0.02*g.Ms,sfr*2.5e9*(1+zz));
   g.Z=t<sc.tForm+0.02?Math.max(g.Z,0):Math.max(Zscript(t,T[2]),g.Z>0?g.Z:0);
@@ -1515,7 +1544,7 @@ const IV_STAR0={m:1,Z:1,G:1,alpha:1,fus:1};
 function ivStar(s,p,t){if(s.kind!=='star'||s.dead)return{ok:false};
   if(!s.iv0)s.iv0={m0:s.m0,Z:s.Z};
   const age=t-s.tb,cur=s.st[s.si],sp=cur.b-cur.a,frac=isFinite(sp)&&sp>0?clamp((age-cur.a)/sp,0,1):0,k0=cur.k;
-  const L0=LAW,SK0=SK,GM0=GM;LAW=Object.assign({},L0,{G:L0.G*p.G,alpha:L0.alpha*p.alpha,fus:L0.fus*p.fus});GM=Math.pow(LAW.G,1.5);SK=starK(LAW);
+  const L0=LAW,SK0=SK,GM0=GM;LAW=Object.assign({},L0,{G:L0.G*p.G,alpha:L0.alpha*p.alpha,fus:L0.fus*p.fus});GM=gmOf(LAW);SK=starK(LAW);
   try{const M=s.iv0.m0*p.m,Z=s.iv0.Z*p.Z,mq=M*GM,sf=stagesFor(mq,Z,s.stripped),st=sf.st;
     let ni=st.findIndex(x=>x.k===k0),fr=frac;if(ni<0){ni=s.si===0?0:Math.max(0,st.length-2);fr=s.si===0?frac:0;}
     if(!isFinite(st[ni].b)&&st[ni].k!=='bd'){ni=0;fr=0;}
@@ -1630,6 +1659,7 @@ function considerCiv(s){
   const pls=genPlanets(s);if(!pls||!pls.some(p=>p.life===3))return;
   if(SK.hx<1&&rnd()>=SK.hx)return; // 수소가 부족한 우주: 물과 유기물이 드묾
   if(SK.fCO<1&&rnd()>=SK.fCO)return; // 호일 공명에서 벗어난 우주: 탄소 또는 산소가 드묾
+  if(SK.fCh<1&&rnd()>=SK.fCh)return; // 원자 구성 요소: 분자 구조(μ)·산소까지의 원자핵 안정성·원자 전하 균형
   const inWin=s.mq>=0.3&&s.mq<=1.4;
   if(!inWin){if(!(s.mq>=0.08&&s.mq<=2)||rnd()>=Math.min(1,(drakeX(LAW)-1)*0.3))return;} // 생명 확률을 기본보다 높이면 덜 이상적인 별에서도
   const p3=pls.find(p=>p.life===3);const delay=HS_EASY+(p3&&p3.tInt!=null?p3.tInt:rr(2,6.5)); /* 쉬운 단계(행성 냉각·생명 기원) 약 5억 년 + 어려운 단계 n개를 완주한 시간 */
@@ -1986,7 +2016,7 @@ function updateRels(t0,t1){const dt=t1-t0;if(!S.rels.length||dt<=0)return;
    ===================================================================== */
 function initUniverse(seed,law){
   if(law)LAW=Object.assign({},LAW_DEF,DRAKE_DEF,law);
-  GM=Math.pow(LAW.G,1.5);SK=starK(LAW);S.law0=Object.assign({},LAW);GOD.hist=[];GOD.acts=0;GOD.x=GOD.y=null;GOD.goal=MODE.godGoal;
+  GM=gmOf(LAW);SK=starK(LAW);S.law0=Object.assign({},LAW);GOD.hist=[];GOD.acts=0;GOD.x=GOD.y=null;GOD.goal=MODE.godGoal;
   COS=buildCosmo(LAW);COS.Dstd=DSTD;T0=COS.T0;T_END=COS.tFinal;
   resetState(seed);
   S.real=lawDefault(LAW);S.fb=COS.Ob/Math.max(COS.Om,1e-9);
@@ -3928,6 +3958,14 @@ Object.assign(LINFO,{
   qs:{p:EN?["Strange matter hypothesis: Bodmer (1971) and Witten (1984) proposed that adding strange quarks to up and down quarks lowers the Fermi energy, so this 'strange matter' might be more stable even than iron nuclei. If true, ordinary nuclei around us are only extremely long-lived metastable states.","Quark stars: If a seed of strange matter forms in a neutron star's core it may spread like a burning front through the whole star, possibly in an explosion called a quark nova (Ouyed, Dey & Dey 2002). Quark stars are bound by the strong interaction, so unlike neutron stars lighter ones are smaller (R ∝ M^⅓), and their surface density is several times nuclear density.","In this simulation: The chosen fraction of newborn neutron stars convert into quark stars. Their radius comes from the bag model with B = 57 MeV/fm³: R ≈ (3M/4πρ₀)^⅓ with ρ₀ = 4B/c². Collisions involving a quark star scatter fragments of strange matter (strangelets)."]
     :["기묘 물질 가설: 보드머(1971)와 위튼(1984)은 위·아래 쿼크에 기묘 쿼크가 섞이면 페르미 에너지가 낮아져, 이 '기묘 물질'이 철 원자핵보다도 안정할 수 있다고 제안했습니다. 이것이 참이라면 우리 주변의 원자핵은 아주 오래 버틸 뿐인 준안정 상태입니다.","쿼크별: 중성자별 중심에서 기묘 물질 씨앗이 생기면 연소파처럼 번져 별 전체가 바뀌고, 이때 쿼크 노바라는 폭발이 일어날 수 있다는 모형이 있습니다(우예드·데이·데이 2002). 쿼크별은 강한 상호작용으로 스스로 묶여 있어서 중성자별과 달리 가벼울수록 작고(R ∝ M^⅓), 표면 밀도가 원자핵 밀도의 몇 배에 이릅니다.","이 시뮬레이션에서: 새로 생긴 중성자별 가운데 설정한 비율이 쿼크별로 바뀝니다. 반지름은 백 상수 B = 57 MeV/fm³로 R ≈ (3M/4πρ₀)^⅓, ρ₀ = 4B/c²에서 계산합니다. 쿼크별이 낀 충돌은 기묘 물질 조각(스트레인지렛)을 흩뿌립니다."],
     l:[["Wikipedia · Strange matter","https://en.wikipedia.org/wiki/Strange_matter"],["Witten 1984 · Cosmic separation of phases","https://doi.org/10.1103/PhysRevD.30.272"],["Ouyed, Dey & Dey 2002 · Quark-Nova (arXiv)","https://arxiv.org/abs/astro-ph/0105109"],["Wikipedia · Quark star","https://en.wikipedia.org/wiki/Quark_star"]]}});
+Object.assign(LINFO,{mp:{p:[XL('정의: 양성자의 정지 질량 mₚ = 938.272 MeV/c² = 1.67262×10⁻²⁷ kg (CODATA 2018). 질량의 99%는 쿼크 자체가 아니라 쿼크를 가두는 강한 상호작용의 에너지에서 나옵니다.','Definition: the proton rest mass mₚ = 938.272 MeV/c² = 1.67262×10⁻²⁷ kg (CODATA 2018). About 99% of it comes not from the quarks themselves but from the strong-interaction energy that confines them.'),
+  XL('무차원 세기: 전자와의 질량비 μ = mₚ/mₑ = 1836.15, 중력 결합 상수 α_G = Gmₚ²/ħc ≈ 5.9×10⁻³⁹. 별의 질량 눈금은 α_G^(−3/2)·mₚ, 주계열 수명은 대략 α²/(α_G·μ²)·ħ/(mₚc²)·μ⁴ 꼴로 정해집니다 (카·리스 1979).','Dimensionless strength: the mass ratio μ = mₚ/mₑ = 1836.15 and the gravitational coupling α_G = Gmₚ²/ħc ≈ 5.9×10⁻³⁹. The mass scale of stars is α_G^(−3/2)·mₚ, and main-sequence lifetimes follow from α, α_G and μ (Carr & Rees 1979).'),
+  XL('물리적 역할: 원자핵은 전자보다 μ배 무거워 분자 속에서 거의 제자리에 있습니다(본–오펜하이머 근사). 영점 진동의 크기는 결합 길이의 약 (A·μ)^(−1/4)배라서 μ가 작아지면 원자핵이 흔들려 분자 모양과 결정이 흐트러집니다 (배로·티플러 1986; 테그마크 1998).','Physical role: nuclei are μ times heavier than electrons, so they barely move inside molecules (the Born–Oppenheimer approximation). Their zero-point motion is about (A·μ)^(−1/4) of a bond length, so a smaller μ makes nuclei jitter and blurs molecules and crystals (Barrow & Tipler 1986; Tegmark 1998).')],
+  l:[['NIST CODATA · proton mass','https://physics.nist.gov/cgi-bin/cuu/Value?mp'],['Wikipedia · Proton-to-electron mass ratio','https://en.wikipedia.org/wiki/Proton-to-electron_mass_ratio']]},
+ qd:{p:[XL('정의: 양성자 전하와 전자 전하의 크기 차이 δ = |q_p + q_e|/e. 실험 상한은 δ < 1×10⁻²¹ 수준입니다 (기체 중성 실험, Bressi 외 2011).','Definition: the difference in size between the proton and electron charges, δ = |q_p + q_e|/e. The experimental bound is δ < about 1×10⁻²¹ (gas-neutrality experiments, Bressi et al. 2011).'),
+  XL('무차원 세기: 같은 물질 두 덩어리 사이의 전기 반발 대 중력 R = δ²·α/α_G = δ²/(8.1×10⁻³⁷). δ ≈ 9×10⁻¹⁹이면 두 힘이 같아집니다.','Dimensionless strength: the ratio of electric repulsion to gravity between two lumps of matter, R = δ²·α/α_G = δ²/(8.1×10⁻³⁷). The two forces are equal at δ ≈ 9×10⁻¹⁹.'),
+  XL('물리적 역할: R ≥ 1이면 가스 구름이 스스로 뭉치지 못해 별이 생기지 않습니다. 리틀턴과 본디(1959)는 δ ≈ 2×10⁻¹⁸의 차이가 우주 팽창의 원인일 수 있다고 제안했지만, 이후 실험이 이를 배제했습니다.','Physical role: with R ≥ 1 gas clouds cannot pull themselves together and no stars form. Lyttleton and Bondi (1959) proposed that a difference of δ ≈ 2×10⁻¹⁸ might drive cosmic expansion, but later experiments ruled it out.')],
+  l:[['Lyttleton & Bondi 1959 · Proc. R. Soc. A 252, 313','https://doi.org/10.1098/rspa.1959.0155'],['Bressi et al. 2011 · Phys. Rev. A 83, 052101','https://doi.org/10.1103/PhysRevA.83.052101']]}});
 function infBtn(k,name){return LINFO[k]?'<button class="lInf" data-inf="'+k+'" aria-label="'+esc(name)+_t[2204]:'';}
 function openInf(k,name){const o=LINFO[k];if(!o)return;$('liDocH').textContent=name;
   $('liDocB').innerHTML=o.p.map(p=>{const m=/^([^:：]{1,26})[:：]\s*/.exec(p);return'<p>'+(m?'<b>'+esc(m[1])+'</b> · '+esc(p.slice(m[0].length)):esc(p))+'</p>';}).join('')+
@@ -4186,7 +4224,7 @@ function fZof(zc){const c=zc+Math.log10(0.3);return 0.9*nCdf((-0.1-c)/0.3)+0.1*n
 const HSF_C={};function hsMean(n,fi){const key=n+'|'+fi;if(HSF_C[key]!=null)return HSF_C[key];const a=hsA(n,fi);let s=0,w=0;
   for(let m=0.5;m<=1.31;m+=0.05){const wt=Math.pow(m,-2.35),t=Math.min(10*Math.pow(m,-2.5),12),W=Math.max(0.55*t-HS_EASY,0);s+=wt*erlCdf(n,W/a);w+=wt;}return HSF_C[key]=s/w;}
 function drakeEff(L0){const L=drakePart(L0),K=starK(L0),n=Math.max(1,Math.round(L0.hs||4)),fi=clamp(L.dfi,1e-15,0.999);
-  const fZ=fZof(L0.zc!=null?L0.zc:-1.5)/fZof(-1.5),fH=K.hx*K.fCO,fS=hsMean(n,fi)/hsMean(4,fi);
+  const fZ=fZof(L0.zc!=null?L0.zc:-1.5)/fZof(-1.5),fH=K.hx*K.fCO*K.fCh,fS=hsMean(n,fi)/hsMean(4,fi);
   return Object.assign({},L,{dfp:L.dfp*fZ,dfl:Math.min(1,L.dfl*fH),dfi:Math.min(1,L.dfi*fS),_fZ:fZ,_fH:fH,_fS:fS,_n:n});}
 function lawLink(d,L){const k=d.k||d.sw,K=starK(L),a=L.alpha||1,s=L.strong||1,me=L.me||1;
   switch(k){
@@ -4195,6 +4233,8 @@ function lawLink(d,L){const k=d.k||d.sw,K=starK(L),a=L.alpha||1,s=L.strong||1,me
     case'me':return me===1?'':_t[2395]+sci(a*a*me,3)+_t[2396]+(0.511*me).toFixed(3)+' MeV) < Δm('+K.dn.toFixed(3)+' MeV)';
     case'dnp':{const ch=(L.dnp||1)!==1||a!==1||s!==1||me!==1;return ch?_t[2397]+K.dn.toFixed(3)+_t[2398]+sgn(-EM_NP*(a-1),3)+_t[2399]+(0.511*me).toFixed(3)+' < Δm < '+(K.Bd+0.511*me).toFixed(3)+' MeV (B_d + mₑ)':'';}
     case'hoyle':{const ch=(L.hoyle||1)!==1||a!==1||s!==1;return ch?_t[2400]+erEff(L).toFixed(0)+_t[2401]+(379.5*(L.hoyle||1)).toFixed(0)+' '+sgn(-100*(s-1)/0.005,0)+_t[2402]+sgn(100*(a-1)/0.04,0)+_t[2403]:'';}
+    case'mp':{const mp=L.mp||1;if(mp===1)return'';const K=microK(L);return XL('↔ 별 질량 눈금(찬드라세카르 ∝ 1/mₚ²) ×','↔ stellar mass scale (Chandrasekhar ∝ 1/mₚ²) ×')+sci(1/(mp*mp),3)+XL(' · 같은 눈금 별의 밝기 ×',' · luminosity on that scale ×')+sci(mp,3)+XL(', 수명 ×',', lifetime ×')+sci(1/mp,3)+XL(' · 은하가 될 최소 헤일로 ×',' · smallest galaxy halo ×')+sci(Math.pow(mp,-1.5),3)+' · μ = '+K.mu.toPrecision(4)+(K.fMu<1?XL(' → 분자 화학 ×',' → molecular chemistry ×')+K.fMu.toFixed(2):'');}
+    case'qd':{if(!L.qdOn)return'';const K=microK(L);return XL('↔ 전기 반발/중력 R = δ²·α/(G·mₚ²에 비례하는 α_G) = ','↔ repulsion/gravity R = δ²·α/α_G (α_G ∝ G·mₚ²) = ')+sci(K.qdR,2)+XL(' · 가스가 헤일로로 떨어지는 힘 ',' · pull of gas into halos ')+pct(K.fGas)+XL(' · 별 형성 ',' · star formation ')+pct(K.fSF)+(K.fQc<1?XL(' · 화학 결합 ×',' · chemical bonds ×')+K.fQc.toFixed(2):'');}
     case'bary':return(L.bary||1)===1?'':_t[2404]+sgn(0.98*Math.log(clamp(L.bary,1e-3,1e3)),2)+_t[2405];
     case'mnu':{const d=ONU(L.mnu)-ONU(0.06);return Math.abs(d)<1e-6?'':_t[2406]+sgn(d,4)+_t[2407]+nuSupp(1e10,buildCosmo(L),L).toFixed(2);}
     case'ns':return Math.abs((L.ns!=null?L.ns:NS0)-NS0)<1e-9?'':_t[2408]+nsF(1e12,L).toFixed(2)+_t[2409]+nsF(1e9,L).toFixed(2);
@@ -4225,7 +4265,7 @@ const LAWS=[
   {k:'mnu',pre:'Σmν',unit:'eV',name:_t[2444],min:1e-4,max:1e3,log:true,fmt:v=>sci(v,3)+' eV'+(v>=0.12?_t[2445]:''),desc:_t[2446]},
   {k:'weak',win:[0.05,20],pre:'G_F',ref:1.1664e-5,unit:'GeV⁻²',name:_t[620],min:1e-4,max:1e3,log:true,fmt:v=>'×'+sci(v,3),desc:_t[2447]},
   {k:'strong',win:[0.98,1.02],pre:'α_s',ref:0.1179,name:_t[2448],min:0.5,max:2,log:true,fmt:v=>'×'+sci(v,4)+(nucTag('strong',v,true,false)||(v>=1.06?_t[2449]:'')),desc:_t[2450]},
-  {k:'me',win:[0.3,3],pre:'mₑ',ref:0.51100,unit:'MeV',name:_t[2451],min:0.01,max:10,log:true,fmt:v=>'×'+sci(v,3)+nucTag('me',v,false,true),desc:_t[2452]},
+  {k:'me',win:[0.3,3],pre:'mₑ',ref:0.51100,unit:'MeV',name:_t[2451],min:0.01,max:10,log:true,fmt:v=>'×'+sci(v,3)+(nucTag('me',v,false,true)||microTag('me',v)),desc:_t[2452]},
   {sw:'gw',name:_t[774],desc:_t[2453]},
   {sw:'hawk',name:_t[2454],desc:_t[2455]},
   {k:'pdLog',pre:'log₁₀τ',unit:_t[573],sw:'pdOn',name:_t[2456],min:10,max:100,log:false,step:0.1,fmt:v=>_t[949]+v.toFixed(1)+_t[573],desc:_t[2457]},
@@ -4254,6 +4294,19 @@ LAWS.push(
     fmt:v=>XL('새 중성자별의 '+pct(v)+'가 쿼크별로',pct(v)+' of new neutron stars convert'),
     desc:XL('보드머(1971)와 위튼(1984)은 위·아래·기묘 쿼크가 섞인 \'기묘 물질\'이 보통의 원자핵보다 더 안정할 수 있다고 제안했습니다. 그렇다면 중성자별 중심에서 생긴 기묘 물질 씨앗이 연소파처럼 번져 별 전체가 쿼크별이 됩니다. 켜면 새로 생긴 중성자별 가운데 이 비율만큼이 쿼크 노바(약 10⁵² erg)를 일으키며 쿼크별로 바뀝니다. 쿼크별은 중력이 아니라 강한 상호작용으로 스스로 묶여 있어 가벼울수록 작아집니다(R ∝ M^⅓).',
       'Bodmer (1971) and Witten (1984) proposed that \'strange matter\', a mix of up, down and strange quarks, might be more stable than ordinary nuclei. If so, a seed of strange matter forming in a neutron star\'s core would spread like a burning front and turn the whole star into a quark star. With this on, this fraction of newborn neutron stars convert in a quark nova (about 10⁵² erg). Quark stars are bound by the strong interaction rather than gravity, so lighter ones are smaller (R ∝ M^⅓).')});
+/* 법칙 자세히 보기(원자의 구성 요소) 팝업에서만 보이는 미시 법칙 · micro:1 은 본문 목록에서 빠짐 */
+function microTag(k,v){const L=Object.assign({},curL(),{[k]:v}),K=microK(L);
+  if(k==='qd'){if(!L.qdOn)return'';return K.qdR>=1?XL(' (전기 반발 > 중력: 별이 생기지 않음)',' (repulsion > gravity: no stars form)'):K.qdR>=0.01?XL(' (중력의 '+Math.round(K.qdR*100)+'%를 상쇄)',' (cancels '+Math.round(K.qdR*100)+'% of gravity)'):v>1.01e-21?XL(' (실험 상한 초과)',' (above the lab bound)'):'';}
+  if(K.fMu<=0)return XL(' (μ = '+K.mu.toPrecision(3)+': 분자가 유지되지 않음)',' (μ = '+K.mu.toPrecision(3)+': molecules fall apart)');
+  if(K.fMu<1)return XL(' (μ = '+K.mu.toPrecision(3)+': 원자핵이 흔들림)',' (μ = '+K.mu.toPrecision(3)+': nuclei jitter)');
+  return k==='mp'?' (μ = '+K.mu.toPrecision(4)+')':'';}
+LAWS.push(
+  {k:'mp',micro:1,win:[0.1,10],pre:'mₚ',ref:938.272,unit:'MeV',name:XL('양성자 질량','Proton mass'),min:0.01,max:100,log:true,fmt:v=>'×'+sci(v,3)+microTag('mp',v),
+    desc:XL('원자핵의 주재료인 양성자의 질량입니다 (938.272 MeV, 전자의 1836배). 별의 질량 눈금인 찬드라세카르 질량이 1/mₚ²로 바뀌어 별이 가벼워지거나 무거워지고, 별 속 빛이 빠져나가기 쉬워져(질량당 불투명도 ∝ 1/mₚ) 같은 눈금의 별이 mₚ배 밝고 짧게 삽니다. 가스가 식어 은하가 될 수 있는 최소 헤일로 질량은 mₚ^(−3/2)로 바뀝니다. 전자와의 질량비 μ = mₚ/mₑ가 약 160 아래로 떨어지면 원자핵이 제자리를 지키지 못하고 흔들려 분자 모양이 흐트러지고, 약 20 아래면 분자와 결정이 유지되지 않아 생명의 화학이 불가능합니다. 중성자 질량은 mₚ + Δm으로 함께 움직입니다.',
+      'The mass of the proton, the main ingredient of nuclei (938.272 MeV, 1836 electron masses). The Chandrasekhar mass that sets the mass scale of stars changes as 1/mₚ², so stars become lighter or heavier, and light escapes stars more easily (opacity per unit mass ∝ 1/mₚ), so a star on the same scale shines mₚ times brighter and lives that much shorter. The smallest halo whose gas can cool into a galaxy scales as mₚ^(−3/2). If the mass ratio μ = mₚ/mₑ drops below about 160, nuclei can no longer hold their places and jitter, blurring the shapes of molecules; below about 20, molecules and crystals cannot hold together and the chemistry of life is impossible. The neutron mass follows as mₚ + Δm.')},
+  {k:'qd',micro:1,win:[1e-21,1e-17],pre:'δ',sw:'qdOn',name:XL('양성자·전자 전하 균형 (알짜 전하)','Proton–electron charge balance (net charge)'),min:1e-24,max:1,log:true,fmt:v=>'δ = '+sci(v,2)+microTag('qd',v),
+    desc:XL('양성자와 전자의 전하 크기는 실험상 10⁻²¹ 이내로 똑같아서 원자는 정확히 중성입니다. 켜면 원자 하나마다 δ·e의 알짜 전하가 남습니다(전자 수가 양성자 수와 조금 다른 우주와 같은 효과). 같은 물질끼리 밀어내는 전기력도 중력처럼 거리의 제곱에 반비례하고 물질의 양에 비례하므로, 그 비 R = δ²·α/α_G (α_G = Gmₚ²/ħc ≈ 5.9×10⁻³⁹)는 별에서도 은하에서도 같습니다. δ가 약 9×10⁻¹⁹을 넘어 R ≥ 1이 되면 가스 구름이 스스로 뭉치지 못해 별이 생기지 않고, 그 6배쯤이면 가스가 암흑물질 헤일로에도 떨어지지 않습니다. 리틀턴과 본디(1959)는 δ ≈ 2×10⁻¹⁸로 우주 팽창을 설명하려 했지만 실험으로 배제됐습니다. δ가 0.03을 넘으면 원자끼리의 반발이 화학 결합을 방해합니다.',
+      'Experiments show the proton and electron charges are equal in size to within 10⁻²¹, so atoms are exactly neutral. With this on, every atom keeps a net charge δ·e (the same effect as a universe with slightly more or fewer electrons than protons). Electric repulsion between lumps of matter falls off with the square of distance and grows with the amount of matter, just like gravity, so their ratio R = δ²·α/α_G (α_G = Gmₚ²/ħc ≈ 5.9×10⁻³⁹) is the same for stars and galaxies. Once δ passes about 9×10⁻¹⁹ and R ≥ 1, gas clouds cannot pull themselves together and no stars form; about six times higher, gas no longer falls even into dark-matter halos. Lyttleton and Bondi (1959) tried to explain cosmic expansion with δ ≈ 2×10⁻¹⁸, but experiments ruled it out. Above δ ≈ 0.03, the repulsion between atoms gets in the way of chemical bonds.')});
 const DRAKES=[
   {k:'dR',pre:'R*',unit:_t[2475],name:_t[2476],min:1e-4,max:1e5,log:true,fmt:v=>(v<1?v.toFixed(2):v.toPrecision(3))+_t[2477],desc:_t[2478],auto:true},
   {k:'dfp',pre:'fp',unit:'%',name:_t[2479],min:1e-4,max:1,log:true,pct:1,fmt:v=>pct(v),desc:_t[2480]},
@@ -4298,7 +4351,7 @@ function winTo(d,v){const l=Math.log(Math.max(v,d.min)),la=Math.log(d.win[0]),lb
 function winFrom(d,x){const la=Math.log(d.win[0]),lb=Math.log(d.win[1]),l0=Math.log(d.min),l1=Math.log(d.max);
   return Math.exp(x<WIN_E?l0+(la-l0)*x/WIN_E:x>1000-WIN_E?lb+(l1-lb)*(x-1000+WIN_E)/WIN_E:la+(lb-la)*(x-WIN_E)/(1000-2*WIN_E));}
 const toSl=(d,v)=>d.win?clamp(winTo(d,v),0,1000):d.sym?500+500*Math.sign(v)*Math.log(1+Math.abs(v)/d.sym)/Math.log(1+d.max/d.sym):d.log?(Math.log(v)-Math.log(d.min))/(Math.log(d.max)-Math.log(d.min))*1000:(v-d.min)/(d.max-d.min)*1000;
-const fromSl=(d,x)=>{const u=x/500-1;let v=d.win?winFrom(d,x):d.sym?Math.sign(u)*d.sym*(Math.pow(1+d.max/d.sym,Math.abs(u))-1):d.log?Math.exp(Math.log(d.min)+x/1000*(Math.log(d.max)-Math.log(d.min))):d.min+x/1000*(d.max-d.min);if(d.step)v=Math.round(v/d.step)*d.step;else v=+v.toPrecision(d.win?4:3);if(d.k==='G'||d.k==='dm'||d.k==='bary'||d.k==='Q'||d.k==='fus'||d.k==='alpha'||d.k==='rad'||d.k==='weak'){if(Math.abs(v-1)<0.04)v=1;}if(d.k==='w'&&Math.abs(v+1)<0.015)v=-1;if(d.k in DRAKE_DEF&&Math.abs(Math.log(v/DRAKE_DEF[d.k]))<0.06)v=DRAKE_DEF[d.k];if(d.k==='k'&&Math.abs(v)<0.0015)v=0;if(d.k==='de'&&Math.abs(v-1)<0.04)v=1;if(d.k==='de'&&Math.abs(v)<0.005)v=0;if(d.k==='mnu'&&Math.abs(Math.log(v/0.06))<0.06)v=0.06;if((d.k==='imf'||d.k==='tov')&&Math.abs(v-2.3)<0.025)v=2.3;return v;};
+const fromSl=(d,x)=>{const u=x/500-1;let v=d.win?winFrom(d,x):d.sym?Math.sign(u)*d.sym*(Math.pow(1+d.max/d.sym,Math.abs(u))-1):d.log?Math.exp(Math.log(d.min)+x/1000*(Math.log(d.max)-Math.log(d.min))):d.min+x/1000*(d.max-d.min);if(d.step)v=Math.round(v/d.step)*d.step;else v=+v.toPrecision(d.win?4:3);if(d.k==='G'||d.k==='dm'||d.k==='bary'||d.k==='Q'||d.k==='fus'||d.k==='alpha'||d.k==='rad'||d.k==='weak'||d.k==='mp'){if(Math.abs(v-1)<0.04)v=1;}if(d.k==='w'&&Math.abs(v+1)<0.015)v=-1;if(d.k in DRAKE_DEF&&Math.abs(Math.log(v/DRAKE_DEF[d.k]))<0.06)v=DRAKE_DEF[d.k];if(d.k==='k'&&Math.abs(v)<0.0015)v=0;if(d.k==='de'&&Math.abs(v-1)<0.04)v=1;if(d.k==='de'&&Math.abs(v)<0.005)v=0;if(d.k==='mnu'&&Math.abs(Math.log(v/0.06))<0.06)v=0.06;if((d.k==='imf'||d.k==='tov')&&Math.abs(v-2.3)<0.025)v=2.3;return v;};
 // 물리 법칙 섹션 (접고 펴기). 항목은 LAWS의 k 또는 sw 이름
 const LAW_SECS=[
   {id:'mat',t:_t[2512],s:_t[2513],ks:['G','dm','bary','mwdm','mnu','pbh','rad']},
@@ -4318,7 +4371,7 @@ function lawSecHtml(L){const used=new Set();
   const html=LAW_SECS.map(S0=>{const items=S0.ks.map(k=>{const i=LAWS.findIndex(d=>(d.k||d.sw)===k);if(i>=0)used.add(i);return i;}).filter(i=>i>=0);
     const nChg=items.filter(i=>{const d=LAWS[i];return(d.sw&&L[d.sw]!==LAW_DEF[d.sw])||(d.k&&L[d.k]!==LAW_DEF[d.k]);}).length,cl=!!lawSecClosed[S0.id];
     return'<section class="lsec'+(cl?' closed':'')+'" data-sec="'+S0.id+'"><button class="lsecH" data-sec-t="'+S0.id+'" aria-expanded="'+!cl+'"><span class="lsA">▾</span><b>'+esc(S0.t)+'</b><small>'+esc(S0.s)+'</small><em>'+items.length+_t[1161]+(nChg?' · '+nChg+_t[2530]:'')+'</em></button><div class="lsecB">'+items.map(i=>lawRowHtml(LAWS[i],i,L)).join('')+'</div></section>';}).join('');
-  const rest=LAWS.map((d,i)=>used.has(i)?'':lawRowHtml(d,i,L)).join('');
+  const rest=LAWS.map((d,i)=>used.has(i)||d.micro?'':lawRowHtml(d,i,L)).join('');
   return _t[2531]+html+rest;}
 function renderLaws(){
   const L=pendingLaw;
@@ -4327,7 +4380,7 @@ function renderLaws(){
   $('drPre').innerHTML=DPRE.map((p,i)=>'<button class="chip" data-dpre="'+i+'">'+esc(p[0])+'</button>').join('');
   $('drList').innerHTML=DRAKES.map((d,i)=>{const v=L[d.k]!=null?L[d.k]:DRAKE_DEF[d.k],changed=v!==DRAKE_DEF[d.k];
     return'<div class="law sm'+(changed&&!d.auto?' chg':'')+(d.auto?' auto':'')+'"><div class="lh"><b>'+esc(d.name)+infBtn(d.k,d.name)+'</b>'+(d.auto?_t[2532]:'<label class="nbox">'+(d.pre?'<i>'+d.pre+' =</i>':'')+'<input class="num" data-ni="'+'D'+i+'" inputmode="decimal" spellcheck="false" value="'+numStr(numVal(d,v))+'"'+(true?'':' disabled')+' aria-label="'+esc(d.name)+_t[2533]+(d.unit?'<em>'+d.unit+'</em>':'')+'</label>'+'<button class="rst" data-rst="'+'D'+i+'"'+(changed?'':' disabled')+_t[2525])+'</div><p>'+esc(d.desc)+'</p><div class="lv"><input type="range" min="0" max="1000" data-dv="'+i+'" value="'+Math.round(clamp(toSl(d,clamp(v,d.min,d.max)),0,1000))+'"'+(d.auto?' disabled':'')+' aria-label="'+esc(d.name)+'"><span>'+esc(d.fmt(v))+'</span></div><div class="lnk" data-lnk="D'+i+'" hidden></div></div>';}).join('');
-  decBox();civfBox();lawOutcome();
+  decBox();civfBox();lawOutcome();atomRefresh(true);
 }
 // 문명 퇴보 (암흑기) 사전 설정: 스위치 + 빈도/깊이 레버
 const CIVF=[{k:'hs',pre:'n',unit:_t[2534],name:_t[2535],min:1,max:12,log:false,step:1,fmt:v=>Math.round(v)+_t[2534]+(Math.round(v)===4?_t[2536]:''),desc:_t[2537]},
@@ -4392,6 +4445,7 @@ function lawOutcome(){clearTimeout(outT);outT=setTimeout(()=>{
   if(Math.abs(C.fnu-FNU0)>1e-6)out.push([_t[2648],(C.fnu*100).toFixed(1)+_t[2649]+nuSupp(1e10,C,L).toFixed(2)+_t[2650]+nuSupp(1e15,C,L).toFixed(2)]);
   out.push([_t[2651],(1.4/Gm).toFixed(2)+' M☉']);
   out.push([_t[2652],L.hawk?_t[1267]+sci(2.1e67*G*G,2)+_t[573]:_t[2653]]);
+  {const M=microK(L),chg=(L.mp||1)!==1||L.qdOn||M.fCh<1;if(chg){const p=[];if((L.mp||1)!==1)p.push(XL('양성자 질량 ×','proton mass ×')+sci(L.mp,3)+' (μ = '+M.mu.toPrecision(4)+')');if(L.qdOn)p.push(XL('전기 반발/중력 ','repulsion/gravity ')+sci(M.qdR,2)+(M.qdR>=1?' → <b class="bad">'+XL('별이 생기지 않음','no stars form')+'</b>':''));if(M.fCh<1)p.push(XL('분자 화학 ×','molecular chemistry ×')+(M.fCh>=0.01?M.fCh.toFixed(2):sci(M.fCh,1))+(M.Zmax<8?XL(' (산소까지 안정하지 않음)',' (nuclei unstable up to oxygen)'):''));out.push([XL('원자의 구성 요소','Ingredients of atoms'),p.join(' · ')]);}}
   if(!lawDefault(L))out.push([_t[2370],_t[2654]]);
   $('lawOut').innerHTML=rows(out);drakeOut();
 },60);}
@@ -4433,6 +4487,138 @@ lawsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)ret
   if(b.id==='lawClose'&&V.started){lawsEl.hidden=true;V.playing=V.wasPlaying;syncPlay();}
 });
 function openLaws(){pendingLaw=Object.assign({},LAW_DEF,DRAKE_DEF,LAW);V.wasPlaying=V.playing;V.playing=false;syncPlay();$('lawClose').hidden=!V.started;lawsEl.hidden=false;renderLaws();}
+/* ===== 법칙 자세히 보기: 원자의 구성 요소와 비율 (2D 그림 + 정상 범위 레버) =====
+   레버는 본문과 같은 LAWS 항목(lawRowHtml)이라 입력·개별 기본값·스위치·직접 입력·정상 범위(win) 표시가 그대로 동작 */
+const AT_GR=[
+  {t:XL('양성자 p⁺','Proton p⁺'),c:'#ff7a6b',s:XL('원자핵의 양전하 · 양성자 수가 원소를 정합니다','The positive charge of the nucleus · the number of protons sets the element'),ks:['mp']},
+  {t:XL('중성자 n⁰','Neutron n⁰'),c:'#aab3c5',s:XL('전하가 없는 핵자 · 질량 mₙ = mₚ + Δm','The uncharged nucleon · mass mₙ = mₚ + Δm'),ks:['dnp']},
+  {t:XL('전자 e⁻','Electron e⁻'),c:'#7dd3fc',s:XL('원자의 크기와 화학을 정합니다 · 전자의 전하 e는 미세 구조 상수 α = e²/4πε₀ħc로 조절합니다','Sets the size and chemistry of atoms · the electron charge e is set through the fine-structure constant α = e²/4πε₀ħc'),ks:['me','alpha']},
+  {t:XL('핵자를 묶고 바꾸는 힘','Forces that bind and convert nucleons'),c:'#ffc861',s:XL('강한 핵력은 원자핵의 접착제, 약한 핵력은 중성자 ↔ 양성자 변환을 맡습니다','The strong force glues nuclei together; the weak force turns neutrons into protons and back'),ks:['strong','weak']},
+  {t:XL('재료의 비율','Proportions of the ingredients'),c:'#86efac',s:XL('빛 알갱이(광자) 하나당 핵자 수 η와 전자 수 : 양성자 수(전하 균형) · 양성자 : 중성자 비율은 이 값들에서 정해져 그림 오른쪽에 나옵니다','Nucleons per photon η and electrons : protons (charge balance) · the proton : neutron ratio follows from these and is shown at the right of the picture'),ks:['bary','qd']}];
+const AT_KS=AT_GR.flatMap(g=>g.ks);
+const AT_EL=[['H',1,0,XL('수소','Hydrogen')],['He',2,2,XL('헬륨','Helium')],['C',6,6,XL('탄소','Carbon')],['O',8,8,XL('산소','Oxygen')],['Fe',26,30,XL('철','Iron')],['U',92,146,XL('우라늄','Uranium')]];
+const EL_SYM='H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og'.split(' ');
+let atEl=2,atRaf=0,atT0=0,atK=null;
+const atPop=document.createElement('div');atPop.id='atomPop';atPop.hidden=true;
+atPop.innerHTML='<div class="apCard" role="dialog" aria-modal="true" aria-labelledby="apTitle"><button class="x" id="apX" aria-label="'+XL('닫기','Close')+'">×</button>'+
+  '<h2 id="apTitle">'+XL('법칙 자세히 보기 · 원자의 구성 요소','Laws in detail · what atoms are made of')+'</h2>'+
+  '<p class="note">'+XL('이 우주의 원자를 이루는 양성자·중성자·전자와 그 비율을 직접 정합니다. 미시 세계의 작은 차이가 별·원소·생명 전체를 바꾸므로, 레버 가운데의 밝은 구간(정상 범위)에서 결과가 크게 갈리는 곳을 자세히 조절할 수 있습니다. 바꾼 값은 본문의 같은 법칙과 연결되어 있습니다.','Set the protons, neutrons and electrons that make up the atoms of this universe, and their proportions. Small changes in the micro world reshape stars, elements and life, so the bright middle band of each lever (the normal range) gives fine control where outcomes change most. Changes here are linked to the same laws in the main list.')+'</p>'+
+  '<div class="apEls" id="apEls" role="group" aria-label="'+XL('그림에 보일 원자','Atom to draw')+'"></div>'+
+  '<canvas id="apCv" role="img" aria-label="'+XL('원자 그림','Picture of an atom')+'"></canvas><p class="apCap" id="apCap"></p>'+
+  '<div class="apVer" id="apVer"></div><div class="kv" id="apOut"></div><div id="apList"></div>'+
+  '<div class="apFoot"><button class="act" id="apReset">'+XL('원자 법칙만 기본값으로','Reset atomic laws only')+'</button><button class="primary" id="apDone">'+XL('완료','Done')+'</button></div></div>';
+lawsEl.appendChild(atPop);
+{const b=document.createElement('button');b.id='lawMicro';b.className='act';const r=$('lawReset');r.parentNode.insertBefore(b,r);}
+const atChanged=L=>AT_KS.filter(k=>{const d=LAWS.find(x=>(x.k||x.sw)===k);return d&&((d.sw&&L[d.sw]!==LAW_DEF[d.sw])||(d.k&&L[d.k]!==LAW_DEF[d.k]));}).length;
+function atomRefresh(full){const L=pendingLaw;if(!L)return;const n=atChanged(L),b=$('lawMicro');
+  if(b){b.innerHTML='⚛ '+XL('법칙 자세히 보기','Laws in detail')+(n?'<small>'+n+XL('개 변경',' changed')+'</small>':'');b.classList.toggle('chg',n>0);}
+  if(atPop.hidden)return;
+  if(full){$('apEls').innerHTML=AT_EL.map((e,i)=>'<button class="chip'+(i===atEl?' on':'')+'" data-ael="'+i+'" aria-pressed="'+(i===atEl)+'"><b>'+e[0]+'</b> '+esc(e[3])+'</button>').join('');
+    $('apList').innerHTML=AT_GR.map(g=>'<section class="apG"><h3><i style="background:'+g.c+'"></i>'+esc(g.t)+'</h3><small>'+esc(g.s)+'</small>'+g.ks.map(k=>{const i=LAWS.findIndex(d=>(d.k||d.sw)===k);return i<0?'':lawRowHtml(LAWS[i],i,L);}).join('')+'</section>').join('');
+    updLinks();}
+  atomStats();}
+function atStatus(el,K){const Z=el[1],N=el[2];
+  if(Z===1&&K.nofus==='ecap')return['bad',XL('수소가 사라짐: 전자가 원자핵에 붙잡혀 양성자가 중성자로 바뀝니다 (p + e⁻ → n + ν, mₑ > Δm)','Hydrogen vanishes: the electron is captured and the proton turns into a neutron (p + e⁻ → n + ν, mₑ > Δm)')];
+  if(Z>K.Zrel)return['bad',XL('원자가 될 수 없음: Zα > 1이라 가장 안쪽 전자가 원자핵에 빨려 들어갑니다','Cannot form an atom: with Zα > 1 the innermost electron falls into the nucleus')];
+  if(Z>K.Zst)return Z<=K.Zst*1.2?['warn',XL('방사성 원자핵: 수십억 년에 걸쳐 천천히 붕괴합니다, 실제 우주의 우라늄처럼 (안정 한계 Z ≈ ','Radioactive nucleus: it slowly decays over billions of years, like uranium in our universe (stability limit Z ≈ ')+Math.max(0,Math.round(K.Zst))+')']:['bad',XL('원자핵이 불안정: 양성자끼리의 전기 반발이 핵력보다 커서 쪼개집니다 (안정 한계 Z ≈ ','Unstable nucleus: proton–proton repulsion beats the nuclear force and it splits (stability limit Z ≈ ')+Math.max(0,Math.round(K.Zst))+')'];
+  if(N>0&&K.Bd<=0)return['bad',XL('만들어질 수 없음: 중수소가 결합하지 않아 무거운 원자핵을 쌓는 첫 계단이 없습니다','Cannot be made: deuterium is unbound, so the first step toward heavier nuclei is missing')];
+  if(N>0&&K.nofus==='dnp')return['warn',XL('별에서 만들어지지 않음: 중수소가 베타 붕괴해 별이 수소를 태우지 못합니다','Not made in stars: deuterium beta-decays, so stars cannot burn hydrogen')];
+  if((Z===6||Z===8)&&K.fCO<0.03)return['warn',XL('매우 드묾: 호일 공명이 어긋나 별이 탄소·산소를 거의 만들지 못합니다','Very rare: the Hoyle resonance is off, so stars make almost no carbon or oxygen')];
+  if(K.fMu<1)return['warn',XL('원자는 있지만 원자핵이 크게 흔들려 분자가 불안정합니다 (μ = ','Atoms exist, but nuclei jitter strongly and molecules are unstable (μ = ')+K.mu.toPrecision(3)+')'];
+  return['ok',XL('안정한 원자','Stable atom')];}
+function atomStats(){const L=pendingLaw,K=atK=starK(L),a=L.alpha||1,me=L.me||1,mp=L.mp||1,el=AT_EL[atEl],st=atStatus(el,K);
+  const ok=(b,t)=>'<span class="'+(b===true?'ok':b===false?'no':'mid')+'">'+(b===true?'✓ ':b===false?'✗ ':'△ ')+t+'</span>';
+  const fLife=K.hx*K.fCO*K.fCh;
+  $('apVer').innerHTML=ok(K.nofus!=='ecap',XL('수소 원자','Hydrogen atoms'))+ok(!K.nofus,XL('별의 핵융합','Fusion in stars'))+ok(K.fSF>=1?true:K.fSF>0?null:false,XL('별의 탄생 (중력 > 전기 반발)','Star birth (gravity > repulsion)'))+
+    ok(K.fCO>0.3&&K.fZ>0.5?true:K.fCO>0.03&&K.fZ>0?null:false,XL('탄소·산소','Carbon and oxygen'))+ok(K.fMu>=1&&K.fQc>=1?true:K.fMu>0&&K.fQc>0?null:false,XL('분자 화학','Molecular chemistry'))+
+    ok(fLife>0.5?true:fLife>0.01?null:false,XL('생명 단계 ×','Life step ×')+(fLife>=0.01?fLife.toFixed(2):sci(fLife,1)));
+  $('apCap').innerHTML='<b class="'+st[0]+'">'+esc(el[3])+' ('+el[0]+'-'+(el[1]+el[2])+') · '+esc(st[1])+'</b><br><span class="mut">'+XL('그림은 원자핵을 실제보다 수만 배 크게, 전자 껍질 간격은 줄여서 그렸습니다. 전자 궤도의 크기는 보어 반지름 a₀ ∝ 1/(α·mₑ), 도는 빠르기는 α, 원자핵의 떨림은 μ^(−1/4)에 따라 바뀝니다.','Nuclei are drawn tens of thousands of times larger than life and shell spacing is compressed. Orbit size follows the Bohr radius a₀ ∝ 1/(α·mₑ), orbital speed follows α, and nuclear jitter follows μ^(−1/4).')+'</span>';
+  const nN=K.Yp/2*100,nP=100-nN,mn=938.272*mp+K.dn,sym=z=>z<1?'—':z<=118?EL_SYM[Math.max(0,Math.round(z)-1)]:XL('주기율표 너머','beyond the table'),Zm=Math.max(0,Math.min(K.Zst,K.Zrel));
+  $('apOut').innerHTML=rows([
+    [XL('입자 질량','Particle masses'),'mₚ = '+sci(938.272*mp,4)+' MeV · mₙ = '+sci(mn,4)+' MeV · mₑ = '+sci(0.511*me,3)+' MeV'],
+    [XL('양성자/전자 질량비','Proton/electron mass ratio'),'μ = mₚ/mₑ = <b>'+K.mu.toPrecision(4)+'</b> → '+(K.fMu>=1?XL('원자핵이 제자리를 지켜 분자 모양이 안정 (영점 떨림 ','nuclei hold their places, molecules keep their shape (zero-point jitter ')+(K.zp*100).toFixed(0)+XL('% · 기준 15% 미만)','% · below 15%)'):K.fMu>0?XL('원자핵이 흔들려 분자 화학 ×','nuclei jitter, molecular chemistry ×')+K.fMu.toFixed(2):'<b class="bad">'+XL('분자·결정이 유지되지 않음','molecules and crystals cannot hold together')+'</b>')],
+    [XL('원자 크기 (보어 반지름)','Atom size (Bohr radius)'),'a₀ = '+sci(0.529/(a*me),3)+' Å'+(a*me!==1?' (×'+sci(1/(a*me),3)+')':'')+XL(' · 수소 이온화 에너지 ',' · hydrogen ionization energy ')+sci(13.6*a*a*me,3)+' eV'],
+    [XL('중성자 − 양성자','Neutron − proton'),'Δm = '+K.dn.toFixed(3)+' MeV · '+XL('중수소 결합 ','deuteron binding ')+'B_d = '+K.Bd.toFixed(3)+' MeV'+(K.nofus==='ecap'?' · <b class="bad">'+XL('mₑ > Δm: 수소가 전자 포획으로 사라짐','mₑ > Δm: hydrogen is lost to electron capture')+'</b>':K.nofus==='deut'?' · <b class="bad">'+XL('중수소가 결합하지 않음','deuterium is unbound')+'</b>':K.nofus==='dnp'?' · <b class="bad">'+XL('중수소가 붕괴함','deuterium decays')+'</b>':K.pepOnly?XL(' · pep 반응만 가능',' · only the pep reaction works'):'')],
+    [XL('빅뱅 직후 재료 비율','Ingredients after the Big Bang'),XL('핵자 100개당 ','Per 100 nucleons: ')+'p '+nP.toFixed(1)+' : n '+nN.toFixed(1)+' : e '+nP.toFixed(1)+XL(' → 질량으로 수소 ',' → by mass hydrogen ')+(K.X*100).toFixed(1)+XL('% · 헬륨 ','% · helium ')+(K.Yp*100).toFixed(1)+'% · η = '+sci(6.1e-10*(L.bary||1),2)+XL(' (광자 하나당 핵자)',' (nucleons per photon)')],
+    [XL('가장 무거운 안정 원자핵','Heaviest stable nucleus'),'Z ≈ <b>'+Math.round(Zm)+'</b> ('+sym(Zm)+')'+(K.Zrel<K.Zst?XL(' · 상대론 한계 Z < 1/α',' · relativistic limit Z < 1/α'):XL(' · 핵력 대 전기 반발',' · nuclear force vs electric repulsion'))+(Zm<8?' · <b class="bad">'+XL('산소까지 안정하지 않음 → 물·유기물 없음','not stable up to oxygen → no water or organics')+'</b>':'')],
+    [XL('전하 균형','Charge balance'),L.qdOn?'δ = '+sci(L.qd,2)+' → '+XL('전기 반발/중력 ','repulsion/gravity ')+'R = <b>'+sci(K.qdR,2)+'</b>'+(K.qdR>=1?' · <b class="bad">'+XL('가스가 스스로 뭉치지 못해 별이 생기지 않음','gas cannot pull itself together, so no stars form')+'</b>':K.qdR>0.01?XL(' · 별 형성 ×',' · star formation ×')+K.fSF.toFixed(2):XL(' · 영향 없음',' · no effect')):XL('원자는 정확히 중성 (전자 수 = 양성자 수, |q_p| = |q_e|)','atoms are exactly neutral (electrons = protons, |q_p| = |q_e|)')],
+    [XL('별에 주는 영향','Effect on stars'),XL('별 질량 눈금(찬드라세카르) ×','stellar mass scale (Chandrasekhar) ×')+sci(1/gmOf(L),3)+XL(' · 같은 눈금 별의 밝기 ×',' · luminosity of a star on that scale ×')+sci(K.LK,3)+XL(', 수명 ×',', lifetime ×')+sci(K.TK,3)],
+    [XL('생명에 주는 영향','Effect on life'),XL('생명 단계 통과 확률 ×','chance of passing the life step ×')+'<b>'+(fLife>=0.01?fLife.toFixed(2):sci(fLife,2))+'</b> = '+XL('수소 ','hydrogen ')+K.hx.toFixed(2)+XL(' × 탄소·산소 ',' × carbon·oxygen ')+K.fCO.toFixed(2)+XL(' × 분자 화학 ',' × molecular chemistry ')+K.fCh.toFixed(2)+XL(' · 물이 액체인 온도 ×',' · liquid-water temperatures ×')+sci(K.Ry,3)]]);
+  atPop.querySelectorAll('.lvE').forEach(sp=>{if(sp.querySelector('input'))return;const d=LAWS[+sp.dataset.le];if(d&&d.k)sp.textContent=d.fmt(L[d.k]);});
+  if(atPop.hidden||!atRaf)atDraw(performance.now());}
+function atOpen(){atPop.hidden=false;atT0=performance.now();atomRefresh(true);const sc=atPop.querySelector('.apCard');if(sc)sc.scrollTop=0;cancelAnimationFrame(atRaf);const loop=now=>{if(atPop.hidden){atRaf=0;return;}atDraw(now);atRaf=requestAnimationFrame(loop);};atRaf=requestAnimationFrame(loop);$('apX').focus();}
+function atClose(){if(atPop.hidden)return;atPop.hidden=true;cancelAnimationFrame(atRaf);atRaf=0;renderLaws();const b=$('lawMicro');if(b)b.focus();}
+lawsEl.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;
+  if(b.id==='lawMicro'){atOpen();return;}
+  if(b.id==='apX'||b.id==='apDone'){atClose();return;}
+  if(b.id==='apReset'){for(const k of AT_KS){const d=LAWS.find(x=>(x.k||x.sw)===k);if(!d)continue;if(d.sw)pendingLaw[d.sw]=LAW_DEF[d.sw];if(d.k)pendingLaw[d.k]=LAW_DEF[d.k];}renderLaws();return;}
+  if(b.dataset.ael!=null){atEl=+b.dataset.ael;atomRefresh(true);}});
+atPop.addEventListener('click',e=>{if(e.target===atPop)atClose();});
+lawsEl.addEventListener('input',()=>{if(!atPop.hidden)atomRefresh(false);else atomRefresh(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!atPop.hidden&&$('lawDoc').hidden&&!(e.target.classList&&e.target.classList.contains('lvIn'))){e.preventDefault();atClose();}});
+/* 2D 원자 그림: 왼쪽(좁은 화면은 위) 원자, 오른쪽(아래) 재료 비율·질량·힘 */
+function atDraw(now){const cv=$('apCv');if(!cv||atPop.hidden)return;const W=cv.clientWidth;if(!W)return;const wide=W>=560,Hc=wide?300:490;
+  if(cv.style.height!==Hc+'px')cv.style.height=Hc+'px';const H=Hc,dpr=Math.min(2,window.devicePixelRatio||1);
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  const L=pendingLaw,K=atK||starK(L),t=(now-atT0)/1000,a=L.alpha||1,me=L.me||1,el=AT_EL[atEl],Z=el[1],N=el[2],A=Z+N,st=atStatus(el,K);
+  const aw=wide?W*0.58:W,ah=wide?H:255,ax=aw/2,ay=ah/2+6,Ra=Math.min(aw,ah)*0.43,FONT="'Noto Sans KR',system-ui,sans-serif";
+  /* 알짜 전하의 빛무리 (R이 클수록 붉게) */
+  if(L.qdOn&&K.qdR>1e-6){const g=clamp((Math.log10(K.qdR)+6)/7,0,1),gr=c.createRadialGradient(ax,ay,Ra*0.2,ax,ay,Ra*1.15);gr.addColorStop(0,'rgba(255,90,90,'+(0.28*g)+')');gr.addColorStop(1,'rgba(255,90,90,0)');c.fillStyle=gr;c.fillRect(0,0,aw,ah);}
+  /* 전자 껍질: 크기 ∝ a₀ = 1/(α·mₑ) (로그로 줄여 표시) */
+  const sA=clamp(1+0.22*Math.log10(1/(a*me)),0.3,1.3),caps=[2,8,18,32,32,18,8],sh=[];let rem=Z;for(const cp of caps){if(rem<=0)break;sh.push(Math.min(cp,rem));rem-=cp;}
+  const nS=sh.length,rK=k=>Ra*sA*(nS===1?0.72:0.3+0.7*(k+1)/nS);
+  const ecap=Z===1&&K.nofus==='ecap',fall=Z>K.Zrel,ph=(t%4)/4;
+  c.lineWidth=1;for(let k=0;k<nS;k++){c.strokeStyle='rgba(125,211,252,'+(0.16+0.06*(nS-k)/nS)+')';c.setLineDash(ecap||fall&&k===0?[3,4]:[]);c.beginPath();c.arc(ax,ay,rK(k),0,TAU);c.stroke();}c.setLineDash([]);
+  const reR=clamp(2.6*Math.pow(me,0.2)*(Z>30?0.75:1),1.4,6),om=0.9*clamp(Math.sqrt(a),0.25,4);
+  /* 원자핵: 해바라기 배열, 양성자(빨강)·중성자(회색) 섞음 */
+  const cA=Math.cbrt(A),Rn=Ra*(0.1+0.17*(cA-1)/(Math.cbrt(238)-1)),rn=Math.max(1.3,Rn*1.08/Math.sqrt(A));
+  const jit=Math.min(Ra*0.4,Ra*0.018*Math.pow(K.zp/0.068,2)),jx=jit*(Math.sin(t*23.1)+0.6*Math.sin(t*37.7+1)),jy=jit*(Math.cos(t*19.3)+0.6*Math.sin(t*29.9+2));
+  const unst=Z>K.Zst*1.2&&!fall,unb=N>0&&K.Bd<=0,blow=unst?Math.max(0,Math.sin(t*2.2))*0.9:0;
+  c.save();if(unb)c.globalAlpha=0.38;
+  for(let i=A-1;i>=0;i--){const isP=Math.floor((i+1)*Z/A)>Math.floor(i*Z/A),r0=Rn*Math.sqrt((i+0.5)/A),th=i*2.39996;
+    let x=ax+jx+r0*Math.cos(th),y=ay+jy+r0*Math.sin(th);if(unst&&i>A*0.55){const f=1+blow*1.6*(i/A);x=ax+jx+(x-ax-jx)*f;y=ay+jy+(y-ay-jy)*f;}
+    if(unb){x+=Math.cos(th)*Rn*0.6;y+=Math.sin(th)*Rn*0.6;}
+    const cap=ecap&&ph>0.82,col=isP&&!cap?['#ffb3a8','#ff6b5a','#a8332a']:['#dfe4ee','#9aa3b5','#555d6e'];
+    const g=c.createRadialGradient(x-rn*0.35,y-rn*0.35,rn*0.1,x,y,rn);g.addColorStop(0,col[0]);g.addColorStop(0.6,col[1]);g.addColorStop(1,col[2]);
+    c.fillStyle=g;c.beginPath();c.arc(x,y,rn,0,TAU);c.fill();if(isP&&!cap&&rn>=5){c.fillStyle='rgba(255,255,255,.85)';c.font='bold '+Math.round(rn*1.1)+'px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText('+',x,y+0.5);}}
+  c.restore();
+  /* 전자: 껍질마다 α에 비례해 돎 · 전자 포획이면 나선으로 떨어짐 */
+  for(let k=0;k<nS;k++){const n=sh[k],r=rK(k),w=om/(k+1)*(k%2?-1:1);
+    for(let j=0;j<n;j++){let ang=w*t+j*TAU/n+k*0.7,rr=r;
+      if(ecap){rr=r*Math.max(0,1-ph/0.82);ang=w*t*(1+3*ph);if(ph>0.82)continue;}
+      if(fall&&k===0&&j===0){const q=(t%3)/3;rr=r*(1-q);}
+      const x=ax+jx*0.2+rr*Math.cos(ang),y=ay+jy*0.2+rr*Math.sin(ang),g=c.createRadialGradient(x,y,0,x,y,reR*2.4);
+      g.addColorStop(0,'rgba(200,236,255,1)');g.addColorStop(0.35,'rgba(125,211,252,.9)');g.addColorStop(1,'rgba(125,211,252,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,reR*2.4,0,TAU);c.fill();}}
+  /* 원자 이름·상태 */
+  c.textAlign='left';c.textBaseline='top';c.font='600 13px '+FONT;c.fillStyle='#eef1f8';c.fillText(el[3]+' '+el[0]+'-'+A,12,10);
+  c.font='11px '+FONT;c.fillStyle=st[0]==='ok'?'#86efac':st[0]==='warn'?'#ffc861':'#ff8a7a';c.fillText((st[0]==='ok'?'✓ ':st[0]==='warn'?'△ ':'✗ ')+(st[0]==='ok'?st[1]:st[1].split(/[:(]/)[0].trim()),12,28);
+  c.fillStyle='#8e98ae';c.fillText('p⁺ '+Z+' · n⁰ '+N+' · e⁻ '+Z,12,44);
+  c.textBaseline='bottom';c.fillText('a₀ ×'+sci(1/(a*me),2)+' · v ∝ α ×'+sci(a,2)+' · μ = '+K.mu.toPrecision(4),12,ah-8);
+  /* 오른쪽(아래) 패널 */
+  const px=wide?aw+6:12,py=wide?14:ah+6,pw=wide?W-aw-18:W-24;
+  c.textBaseline='top';c.font='600 11.5px '+FONT;c.fillStyle='#d9c39a';c.fillText(XL('빅뱅 직후 핵자 100개당','Per 100 nucleons after the Big Bang'),px,py);
+  const nN=K.Yp/2*100,nP=100-nN,bars=[['p⁺',nP,'#ff7a6b'],['n⁰',nN,'#aab3c5'],['e⁻',nP,'#7dd3fc']],bw=pw-70;
+  bars.forEach((b,i)=>{const y=py+20+i*17;c.fillStyle='rgba(255,255,255,.06)';c.fillRect(px+24,y,bw,10);c.fillStyle=b[2];c.fillRect(px+24,y,Math.max(1,bw*b[1]/100),10);c.fillStyle='#c3cadb';c.font='11px '+FONT;c.fillText(b[0],px,y-1);c.fillText(b[1].toFixed(1),px+28+bw,y-1);});
+  c.fillStyle='#8e98ae';c.fillText(XL('질량비 수소 ','H ')+(K.X*100).toFixed(1)+XL('% · 헬륨 ','% · He ')+(K.Yp*100).toFixed(1)+'%',px,py+72);
+  /* 질량 (로그 눈금 0.01 MeV ~ 100 GeV) */
+  const my=py+102;c.font='600 11.5px '+FONT;c.fillStyle='#d9c39a';c.fillText(XL('입자 질량 (로그 눈금)','Particle masses (log scale)'),px,my);
+  const lx=v=>px+6+(pw-12)*clamp((Math.log10(v)+2)/7,0,1),ly=my+30;c.strokeStyle='rgba(255,255,255,.25)';c.beginPath();c.moveTo(px+6,ly);c.lineTo(px+pw-6,ly);c.stroke();
+  c.font='9.5px '+FONT;c.fillStyle='#6b7489';c.textAlign='center';for(let e=-2;e<=5;e+=1){const x=lx(Math.pow(10,e));c.fillRect(x,ly-2,1,4);if(e%2===0||e===5)c.fillText(e===-2?'10 keV':e===0?'1 MeV':e===3?'1 GeV':e===5?'100 GeV':'',x,ly+5);}
+  const mpV=938.272*(L.mp||1),pts=[['e⁻',0.511*me,'#7dd3fc',-1],['p⁺',mpV,'#ff7a6b',-1],['n⁰',mpV+K.dn,'#aab3c5',1]];
+  for(const p of pts){const x=lx(p[1]);c.fillStyle=p[2];c.beginPath();c.arc(x,ly,4,0,TAU);c.fill();c.font='10.5px '+FONT;c.fillText(p[0],x+(p[0]==='n⁰'?9:p[0]==='p⁺'?-9:0),p[3]<0?ly-17:ly+5);}
+  c.textAlign='left';
+  /* 같은 물질 사이의 힘: 중력(안쪽) vs 전기 반발(바깥) */
+  const fy=my+62;c.font='600 11.5px '+FONT;c.fillStyle='#d9c39a';c.fillText(XL('물질 사이의 힘','Force between lumps of matter'),px,fy);
+  const R=L.qdOn?K.qdR:0,cx1=px+pw*0.3,cx2=px+pw*0.7,cy=fy+(wide?44:40),gL=Math.min(22,pw*0.1),eL=R<=0?0:gL*clamp((Math.log10(R)+6)/6,0,2.4),sep=R>=1?Math.min(pw*0.08,(t%2)*8):0;
+  const blob=(x,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,cy,9,0,TAU);c.fill();};
+  const arrow=(x0,x1,col)=>{if(Math.abs(x1-x0)<2)return;c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2;c.beginPath();c.moveTo(x0,cy);c.lineTo(x1,cy);c.stroke();const d=Math.sign(x1-x0);c.beginPath();c.moveTo(x1,cy);c.lineTo(x1-d*6,cy-4);c.lineTo(x1-d*6,cy+4);c.fill();c.lineWidth=1;};
+  blob(cx1-sep,'#c9b48a');blob(cx2+sep,'#c9b48a');arrow(cx1-sep+11,cx1-sep+11+gL,'#8cc8ff');arrow(cx2+sep-11,cx2+sep-11-gL,'#8cc8ff');
+  if(eL>0){arrow(cx1-sep-11,cx1-sep-11-eL,'#ff8a7a');arrow(cx2+sep+11,cx2+sep+11+eL,'#ff8a7a');}
+  c.font='10.5px '+FONT;c.fillStyle='#8cc8ff';c.fillText(XL('중력','gravity'),px,cy+16);c.fillStyle=R>0?'#ff8a7a':'#6b7489';c.textAlign='right';
+  c.fillText(R>0?XL('전기 반발 ','repulsion ')+'R = '+sci(R,2):XL('전기 반발 없음 (중성)','no repulsion (neutral)'),px+pw,cy+16);c.textAlign='left';
+  if(R>=1){c.fillStyle='#ff8a7a';c.font='600 10.5px '+FONT;c.fillText(XL('→ 뭉치지 못하고 흩어짐','→ cannot clump, drifts apart'),px,cy+31);}
+}
 // 모드 선택 화면: 법칙을 고른 뒤, 빅뱅 직전에 한 번 더
 const modesEl=$('modes');
 function renderModeXt(){const el=$('modeXtBox');if(el)el.innerHTML=xtCtl(true);}
