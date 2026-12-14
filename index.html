@@ -161,14 +161,15 @@ body.auto-speed #speed{opacity:.35}
 .note{font-size:12.5px;color:#c4cad8;line-height:1.6;margin:0 0 12px}
 #lawMicro{font-size:11.5px;padding:7px 6px!important;line-height:1.3;border-style:dashed}#lawMicro small{display:block;font-size:10px;color:var(--accent);margin-top:2px}#lawMicro.chg{border-color:rgba(255,191,94,.6)}
 #atomPop{position:fixed;inset:0;z-index:12;background:rgba(2,3,8,.78);display:flex;align-items:center;justify-content:center;padding:16px}#atomPop[hidden]{display:none}
-#atomPop .apCard{position:relative;width:min(780px,100%);max-height:100%;overflow:auto;background:#0a0e19;border:1px solid rgba(125,211,252,.28);border-radius:14px;padding:18px 20px 0;box-shadow:0 20px 60px rgba(0,0,0,.6);text-align:left}
+#atomPop .apCard{position:relative;width:min(1240px,100%);max-height:100%;overflow:auto;background:#0a0e19;border:1px solid rgba(125,211,252,.28);border-radius:14px;padding:18px 20px 0;box-shadow:0 20px 60px rgba(0,0,0,.6);text-align:left}
 #atomPop .x{position:absolute;right:10px;top:8px;background:none;border:0;color:#aab3c8;font-size:24px;line-height:1;padding:6px 10px;cursor:pointer;z-index:2}
 #atomPop h2{margin:0 34px 6px 0;font-size:18px}#atomPop .note{margin:0 0 8px}
 .apEls{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.apEls .chip.on{border-color:rgba(125,211,252,.7);background:rgba(125,211,252,.14)}.apEls .chip b{color:#9fd8f7}
 #apCv{display:block;width:100%;height:250px;border-radius:10px;border:1px solid var(--line);background:radial-gradient(ellipse at 30% 50%,rgba(40,60,110,.35),rgba(5,7,14,0) 70%),#05070e}
 .apCap{margin:6px 0 4px;font-size:12px;line-height:1.5}.apCap b.ok{color:#86efac;font-weight:600}.apCap b.warn{color:#ffc861;font-weight:600}.apCap b.bad{color:#ff8a7a;font-weight:600}.apCap .mut{font-size:10.5px}
 .apVer{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px}.apVer span{font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--line)}.apVer .ok{color:#86efac;border-color:rgba(134,239,172,.4)}.apVer .no{color:#ff8a7a;border-color:rgba(255,138,122,.45);background:rgba(255,138,122,.06)}.apVer .mid{color:#ffc861;border-color:rgba(255,200,97,.45)}
-#apList{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}#apList .apG:last-child:nth-child(odd){grid-column:1/-1}@media (max-width:700px){#apList{grid-template-columns:1fr}}
+#apList{display:grid;grid-template-columns:1fr;gap:8px;margin:8px 0}
+@media (min-width:900px){#atomPop .apCard{display:flex;flex-direction:column;height:100%;overflow:hidden}.apBody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.apL,.apR{overflow:auto;min-height:0;padding-right:4px}#apList{margin-top:0}.apFoot{background:#0a0e19;border-top:1px solid var(--line);margin:0;padding:10px 0 12px}}
 #atomPop .law{padding:7px 9px;margin-bottom:6px}#atomPop .law>p{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;font-size:10.5px;margin-top:2px}#atomPop .law>p::before{content:'▸ ';color:#7dd3fc}#atomPop .law.dOpen>p{display:block}#atomPop .law.dOpen>p::before{content:'▾ '}#atomPop .lnk{font-size:10.5px;padding:3px 7px;margin-top:4px}
 .apDet{margin:4px 0 0}.apDet>summary{cursor:pointer;font-size:12px;color:#9fd8f7;padding:4px 0;list-style-position:inside}.apDet .kv{padding-top:6px}
 .apG{border:1px solid var(--line);border-radius:12px;margin:0;padding:8px 8px 2px;background:rgba(255,255,255,.012)}.apG h3{display:flex;align-items:center;gap:8px;margin:0 0 2px;font-size:14px}.apG h3 i{width:11px;height:11px;border-radius:50%;flex:none}.apG>small{display:block;color:var(--muted);font-size:10.5px;line-height:1.4;margin:0 0 6px}
@@ -4524,9 +4525,9 @@ const atPop=document.createElement('div');atPop.id='atomPop';atPop.hidden=true;
 atPop.innerHTML='<div class="apCard" role="dialog" aria-modal="true" aria-labelledby="apTitle"><button class="x" id="apX" aria-label="'+XL('닫기','Close')+'">×</button>'+
   '<h2 id="apTitle">'+XL('법칙 자세히 보기 · 원자의 구성 요소','Laws in detail · what atoms are made of')+'</h2>'+
   '<p class="note">'+XL('양성자·중성자·전자와 그 비율을 정합니다. 레버 가운데 밝은 구간이 정상 범위이고, 값은 본문의 같은 법칙과 연결됩니다. 설명은 눌러서 펼칩니다.','Set protons, neutrons, electrons and their proportions. The bright middle band of each lever is the normal range; values are linked to the main list. Tap a description to expand it.')+'</p>'+
-  '<div class="apEls" id="apEls" role="group" aria-label="'+XL('그림에 보일 원자','Atom to draw')+'"></div>'+
+  '<div class="apBody"><div class="apL"><div class="apEls" id="apEls" role="group" aria-label="'+XL('그림에 보일 원자','Atom to draw')+'"></div>'+
   '<canvas id="apCv" role="img" aria-label="'+XL('원자 그림','Picture of an atom')+'"></canvas><p class="apCap" id="apCap"></p>'+
-  '<div class="apVer" id="apVer"></div><details class="apDet"><summary>'+XL('자세한 수치 보기','Show detailed numbers')+'</summary><div class="kv" id="apOut"></div></details><div id="apList"></div>'+
+  '<div class="apVer" id="apVer"></div><details class="apDet"><summary>'+XL('자세한 수치 보기','Show detailed numbers')+'</summary><div class="kv" id="apOut"></div></details></div><div class="apR"><div id="apList"></div></div></div>'+
   '<div class="apFoot"><button class="act" id="apReset">'+XL('원자 법칙만 기본값으로','Reset atomic laws only')+'</button><button class="primary" id="apDone">'+XL('완료','Done')+'</button></div></div>';
 lawsEl.appendChild(atPop);
 {const b=document.createElement('button');b.id='lawMicro';b.className='act';const r=$('lawReset');r.parentNode.insertBefore(b,r);}
@@ -4578,7 +4579,7 @@ atPop.addEventListener('click',e=>{if(e.target===atPop){atClose();return;}const 
 lawsEl.addEventListener('input',()=>{if(!atPop.hidden)atomRefresh(false);else atomRefresh(false);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!atPop.hidden&&$('lawDoc').hidden&&!(e.target.classList&&e.target.classList.contains('lvIn'))){e.preventDefault();atClose();}});
 /* 2D 원자 그림: 왼쪽(좁은 화면은 위) 원자, 오른쪽(아래) 재료 비율·질량·힘 */
-function atDraw(now){const cv=$('apCv');if(!cv||atPop.hidden)return;const W=cv.clientWidth;if(!W)return;const wide=W>=560,Hc=wide?250:470;
+function atDraw(now){const cv=$('apCv');if(!cv||atPop.hidden)return;const W=cv.clientWidth;if(!W)return;const wide=W>=760,Hc=wide?250:470;
   if(cv.style.height!==Hc+'px')cv.style.height=Hc+'px';const H=Hc,dpr=Math.min(2,window.devicePixelRatio||1);
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
   const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
