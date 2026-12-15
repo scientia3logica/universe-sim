@@ -314,7 +314,9 @@
     '#gChip{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:14;padding:5px 12px;border-radius:999px;background:rgba(6,14,20,.9);border:1px solid rgba(108,198,255,.45);color:#d6ecff;font:500 12px/1.3 var(--sans);pointer-events:none;white-space:nowrap;max-width:min(92vw,560px);overflow:hidden;text-overflow:ellipsis}',
     'body.gSetup #gChip{top:max(8px,env(safe-area-inset-top));bottom:auto;right:auto;left:50%;transform:translateX(-50%)}',
     '#gChip[hidden],body:has(#tlv) #gChip{display:none}#gChip b{color:var(--star);font-family:var(--mono);letter-spacing:.08em}',
-    'body.gLocked #play,body.gLocked #stepB,body.gLocked #speed{pointer-events:none!important;opacity:.4}',
+    'body.gLocked #play,body.gLocked #stepB,body.gLocked #speed,body.gForced #play,body.gForced #stepB,body.gForced #speed{pointer-events:none!important;opacity:.4}',
+    'body.gForced #bTL[hidden]{display:inline-flex!important}',
+    '#gEndBtn.arm{background:var(--bad);border-color:var(--bad);color:#1a0604}',
     'body.gMember #bSetup,body.gMember #bRestart,body.gMember #bTour,body.gMember #bTour2,body.gMember #bTour3,body.gMember #eSet,body.gMember #wNew,body.gMember #cAgain,body.gMember #cOther,body.gMember #bUse,body.gMember #ssGenome,body.gMember #ssPlanet{display:none!important}',
     '#bGo.gReady{background:var(--star);border-color:var(--star);color:#1a1204}',
     /* 통계 */
@@ -481,7 +483,7 @@
     dropRep(id); broadcastRoster(); renderHost(); maybeAutoStart();
   }
   function parts() { var a = []; H.members.forEach(function (m) { if (m.part && m.ok) a.push(m); }); return a; }
-  function resetMember(m) { m.part = true; m.ready = false; m.scr = 0; m.phase = 'setup'; m.fin = null; m.init = null; m.log = null; m.st = null; m.img = null; }
+  function resetMember(m) { m.skip = false; m.part = true; m.ready = false; m.scr = 0; m.phase = 'setup'; m.fin = null; m.init = null; m.log = null; m.st = null; m.img = null; }
   function hostSetup() {
     var n = 0;
     H.members.forEach(function (m) { if (m.ok && !m.gone) { resetMember(m); n++; sendRaw(m.conn, { t: 'setup' }); } });
@@ -506,7 +508,16 @@
     H.members.forEach(function (m) { if (m.ok && !m.gone) { resetMember(m); sendRaw(m.conn, { t: 'new' }); } });
     H.phase = 'setup'; H.game++; broadcastRoster(); renderHost();
   }
-  function allEnded() { var p = parts().filter(function (m) { return !m.gone || m.fin; }); return p.length > 0 && p.every(function (m) { return m.fin || m.gone; }) && p.some(function (m) { return m.fin; }); }
+  function hostEndAll(b) { // 두 번 눌러야 실행 (실수 방지)
+    if (!b.classList.contains('arm')) {
+      b.classList.add('arm'); b.textContent = '⏹ ' + L('한 번 더 누르면 모두 끝냅니다', 'Press again to end all');
+      clearTimeout(b._t); b._t = setTimeout(function () { if (b.isConnected) { b.classList.remove('arm'); b.textContent = '⏹ ' + L('모두 지금 끝내기', 'End all now'); } }, 3500);
+      return;
+    }
+    parts().forEach(function (m) { if (m.gone || m.fin) return; if (!m.init) m.skip = true; sendRaw(m.conn, { t: 'end' }); });
+    toast(L('모든 팀원의 행성을 끝내는 중…', 'Ending every planet…')); renderGrid();
+  }
+  function allEnded() { var p = parts().filter(function (m) { return !m.gone || m.fin; }); return p.length > 0 && p.every(function (m) { return m.fin || m.gone || m.skip; }) && p.some(function (m) { return m.fin; }); }
 
   /* MS 화면 그리기 */
   var gridEl = null, focusEl = null, statsEl = null;
@@ -545,7 +556,7 @@
       gridEl.addEventListener('click', function (e) {
         var t = e.target.closest('[data-m]'); if (t) { openFocus(t.getAttribute('data-m')); return; }
         var b = e.target.closest('button'); if (!b) return;
-        if (b.id === 'gStatsBtn') openStats(); else if (b.id === 'gNewBtn') hostNewGame();
+        if (b.id === 'gStatsBtn') openStats(); else if (b.id === 'gNewBtn') hostNewGame(); else if (b.id === 'gEndBtn') hostEndAll(b);
       });
       window.addEventListener('resize', function () { if (gridEl && !gridEl.hidden) layoutTiles(); });
     }
@@ -555,6 +566,7 @@
     var nEnd = p.filter(function (m) { return m.fin; }).length;
     gridEl.innerHTML = '<div class="gBar"><span class="t">' + L('단체 실행', 'Group play') + '<em>' + H.code + '</em></span><span class="s">' +
       (done ? L('모든 팀원의 행성이 끝났어요', 'Every planet has ended') : L('팀원 화면을 누르면 그 행성을 자세히 볼 수 있어요', 'Click a teammate to explore their planet')) + ' · ' + L('종료', 'ended') + ' ' + nEnd + ' / ' + p.length + '</span>' +
+      (done ? '' : '<button type="button" class="btn" id="gEndBtn" title="' + L('아직 진행 중인 모든 행성을 지금 상태에서 끝내고 통계를 엽니다', 'End every running planet as it is now, so the statistics can open') + '">⏹ ' + L('모두 지금 끝내기', 'End all now') + '</button>') +
       '<button type="button" class="btn" id="gStatsBtn"' + (done ? '' : ' disabled title="' + L('모든 행성이 끝나면 볼 수 있어요', 'Available once every planet has ended') + '"') + '>📊 ' + L('통계 보기', 'View statistics') + '</button>' +
       '<button type="button" class="btn pri" id="gNewBtn"' + (done ? '' : ' disabled') + '>' + L('새 게임 시작', 'Start a new game') + '</button></div>' +
       '<div class="gTiles" id="gTiles">' + p.map(function (m) { return '<button type="button" class="gTile" data-m="' + m.id + '" id="gt-' + m.id + '" aria-label="' + esc(m.nick) + '"><div class="wait">' + L('화면을 받는 중…', 'Waiting for screen…') + '</div><img alt="" hidden><div class="lb"><span class="nm">' + esc(m.nick) + '</span><span class="st"></span></div><div class="ag"></div></button>'; }).join('') + '</div>';
@@ -951,7 +963,7 @@
   function memberLeave() {
     if (!M) return;
     try { M.peer.destroy(); } catch (e) {}
-    REC.on = false; REC.armed = false; document.body.classList.remove('gLocked', 'gMember');
+    REC.on = false; REC.armed = false; document.body.classList.remove('gLocked', 'gMember', 'gForced'); REC.forced = false;
     M = null; readyBtn(); chip.hidden = true; document.body.classList.remove('gSetup'); window.__GNOPAUSE = false;
   }
   function memberMsg(msg) {
@@ -964,7 +976,18 @@
       case 'thumb': M.thumbW = msg.w || 0; break;
       case 'lock': M.locked = !!msg.on; window.__GNOPAUSE = M.locked; document.body.classList.toggle('gLocked', M.locked); updChip(); if (G && G.S) toast(M.locked ? L('MS가 내 행성을 보고 있어요. 그동안 재생·일시정지와 속도는 MS가 정합니다.', 'The MS is watching your planet. Until they leave, they control play/pause and speed.') : L('MS가 분할 화면으로 돌아갔어요. 다시 직접 조절할 수 있어요.', 'The MS went back to the split view. You have control again.')); break;
       case 'ctl': if (G && M.locked) applyCtl(msg); break;
+      case 'end': whenReady(memberForceEnd); break;
     }
+  }
+  function memberForceEnd() { // MS가 '모두 지금 끝내기'를 눌렀을 때: 지금 상태로 끝내고 통계를 보냄
+    var g = G; if (!M) return;
+    if (M.phase === 'setup' || M.phase === 'starting') { M.phase = 'ended'; REC.armed = false; updChip(); return; }
+    if (!REC.on || REC.endSent || !REC.S) return;
+    g.running = false; REC.endSent = true; REC.forced = true;
+    recX(7, digest(REC.S)); REC.n.push(8); flushOps();
+    sendRaw(M.conn, { t: 'fin', gen: REC.gen, stats: finStats() });
+    M.phase = 'ended'; document.body.classList.add('gForced'); updChip();
+    toast(L('MS가 모든 행성을 끝냈어요. 기록 타임랩스로 지난 진화를 다시 볼 수 있어요.', 'The MS ended every planet. You can replay the evolution with the record timelapse.'));
   }
   function applyCtl(c) {
     var g = G, S = g.S;
@@ -978,7 +1001,7 @@
   }
   function memberToSetup() {
     var g = G;
-    M.phase = 'setup'; M.ready = false; REC.on = false; REC.armed = false;
+    M.phase = 'setup'; M.ready = false; REC.on = false; REC.armed = false; REC.forced = false; document.body.classList.remove('gForced');
     hideRoot(); closeOverlays();
     g.running = false;
     $('sim').hidden = true; $('setup').hidden = false; g.goStep(0);
@@ -1004,12 +1027,12 @@
   }, true);
   // MS가 보는 동안 재생·속도 조작을 막음
   document.addEventListener('click', function (e) {
-    if (!M || !M.locked) return;
+    if (!M || !(M.locked || REC.forced)) return;
     var b = e.target.closest && e.target.closest('#play,#stepB');
     if (b) { e.stopImmediatePropagation(); e.preventDefault(); toast(L('MS가 보는 동안에는 재생·속도를 MS가 정해요', 'While the MS is watching, they control play and speed')); }
   }, true);
   document.addEventListener('input', function (e) {
-    if (!M || !M.locked || !e.target || e.target.id !== 'speed') return;
+    if (!M || !(M.locked || REC.forced) || !e.target || e.target.id !== 'speed') return;
     e.stopImmediatePropagation(); if (G) e.target.value = G.speedIdx;
   }, true);
 
@@ -1059,7 +1082,7 @@
     var ls = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (LS_KEYS.test(k)) ls[k] = localStorage.getItem(k); } } catch (e) {}
     var info = { cfg: JSON.parse(JSON.stringify({ star: c.star, planet: c.planet, sim: c.sim, ext: c.ext })), genome: Array.prototype.slice.call(c.genome), ls: ls, lang: window.EVO_LANG === 'en' ? 'en' : 'ko' };
     REC.n = []; REC.x = []; REC.xSent = 0; REC.depth = 0; REC.fs = ''; REC.lastStep = -1; REC.nAS = 0; REC.endSent = false;
-    REC.S = S; REC.gen++; REC.on = true; REC.cfg = info.cfg; REC.genome = info.genome;
+    REC.S = S; REC.gen++; REC.on = true; REC.forced = false; REC.cfg = info.cfg; REC.genome = info.genome;
     M.phase = 'sim'; M.ready = false; readyBtn(); updChip();
     sendRaw(M.conn, { t: 'init', gen: REC.gen, info: info });
   };
@@ -1150,6 +1173,7 @@
     mt.push(L('무작위 사건 ', 'Random events ') + (sim.events ? L('켬', 'on') : L('끔', 'off')));
     mt.push(L('시드 ', 'seed ') + sim.seed);
     var o = S.over || {}, ending = o.kind === 'engulf' ? L('항성에 삼켜짐', 'Engulfed by the star') : o.kind === 'sn' ? L('초신성 폭발', 'Supernova') : o.kind === 'extinct' ? L('생명 멸종', 'Extinction') : L('끝', 'Ended');
+    if (!S.over && REC.forced) ending = L('MS가 끝냄 (생명 ' + (S.alive.length ? '살아 있음' : '없음') + ')', 'Ended by the MS (life ' + (S.alive.length ? 'still alive' : 'gone') + ')');
     if (S.civWin) ending += ' · ' + L('항성 간 문명 달성', 'Interstellar civilization');
     return { keys: keys, samples: sm, fin: fin, firsts: firsts, ending: ending, lawText: parts2.join(' · '), lifeText: life, lawNum: lawNum, modeText: mt.join(' · ') };
   }
