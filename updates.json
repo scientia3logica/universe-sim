@@ -1,6 +1,13 @@
 {
   "_doc": "사이트 업데이트 내역. 새 버전을 main에 올릴 때마다 바뀐 시뮬(uni: 평행우주, life: 생명 진화)의 목록 맨 앞에 항목을 하나 넣는다. v는 그 시뮬 안에서 겹치지 않는 버전명(날짜 기반, 같은 날 두 번째부터 .2 .3 ...). update-notify.js가 읽는다.",
   "uni": [
+    {"v": "2026.12.15.3", "date": "2026-12-15",
+     "ko": ["👥 단체 실행: 관리/관전자(MS)가 5자리 코드를 만들고 팀원이 닉네임으로 입장, MS가 설정을 시작하면 각자 법칙을 조정하고 '조정 완료' (모두 완료되면 자동 시작, MS 강제 시작 가능)",
+            "MS는 모든 팀원의 우주를 분할 화면으로 보고, 한 명을 누르면 그 우주의 검색·문명 등 모든 탭과 과거 재생을 쓸 수 있음 (보는 동안 재생·속도는 MS가 조절)",
+            "모든 우주가 끝나면 시간에 따른 그래프·요약 통계·법칙과 결과의 상관관계를 보는 그룹 통계와 새 게임 시작"],
+     "en": ["👥 Group play: a managing spectator (MS) creates a 5-character code and teammates join with a nickname; each sets their own laws and presses Ready (starts when all are ready, or when the MS forces it)",
+            "The MS watches every universe in a split view; click one to use all its tabs and replay its past (the MS controls play and speed while watching)",
+            "When every universe has ended: group statistics with graphs over time, summary statistics and law-outcome correlations, then a new game"]},
     {"v": "2026.12.15.2", "date": "2026-12-15",
      "ko": ["엔딩 화면에 3D 시뮬레이션(하이라이트 애니메이션) 보기를 권하는 안내와 '▶ 3D로 보기' 버튼 추가"],
      "en": ["The ending screen now recommends the 3D simulation (highlight animation), with a new '▶ Watch in 3D' button"]},

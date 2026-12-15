@@ -747,7 +747,7 @@
     if (!pts.length) return '';
     var logS = pts.every(function (p) { return p.v > 0; }) && Math.max.apply(null, pts.map(function (p) { return p.v; })) / Math.max(1e-300, Math.min.apply(null, pts.map(function (p) { return p.v; }))) > 30;
     var f = logS ? function (v) { return Math.log10(v); } : function (v) { return v; };
-    var xs = pts.map(function (p) { return f(p.v); }), lo = Math.min.apply(null, xs), hi = Math.max.apply(null, xs); if (hi - lo < 1e-12) { lo -= 1; hi += 1; }
+    var xs = pts.map(function (p) { return f(p.v); }), lo = Math.min.apply(null, xs), hi = Math.max.apply(null, xs); if (!(hi - lo > 1e-9 * Math.max(1, Math.abs(hi)))) { var w = Math.max(1, Math.abs(hi) * 0.1); lo -= w; hi += w; }
     var pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
     var X = function (x) { return 8 + (x - lo) / (hi - lo) * 284; };
     var m = mean(xs), s = sd(xs); if (!isFinite(m) || !isFinite(lo) || !isFinite(hi)) return '';
@@ -818,9 +818,10 @@
     var all = []; series.forEach(function (s) { s.pts.forEach(function (p) { all.push(p); }); });
     var xmin = Math.min.apply(null, all.map(function (p) { return p[0]; })), xmax = Math.max.apply(null, all.map(function (p) { return p[0]; }));
     var vals = all.map(function (p) { return p[1]; }), vmax = Math.max.apply(null, vals), vmin = Math.min.apply(null, vals);
-    var logY = vmin >= 0 && vmax > 0 && vmax / Math.max(vmin > 0 ? vmin : vmax * 1e-6, 1e-300) > 1e3 && key !== 'K';
+    var pos = vals.filter(function (v) { return v > 0; }), pmin = pos.length ? Math.min.apply(null, pos) : 1;
+    var logY = vmin >= 0 && vmax > 0 && vmax / Math.max(pmin, vmax * 1e-9) > 1e2 && key !== 'K';
     var yf = logY ? function (v) { return Math.log10(Math.max(v, vmax * 1e-9, 1e-300)); } : function (v) { return v; };
-    var ylo = logY ? Math.floor(yf(Math.max(vmin, vmax * 1e-9))) : Math.min(0, vmin), yhi = logY ? Math.ceil(yf(vmax)) : (vmax > 0 ? vmax * 1.06 : 1);
+    var ylo = logY ? Math.floor(yf(Math.max(pmin, vmax * 1e-9))) : Math.min(0, vmin), yhi = logY ? Math.ceil(yf(vmax)) : (vmax > 0 ? vmax * 1.06 : 1);
     if (yhi <= ylo) yhi = ylo + 1;
     var W = 900, Hh = 340, ml = 64, mr = 18, mt = 12, mb = 34;
     var X = function (x) { return ml + (x - xmin) / Math.max(1e-9, xmax - xmin) * (W - ml - mr); }, Y = function (v) { return mt + (1 - (yf(v) - ylo) / (yhi - ylo)) * (Hh - mt - mb); };
