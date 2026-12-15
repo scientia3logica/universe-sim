@@ -1,6 +1,9 @@
 {
   "_doc": "사이트 업데이트 내역. 새 버전을 main에 올릴 때마다 바뀐 시뮬(uni: 평행우주, life: 생명 진화)의 목록 맨 앞에 항목을 하나 넣는다. v는 그 시뮬 안에서 겹치지 않는 버전명(날짜 기반, 같은 날 두 번째부터 .2 .3 ...). update-notify.js가 읽는다.",
   "uni": [
+    {"v": "2026.12.15.2", "date": "2026-12-15",
+     "ko": ["엔딩 화면에 3D 시뮬레이션(하이라이트 애니메이션) 보기를 권하는 안내와 '▶ 3D로 보기' 버튼 추가"],
+     "en": ["The ending screen now recommends the 3D simulation (highlight animation), with a new '▶ Watch in 3D' button"]},
     {"v": "2026.12.15", "date": "2026-12-15",
      "ko": ["업데이트 알림: 새 버전이 나오면 버전명과 바뀐 점을 알려 줍니다. 위쪽 메뉴의 🔔 버튼으로 브라우저 알림을 켜고 끌 수 있습니다."],
      "en": ["Update notices: when a new version is out, you see its version name and what changed. Turn browser notifications on or off with the 🔔 button in the top menu."]},
