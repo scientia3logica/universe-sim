@@ -49,6 +49,9 @@
      "en": ["Slow motion for special events (red giants, supernovae, planet destruction) in the 3D view"]}
   ],
   "life": [
+    {"v": "2026.12.15.3", "date": "2026-12-15",
+     "ko": ["👥 단체 실행: MS가 분할 화면의 '⏹ 모두 지금 끝내기'로 진행 중인 모든 행성을 지금 상태에서 끝내고 바로 통계를 볼 수 있음 (두 번 눌러 확인)"],
+     "en": ["👥 Group play: the MS can press 'End all now' (twice to confirm) in the split view to end every running planet as it is and open the statistics right away"]},
     {"v": "2026.12.15.2", "date": "2026-12-15",
      "ko": ["👥 단체 실행: 관리/관전자(MS)가 5자리 코드를 만들고 팀원이 닉네임으로 입장, MS가 설정을 시작하면 각자 항성·행성·유전체·시뮬레이션을 조정하고 '조정 완료' (모두 완료되면 자동 시작, MS 강제 시작 가능)",
             "MS는 모든 팀원의 행성을 분할 화면으로 보고, 한 명을 누르면 그 행성의 모든 탭과 기록 타임랩스를 쓸 수 있음 (보는 동안 재생·속도는 MS가 조절)",
