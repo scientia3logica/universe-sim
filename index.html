@@ -544,7 +544,7 @@ const clamp=(x,a,b)=>x<a?a:x>b?b:x;
 const lerp=(a,b,p)=>a+(b-a)*p;
 const pick=arr=>arr[Math.floor(R()*arr.length)];
 const ZSUN=0.0142, TAU=Math.PI*2, LN10=Math.LN10;
-const nowMs=()=>(typeof performance!=='undefined'?performance.now():Date.now());
+const nowMs=()=>(window.__GWALL!=null?window.__GWALL:typeof performance!=='undefined'?performance.now():Date.now()); /* 단체 실행(group.js): 팀원 우주를 관리자 화면에서 똑같이 다시 계산하도록 프레임마다 고정한 시각을 씀 */
 
 /* =====================================================================
    물리 법칙 (사용자가 바꿀 수 있음)
@@ -2973,7 +2973,7 @@ function godUpdate(dt,now){
   else if(goal==='mortal'){const c=godMortalTarget(t);P=c?selPos(c):null;GT.victim=c;if(!P)P=godWanderP(now);}
   else P=godWanderP(now);
   if(P){const k=1-Math.exp(-dt/0.7);GOD.x+=(P[0]-GOD.x)*k;GOD.y+=(P[1]-GOD.y)*k;}
-  if(V.playing&&!tlDrag&&t<T_END){GT.acc+=dt;
+  if(V.playing&&!tlDrag&&t<T_END&&!window.__GVIEW){GT.acc+=dt;
     if(GT.acc>=GOD_CD){GT.acc-=GOD_CD;
       if(goal==='meet'){const r=godMeet(t);if(r)toast(_t[1012]+r.name+' '+(r.pc>=0?'+':'−')+Math.abs(r.pc).toFixed(1)+'%');godWanderP(now,true);}
       else if(goal==='create'){const g=godNearGal(GOD.x,GOD.y,1)[0];if(g)godCreate(g,t);godWanderP(now,true);}
@@ -3325,6 +3325,7 @@ function drawTimeline(){
 }
 function seekTo(t,commit){
   if(!V.started)return;
+  if(window.__GVIEW&&t>S.t+1e-9){goLive();window.__GVIEW.noFF();return;} /* 단체 실행 관전: 과거 재생만, 빨리 감기는 막음 */
   if(t>=S.t-1e-12){if(commit){if(t>S.t+1e-9&&!V.ffOn){goLive();toast(_t[1225]);return;}if(t>S.t+1e-9){goLive();V.ff={target:Math.min(t,T_END)};V.playing=true;syncPlay();toast(fmtGyr(t)+_t[1226]);}else goLive();}else if(!commit)V.replay={t:S.t};return;}
   if(!SNAP.length)return;pops.length=0;cosmicQ.length=0;cosmicCur=null;
   V.ff=null;const t0=SNAP[0].t;V.replay={t:Math.max(t,t0),last:Math.max(t,t0)};syncLiveBtn();
@@ -3823,8 +3824,8 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('ivp').hidden){e
 function lostAt(a,t){if(!a)return 0;let v=0;for(const g of a)if(g[1]<=t)v=g[1];return v;}
 const favBtn=o=>'<button class="act fav'+(V.favs.has(o)?' on':'')+'" data-act="fav">'+(V.favs.has(o)?_t[1995]:_t[1996])+'</button>';
 function histOf(o){const t=VT();if(o.kind==='civ'&&civErased(o,t))return[{t:o.t0,text:DELT,hid:1}];if(o.kind==='civ'&&civHid(o,t,'hist'))return[{t:o.t0,text:HIDT,hid:1}];let h=o.kind==='planet'?(o.star.hist||[]).filter(x=>EARTH_RE.test(x.text)||x.text.indexOf(o.name)>=0):o.kind==='smbh'?(o.g.hist||[]).filter(x=>_rx[22].test(x.text)):(o.hist||[]);return V.replay?h.filter(x=>x.t<=t+1e-12):h;}
-function showInfo(o){V.sel=o;S.selected=o.kind==='smbh'?null:o;closePanel();info.hidden=false;infoHistN=-1;renderInfo(true);}
-function hideInfo(){const keep=sysOn();info.hidden=true;V.sel=null;S.selected=null;V.follow=keep||null;}
+function showInfo(o){V.sel=o;if(!window.__GVIEW)S.selected=o.kind==='smbh'?null:o;closePanel();info.hidden=false;infoHistN=-1;renderInfo(true);}
+function hideInfo(){const keep=sysOn();info.hidden=true;V.sel=null;if(!window.__GVIEW)S.selected=null;V.follow=keep||null;}
 function renderInfo(full){
   const o=V.sel;if(!o)return;const b=infoBody(o);
   if(!full&&holdUI)return;const setH=(id,h)=>{const el=$(id);if(el.dataset.v!==h){el.innerHTML=h;el.dataset.v=h;}};setH('iHead',b.head);$('iType').textContent=b.type;setH('iFields',b.fields);setH('iActs',b.acts);const ex=$('iExtra');if(ex.dataset.v!==b.extra){ex.innerHTML=b.extra||'';ex.dataset.v=b.extra||'';}
@@ -5293,7 +5294,7 @@ function drawFx(now){const f=V.fx;if(!f||V.replay){if(cv.style.transform)cv.styl
     ctx.fillStyle='rgba(0,0,0,'+(p*p*(3-2*p))+')';ctx.fillRect(0,0,W,H);}
   ctx.restore();}
 function frame(now){
-  const rdt=Math.min(0.5,Math.max(0,(now-last)/1000)),dt=Math.min(0.1,rdt);last=now;
+  const rdt=Math.min(0.5,Math.max(0,(now-last)/1000)),dt=Math.min(0.1,rdt);last=now;if(window.__GFRAME)window.__GFRAME(now);
   const flowing=V.started&&V.playing&&!tlDrag;if(flowing)popNow+=dt*1000;
   if(V.started&&V.playing&&!tlDrag){
     V.evRate*=Math.exp(-dt/1.2);
@@ -5305,7 +5306,7 @@ function frame(now){
     const SLK=(typeof ANIM!=='undefined'&&ANIM.live&&!V.ff)?ANIM.slowK:1; /* 3D 보기 특수 사건 슬로모션 (1 = 보통 속도) */
     if(V.replay){const r=V.replay,prev=r.t;r.t+=gyrPerS*SLK*dt;
       if(r.t>=S.t){goLive();}else{const ev=eventsBetween(prev,r.t);countEvents(ev);for(const e of ev)addPopup(e,popNow);}}
-    else if(S.t<T_END){
+    else if(S.t<T_END&&!window.__GVIEW){
       const KK=V.auto?AUTO_K[V.autoMode==null?1:V.autoMode]:1;
       /* 자동 모드에서만 초기 우주 속도 상한을 둠. 수동 모드는 고른 속도(1초당 ○년)를 그대로 지킴 */
       if(V.auto){if(S.Tc>T_RECK()*0.95&&!V.ff&&!earlyLog)gyrPerS=Math.min(gyrPerS,COS.tRec/1.2*KK);
@@ -5324,7 +5325,7 @@ function frame(now){
   }
   if(V.started&&!V.replay)record(now,false);
   godUpdate(dt,now);
-  const fresh=takeFresh();if(!V.replay){autoFav();countEvents(fresh);for(const e of fresh)addPopup(e,popNow);}
+  const fresh=window.__GVIEW?window.__GVIEW.fresh():(window.__GREC&&window.__GREC.t(),takeFresh());if(!V.replay){autoFav();countEvents(fresh);for(const e of fresh)addPopup(e,popNow);}
   FR=viewFrame();
   if(V.replay&&tlDrag)lastVT=VT();
   if(fresh.length&&V.panel==='log'&&!holdUI&&now-panelT>500){panelT=now;renderLog();}
@@ -5348,7 +5349,7 @@ function advance(d,dt,budgetMs){
     let chunk=(S.a>8&&!S.contracting)?rem:Math.min(rem,hmax*(rem>hmax*400?60:rem>hmax*5?10:3)); /* 아주 빠르게 돌릴 때는 큰 조각으로 → 계산이 속도를 따라감 */
     chunk=Math.max(chunk,S.t*4e-16);
     const before=S.t;
-    try{step(chunk,dt*Math.min(1,chunk/d));}catch(err){console.error('step error',err);errCount++;S.t=Math.min(S.t+chunk,T_END);}
+    try{const rd=dt*Math.min(1,chunk/d);if(window.__GREC)window.__GREC.s(chunk,rd,step);else step(chunk,rd);}catch(err){console.error('step error',err);errCount++;S.t=Math.min(S.t+chunk,T_END);}
     const adv=S.t-before;rem-=adv>0?adv:chunk;
     if(performance.now()-t0>budgetMs)break;
   }
@@ -5358,6 +5359,9 @@ FR=viewFrame();resize();syncPlay();syncSpeed();syncLiveBtn();setAuto(true); // �
 openLaws();
 requestAnimationFrame(loop);
 window.__V=V;window.__SNAP=()=>SNAP;
+/* 단체 실행(group.js) 연결 고리: 팀원 우주의 기록·재현과 화면 권한 조정에 쓴다 */
+window.__GRPI={S,V,MODE,XT,GOD,GT,IVD,lawsEl,modesEl,get LAW(){return LAW;},get COS(){return COS;},get T_END(){return T_END;},get SNAP(){return SNAP;},get seed(){return seed;},set seed(v){seed=v;},get pendingLaw(){return pendingLaw;},set pendingLaw(v){pendingLaw=v;},get popNow(){return popNow;},LAW_DEF,DRAKE_DEF,LAWS,lawSummary,get ANIM(){return typeof ANIM!=='undefined'?ANIM:null;},get FR(){return FR;},civPower,starProps,startUniverse,openLaws,openModes,step,takeFresh,countEvents,addPopup,showEnding,syncPlay,syncSpeed,setAuto,goLive,renderInfo,closeIv,toast,closePanel,hideInfo,showInfo,record,fxStart,render,fn:{ivApply,civEvent,createCustomStar,godMeet,godCreate,godSmite,godProtect,reviveCiv,reviveDeadStar,releaseShadow,startUniverse},setFn(n,f){switch(n){case'ivApply':ivApply=f;break;case'civEvent':civEvent=f;break;case'createCustomStar':createCustomStar=f;break;case'godMeet':godMeet=f;break;case'godCreate':godCreate=f;break;case'godSmite':godSmite=f;break;case'godProtect':godProtect=f;break;case'reviveCiv':reviveCiv=f;break;case'reviveDeadStar':reviveDeadStar=f;break;case'releaseShadow':releaseShadow=f;break;case'startUniverse':startUniverse=f;break;}}};
+if(window.__GRP_READY)window.__GRP_READY(window.__GRPI);
 /* 사이트 전용(site-overrides.js의 '생명 시뮬로 가져가기')이 읽는 값: 행성 정보 계산과 '지금 생명이 살고 있는지' 판정 (행성 정보 창과 같은 식) */
 window.__UNI={VT,planetInfo,starProps,starTypeStr,civs:()=>S.civs||[],
   lifeNow(st,p,t){const pi=planetInfo(st,p,t);if(pi.status||!p.life)return 0;if(p.real)return pi.hab===_t[434]?3:0;if(!ROCKY(p.type))return 0;
@@ -6878,6 +6882,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset
 
 </script>
 <script src="site-overrides.js?v=20261211b"></script>
+<script src="group.js?v=20261215a"></script>
 <script src="update-notify.js?v=20261215a" data-sim="uni"></script>
 </body>
 </html>
