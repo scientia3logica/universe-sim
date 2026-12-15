@@ -49,6 +49,13 @@
      "en": ["Slow motion for special events (red giants, supernovae, planet destruction) in the 3D view"]}
   ],
   "life": [
+    {"v": "2026.12.15.2", "date": "2026-12-15",
+     "ko": ["👥 단체 실행: 관리/관전자(MS)가 5자리 코드를 만들고 팀원이 닉네임으로 입장, MS가 설정을 시작하면 각자 항성·행성·유전체·시뮬레이션을 조정하고 '조정 완료' (모두 완료되면 자동 시작, MS 강제 시작 가능)",
+            "MS는 모든 팀원의 행성을 분할 화면으로 보고, 한 명을 누르면 그 행성의 모든 탭과 기록 타임랩스를 쓸 수 있음 (보는 동안 재생·속도는 MS가 조절)",
+            "모든 행성이 끝나면 종 수·산소·기온 등 시간에 따른 그래프, 요약 통계, 설정과 결과의 상관관계를 보는 그룹 통계와 새 게임 시작"],
+     "en": ["👥 Group play: a managing spectator (MS) creates a 5-character code and teammates join with a nickname; each sets up their star, planet, genome and simulation and presses Ready (starts when all are ready, or when the MS forces it)",
+            "The MS watches every planet in a split view; click one to use all its tabs and the record timelapse (the MS controls play and speed while watching)",
+            "When every planet has ended: group statistics with graphs over time (species, oxygen, temperature and more), summary statistics and how the settings relate to the outcomes, then a new game"]},
     {"v": "2026.12.15", "date": "2026-12-15",
      "ko": ["업데이트 알림: 새 버전이 나오면 버전명과 바뀐 점을 알려 줍니다. 위쪽 🔔 버튼으로 브라우저 알림을 켜고 끌 수 있습니다."],
      "en": ["Update notices: when a new version is out, you see its version name and what changed. Turn browser notifications on or off with the 🔔 button at the top."]},

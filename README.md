@@ -51,6 +51,15 @@ Settings → Pages → Source: **Deploy from a branch**, Branch: **main** / **(r
 - `index.html` 연결 고리(아티팩트를 새 버전으로 바꿀 때 다시 넣기): `nowMs`가 `window.__GWALL`을 먼저 씀 · `frame()` 첫 줄의 `window.__GFRAME(now)` · `advance()`의 `window.__GREC.s(chunk,rd,step)` · `takeFresh()` 자리의 `window.__GVIEW`/`__GREC.t()` · 관전 틀에서 막는 곳(`else if(S.t<T_END&&!window.__GVIEW)`, `godUpdate`의 행동, `showInfo`/`hideInfo`의 `S.selected`, `seekTo`의 빨리 감기) · `window.__V=V` 다음 줄의 `window.__GRPI={...}`(상태·함수 접근과 `setFn`) · `</body>` 앞 `<script src="group.js">`.
 - 테스트: `?grpHost=127.0.0.1&grpPort=9000`으로 로컬 PeerServer(`npm i peer`)를 쓸 수 있습니다.
 
+## 생명 시뮬 단체 실행 (`life/group.js`)
+우주 시뮬의 단체 실행과 같은 흐름을 생명 진화 시뮬에 맞춘 것입니다. 시작 화면의 '아니오, 바로 시작' 아래 **👥 단체 실행**.
+- 연결·코드·로비·추방은 우주 시뮬과 같고, MS 브라우저는 `evosim-g-코드` 이름으로 기다립니다(우주 시뮬 코드와 섞이지 않음).
+- 설정: MS가 **시뮬 설정 시작**을 누르면 팀원은 항성 단계로 넘어가 항성 → 행성 → 유전체 → 시뮬레이션 단계를 자유롭게 오가고, '생명 탄생' 버튼은 같은 자리의 **조정 완료**(다시 누르면 취소)로 바뀝니다. 모두 완료이면 자동으로, 또는 MS의 **지금 모두 강제 시작**으로 동시에 시작합니다. 시드 찾기에서 '위태롭다'고 나와도 단체 실행에서는 가장 나은 시드로 그대로 시작합니다.
+- 분할 화면: 팀원 지도(지형 + 개체군 점)를 작은 JPEG로 받아 행성 나이·살아 있는 종·개체군 수와 함께 보여 줍니다. 팀원을 누르면 관전 화면(`life/index.html?grpView=1`, iframe)이 열려 종·계통수·기록·생태계·사건·문명 등 모든 탭과 **기록 타임랩스(과거 재생)**를 쓸 수 있습니다. 개입 탭·유전자 조작·이름 바꾸기·결정 고르기·+1 단계는 막힙니다. 보는 동안 그 팀원의 **재생/일시정지와 속도 권한은 MS에게** 넘어가고(팀원 쪽 잠김, '중요한 순간 멈춤'도 잠시 꺼짐), 분할 화면으로 돌아가면 돌려줍니다.
+- 기록 재현: 생명 엔진은 시드로 정해진 난수만 쓰므로, 팀원 쪽은 시작 순간의 설정(유전체는 정확한 값 그대로)과 엔진에 영향을 주는 저장값(`evo-life-sim-v2`, `evo-tailor-sp`, `uni-life-star`, `uni-life-species`), 그 뒤의 `E.step` 횟수, 화면 갱신(`afterSteps`, 도전 과제 판정이 여기서 행성을 바꿈), 화면에서 부른 엔진 함수(`resolve`·`spend`·`trigger`·`editSpecies`·`rename`·`addSelection`·`stopSelection`·`logEv`·`interCheck`·`updateClimate`), 화면이 직접 바꾸는 값(`S.live`, `S.cfg.inter`, `S.noInteract`)을 순서대로 보냅니다. 관전 틀은 팀원의 저장값을 담은 가짜 `localStorage`로 떠서 MS 자신의 설정을 건드리지 않습니다. 40번 갱신마다 상태 요약(단계·개체군·종·사건·점수)을 비교합니다. 100억 년(999단계, 종 10,502개, 결정·사건·이름·환경 조절 포함) 시험에서 MS 쪽 재현이 팀원과 완전히 같았습니다.
+- 종료와 통계: 팀원은 행성이 끝나면 엔딩·기록 타임랩스를 쓰지만 새 행성은 시작할 수 없습니다(설정으로·다시 시작·튜토리얼·'다른 환경으로…'·DNA로 새로 시작 막힘). 모든 행성이 끝나면 MS는 **통계 보기**(엔진 기록 `S.hist`에서 살아 있는 종·개체군·생물량·기온·산소·CO₂·메탄·기압·육지 비율·광합성/소비자 비율·다양성·먹이사슬 길이·안정성 14가지 그래프와 평균±표준편차 띠, 최종 기록 표와 요약 통계, 분포 점 그림, 항성·행성 설정과 결과의 피어슨 상관, 이정표 시각 표, CSV 저장)와 **새 게임 시작**을 쓸 수 있습니다.
+- `ui.js`·`ui.en.js` 연결 고리(아티팩트를 새 버전으로 바꿀 때 다시 넣기): `startSim`의 `window.__GSTART(S)` · `frame()`의 `&&!window.__GVIEW` · `afterSteps`를 `__GREC.a(afterSteps0)`로 감싼 것 · `showDecision`·`showChallengeResult`·`checkExplain`의 관전 틀 조건(`__GVIEW`, `__GNOPAUSE`) · 끝 부분의 `window.__GRPL={...}`와 `__GRP_READY` 호출 · `life/index.html`의 `sound.js` 앞 `<script src="group.js">`.
+
 ## 업데이트 알림 (`updates.json`, `update-notify.js`, `update-sw.js`)
 **사이트에 새 버전을 올릴 때마다 `updates.json`에서 바뀐 시뮬(`uni` 평행우주, `life` 생명 진화)의 목록 맨 앞에 항목을 하나 넣습니다.** 넣지 않으면 알림이 가지 않습니다.
 - 항목: `{"v": "2026.12.15", "date": "2026-12-15", "ko": ["바뀐 점", ...], "en": ["What changed", ...]}`. `v`는 그 시뮬 안에서 겹치지 않는 버전명(날짜, 같은 날 두 번째부터 `2026.12.15.2`).

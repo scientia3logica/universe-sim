@@ -470,7 +470,7 @@ let spSort='n-',spFilt='all',spQuery='',treeMode='alive';
 const SPEEDS=[0.05,0.1,0.2,0.35,0.5,1,2,3,5,8,12,20,40];
 function startSim(skipSearch){
  const chFix=chEnforce();if(chFix.length)setTimeout(()=>toast({kind:'ms',text:'도전 조건에 맞춰 시작 유전체를 조정했습니다: '+chFix.join(', '),y:0}),400);
- tidalSync();save();if(cfg.sim.autoSeed&&tourI<0&&!skipSearch){seedSearch();return;}S=E.init({star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome});S.noInteract=tourI>=0;decShown=false;
+ tidalSync();save();if(cfg.sim.autoSeed&&tourI<0&&!skipSearch){seedSearch();return;}S=E.init({star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome});S.noInteract=tourI>=0;if(window.__GSTART)window.__GSTART(S);decShown=false;
  firstG=E.normShare(new Float32Array(cfg.genome));anims=[];D.clearThumbs();gCache=null;overShown=false;hiSp=-1;acc=0;lastTexT=-1;dustA=0;
  $('setup').hidden=true;$('sim').hidden=false;cancelAnimationFrame(prevRAF);
  buildSimUI();running=true;updPlay();window.scrollTo({top:0});
@@ -530,13 +530,15 @@ function frame(){
  perfTick(performance.now());
  if(window.SND){const nw=performance.now();if(nw-sndMT>1000){sndMT=nw;sndMood();}SND.tick();}
  if(S&&!$('sim').hidden){
-  if(running&&!S.over&&!S.pending){acc+=SPEEDS[speedIdx];let n=0;const t0=performance.now();const bud=PQ.sim[PERF.lv];/* 느린 기기에서 계산 한 번이 한 프레임보다 길면, 계산 프레임 사이에 그리기만 하는 프레임을 끼워 화면과 터치 반응을 지킵니다 */const skip=PERF.lv>=2&&PERF.simMs>24&&PERF.frame-PERF.simF<2;if(!skip){while(acc>=1&&performance.now()-t0<bud){E.step(S);acc-=1;n++;if(S.over||S.pending)break;}if(n){PERF.simMs=(performance.now()-t0)/n;PERF.simF=PERF.frame;}}if(acc>2)acc=Math.min(acc,SPEEDS[speedIdx]+1);if(n)afterSteps();}
+  if(running&&!S.over&&!S.pending&&!window.__GVIEW){acc+=SPEEDS[speedIdx];let n=0;const t0=performance.now();const bud=PQ.sim[PERF.lv];/* 느린 기기에서 계산 한 번이 한 프레임보다 길면, 계산 프레임 사이에 그리기만 하는 프레임을 끼워 화면과 터치 반응을 지킵니다 */const skip=PERF.lv>=2&&PERF.simMs>24&&PERF.frame-PERF.simF<2;if(!skip){while(acc>=1&&performance.now()-t0<bud){E.step(S);acc-=1;n++;if(S.over||S.pending)break;}if(n){PERF.simMs=(performance.now()-t0)/n;PERF.simF=PERF.frame;}}if(acc>2)acc=Math.min(acc,SPEEDS[speedIdx]+1);if(n)afterSteps();}
   const now=performance.now();if(now-lastRateT>1000){yrsRate=(S.years-lastRateY)/((now-lastRateT)/1000);lastRateT=now;lastRateY=S.years;updSpd();}
   drawMap();
  }
  requestAnimationFrame(frame);
 }
-function afterSteps(){
+/* 단체 실행(../group.js): 팀원 쪽에서는 이 호출을 기록하고, 관전 틀에서는 같은 자리에서 다시 부릅니다 */
+function afterSteps(){const R=window.__GREC;if(R&&R.a)return R.a(afterSteps0);afterSteps0();}
+function afterSteps0(){
  if(window.EVO_FAV)try{EVO_FAV.after(S.newEv);}catch(e){console.error(e);}
  if(window.SND){if(sndSp>=0&&S.species.length>sndSp&&S.species.length-sndSp<20)SND.sfx('spec');if(sndAl>=0&&S.alive.length<sndAl&&sndAl-S.alive.length<5&&S.species.length===sndSp)SND.sfx('ext');sndSp=S.species.length;sndAl=S.alive.length;
   if(S.pending&&!sndPend)SND.sfx('decide',true);sndPend=!!S.pending;if(S.over&&!sndOver)SND.sfx('fade',true);sndOver=!!S.over;for(const e of S.newEv)SND.ev(e);}
@@ -544,7 +546,7 @@ function afterSteps(){
  const now=performance.now();if(now-lastPanel>PQ.panel[PERF.lv]){lastPanel=now;renderHUD();renderPanel(false);}
  checkChallenge();
  if(window.TL)try{TL.after(S);}catch(e){console.error(e);}
- if(S.pending&&!decShown&&tourI<0&&!S.over&&$('sheetbg').hidden)showDecision();
+ if(S.pending&&!decShown&&tourI<0&&!S.over&&$('sheetbg').hidden){if(window.__GVIEW)window.__GVIEW.pending(S);else showDecision();}
  if(S.over&&!overShown){overShown=true;running=false;updPlay();renderHUD();renderPanel(true);if(tourI<0)showEnding();}
 }
 /* ---------- 적응형 품질 ----------
@@ -1159,7 +1161,7 @@ function showCell(c){
 function checkChallenge(){const c=CH(S.cfg.ch);if(!c||S.chRes)return;let res=null;
  if(S.over)res='fail';else if(c.type==='reach'){if(c.goal(S))res='win';else if(S.years>=c.limit)res='fail';}else if(S.years>=c.limit)res=c.goal(S)?'win':'fail';
  if(!res)return;S.chRes={res,y:S.years};if(res==='win'){S.score+=150;E.logEv(S,'ach','도전 성공 — '+c.n+' (+150점)');}else E.logEv(S,'bad','도전 실패 — '+c.n);S.newEv.length=0;
- if(!S.over&&tourI<0){running=false;updPlay();showChallengeResult();}}
+ if(!S.over&&tourI<0&&!window.__GVIEW){running=false;updPlay();showChallengeResult();}}
 function showChallengeResult(){const c=CH(S.cfg.ch),r=S.chRes;const win=r.res==='win';
  openSheet(`<div class="dectag">도전 과제 ${'★'.repeat(c.lv)}</div><h2 class="np${win?' wint':' failt'}">${win?'도전 성공!':'도전 실패'}</h2><p class="sdesc"><b>${esc(c.n)}</b> — ${esc(c.g)}<br>${win?E.fmtYears(r.y)+' 만에 해냈습니다.':'제한 시간 '+E.fmtYears(c.limit)+' 안에 목표에 닿지 못했습니다.'}</p>
  <div class="score"><div><small>점수</small><b>${S.score.toLocaleString()}</b></div><div><small>칭호</small><b>${esc(E.rankOf(S.score))}</b></div><div><small>업적</small><b>${Object.keys(S.ach).length} / ${E.ACH.length}</b></div></div>
@@ -1345,7 +1347,7 @@ function showExplain(e){const X=EXPL[e.key];if(!X)return;S.seenKey=S.seenKey||{}
  sh=>{glossify(sh);sh.querySelector('#exGo').onclick=()=>{if(sh.querySelector('#exOff').checked)setAutoPause(false);closeSheet();running=true;updPlay();};});}
 function setAutoPause(v){autoPause=v;try{localStorage.setItem('evo-autopause',v?'1':'0');}catch(e){}for(const id of ['apT','apT2']){const c=$(id);if(c)c.checked=v;}}
 $('apT').checked=autoPause;$('apT2').checked=autoPause;$('apT').onchange=()=>setAutoPause($('apT').checked);$('apT2').onchange=()=>setAutoPause($('apT2').checked);
-function checkExplain(evs){if(!autoPause||tourI>=0||!S||!$('sheetbg').hidden)return;S.seenKey=S.seenKey||{};for(const e of evs)if(e.key&&EXPL[e.key]&&!S.seenKey[e.key]){running=false;updPlay();renderHUD();renderNar(true);showExplain(e);return;}}
+function checkExplain(evs){if(!autoPause||window.__GVIEW||window.__GNOPAUSE||tourI>=0||!S||!$('sheetbg').hidden)return;S.seenKey=S.seenKey||{};for(const e of evs)if(e.key&&EXPL[e.key]&&!S.seenKey[e.key]){running=false;updPlay();renderHUD();renderNar(true);showExplain(e);return;}}
 {const _r=renderStage;renderStage=function(){_r.apply(this,arguments);try{glossify($('stage'));}catch(e){}};}
 
 /* ================= 진화 도우미(헬퍼): 소환하는 작은 조언 카드 ================= */
@@ -1552,6 +1554,10 @@ function showSnd(){if(!window.SND)return;const p=SND.pref;
   sh.querySelector('#sndOn').onchange=e=>{SND.set('on',e.target.checked);sndIcon();};
   sh.querySelectorAll('[data-snd]').forEach(r=>{r.oninput=()=>{SND.set(r.dataset.snd,+r.value/100);r.nextElementSibling.textContent=r.value;};r.onchange=()=>{if(r.dataset.snd==='sfx')SND.sfx('good',true);};});});}
 if($('bSnd')){$('bSnd').onclick=showSnd;sndIcon();}
+/* 단체 실행(../group.js)이 쓰는 연결 고리 */
+window.__GRPL={get S(){return S;},get running(){return running;},set running(v){running=!!v;updPlay();},get speedIdx(){return speedIdx;},set speedIdx(v){speedIdx=Math.max(0,Math.min(SPEEDS.length-1,v|0));$('speed').value=speedIdx;updSpd();},SPEEDS,
+ get cfg(){return cfg;},get step(){return step;},get tourI(){return tourI;},startSim,goStep,afterSteps:afterSteps0,toast,openSheet,closeSheet,unlockSheet(){sheetLock=false;},renderHUD,renderPanel,buildSimUI,updPlay,setTab,STAR_P,PLANET_G,STEPS};
+if(window.__GRP_READY)window.__GRP_READY(window.__GRPL);
 /* 타임랩스(timelapse.js)가 쓰는 연결 고리 */
 window.EVO_UI={get S(){return S;},get running(){return running;},set running(v){running=!!v;updPlay();},get tourI(){return tourI;},
  openSheet,closeSheet,unlockSheet(){sheetLock=false;},renderPanel,renderHUD,toast,showEnding,paneEco,paneTree,paneCiv,line,stack,MET,SHC,fmtP,fx,esc,
