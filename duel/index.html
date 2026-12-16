@@ -170,6 +170,63 @@ a{color:var(--cool)}
 .rules table{border-collapse:collapse;font-size:13.5px;width:100%}
 .rules td{border-top:1px solid var(--line);padding:5px 6px;vertical-align:top}
 @media(max-width:520px){#top h1 span{display:none}.info{font-size:11.5px}.cnt{font-size:10.5px}}
+/* 카드 그림 움직임 */
+.card svg .tw{animation:tw 2.8s ease-in-out infinite}
+.card svg .tw2{animation:tw 3.4s ease-in-out infinite}
+.card svg .pulse{transform-box:fill-box;transform-origin:center;animation:pulseA 3.2s ease-in-out infinite}
+.card svg .breathe{transform-box:fill-box;transform-origin:center;animation:breathe 5s ease-in-out infinite}
+.card svg .spin{transform-box:fill-box;transform-origin:center;animation:spin var(--sd,24s) linear infinite}
+.card svg .spinv{transform-box:view-box;transform-origin:50px 36px;animation:spin var(--sd,24s) linear infinite}
+.card svg .spinv0{transform-box:view-box;transform-origin:0 0;animation:spin var(--sd,24s) linear infinite}
+.card svg .rev{animation-direction:reverse}
+.card svg .flow{stroke-dasharray:12 3;animation:flow 4.2s linear infinite}.card svg .flow.thin{stroke-dasharray:3 9;stroke-linecap:round}.card svg .flow.r{animation-direction:reverse}
+.card svg .flick{animation:flick 2.2s ease-in-out infinite}
+.card svg .drift{animation:drift 9s ease-in-out infinite alternate}
+.card svg .slide{animation:slide 7s ease-in-out infinite alternate}
+.card svg .rise{animation:rise 5s linear infinite}
+.card svg .wob{transform-box:fill-box;transform-origin:center;animation:wob 3s ease-in-out infinite}
+.card svg .bob{animation:bob 4s ease-in-out infinite}
+.card svg .swim{animation:swim 6s ease-in-out infinite}
+.card svg .swim2{animation:swim 9s ease-in-out infinite}
+.card svg .flap{transform-box:fill-box;transform-origin:50% 100%;animation:flap .18s ease-in-out infinite alternate}
+.card svg .sway{transform-box:view-box;transform-origin:50px 72px;animation:sway 5s ease-in-out infinite}
+.card svg .zoom{transform-box:view-box;transform-origin:50px 36px;animation:zoom 1.6s linear infinite}
+.card svg .lift{animation:lift 5s ease-in-out infinite}
+.card svg .burst{transform-box:view-box;transform-origin:50px 36px;animation:burst 2.6s ease-out infinite}
+.card svg .ring{transform-box:fill-box;transform-origin:center;animation:ringA 2.6s ease-out infinite}
+.card svg .glowt{animation:glowt 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.08}}
+@keyframes pulseA{50%{transform:scale(1.1);opacity:.75}}
+@keyframes breathe{50%{transform:scale(1.04)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flow{to{stroke-dashoffset:-60}}
+@keyframes flick{0%,100%{opacity:1}40%{opacity:.55}55%{opacity:.95}70%{opacity:.7}}
+@keyframes drift{to{transform:translate(4px,-2px)}}
+@keyframes slide{to{transform:translateX(-9px)}}
+@keyframes rise{0%{transform:translateY(8px);opacity:0}20%{opacity:.9}100%{transform:translateY(-26px);opacity:0}}
+@keyframes wob{25%{transform:rotate(4deg) scale(1.03)}75%{transform:rotate(-4deg) scale(.97)}}
+@keyframes bob{50%{transform:translateY(-3px)}}
+@keyframes swim{25%{transform:translate(4px,-1.5px)}50%{transform:translate(7px,0)}75%{transform:translate(3px,1.5px)}}
+@keyframes flap{to{transform:scaleY(.35)}}
+@keyframes sway{25%{transform:rotate(4deg)}75%{transform:rotate(-4deg)}}
+@keyframes zoom{from{transform:scale(.7);opacity:.3}60%{opacity:1}to{transform:scale(1.5);opacity:0}}
+@keyframes lift{50%{transform:translateY(-18px)}}
+@keyframes burst{0%{transform:scale(.6);opacity:.4}30%{opacity:1}100%{transform:scale(1.15);opacity:.5}}
+@keyframes ringA{from{transform:scale(.4);opacity:1}to{transform:scale(1.3);opacity:0}}
+@keyframes glowt{50%{filter:drop-shadow(0 0 2px #8cb4ff) drop-shadow(0 0 5px #8cb4ff)}}
+/* 테두리 빛·홀로그램 */
+.card{box-shadow:0 4px 12px rgba(0,0,0,.45),0 0 10px color-mix(in srgb,var(--tc) 28%,transparent),inset 0 0 0 1px rgba(255,255,255,.06)}
+.card .nm{position:relative;overflow:hidden}
+.card .nm::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.35) 50%,transparent 60%);background-size:300% 100%;animation:gloss 6s ease-in-out infinite}
+@keyframes gloss{0%,70%{background-position:120% 0}100%{background-position:-20% 0}}
+.card.holo{border-color:transparent;background:linear-gradient(#0c1220,#0c1220) padding-box,conic-gradient(from var(--ha,0deg),#ff7ab0,#ffd27a,#7fffd0,#8cc8ff,#c89bff,#ff7ab0) border-box;animation:hring 6s linear infinite}
+@property --ha{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes hring{to{--ha:360deg}}
+.card.holo .art::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,rgba(255,110,200,.28) 38%,rgba(120,230,255,.3) 48%,rgba(255,240,140,.28) 58%,transparent 72%);background-size:260% 260%;background-repeat:no-repeat;mix-blend-mode:screen;opacity:.55;animation:holo 5s linear infinite}
+@keyframes holo{from{background-position:120% 120%}to{background-position:-60% -60%}}
+.card .art::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;opacity:var(--sh,0);background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.35),transparent 45%);mix-blend-mode:overlay;transition:opacity .2s}
+.det .big .card,.hero .card{transition:transform .12s ease-out}
+.glist .card:not(:hover) svg *,.glist .card:not(:hover)::after,.glist .card:not(:hover) .art::after,.glist .card:not(:hover) .nm::after,#hand .card:not(:hover) .nm::after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 </style>
 </head>
@@ -210,6 +267,7 @@ a{color:var(--cool)}
         <div class="mode">
           <button class="btn pri" id="tAI"></button>
           <button class="btn" id="tHot"></button>
+          <button class="btn" id="tNet" style="flex-basis:100%"></button>
         </div>
       </div>
       <div class="box">
@@ -379,7 +437,7 @@ try { myDeckId = localStorage.getItem('duel-pick') || 'stellar'; } catch (e) {}
 /* ───────── 그림 (SVG) ───────── */
 function rng(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
 const glow = (id, c, o = 1) => `<radialGradient id="${id}"><stop offset="0" stop-color="#fff" stop-opacity="${o}"/><stop offset=".3" stop-color="${c}" stop-opacity="${o * .9}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
-function stars(r, n, op = .8) { let s = ''; for (let i = 0; i < n; i++) s += `<circle cx="${(r() * 100).toFixed(1)}" cy="${(r() * 72).toFixed(1)}" r="${(r() * .55 + .15).toFixed(2)}" fill="#fff" opacity="${(r() * op).toFixed(2)}"/>`; return s; }
+function stars(r, n, op = .8) { let s = ''; for (let i = 0; i < n; i++) { const tw = r() < .35; s += `<circle${tw ? ` class="tw" style="animation-delay:-${(r() * 3).toFixed(2)}s"` : ''} cx="${(r() * 100).toFixed(1)}" cy="${(r() * 72).toFixed(1)}" r="${(r() * .55 + .15 + (tw ? .25 : 0)).toFixed(2)}" fill="#fff" opacity="${(r() * op).toFixed(2)}"/>`; } return s; }
 function art(id) {
   const c = D(id), a = c.art, k = a[0], r = rng(id), g = 'g' + id;
   let bg = `<rect width="100" height="72" fill="#05070f"/>`, s = '', defs = '';
@@ -387,77 +445,80 @@ function art(id) {
   switch (k) {
     case 'cloud': defs = glow(g + 1, a[1], .8) + glow(g + 2, a[2], .7);
       for (let i = 0; i < 7; i++) s += `<circle cx="${20 + r() * 60}" cy="${15 + r() * 42}" r="${12 + r() * 16}" fill="url(#${g}${i % 2 + 1})" opacity=".55"/>`;
-      s = stars(r, 30) + s + `<circle cx="58" cy="38" r="2" fill="#fff"/>`; break;
-    case 'dust': s = stars(r, 20); for (let i = 0; i < 160; i++) { const x = r() * 100, y = 36 + Math.sin(x / 14) * 12 + (r() - .5) * 18; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r() * .9 + .2).toFixed(2)}" fill="${col}" opacity="${(r() * .7 + .2).toFixed(2)}"/>`; } break;
-    case 'proto': defs = glow(g, col); s = stars(r, 25) + `<ellipse cx="50" cy="38" rx="40" ry="8" fill="none" stroke="#c87a4a" stroke-width="5" opacity=".45"/><ellipse cx="50" cy="38" rx="30" ry="5" fill="none" stroke="#ffcf9a" stroke-width="2" opacity=".5"/><circle cx="50" cy="36" r="20" fill="url(#${g})"/><circle cx="50" cy="36" r="5" fill="#fff4e0"/>`; break;
+      s = stars(r, 30) + `<g class="drift">${s}</g>` + `<circle cx="58" cy="38" r="2" fill="#fff"/>`; break;
+    case 'dust': s = stars(r, 20) + '<g class="drift">'; for (let i = 0; i < 160; i++) { const x = r() * 100, y = 36 + Math.sin(x / 14) * 12 + (r() - .5) * 18; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r() * .9 + .2).toFixed(2)}" fill="${col}" opacity="${(r() * .7 + .2).toFixed(2)}"/>`; } s += '</g>'; break;
+    case 'proto': defs = glow(g, col); s = stars(r, 25) + `<ellipse class="flow" cx="50" cy="38" rx="40" ry="8" fill="none" stroke="#c87a4a" stroke-width="5" opacity=".45"/><ellipse class="flow r" cx="50" cy="38" rx="30" ry="5" fill="none" stroke="#ffcf9a" stroke-width="2" opacity=".5"/><circle class="pulse" cx="50" cy="36" r="20" fill="url(#${g})"/><circle cx="50" cy="36" r="5" fill="#fff4e0"/>`; break;
     case 'star': { const R = a[2], rays = a[3], ring = a[4]; defs = glow(g, col);
-      s = stars(r, 28) + `<circle cx="50" cy="36" r="${R * 2.6}" fill="url(#${g})" opacity=".9"/><circle cx="50" cy="36" r="${R}" fill="${col}"/><circle cx="${50 - R * .3}" cy="${36 - R * .3}" r="${R * .55}" fill="#fff" opacity=".35"/>`;
-      if (rays) s += `<path d="M50 ${36 - R * 3.2}V${36 + R * 3.2}M${50 - R * 3.2} 36H${50 + R * 3.2}" stroke="#fff" stroke-width=".7" opacity=".7"/>`;
-      if (ring) s += `<circle cx="50" cy="36" r="${R * 3.4}" fill="none" stroke="#9fc8ff" stroke-width="1.2" opacity=".5"/><circle cx="50" cy="36" r="${R * 4.4}" fill="none" stroke="#ff9fd8" stroke-width=".8" opacity=".35"/>`;
+      s = stars(r, 28) + `<circle class="pulse" cx="50" cy="36" r="${R * 2.6}" fill="url(#${g})" opacity=".9"/><circle cx="50" cy="36" r="${R}" fill="${col}"/><circle cx="${50 - R * .3}" cy="${36 - R * .3}" r="${R * .55}" fill="#fff" opacity=".35"/>`;
+      if (rays) s += `<g class="tw2"><path d="M50 ${36 - R * 3.2}V${36 + R * 3.2}M${50 - R * 3.2} 36H${50 + R * 3.2}" stroke="#fff" stroke-width=".7" opacity=".7"/><path d="M${50 - R * 1.8} ${36 - R * 1.8}L${50 + R * 1.8} ${36 + R * 1.8}M${50 - R * 1.8} ${36 + R * 1.8}L${50 + R * 1.8} ${36 - R * 1.8}" stroke="#fff" stroke-width=".4" opacity=".45"/></g>`;
+      if (ring) s += `<g class="spin"><circle cx="50" cy="36" r="${R * 3.4}" fill="none" stroke="#9fc8ff" stroke-width="1.2" opacity=".5" stroke-dasharray="4 3"/><circle cx="50" cy="36" r="${R * 4.4}" fill="none" stroke="#ff9fd8" stroke-width=".8" opacity=".35" stroke-dasharray="2 5"/></g>`;
       break; }
     case 'giant': defs = glow(g, col) + `<radialGradient id="${g}b" cx=".45" cy=".4"><stop offset="0" stop-color="#ffd08a"/><stop offset=".6" stop-color="${col}"/><stop offset="1" stop-color="#8a1e10"/></radialGradient>`;
-      s = stars(r, 18) + `<circle cx="64" cy="46" r="60" fill="url(#${g})" opacity=".6"/><circle cx="64" cy="46" r="40" fill="url(#${g}b)"/>`;
+      s = stars(r, 18) + `<circle class="pulse" cx="64" cy="46" r="60" fill="url(#${g})" opacity=".6"/><circle class="breathe" cx="64" cy="46" r="40" fill="url(#${g}b)"/><g class="spin" style="--sd:60s">`;
       for (let i = 0; i < 18; i++) s += `<circle cx="${40 + r() * 50}" cy="${20 + r() * 50}" r="${r() * 4 + 1}" fill="#ffe0a0" opacity="${r() * .3}"/>`;
+      s += '</g>';
       s += `<circle cx="14" cy="18" r="2.4" fill="#6fa8ff"/>`; break;
-    case 'neutron': defs = glow(g, col); s = stars(r, 30) + `<circle cx="50" cy="36" r="22" fill="url(#${g})"/>`; for (let i = 0; i < 5; i++) s += `<ellipse cx="50" cy="36" rx="${10 + i * 7}" ry="${4 + i * 4}" fill="none" stroke="${col}" stroke-width=".5" opacity="${.6 - i * .1}" transform="rotate(${-30 + i * 4} 50 36)"/>`; s += `<circle cx="50" cy="36" r="3.4" fill="#fff"/>`; break;
+    case 'neutron': defs = glow(g, col); s = stars(r, 30) + `<circle cx="50" cy="36" r="22" fill="url(#${g})"/>`; s += '<g class="spin" style="--sd:8s">'; for (let i = 0; i < 5; i++) s += `<ellipse cx="50" cy="36" rx="${10 + i * 7}" ry="${4 + i * 4}" fill="none" stroke="${col}" stroke-width=".5" opacity="${.6 - i * .1}" transform="rotate(${-30 + i * 4} 50 36)"/>`; s += `</g><circle class="pulse" cx="50" cy="36" r="3.4" fill="#fff"/>`; break;
     case 'pulsar': defs = glow(g, col) + `<linearGradient id="${g}l" x1="0" x2="1"><stop offset="0" stop-color="${col}" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>`;
-      s = stars(r, 30) + `<g transform="rotate(-28 50 36)"><path d="M50 36 L44 -10 L56 -10Z M50 36 L44 82 L56 82Z" fill="url(#${g}l)" opacity=".75"/></g><circle cx="50" cy="36" r="16" fill="url(#${g})"/><circle cx="50" cy="36" r="3" fill="#fff"/>`;
+      s = stars(r, 30) + `<g class="spin" style="--sd:3.2s"><g transform="rotate(-28 50 36)"><path d="M50 36 L44 -10 L56 -10Z M50 36 L44 82 L56 82Z" fill="url(#${g}l)" opacity=".75"/></g></g><circle cx="50" cy="36" r="16" fill="url(#${g})"/><circle cx="50" cy="36" r="3" fill="#fff"/>`;
       for (let i = 1; i < 4; i++) s += `<circle cx="50" cy="36" r="${i * 9}" fill="none" stroke="${col}" stroke-width=".5" opacity=".4" stroke-dasharray="2 3"/>`; break;
     case 'bh': defs = `<radialGradient id="${g}"><stop offset=".55" stop-color="#ffcf80" stop-opacity="0"/><stop offset=".7" stop-color="#ffcf80"/><stop offset=".85" stop-color="${col}" stop-opacity=".6"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`;
-      s = stars(r, 40) + `<ellipse cx="50" cy="38" rx="46" ry="10" fill="url(#${g})"/><circle cx="50" cy="36" r="17" fill="none" stroke="#ffd9a0" stroke-width="2.5" opacity=".9"/><circle cx="50" cy="36" r="15" fill="#000"/><path d="M8 38 Q50 50 92 38" stroke="#ffb860" stroke-width="3" fill="none" opacity=".9"/>`; break;
+      s = stars(r, 40) + `<ellipse class="pulse" cx="50" cy="38" rx="46" ry="10" fill="url(#${g})"/><path d="M14 36 Q50 24 86 36" stroke="#ffcf8a" stroke-width="3.5" fill="none" opacity=".55"/><circle cx="50" cy="36" r="18" fill="none" stroke="#ffb860" stroke-width="4" opacity=".35"/><circle class="breathe" cx="50" cy="36" r="16.5" fill="none" stroke="#fff0d0" stroke-width="1.6"/><circle class="flow thin" cx="50" cy="36" r="16.5" fill="none" stroke="#fff" stroke-width=".7" opacity=".8"/><circle cx="50" cy="36" r="15" fill="#000"/><path d="M6 38 Q50 52 94 38" stroke="#ffb860" stroke-width="4.5" fill="none" opacity=".85"/><path class="flow thin" d="M6 38 Q50 52 94 38" stroke="#fff3d8" stroke-width="1.2" fill="none"/>`; break;
     case 'quasar': defs = glow(g, col) + `<linearGradient id="${g}j" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd8ff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#9fd8ff" stop-opacity="0"/></linearGradient>`;
-      s = stars(r, 30) + `<rect x="47" y="-4" width="6" height="80" fill="url(#${g}j)" opacity=".85"/><ellipse cx="50" cy="36" rx="38" ry="8" fill="url(#${g})"/><circle cx="50" cy="36" r="8" fill="#000" stroke="#fff3c0" stroke-width="1.5"/>`; break;
+      s = stars(r, 30) + `<rect class="flick" x="47" y="-4" width="6" height="80" fill="url(#${g}j)" opacity=".85"/><ellipse class="pulse" cx="50" cy="36" rx="38" ry="8" fill="url(#${g})"/><ellipse class="flow" cx="50" cy="36" rx="22" ry="5" fill="none" stroke="#fff3c0" stroke-width=".8"/><circle cx="50" cy="36" r="8" fill="#000" stroke="#fff3c0" stroke-width="1.5"/>`; break;
     case 'galaxy': defs = glow(g, col); s = stars(r, 25, .5) + `<circle cx="50" cy="36" r="34" fill="url(#${g})" opacity=".35"/>`;
-      for (let i = 0; i < 260; i++) { const arm = i % 2, t = r() * 4.2, rad = 3 + t * 8, th = t * 1.25 + arm * Math.PI + (r() - .5) * .5; const x = 50 + Math.cos(th) * rad, y = 36 + Math.sin(th) * rad * .55; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r() * .8 + .2).toFixed(2)}" fill="${r() > .8 ? '#9fc8ff' : '#fff0d0'}" opacity="${(1 - t / 5).toFixed(2)}"/>`; }
+      s += '<g transform="translate(50 36) scale(1 .55)"><g class="spinv0" style="--sd:40s">';
+      for (let i = 0; i < 260; i++) { const arm = i % 2, t = r() * 4.2, rad = 3 + t * 8, th = t * 1.25 + arm * Math.PI + (r() - .5) * .5; const x = Math.cos(th) * rad, y = Math.sin(th) * rad; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r() * .8 + .2).toFixed(2)}" fill="${r() > .8 ? '#9fc8ff' : '#fff0d0'}" opacity="${(1 - t / 5).toFixed(2)}"/>`; }
+      s += '</g></g>';
       s += `<ellipse cx="50" cy="36" rx="6" ry="4" fill="#fff6dc"/>`; break;
     case 'comet': defs = `<linearGradient id="${g}" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="${col}" stop-opacity=".5"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>`;
-      s = stars(r, 30) + `<path d="M72 18 Q40 40 4 70 L14 72 Q46 46 76 22Z" fill="url(#${g})"/><path d="M72 18 Q50 46 30 72" stroke="#cfe8ff" stroke-width=".6" fill="none" opacity=".6"/><circle cx="74" cy="20" r="3.4" fill="#fff"/>`; break;
+      s = stars(r, 30) + `<path class="flick" d="M72 18 Q40 40 4 70 L14 72 Q46 46 76 22Z" fill="url(#${g})"/><path d="M72 18 Q50 46 30 72" stroke="#cfe8ff" stroke-width=".6" fill="none" opacity=".6"/><circle class="pulse" cx="74" cy="20" r="3.4" fill="#fff"/>`; break;
     case 'planet': { const [_, c1, c2, kind] = a; defs = `<radialGradient id="${g}" cx=".35" cy=".35"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="#05070f"/></radialGradient><clipPath id="${g}c"><circle cx="50" cy="36" r="24"/></clipPath>`;
       s = stars(r, 30) + `<circle cx="50" cy="36" r="24" fill="url(#${g})"/>`;
-      if (kind === 1) { let b = ''; for (let i = 0; i < 7; i++) b += `<rect x="20" y="${14 + i * 6.5 + r() * 2}" width="60" height="${2 + r() * 3}" fill="${i % 2 ? c2 : '#f6dcae'}" opacity=".45"/>`; s += `<g clip-path="url(#${g}c)">${b}</g><ellipse cx="50" cy="36" rx="38" ry="7" fill="none" stroke="#e8d0a0" stroke-width="2" opacity=".55" transform="rotate(-12 50 36)"/>`; }
-      if (kind === 2) { let b = ''; for (let i = 0; i < 6; i++) b += `<ellipse cx="${30 + r() * 40}" cy="${20 + r() * 32}" rx="${4 + r() * 8}" ry="${2 + r() * 5}" fill="${c2}" opacity=".85"/>`; s += `<g clip-path="url(#${g}c)">${b}<ellipse cx="44" cy="22" rx="14" ry="2" fill="#fff" opacity=".4"/></g><circle cx="50" cy="36" r="25" fill="none" stroke="#9fd0ff" stroke-width="1.2" opacity=".5"/>`; }
+      if (kind === 1) { let b = ''; for (let i = 0; i < 7; i++) b += `<rect x="20" y="${14 + i * 6.5 + r() * 2}" width="60" height="${2 + r() * 3}" fill="${i % 2 ? c2 : '#f6dcae'}" opacity=".45"/>`; s += `<g clip-path="url(#${g}c)"><g class="slide">${b}</g></g><ellipse cx="50" cy="36" rx="38" ry="7" fill="none" stroke="#e8d0a0" stroke-width="2" opacity=".55" transform="rotate(-12 50 36)"/>`; }
+      if (kind === 2) { let b = ''; for (let i = 0; i < 6; i++) b += `<ellipse cx="${30 + r() * 40}" cy="${20 + r() * 32}" rx="${4 + r() * 8}" ry="${2 + r() * 5}" fill="${c2}" opacity=".85"/>`; s += `<g clip-path="url(#${g}c)"><g class="slide">${b}</g><ellipse cx="44" cy="22" rx="14" ry="2" fill="#fff" opacity=".4"/></g><circle cx="50" cy="36" r="25" fill="none" stroke="#9fd0ff" stroke-width="1.2" opacity=".5"/>`; }
       if (kind === 0) s += `<g clip-path="url(#${g}c)"><circle cx="42" cy="30" r="4" fill="#000" opacity=".25"/><circle cx="58" cy="44" r="6" fill="#000" opacity=".2"/></g>`;
       break; }
     case 'whitehole': defs = glow(g, col); s = `<rect width="100" height="72" fill="#0a1020"/>` + `<circle cx="50" cy="36" r="34" fill="url(#${g})"/>`;
-      for (let i = 0; i < 24; i++) { const th = i / 24 * Math.PI * 2; s += `<path d="M${50 + Math.cos(th) * 8} ${36 + Math.sin(th) * 8} L${50 + Math.cos(th) * 48} ${36 + Math.sin(th) * 48}" stroke="#fff" stroke-width=".5" opacity="${.3 + r() * .5}"/>`; }
-      s += `<circle cx="50" cy="36" r="7" fill="#fff"/>`; break;
-    case 'wormhole': s = stars(r, 35); for (let i = 0; i < 9; i++) s += `<ellipse cx="${50 + i * 1.2}" cy="36" rx="${40 - i * 4.3}" ry="${24 - i * 2.5}" fill="none" stroke="${col}" stroke-width="${1.2 - i * .08}" opacity="${.85 - i * .07}"/>`; s += `<ellipse cx="61" cy="36" rx="4" ry="3" fill="#fff8e0"/>`; break;
+      s += '<g class="spin" style="--sd:30s">'; for (let i = 0; i < 24; i++) { const th = i / 24 * Math.PI * 2; s += `<path d="M${50 + Math.cos(th) * 8} ${36 + Math.sin(th) * 8} L${50 + Math.cos(th) * 48} ${36 + Math.sin(th) * 48}" stroke="#fff" stroke-width=".5" opacity="${.3 + r() * .5}"/>`; }
+      s += `</g><circle class="pulse" cx="50" cy="36" r="7" fill="#fff"/>`; break;
+    case 'wormhole': s = stars(r, 35) + '<g class="breathe">'; for (let i = 0; i < 9; i++) s += `<ellipse cx="${50 + i * 1.2}" cy="36" rx="${40 - i * 4.3}" ry="${24 - i * 2.5}" fill="none" stroke="${col}" stroke-width="${1.2 - i * .08}" opacity="${.85 - i * .07}"/>`; s += `</g><ellipse class="pulse" cx="61" cy="36" rx="4" ry="3" fill="#fff8e0"/>`; break;
     case 'soup': defs = `<linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e2a2a"/><stop offset="1" stop-color="#0a4a3a"/></linearGradient>`;
-      bg = `<rect width="100" height="72" fill="url(#${g})"/>`; for (let i = 0; i < 26; i++) s += `<circle cx="${r() * 100}" cy="${r() * 72}" r="${r() * 4 + .6}" fill="none" stroke="${col}" stroke-width=".7" opacity="${r() * .7 + .2}"/>`;
+      bg = `<rect width="100" height="72" fill="url(#${g})"/>`; for (let i = 0; i < 26; i++) s += `<circle class="rise" style="animation-delay:-${(r() * 5).toFixed(2)}s" cx="${r() * 100}" cy="${r() * 72}" r="${r() * 4 + .6}" fill="none" stroke="${col}" stroke-width=".7" opacity="${r() * .7 + .2}"/>`;
       s += `<path d="M0 60 Q25 52 50 60 T100 58 V72 H0Z" fill="#06301f" opacity=".8"/><circle cx="80" cy="12" r="5" fill="#ffcf80" opacity=".7"/>`; break;
     case 'prok': bg = `<rect width="100" height="72" fill="#071a14"/>`; s = '';
-      for (let i = 0; i < 3; i++) { const x = 22 + i * 26 + r() * 6, y = 24 + r() * 24, rot = r() * 180; s += `<g transform="rotate(${rot.toFixed(0)} ${x} ${y})"><rect x="${x - 13}" y="${y - 6}" width="26" height="12" rx="6" fill="${col}" opacity=".3" stroke="${col}" stroke-width="1.2"/><path d="M${x - 8} ${y} q3 -4 6 0 t6 0 t6 0" stroke="#d8ffe0" stroke-width=".8" fill="none"/><path d="M${x + 13} ${y} q5 -3 9 2" stroke="${col}" stroke-width=".6" fill="none"/></g>`; } break;
+      for (let i = 0; i < 3; i++) { const x = 22 + i * 26 + r() * 6, y = 24 + r() * 24, rot = r() * 180; s += `<g class="wob" style="animation-delay:-${i}s"><g transform="rotate(${rot.toFixed(0)} ${x} ${y})"><rect x="${x - 13}" y="${y - 6}" width="26" height="12" rx="6" fill="${col}" opacity=".3" stroke="${col}" stroke-width="1.2"/><path d="M${x - 8} ${y} q3 -4 6 0 t6 0 t6 0" stroke="#d8ffe0" stroke-width=".8" fill="none"/><path d="M${x + 13} ${y} q5 -3 9 2" stroke="${col}" stroke-width=".6" fill="none"/></g></g>`; } break;
     case 'cyano': bg = `<rect width="100" height="72" fill="#061a12"/>`; s = '';
       for (let ch = 0; ch < 3; ch++) { let x = 8 + r() * 10, y = 14 + ch * 20; for (let i = 0; i < 12; i++) { s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="${col}" stroke="#a8ffcc" stroke-width=".5" opacity=".85"/>`; x += 6.6; y += Math.sin(i * .8 + ch) * 2.5; } }
       for (let i = 0; i < 20; i++) s += `<circle cx="${r() * 100}" cy="${r() * 72}" r="${r() * 1.2 + .3}" fill="#fff" opacity=".5"/>`; break;
     case 'euk': bg = `<rect width="100" height="72" fill="#071820"/>`;
-      s = `<ellipse cx="50" cy="36" rx="32" ry="26" fill="${col}" opacity=".18" stroke="${col}" stroke-width="1.5"/><circle cx="46" cy="34" r="10" fill="#4a7aa0" stroke="#bfe0ff" stroke-width="1"/><circle cx="47" cy="33" r="3" fill="#bfe0ff"/>`;
+      s = `<ellipse class="breathe" cx="50" cy="36" rx="32" ry="26" fill="${col}" opacity=".18" stroke="${col}" stroke-width="1.5"/><circle cx="46" cy="34" r="10" fill="#4a7aa0" stroke="#bfe0ff" stroke-width="1"/><circle cx="47" cy="33" r="3" fill="#bfe0ff"/>`;
       for (let i = 0; i < 4; i++) s += `<ellipse cx="${30 + r() * 40}" cy="${22 + r() * 28}" rx="5" ry="2.4" fill="#ff9a6a" opacity=".75" transform="rotate(${r() * 180})" transform-origin="center"/>`;
       for (let i = 0; i < 3; i++) s += `<circle cx="${28 + r() * 44}" cy="${20 + r() * 32}" r="2.4" fill="#5fe07a" opacity=".8"/>`; break;
     case 'jelly': bg = `<rect width="100" height="72" fill="#060c24"/>`; defs = glow(g, col, .6);
-      s = `<circle cx="50" cy="26" r="26" fill="url(#${g})"/><path d="M30 30 Q30 10 50 10 Q70 10 70 30 Q60 26 50 30 Q40 26 30 30Z" fill="${col}" opacity=".7"/>`;
-      for (let i = 0; i < 7; i++) { const x = 33 + i * 5.5; s += `<path d="M${x} 30 q${(r() - .5) * 8} 12 ${(r() - .5) * 6} 22 t${(r() - .5) * 6} 16" stroke="${col}" stroke-width=".8" fill="none" opacity=".75"/>`; } break;
+      s = `<g class="bob"><circle cx="50" cy="26" r="26" fill="url(#${g})"/><path d="M30 30 Q30 10 50 10 Q70 10 70 30 Q60 26 50 30 Q40 26 30 30Z" fill="${col}" opacity=".7"/>`;
+      for (let i = 0; i < 7; i++) { const x = 33 + i * 5.5; s += `<path d="M${x} 30 q${(r() - .5) * 8} 12 ${(r() - .5) * 6} 22 t${(r() - .5) * 6} 16" stroke="${col}" stroke-width=".8" fill="none" opacity=".75"/>`; } s += '</g>'; break;
     case 'trilo': bg = `<rect width="100" height="72" fill="#1a1510"/>`;
       s = `<ellipse cx="50" cy="38" rx="20" ry="28" fill="${col}" opacity=".9" transform="rotate(90 50 38)"/><path d="M50 18 V58" stroke="#5a4028" stroke-width="2"/>`;
       for (let i = 0; i < 9; i++) s += `<path d="M${24 + i * 6} 22 V54" stroke="#6a4a2a" stroke-width="1" opacity=".8"/>`;
       s += `<ellipse cx="25" cy="38" rx="8" ry="14" fill="#a8804f"/><circle cx="24" cy="31" r="1.6" fill="#222"/><circle cx="24" cy="45" r="1.6" fill="#222"/>`; break;
     case 'fish': bg = `<rect width="100" height="72" fill="#061a2a"/>`;
-      s = `<path d="M18 36 Q40 14 66 36 Q40 58 18 36Z" fill="${col}"/><path d="M64 36 L86 22 L80 36 L86 50Z" fill="${col}" opacity=".85"/><circle cx="28" cy="33" r="2.2" fill="#fff"/><circle cx="28" cy="33" r="1" fill="#000"/><path d="M38 30 Q42 36 38 42" stroke="#d0f0ff" stroke-width=".8" fill="none"/>`;
-      for (let i = 0; i < 8; i++) s += `<circle cx="${r() * 100}" cy="${r() * 72}" r="${r() * 1.6 + .4}" fill="none" stroke="#9fd8ff" stroke-width=".5" opacity=".6"/>`; break;
+      s = `<g class="swim"><path d="M18 36 Q40 14 66 36 Q40 58 18 36Z" fill="${col}"/><path d="M64 36 L86 22 L80 36 L86 50Z" fill="${col}" opacity=".85"/><circle cx="28" cy="33" r="2.2" fill="#fff"/><circle cx="28" cy="33" r="1" fill="#000"/><path d="M38 30 Q42 36 38 42" stroke="#d0f0ff" stroke-width=".8" fill="none"/></g>`;
+      for (let i = 0; i < 8; i++) s += `<circle class="rise" style="animation-delay:-${(r() * 5).toFixed(2)}s" cx="${r() * 100}" cy="${r() * 72}" r="${r() * 1.6 + .4}" fill="none" stroke="#9fd8ff" stroke-width=".5" opacity=".6"/>`; break;
     case 'amph': bg = `<rect width="100" height="72" fill="#0c1a0c"/><path d="M0 52 Q50 44 100 54 V72 H0Z" fill="#203a1a"/>`;
       s = `<ellipse cx="50" cy="44" rx="20" ry="10" fill="${col}"/><circle cx="36" cy="38" r="7" fill="${col}"/><circle cx="34" cy="35" r="2" fill="#fff"/><circle cx="34" cy="35" r="1" fill="#000"/><path d="M58 50 L66 58 M42 52 L36 60 M66 44 Q80 46 86 40" stroke="${col}" stroke-width="3" stroke-linecap="round" fill="none"/>`; break;
     case 'reptile': bg = `<rect width="100" height="72" fill="#121a0e"/><circle cx="80" cy="14" r="6" fill="#ff9a50" opacity=".7"/><path d="M0 60 Q50 54 100 62 V72 H0Z" fill="#2a2a16"/>`;
       s = `<path d="M14 18 Q20 12 26 16 Q30 30 38 38 Q52 30 66 36 Q82 40 94 56 Q78 46 70 48 L70 60 L64 60 L62 50 L46 50 L46 60 L40 60 L38 46 Q28 40 22 24 Q18 22 14 18Z" fill="${col}"/><circle cx="19" cy="17" r="1" fill="#000"/>`; break;
     case 'whale': bg = `<rect width="100" height="72" fill="#04142a"/>`;
-      s = `<path d="M10 40 Q22 22 52 26 Q72 28 80 36 L94 26 L90 40 L96 52 L80 44 Q66 54 40 52 Q16 50 10 40Z" fill="${col}"/><path d="M14 44 Q40 50 70 46" stroke="#cfe8ff" stroke-width="1" fill="none" opacity=".6"/><circle cx="22" cy="36" r="1.3" fill="#000"/>`;
-      for (let i = 0; i < 6; i++) s += `<circle cx="${20 + r() * 10}" cy="${6 + i * 3}" r="${1 + r()}" fill="none" stroke="#9fd8ff" stroke-width=".5"/>`; break;
+      s = `<path class="swim2" d="M10 40 Q22 22 52 26 Q72 28 80 36 L94 26 L90 40 L96 52 L80 44 Q66 54 40 52 Q16 50 10 40Z" fill="${col}"/><path d="M14 44 Q40 50 70 46" stroke="#cfe8ff" stroke-width="1" fill="none" opacity=".6"/><circle cx="22" cy="36" r="1.3" fill="#000"/>`;
+      for (let i = 0; i < 6; i++) s += `<circle class="rise" style="animation-delay:-${i * .7}s" cx="${20 + r() * 10}" cy="${6 + i * 3}" r="${1 + r()}" fill="none" stroke="#9fd8ff" stroke-width=".5"/>`; break;
     case 'mammal': bg = `<rect width="100" height="72" fill="#14100a"/><path d="M0 56 Q50 50 100 56 V72 H0Z" fill="#2a2014"/>`;
       s = `<ellipse cx="50" cy="44" rx="16" ry="10" fill="${col}"/><circle cx="34" cy="38" r="7" fill="${col}"/><circle cx="31" cy="32" r="3" fill="${col}"/><circle cx="38" cy="31" r="3" fill="${col}"/><circle cx="31" cy="38" r="1.2" fill="#000"/><path d="M66 44 Q80 40 84 30" stroke="${col}" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M44 53 V58 M56 53 V58" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/>`;
       s += `<circle cx="82" cy="12" r="4" fill="#e8e0c8" opacity=".6"/>`; break;
     case 'primate': bg = `<rect width="100" height="72" fill="#1a120a"/><circle cx="74" cy="20" r="12" fill="#ff9a4a" opacity=".55"/><path d="M0 60 Q50 56 100 60 V72 H0Z" fill="#2a1c10"/>`;
       s = `<circle cx="44" cy="22" r="6" fill="${col}"/><path d="M40 28 Q36 40 40 50 L36 62 M46 50 L50 62 M40 32 L30 44 M46 32 L56 40 L60 34" stroke="${col}" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M60 34 L66 22" stroke="#d8c8a0" stroke-width="1.6"/>`; break;
     case 'sapiens': defs = glow(g, '#9fd8ff', .8); bg = `<rect width="100" height="72" fill="#0a0c18"/>`;
-      s = stars(r, 25) + `<path d="M34 64 Q30 46 36 36 Q34 18 52 14 Q70 14 70 32 Q72 38 76 42 L70 44 Q70 52 62 52 L60 64Z" fill="${col}" opacity=".9"/><circle cx="54" cy="30" r="12" fill="url(#${g})"/>`;
+      s = stars(r, 25) + `<path d="M34 64 Q30 46 36 36 Q34 18 52 14 Q70 14 70 32 Q72 38 76 42 L70 44 Q70 52 62 52 L60 64Z" fill="${col}" opacity=".9"/><circle class="pulse" cx="54" cy="30" r="12" fill="url(#${g})"/>`;
       for (let i = 0; i < 6; i++) { const th = i * 1.05; s += `<path d="M54 30 L${54 + Math.cos(th) * 9} ${30 + Math.sin(th) * 9}" stroke="#fff" stroke-width=".6"/><circle cx="${54 + Math.cos(th) * 9}" cy="${30 + Math.sin(th) * 9}" r="1" fill="#fff"/>`; } break;
     case 'tardi': bg = `<rect width="100" height="72" fill="#121418"/>`;
       s = `<path d="M18 36 Q20 22 40 22 Q60 18 78 26 Q88 32 84 40 Q80 48 60 48 Q36 50 22 46 Q16 42 18 36Z" fill="${col}"/>`;
@@ -477,64 +538,66 @@ function art(id) {
       s += `<path d="M14 34 L22 24 L30 34Z" fill="#a0603a"/><rect x="16" y="34" width="12" height="7" fill="#c08a5a"/>`; break;
     case 'indus': bg = `<rect width="100" height="72" fill="#1a1612"/>`; defs = glow(g, '#ff8a4a', .6);
       s = `<circle cx="70" cy="60" r="40" fill="url(#${g})"/><path d="M0 72 V48 H10 V36 H18 V48 H26 V30 H30 V20 H34 V30 H38 V48 H48 V40 H58 V48 H64 V26 H68 V16 H72 V48 H82 V38 H92 V48 H100 V72Z" fill="#0a0806"/>`;
-      for (let i = 0; i < 8; i++) s += `<circle cx="${32 + r() * 4 + i * 2}" cy="${16 - i * 2.4}" r="${2 + i * .8}" fill="#8a8a8a" opacity="${.5 - i * .05}"/><circle cx="${70 + r() * 4 + i * 2.4}" cy="${12 - i * 2}" r="${2 + i * .7}" fill="#8a8a8a" opacity="${.45 - i * .05}"/>`;
+      for (let i = 0; i < 8; i++) s += `<g class="rise" style="animation-delay:-${(i * .5).toFixed(1)}s"><circle cx="${32 + r() * 4 + i * 2}" cy="${16 - i * 2.4}" r="${2 + i * .8}" fill="#8a8a8a" opacity="${.5 - i * .05}"/><circle cx="${70 + r() * 4 + i * 2.4}" cy="${12 - i * 2}" r="${2 + i * .7}" fill="#8a8a8a" opacity="${.45 - i * .05}"/></g>`;
       for (let i = 0; i < 12; i++) s += `<rect x="${4 + r() * 90}" y="${50 + r() * 18}" width="1.6" height="1.6" fill="#ffd27a"/>`; break;
     case 'space': defs = `<radialGradient id="${g}" cx=".35" cy=".35"><stop offset="0" stop-color="#5fa8ff"/><stop offset="1" stop-color="#05070f"/></radialGradient>`;
-      s = stars(r, 35) + `<circle cx="22" cy="70" r="34" fill="url(#${g})"/><path d="M60 46 L76 18 L80 22 L66 50Z" fill="#e8eef8"/><path d="M76 18 L84 10 L80 22Z" fill="#ff7a6a"/><path d="M62 48 L56 60 L64 52Z" fill="#ffb04a"/><circle cx="73" cy="28" r="1.6" fill="#5fa8ff"/>`; break;
-    case 'ftl': s = ''; for (let i = 0; i < 70; i++) { const th = r() * Math.PI * 2, r1 = 4 + r() * 10, r2 = r1 + 10 + r() * 40; s += `<path d="M${50 + Math.cos(th) * r1} ${36 + Math.sin(th) * r1 * .7} L${50 + Math.cos(th) * r2} ${36 + Math.sin(th) * r2 * .7}" stroke="${r() > .5 ? col : '#fff'}" stroke-width="${(r() * .8 + .2).toFixed(2)}" opacity="${(r() * .7 + .3).toFixed(2)}"/>`; }
-      defs = glow(g, col); s += `<circle cx="50" cy="36" r="10" fill="url(#${g})"/>`; break;
+      s = stars(r, 35) + `<circle cx="22" cy="70" r="34" fill="url(#${g})"/><g class="bob"><path d="M60 46 L76 18 L80 22 L66 50Z" fill="#e8eef8"/><path d="M76 18 L84 10 L80 22Z" fill="#ff7a6a"/><path class="flick" d="M62 48 L56 60 L64 52Z" fill="#ffb04a"/><circle cx="73" cy="28" r="1.6" fill="#5fa8ff"/></g>`; break;
+    case 'ftl': s = '<g class="zoom">'; for (let i = 0; i < 70; i++) { const th = r() * Math.PI * 2, r1 = 4 + r() * 10, r2 = r1 + 10 + r() * 40; s += `<path d="M${50 + Math.cos(th) * r1} ${36 + Math.sin(th) * r1 * .7} L${50 + Math.cos(th) * r2} ${36 + Math.sin(th) * r2 * .7}" stroke="${r() > .5 ? col : '#fff'}" stroke-width="${(r() * .8 + .2).toFixed(2)}" opacity="${(r() * .7 + .3).toFixed(2)}"/>`; }
+      defs = glow(g, col); s += `</g><circle class="pulse" cx="50" cy="36" r="10" fill="url(#${g})"/>`; break;
     case 'time': defs = glow(g, col, .7); s = stars(r, 25) + `<circle cx="50" cy="36" r="30" fill="url(#${g})" opacity=".4"/>`;
-      for (let i = 0; i < 4; i++) s += `<circle cx="50" cy="36" r="${10 + i * 7}" fill="none" stroke="${col}" stroke-width="1" stroke-dasharray="${2 + i} ${3 + i}" opacity=".8"/>`;
+      for (let i = 0; i < 4; i++) s += `<g class="spin${i % 2 ? ' rev' : ''}" style="--sd:${8 + i * 4}s"><circle cx="50" cy="36" r="${10 + i * 7}" fill="none" stroke="${col}" stroke-width="1" stroke-dasharray="${2 + i} ${3 + i}" opacity=".8"/></g>`;
       for (let i = 0; i < 12; i++) { const th = i / 12 * Math.PI * 2; s += `<path d="M${50 + Math.cos(th) * 30} ${36 + Math.sin(th) * 30} L${50 + Math.cos(th) * 34} ${36 + Math.sin(th) * 34}" stroke="#fff" stroke-width="1"/>`; }
-      s += `<path d="M50 36 L50 20 M50 36 L62 40" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`; break;
+      s += `<g class="spinv" style="--sd:6s"><path d="M50 36 L50 20" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g><g class="spinv" style="--sd:40s"><path d="M50 36 L62 40" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>`; break;
     case 'truman': bg = `<rect width="100" height="72" fill="#0a1830"/>`;
       s = ''; for (let i = 0; i < 9; i++) s += `<path d="M${i * 12.5} 0 V60 M0 ${i * 8} H100" stroke="${col}" stroke-width=".4" opacity=".45"/>`;
-      s += `<path d="M0 60 Q50 50 100 60 V72 H0Z" fill="#0a2a1a"/><path d="M56 0 L50 14 L58 22 L48 36" stroke="#fff" stroke-width="1" fill="none"/><path d="M40 4 Q60 14 80 4 L80 18 Q60 26 40 18Z" fill="#1a3a6a" opacity=".6"/><circle cx="20" cy="12" r="4" fill="#fff8d0"/><rect x="18" y="0" width="4" height="8" fill="#888"/>`; break;
-    case 'dyson': defs = glow(g, col); s = stars(r, 25) + `<circle cx="50" cy="36" r="26" fill="url(#${g})"/>`;
+      s += `<path d="M0 60 Q50 50 100 60 V72 H0Z" fill="#0a2a1a"/><path class="flick" d="M56 0 L50 14 L58 22 L48 36" stroke="#fff" stroke-width="1" fill="none"/><path d="M40 4 Q60 14 80 4 L80 18 Q60 26 40 18Z" fill="#1a3a6a" opacity=".6"/><circle cx="20" cy="12" r="4" fill="#fff8d0"/><rect x="18" y="0" width="4" height="8" fill="#888"/>`; break;
+    case 'dyson': defs = glow(g, col); s = stars(r, 25) + `<circle class="pulse" cx="50" cy="36" r="26" fill="url(#${g})"/><g class="spin" style="--sd:30s">`;
       for (let i = 0; i < 6; i++) s += `<ellipse cx="50" cy="36" rx="22" ry="${22 * Math.abs(Math.cos(i / 6 * Math.PI))}" fill="none" stroke="#b8c8e0" stroke-width=".8"/><ellipse cx="50" cy="36" rx="${22 * Math.abs(Math.cos(i / 6 * Math.PI))}" ry="22" fill="none" stroke="#b8c8e0" stroke-width=".8"/>`;
-      for (let i = 0; i < 16; i++) { const th = r() * 6.28, ph = r() * 3.14; s += `<rect x="${50 + Math.cos(th) * 20 * Math.sin(ph) - 1.5}" y="${36 + Math.sin(th) * 20 * Math.sin(ph) - 1.5}" width="3" height="3" fill="#2a3a5a" stroke="#9fd8ff" stroke-width=".3"/>`; } break;
-    case 'nova': defs = glow(g, col); s = stars(r, 30) + `<circle cx="50" cy="36" r="34" fill="url(#${g})"/>`;
+      for (let i = 0; i < 16; i++) { const th = r() * 6.28, ph = r() * 3.14; s += `<rect x="${50 + Math.cos(th) * 20 * Math.sin(ph) - 1.5}" y="${36 + Math.sin(th) * 20 * Math.sin(ph) - 1.5}" width="3" height="3" fill="#2a3a5a" stroke="#9fd8ff" stroke-width=".3"/>`; } s += '</g>'; break;
+    case 'nova': defs = glow(g, col); s = stars(r, 30) + `<circle class="pulse" cx="50" cy="36" r="34" fill="url(#${g})"/><g class="burst">`;
       for (let i = 0; i < 30; i++) { const th = r() * Math.PI * 2, l = 14 + r() * 40; s += `<path d="M50 36 L${50 + Math.cos(th) * l} ${36 + Math.sin(th) * l}" stroke="${r() > .5 ? '#fff' : '#ff8a4a'}" stroke-width="${r() * 1.4 + .3}" opacity=".8"/>`; }
-      s += `<circle cx="50" cy="36" r="34" fill="none" stroke="#ff9a6a" stroke-width="1.5" opacity=".7"/><circle cx="50" cy="36" r="6" fill="#fff"/>`; break;
+      s += `</g><circle class="ring" cx="50" cy="36" r="34" fill="none" stroke="#ff9a6a" stroke-width="1.5" opacity=".7"/><circle cx="50" cy="36" r="6" fill="#fff"/>`; break;
     case 'roche': defs = `<radialGradient id="${g}" cx=".35" cy=".35"><stop offset="0" stop-color="#c8a080"/><stop offset="1" stop-color="#3a2a20"/></radialGradient>` + glow(g + 's', '#ffcf80');
       s = stars(r, 25) + `<circle cx="88" cy="36" r="22" fill="url(#${g}s)"/><circle cx="40" cy="36" r="13" fill="url(#${g})"/>`;
       for (let i = 0; i < 26; i++) { const th = r() * 1.6 - .8, d = 14 + r() * 26; s += `<circle cx="${40 + Math.cos(th) * d}" cy="${36 + Math.sin(th) * d * .6}" r="${r() * 2.4 + .6}" fill="#a88060"/>`; }
       s += `<ellipse cx="50" cy="36" rx="44" ry="8" fill="none" stroke="${col}" stroke-width=".8" opacity=".5"/>`; break;
     case 'grb': defs = `<linearGradient id="${g}" x1="0" x2="1"><stop offset="0" stop-color="${col}" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>` + glow(g + 'c', col);
-      s = stars(r, 30) + `<g transform="rotate(-24 50 36)"><rect x="-20" y="33" width="140" height="6" fill="url(#${g})"/><rect x="-20" y="35" width="140" height="2" fill="#fff"/></g><circle cx="50" cy="36" r="12" fill="url(#${g}c)"/><circle cx="84" cy="56" r="5" fill="#4a7ab0"/>`; break;
+      s = stars(r, 30) + `<g class="flick" transform="rotate(-24 50 36)"><rect x="-20" y="33" width="140" height="6" fill="url(#${g})"/><rect x="-20" y="35" width="140" height="2" fill="#fff"/></g><circle cx="50" cy="36" r="12" fill="url(#${g}c)"/><circle cx="84" cy="56" r="5" fill="#4a7ab0"/>`; break;
     case 'extinct': bg = `<rect width="100" height="72" fill="#200c06"/>`; defs = glow(g, col);
-      s = `<circle cx="64" cy="54" r="30" fill="url(#${g})" opacity=".8"/><path d="M0 58 Q50 50 100 58 V72 H0Z" fill="#100604"/><path d="M14 4 L58 50" stroke="#ffcf80" stroke-width="3"/><circle cx="58" cy="50" r="4" fill="#fff"/>`;
+      s = `<circle cx="64" cy="54" r="30" fill="url(#${g})" opacity=".8"/><path d="M0 58 Q50 50 100 58 V72 H0Z" fill="#100604"/><path class="flow" d="M14 4 L58 50" stroke="#ffcf80" stroke-width="3"/><circle cx="58" cy="50" r="4" fill="#fff"/>`;
       for (let i = 0; i < 30; i++) s += `<circle cx="${r() * 100}" cy="${r() * 50}" r="${r() * 1.2 + .3}" fill="#ff8a4a" opacity="${r() * .6}"/>`;
       s += `<path d="M18 64 Q24 60 30 64 M22 62 V67 M26 62 V67" stroke="#d8c8b0" stroke-width="1.2" fill="none"/>`; break;
     case 'flare': defs = `<radialGradient id="${g}" cx=".5" cy="1"><stop offset="0" stop-color="#fff0a0"/><stop offset=".5" stop-color="${col}"/><stop offset="1" stop-color="#8a2a0a"/></radialGradient>`;
-      s = stars(r, 25) + `<circle cx="50" cy="120" r="70" fill="url(#${g})"/><path d="M26 54 Q30 6 60 14 Q78 20 72 52" stroke="#ffcf60" stroke-width="5" fill="none" opacity=".75"/><path d="M26 54 Q30 6 60 14 Q78 20 72 52" stroke="#fff" stroke-width="1.4" fill="none"/>`; break;
+      s = stars(r, 25) + `<circle cx="50" cy="120" r="70" fill="url(#${g})"/><path class="pulse" d="M26 54 Q30 6 60 14 Q78 20 72 52" stroke="#ffcf60" stroke-width="5" fill="none" opacity=".75"/><path d="M26 54 Q30 6 60 14 Q78 20 72 52" stroke="#fff" stroke-width="1.4" fill="none"/>`; break;
     case 'tidal': defs = glow(g, '#ffcf80') + `<linearGradient id="${g}p" x1="0" x2="1"><stop offset=".5" stop-color="#ffb870"/><stop offset=".5" stop-color="#0a1428"/></linearGradient>`;
       s = stars(r, 25) + `<circle cx="10" cy="36" r="30" fill="url(#${g})"/><circle cx="64" cy="36" r="16" fill="url(#${g}p)" stroke="${col}" stroke-width=".6"/><path d="M26 36 H46" stroke="#fff" stroke-dasharray="2 2" stroke-width=".7"/><circle cx="64" cy="36" r="26" fill="none" stroke="${col}" stroke-width=".6" stroke-dasharray="3 3" opacity=".6"/>`; break;
     case 'asteroid': defs = `<linearGradient id="${g}" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><radialGradient id="${g}p" cx=".4" cy=".3"><stop offset="0" stop-color="#4f9be0"/><stop offset="1" stop-color="#05070f"/></radialGradient>`;
-      s = stars(r, 25) + `<circle cx="30" cy="96" r="50" fill="url(#${g}p)"/><path d="M96 0 L46 50 L54 54 Z" fill="url(#${g})"/><path d="M44 44 l8 -2 6 4 -2 8 -8 2 -6 -6z" fill="#6a5a4a" stroke="#ffcf80" stroke-width="1"/>`; break;
+      s = stars(r, 25) + `<circle cx="30" cy="96" r="50" fill="url(#${g}p)"/><path class="flick" d="M96 0 L46 50 L54 54 Z" fill="url(#${g})"/><path d="M44 44 l8 -2 6 4 -2 8 -8 2 -6 -6z" fill="#6a5a4a" stroke="#ffcf80" stroke-width="1"/>`; break;
     case 'pansp': defs = `<linearGradient id="${g}" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>`;
       s = stars(r, 30) + `<path d="M80 14 Q50 30 10 60 L20 64 Q54 36 82 18Z" fill="url(#${g})" opacity=".7"/><circle cx="80" cy="16" r="4" fill="#e8f0ff"/>`;
       for (let i = 0; i < 12; i++) s += `<circle cx="${30 + r() * 40}" cy="${28 + r() * 28}" r="${r() * 1.6 + .6}" fill="${col}"/>`; break;
     case 'binary': defs = glow(g, col) + glow(g + 'b', '#8fc4ff');
-      s = stars(r, 28) + `<ellipse cx="50" cy="36" rx="30" ry="9" fill="none" stroke="#fff" stroke-width=".5" opacity=".35" transform="rotate(-15 50 36)"/><circle cx="34" cy="40" r="20" fill="url(#${g})"/><circle cx="34" cy="40" r="7" fill="${col}"/><circle cx="68" cy="30" r="14" fill="url(#${g}b)"/><circle cx="68" cy="30" r="4.5" fill="#cfe4ff"/><path d="M40 38 Q54 34 64 31" stroke="#ffcf9a" stroke-width="1.6" fill="none" opacity=".6"/>`; break;
+      s = stars(r, 28) + `<ellipse cx="50" cy="36" rx="30" ry="9" fill="none" stroke="#fff" stroke-width=".5" opacity=".35" transform="rotate(-15 50 36)"/><g class="spinv" style="--sd:10s"><circle cx="34" cy="40" r="20" fill="url(#${g})"/><circle cx="34" cy="40" r="7" fill="${col}"/><circle cx="68" cy="30" r="14" fill="url(#${g}b)"/><circle cx="68" cy="30" r="4.5" fill="#cfe4ff"/><path d="M40 38 Q54 34 64 31" stroke="#ffcf9a" stroke-width="1.6" fill="none" opacity=".6"/></g>`; break;
     case 'insect': bg = `<rect width="100" height="72" fill="#14200e"/>`;
-      s = `<ellipse cx="38" cy="26" rx="16" ry="9" fill="#e8f4ff" opacity=".5" transform="rotate(-25 38 26)"/><ellipse cx="62" cy="26" rx="16" ry="9" fill="#e8f4ff" opacity=".5" transform="rotate(25 62 26)"/><ellipse cx="50" cy="42" rx="8" ry="16" fill="${col}"/>`;
+      s = `<g class="flap"><ellipse cx="38" cy="26" rx="16" ry="9" fill="#e8f4ff" opacity=".5" transform="rotate(-25 38 26)"/><ellipse cx="62" cy="26" rx="16" ry="9" fill="#e8f4ff" opacity=".5" transform="rotate(25 62 26)"/></g><ellipse cx="50" cy="42" rx="8" ry="16" fill="${col}"/>`;
       for (let i = 0; i < 4; i++) s += `<rect x="42" y="${34 + i * 5}" width="16" height="2.2" fill="#2a1a0a" opacity=".8"/>`;
       s += `<circle cx="50" cy="24" r="5" fill="#3a2a10"/><path d="M47 20 Q42 12 38 12 M53 20 Q58 12 62 12" stroke="#3a2a10" stroke-width="1" fill="none"/>`;
       for (let i = 0; i < 14; i++) s += `<circle cx="${r() * 100}" cy="${r() * 72}" r="${r() + .4}" fill="#ffe08a" opacity=".7"/>`; break;
     case 'flower': bg = `<rect width="100" height="72" fill="#0e1a10"/><path d="M0 62 Q50 56 100 62 V72 H0Z" fill="#1a3a14"/>`;
-      s = `<path d="M50 72 Q48 50 50 36" stroke="#5fae4a" stroke-width="2.4" fill="none"/><path d="M50 56 Q36 50 34 42 Q44 44 50 54" fill="#5fae4a"/>`;
+      s = `<g class="sway"><path d="M50 72 Q48 50 50 36" stroke="#5fae4a" stroke-width="2.4" fill="none"/><path d="M50 56 Q36 50 34 42 Q44 44 50 54" fill="#5fae4a"/>`;
       for (let i = 0; i < 6; i++) { const th = i / 6 * Math.PI * 2; s += `<ellipse cx="${50 + Math.cos(th) * 9}" cy="${30 + Math.sin(th) * 9}" rx="8" ry="5" fill="${col}" transform="rotate(${th * 57.3} ${50 + Math.cos(th) * 9} ${30 + Math.sin(th) * 9})"/>`; }
-      s += `<circle cx="50" cy="30" r="5" fill="#ffd86a"/>`; break;
+      s += `<circle cx="50" cy="30" r="5" fill="#ffd86a"/></g>`; break;
     case 'elevator': defs = `<radialGradient id="${g}" cx=".35" cy=".35"><stop offset="0" stop-color="#5fa8ff"/><stop offset="1" stop-color="#05070f"/></radialGradient>`;
-      s = stars(r, 30) + `<circle cx="50" cy="100" r="44" fill="url(#${g})"/><path d="M50 58 V6" stroke="${col}" stroke-width="1.2"/><rect x="47" y="28" width="6" height="5" fill="#fff"/><circle cx="50" cy="6" r="3" fill="#ffcf6a"/><path d="M40 6 H60" stroke="${col}" stroke-width="2"/>`; break;
+      s = stars(r, 30) + `<circle cx="50" cy="100" r="44" fill="url(#${g})"/><path d="M50 58 V6" stroke="${col}" stroke-width="1.2"/><rect class="lift" x="47" y="28" width="6" height="5" fill="#fff"/><circle cx="50" cy="6" r="3" fill="#ffcf6a"/><path d="M40 6 H60" stroke="${col}" stroke-width="2"/>`; break;
     case 'empire': defs = glow(g, col); s = stars(r, 20, .5) + `<circle cx="50" cy="36" r="34" fill="url(#${g})" opacity=".3"/>`;
-      for (let i = 0; i < 200; i++) { const arm = i % 3, t = r() * 4, rad = 3 + t * 8.5, th = t * 1.2 + arm * 2.09 + (r() - .5) * .4; s += `<circle cx="${(50 + Math.cos(th) * rad).toFixed(1)}" cy="${(36 + Math.sin(th) * rad * .6).toFixed(1)}" r="${(r() * .7 + .2).toFixed(2)}" fill="${r() > .7 ? '#ffd27a' : col}" opacity="${(1 - t / 5).toFixed(2)}"/>`; }
+      s += '<g transform="translate(50 36) scale(1 .6)"><g class="spinv0" style="--sd:50s">';
+      for (let i = 0; i < 200; i++) { const arm = i % 3, t = r() * 4, rad = 3 + t * 8.5, th = t * 1.2 + arm * 2.09 + (r() - .5) * .4; s += `<circle cx="${(Math.cos(th) * rad).toFixed(1)}" cy="${(Math.sin(th) * rad).toFixed(1)}" r="${(r() * .7 + .2).toFixed(2)}" fill="${r() > .7 ? '#ffd27a' : col}" opacity="${(1 - t / 5).toFixed(2)}"/>`; }
+      s += '</g></g>';
       for (let i = 0; i < 7; i++) { const th = r() * 6.28, d = 8 + r() * 24; const x = 50 + Math.cos(th) * d, y = 36 + Math.sin(th) * d * .6; s += `<path d="M50 36 L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#ffd27a" stroke-width=".4" opacity=".7"/><rect x="${(x - 1.4).toFixed(1)}" y="${(y - 1.4).toFixed(1)}" width="2.8" height="2.8" fill="#ffd27a"/>`; }
       s += `<circle cx="50" cy="36" r="4" fill="#fff"/>`; break;
-    case 'lens': s = stars(r, 30) + `<circle cx="50" cy="36" r="9" fill="#000" stroke="#ffd9a0" stroke-width="1"/>`;
+    case 'lens': s = stars(r, 30) + `<circle cx="50" cy="36" r="9" fill="#000" stroke="#ffd9a0" stroke-width="1"/><g class="spin" style="--sd:14s">`;
       for (let i = 0; i < 4; i++) s += `<path d="M${50 + Math.cos(i * 1.57 + .4) * 18} ${36 + Math.sin(i * 1.57 + .4) * 18} A18 18 0 0 1 ${50 + Math.cos(i * 1.57 + 1.1) * 18} ${36 + Math.sin(i * 1.57 + 1.1) * 18}" stroke="${col}" stroke-width="2.4" fill="none"/>`;
-      s += `<circle cx="50" cy="36" r="24" fill="none" stroke="${col}" stroke-width=".5" opacity=".5" stroke-dasharray="1 3"/>`; break;
+      s += `</g><circle class="spin rev" cx="50" cy="36" r="24" fill="none" stroke="${col}" stroke-width=".5" opacity=".5" stroke-dasharray="1 3"/>`; break;
     case 'eq': { const eq = a[1], motif = a[2]; defs = `<linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c1638"/><stop offset="1" stop-color="#05070f"/></linearGradient>`;
       bg = `<rect width="100" height="72" fill="url(#${g})"/>`; const lc = '#8cb4ff';
       if (motif === 'field') for (let i = 0; i < 7; i++) s += `<ellipse cx="50" cy="36" rx="${8 + i * 7}" ry="${5 + i * 4.4}" fill="none" stroke="${lc}" stroke-width=".5" opacity="${.5 - i * .05}"/>`;
@@ -549,7 +612,8 @@ function art(id) {
       else if (motif === 'web') for (let i = 0; i < 24; i++) { const x1 = r() * 100, y1 = r() * 72; s += `<path d="M${x1} ${y1} L${x1 + (r() - .5) * 40} ${y1 + (r() - .5) * 30}" stroke="${lc}" stroke-width=".5" opacity=".35"/><circle cx="${x1}" cy="${y1}" r="1.2" fill="${lc}" opacity=".5"/>`; }
       else if (motif === 'eye') s += `<path d="M14 36 Q50 6 86 36 Q50 66 14 36Z" fill="none" stroke="${lc}" stroke-width=".7" opacity=".5"/><circle cx="50" cy="36" r="11" fill="none" stroke="${lc}" stroke-width=".7" opacity=".5"/>`;
       else if (motif === 'bubble') s += `<circle cx="64" cy="40" r="26" fill="#8cb4ff" opacity=".08" stroke="${lc}" stroke-width=".8"/><circle cx="64" cy="40" r="16" fill="#8cb4ff" opacity=".1"/>`;
-      s += `<text x="50" y="40" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="${Math.min(14, 95 / eq.length).toFixed(1)}" font-weight="600" fill="#e8f0ff">${esc(eq)}</text>`; break; }
+      s = `<g class="spinv" style="--sd:90s">${s}</g>`;
+      s += `<text class="glowt" x="50" y="40" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="${Math.min(14, 95 / eq.length).toFixed(1)}" font-weight="600" fill="#e8f0ff">${esc(eq)}</text>`; break; }
   }
   return `<svg viewBox="0 0 100 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${defs}</defs>${bg}${s}</svg>`;
 }
@@ -568,14 +632,18 @@ function cardHTML(id, o = {}) {
     const ca = A > c.a ? 'up' : A < c.a ? 'dn' : '', cd = Df > c.d ? 'up' : Df < c.d ? 'dn' : '';
     st = `<div class="st"><span class="a ${ca}">${A}</span><span class="d ${cd}">${Df}</span></div>`;
   } else st = `<div class="ty">${tyName(c.t)}${c.tag === 'const' ? tt(' · 상수', ' · Constant') : ''}</div>`;
-  return `<div class="card ${c.t}${o.cls ? ' ' + o.cls : ''}" ${o.attr || ''}><div class="nm">${esc(NM(id))}</div><div class="art">${artOf(id)}${lv}${o.tag || ''}</div>${st}</div>`;
+  const holo = c.lv >= 7 || evoOnly(id) || PW(id) >= 2.4;
+  return `<div class="card ${c.t}${holo ? ' holo' : ''}${o.cls ? ' ' + o.cls : ''}" ${o.attr || ''}><div class="nm">${esc(NM(id))}</div><div class="art">${artOf(id)}${lv}${o.tag || ''}</div>${st}</div>`;
 }
 
 /* ───────── 게임 상태 ───────── */
 let G = null, UID = 0;
 const NB = 4, NS = 3, LP0 = 8000;
 const mkInst = id => ({ u: ++UID, id });
-const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// 대전 중 난수는 RND 하나로만 뽑는다. 온라인 대전에서는 두 기기가 같은 씨앗으로 같은 순서의 난수를 쓴다.
+let RND = Math.random;
+const seeded = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(RND() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function buildDeck(list) { const d = []; for (const [id, n] of Object.entries(list)) for (let i = 0; i < n; i++) d.push(mkInst(id)); return shuffle(d); }
 const opp = p => 1 - p;
 const ERAS = [
@@ -587,14 +655,16 @@ const ERAS = [
 const ERA_END = [4, 10, 16, Infinity];
 const eraOf = t => t <= 4 ? 0 : t <= 10 ? 1 : t <= 16 ? 2 : 3;
 
-function newGame(mode, deckA, deckB, names) {
-  UID = 0;
+function newGame(mode, deckA, deckB, names, net) {
+  UID = 0; RND = net ? seeded(net.seed) : Math.random;
   const mkP = (list, name, ai) => ({ name, ai, lp: LP0, deck: buildDeck(list), hand: [], gy: [], B: Array(NB).fill(null), S: Array(NS).fill(null), summoned: false });
-  G = { mode, turn: 0, cur: 1, over: false, busy: false, log: [], P: [mkP(deckA.list, names[0], mode === 'auto'), mkP(deckB.list, names[1], mode !== 'hot')], decks: [deckA, deckB], pick: null, noBattle: false, handoff: false, stats: { dmg: [0, 0] } };
+  G = { mode, turn: 0, cur: 1, over: false, busy: false, log: [], P: [mkP(deckA.list, names[0], mode === 'auto'), mkP(deckB.list, names[1], mode !== 'hot')], decks: [deckA, deckB], me: net ? net.me : 0, pick: null, noBattle: false, handoff: false, stats: { dmg: [0, 0] } };
+  if (net) { G.P[net.me].ai = false; G.P[1 - net.me].ai = false; G.P[1 - net.me].remote = true; }
   for (let p = 0; p < 2; p++) for (let i = 0; i < 5; i++) G.P[p].hand.push(G.P[p].deck.pop());
 }
 const P = p => G.P[p];
-const viewMe = () => G.mode === 'hot' ? (G.prompting ?? G.cur) : 0;
+const viewMe = () => G.mode === 'hot' ? (G.prompting ?? G.cur) : G.mode === 'net' ? G.me : 0;
+const ctrl = p => P(p).ai || P(p).remote; // 이 화면에서 직접 조작하지 않는 쪽
 const bodiesOf = p => P(p).B.map((b, z) => ({ b, z })).filter(x => x.b);
 const faceUp = p => bodiesOf(p).filter(x => !x.b.down);
 const freeB = p => P(p).B.findIndex(b => !b);
@@ -666,7 +736,7 @@ async function enter(p, z, how) {
   switch (b.id) {
     case 'redgiant': if (E) { const t = faceUp(o).filter(x => D(x.b.id).lv <= 3).sort((x, y) => atkOf(o, y.b) - atkOf(o, x.b))[0]; if (t) { log(`적색 거성이 ${NM(t.b.id)}을(를) 삼켰습니다.`, `The Red Giant engulfed ${NM(t.b.id)}.`); await destroy(o, t.z, 'effect'); } } break;
     case 'whitedwarf': if (E) heal(p, 800); break;
-    case 'magnetar': { const t = P(o).S.map((s, i) => ({ s, i })).filter(x => x.s && x.s.down); if (t.length) { const x = t[Math.floor(Math.random() * t.length)]; log(`마그네타가 ${P(o).name}의 뒷면 카드를 지웠습니다.`, `The Magnetar wiped a face-down card of ${P(o).name}.`); boomAt(slotEl(o, 'S', x.i)); P(o).gy.push({ u: x.s.u, id: x.s.id }); P(o).S[x.i] = null; } break; }
+    case 'magnetar': { const t = P(o).S.map((s, i) => ({ s, i })).filter(x => x.s && x.s.down); if (t.length) { const x = t[Math.floor(RND() * t.length)]; log(`마그네타가 ${P(o).name}의 뒷면 카드를 지웠습니다.`, `The Magnetar wiped a face-down card of ${P(o).name}.`); boomAt(slotEl(o, 'S', x.i)); P(o).gy.push({ u: x.s.u, id: x.s.id }); P(o).S[x.i] = null; } break; }
     case 'blackhole': { const t = bodiesOf(o).sort((x, y) => (y.b.down ? 1500 : atkOf(o, y.b)) - (x.b.down ? 1500 : atkOf(o, x.b)))[0]; if (t) { log(`블랙홀이 ${t.b.down ? tt('뒷면 카드', 'a face-down card') : NM(t.b.id)}을(를) 빨아들였습니다.`, `The Black Hole swallowed ${t.b.down ? 'a face-down card' : NM(t.b.id)}.`); await destroy(o, t.z, 'effect'); } break; }
     case 'quasar': if (E) hurt(o, 1000, ['퀘이사', 'Quasar']); break;
     case 'whitehole': { const gy = P(p).gy; let bi = -1; gy.forEach((c, i) => { if (D(c.id).t === 'cel' && D(c.id).lv <= 4 && !evoOnly(c.id) && (bi < 0 || D(c.id).a > D(gy[bi].id).a)) bi = i; }); const fz = freeB(p); if (bi >= 0 && fz >= 0) { const c = gy.splice(bi, 1)[0]; place(p, fz, c); log(`화이트홀에서 ${NM(c.id)}이(가) 다시 나왔습니다.`, `${NM(c.id)} re-emerged from the White Hole.`); render(); floatIn(p, fz); await wait(350); await enter(p, fz, 'special'); } break; }
@@ -742,7 +812,9 @@ async function offerEvents(o, when, ctx) {
   render();
 }
 function promptEvents(o, list, when, ctx) {
-  return new Promise(res => {
+  if (P(o).remote) { const tk = $('tick'); if (tk) tk.textContent = tt('상대가 사건 카드를 고르는 중…', 'Opponent is deciding on an Event…'); return netRecv('ev').then(m => m ? m.i : -1); }
+  return new Promise(res0 => {
+    const res = i => { if (G.mode === 'net') netSend({ t: 'ev', i }); res0(i); };
     const hot = G.mode === 'hot';
     const show = () => {
       G.prompting = o; render();
@@ -945,7 +1017,13 @@ async function startTurn() {
   if (G.mode === 'hot') await new Promise(r => handoff(p, tt(`${me.name}의 차례`, `${me.name}'s turn`), r));
   render();
   if (e1 !== e0 && G.turn > 1) { banner(ERAS[e1][L][0], ERAS[e1][L][1]); log(`새 시대: ${ERAS[e1].ko[0]} — ${ERAS[e1].ko[1]}`, `New era: ${ERAS[e1].en[0]} — ${ERAS[e1].en[1]}`); await wait(1300); }
-  else { const tk = $('tick'); if (tk) { tk.textContent = me.ai ? tt(`${me.name}의 차례…`, `${me.name}'s turn…`) : tt('내 차례: 카드를 눌러 행동을 고르세요', 'Your turn: tap a card to choose an action'); tk.className = me.ai ? '' : 'me'; } }
+  else { const tk = $('tick'); if (tk) { tk.textContent = ctrl(p) ? tt(`${me.name}의 차례…`, `${me.name}'s turn…`) : tt('내 차례: 카드를 눌러 행동을 고르세요', 'Your turn: tap a card to choose an action'); tk.className = me.ai ? '' : 'me'; } }
+  if (me.remote) {
+    G.busy = true; render();
+    const tk = $('tick'); if (tk) { tk.textContent = tt('상대의 차례…', 'Opponent\'s turn…'); tk.className = ''; }
+    while (!G.over) { const m = await netRecv('op'); if (!m || G.over) return; if (m.d[0] === 'end') { await endTurn(); return; } try { await OPS[m.d[0]](...m.d.slice(1)); } catch (e) { console.error(e); } render(); }
+    return;
+  }
   if (me.ai) { G.busy = true; render(); await aiTurn(p); if (!G.over) await endTurn(); }
   else { G.busy = false; render(); }
 }
@@ -1074,7 +1152,7 @@ function render() {
   const left = ERA_END[e] - G.turn;
   $('era').innerHTML = `<b>${esc(ERAS[e][L][0])}</b> · ${tt('턴', 'Turn')} ${G.turn}${isFinite(left) ? ` <span style="color:var(--muted)">(${tt(`${left + 1}턴 남음`, `${left + 1} left`)})</span>` : ''}`;
   $('era').title = ERAS[e][L][1];
-  const myTurn = !P(G.cur).ai && (G.mode !== 'hot' || true) && !G.over;
+  const myTurn = !ctrl(G.cur) && !G.over;
   $('bEnd').textContent = tt('턴 종료', 'End turn');
   $('bEnd').disabled = !myTurn || G.busy || !!G.pick;
   if (G.pick) markPick();
@@ -1087,31 +1165,31 @@ function sideHTML(p, top) {
   const brow = `<div class="row brow">${me.B.map((b, z) => `<div class="slot" data-s="${p}" data-k="B" data-z="${z}">${b ? bodyHTML(p, b, z, mine) : ''}</div>`).join('')}</div>`;
   const srow = `<div class="row srow">${me.S.map((s, z) => `<div class="slot" data-s="${p}" data-k="S" data-z="${z}">${s ? (s.down ? cardHTML(s.id, { back: true, attr: 'title="' + tt('뒷면 카드', 'Face-down card') + '"' }) : cardHTML(s.id)) : ''}</div>`).join('')}</div>`;
   if (top) return info + `<div class="ohand">${me.hand.map(() => '<i></i>').join('')}</div>` + srow + brow;
-  const myTurn = G.cur === p && !G.busy && !G.over && !me.ai;
+  const myTurn = G.cur === p && !G.busy && !G.over && !ctrl(p);
   const hand = `<div id="hand">${hide ? '' : me.hand.map((c, i) => cardHTML(c.id, { attr: `data-h="${i}" role="button" tabindex="0"`, cls: myTurn && handActions(p, i).some(x => !x.dis) ? 'can' : '' })).join('')}</div>`;
   return brow + srow + info + hand;
 }
 function bodyHTML(p, b, z, mine) {
   if (b.down) return cardHTML(b.id, { back: true, cls: 'def', attr: '' });
-  const ready = mine && G.cur === p && !G.busy && !P(p).ai && canAttack(p, z);
+  const ready = mine && G.cur === p && !G.busy && !ctrl(p) && canAttack(p, z);
   const spent = G.cur === p && b.att >= maxAtt(b) && b.pos === 'atk';
   return cardHTML(b.id, { atk: atkOf(p, b), def: defOf(p, b), cls: (b.pos === 'def' ? 'def' : '') + (ready ? ' ready' : '') + (spent ? ' spent' : '') }) + (b.under.length ? `<span class="under" title="${tt('진화 단계', 'Evolution stages')}">+${b.under.length}</span>` : '');
 }
 
 /* ───────── 사람의 행동 ───────── */
 function handActions(p, hi) {
-  if (G.cur !== p || G.busy || G.over || P(p).ai) return [];
+  if (G.cur !== p || G.busy || G.over || ctrl(p)) return [];
   const id = P(p).hand[hi].id, c = D(id), A = [];
   if (isBody(id)) {
-    evoTargets(p, hi).forEach(z => A.push({ l: tt(`진화: ${NM(P(p).B[z].id)} 위에 올리기`, `Evolve: place on ${NM(P(p).B[z].id)}`), pri: 1, f: () => act(() => doEvolve(p, 'hand', hi, z)) }));
+    evoTargets(p, hi).forEach(z => A.push({ l: tt(`진화: ${NM(P(p).B[z].id)} 위에 올리기`, `Evolve: place on ${NM(P(p).B[z].id)}`), pri: 1, f: () => act(['evo', p, hi, z]) }));
     const cs = canSummon(p, hi);
     if (cs && cs.need === 0) {
-      A.push({ l: tt('소환 (공격 표시)', 'Summon (Attack position)'), pri: 1, f: () => act(() => doSummon(p, hi, false, [])) });
-      A.push({ l: tt('뒷면 수비로 세트', 'Set face-down in Defense'), f: () => act(() => doSummon(p, hi, true, [])) });
+      A.push({ l: tt('소환 (공격 표시)', 'Summon (Attack position)'), pri: 1, f: () => act(['sum', p, hi, false, []]) });
+      A.push({ l: tt('뒷면 수비로 세트', 'Set face-down in Defense'), f: () => act(['sum', p, hi, true, []]) });
     } else if (cs) {
       A.push({ l: tt(`응축 소환 (내 개체 ${cs.need}장을 재료로)`, `Collapse Summon (use ${cs.need} of your entities)`), pri: 1, f: () => startPick({
         tx: tt(`응축 재료로 쓸 내 개체 ${cs.need}장을 고르세요`, `Choose ${cs.need} of your entities as Collapse material`), need: cs.need,
-        valid: (s, k, z) => s === p && k === 'B' && P(p).B[z] && (id !== 'empire' || (!P(p).B[z].down && D(P(p).B[z].id).t === 'civ')), done: zs => { if (id === 'dyson' && !zs.some(z => !P(p).B[z].down && isStar(P(p).B[z].id))) { log('다이슨 구에는 별이 1장 이상 필요합니다.', 'The Dyson Sphere needs at least one star.'); return; } act(() => doSummon(p, hi, false, zs)); } }) });
+        valid: (s, k, z) => s === p && k === 'B' && P(p).B[z] && (id !== 'empire' || (!P(p).B[z].down && D(P(p).B[z].id).t === 'civ')), done: zs => { if (id === 'dyson' && !zs.some(z => !P(p).B[z].down && isStar(P(p).B[z].id))) { log('다이슨 구에는 별이 1장 이상 필요합니다.', 'The Dyson Sphere needs at least one star.'); return; } act(['sum', p, hi, false, zs]); } }) });
     }
     if (evoOnly(id) && !evoTargets(p, hi).length) A.push({ l: tt(`${NM(c.from)}이(가) 앞면으로, 지난 턴부터 있어야 진화할 수 있습니다`, `Needs a face-up ${NM(c.from)} that was on the field since last turn`), dis: 1 });
     else if (!A.length && P(p).summoned) A.push({ l: tt('이번 턴에는 이미 소환했습니다', 'You already summoned this turn'), dis: 1 });
@@ -1119,38 +1197,49 @@ function handActions(p, hi) {
   } else if (c.t === 'law') {
     if (lawPlayable(p, id)) {
       const L_ = LAW[id];
-      if (L_.tg) A.push({ l: tt('발동 (대상 고르기)', 'Activate (choose target)'), pri: 1, f: () => { const ts = L_.tg(p); startPick({ tx: tt(`「${NM(id)}」의 대상을 고르세요`, `Choose a target for "${NM(id)}"`), need: 1, valid: (s, k, z) => ts.some(t => t[0] === s && t[1] === k && t[2] === z), done: zs => act(() => playLaw(p, hi, ts.find(t => t[0] === zs[0][0] && t[1] === zs[0][1] && t[2] === zs[0][2]))), raw: true }); } });
-      else A.push({ l: L_.cont ? tt('발동 (법칙·사건 칸에 놓기)', 'Activate (stays in a Law/Event zone)') : tt('발동', 'Activate'), pri: 1, f: () => act(() => playLaw(p, hi)) });
+      if (L_.tg) A.push({ l: tt('발동 (대상 고르기)', 'Activate (choose target)'), pri: 1, f: () => { const ts = L_.tg(p); startPick({ tx: tt(`「${NM(id)}」의 대상을 고르세요`, `Choose a target for "${NM(id)}"`), need: 1, valid: (s, k, z) => ts.some(t => t[0] === s && t[1] === k && t[2] === z), done: zs => act(['law', p, hi, ts.find(t => t[0] === zs[0][0] && t[1] === zs[0][1] && t[2] === zs[0][2])]), raw: true }); } });
+      else A.push({ l: L_.cont ? tt('발동 (법칙·사건 칸에 놓기)', 'Activate (stays in a Law/Event zone)') : tt('발동', 'Activate'), pri: 1, f: () => act(['law', p, hi, null]) });
     } else A.push({ l: tt('지금은 쓸 수 없습니다', 'Cannot be used right now'), dis: 1 });
   } else if (c.t === 'evt') {
-    if (freeS(p) >= 0) A.push({ l: tt('뒷면으로 세트 (다음 상대 턴부터 발동 가능)', 'Set face-down (usable from your opponent\'s next turn)'), pri: 1, f: () => act(async () => setEvent(p, hi)) });
+    if (freeS(p) >= 0) A.push({ l: tt('뒷면으로 세트 (다음 상대 턴부터 발동 가능)', 'Set face-down (usable from your opponent\'s next turn)'), pri: 1, f: () => act(['set', p, hi]) });
     else A.push({ l: tt('법칙·사건 칸이 가득 찼습니다', 'Law/Event zones are full'), dis: 1 });
   }
   return A;
 }
 function bodyActions(p, z) {
   const b = P(p).B[z], A = [];
-  if (!b || G.cur !== p || G.busy || G.over || P(p).ai) return A;
+  if (!b || G.cur !== p || G.busy || G.over || ctrl(p)) return A;
   if (canAttack(p, z)) {
     const ts = attackTargets(p), dm = directMode(p, z);
-    if (ts.length) A.push({ l: tt('공격 (대상 고르기)', 'Attack (choose target)'), pri: 1, f: () => startPick({ tx: tt('공격할 상대 개체를 고르세요', 'Choose an enemy entity to attack'), need: 1, valid: (s, k, zz) => s === opp(p) && k === 'B' && ts.includes(zz), done: zs => act(() => attack(p, z, zs[0])) }) });
-    if (dm) A.push({ l: dm === 1 ? tt('직접 공격', 'Attack directly') : tt('직접 공격 (피해 절반)', 'Attack directly (half damage)'), pri: !ts.length, f: () => act(() => attack(p, z, -1)) });
-    if (b.id === 'pulsar') A.push({ l: tt('전파 펄스 (300 피해, 공격 대신)', 'Radio pulse (300 damage, instead of attacking)'), f: () => act(() => pulse(p, z)) });
+    if (ts.length) A.push({ l: tt('공격 (대상 고르기)', 'Attack (choose target)'), pri: 1, f: () => startPick({ tx: tt('공격할 상대 개체를 고르세요', 'Choose an enemy entity to attack'), need: 1, valid: (s, k, zz) => s === opp(p) && k === 'B' && ts.includes(zz), done: zs => act(['atk', p, z, zs[0]]) }) });
+    if (dm) A.push({ l: dm === 1 ? tt('직접 공격', 'Attack directly') : tt('직접 공격 (피해 절반)', 'Attack directly (half damage)'), pri: !ts.length, f: () => act(['atk', p, z, -1]) });
+    if (b.id === 'pulsar') A.push({ l: tt('전파 펄스 (300 피해, 공격 대신)', 'Radio pulse (300 damage, instead of attacking)'), f: () => act(['pulse', p, z]) });
   } else if (G.turn === 1 && !b.down && b.pos === 'atk') A.push({ l: tt('첫 턴에는 공격할 수 없습니다', 'No attacks on the very first turn'), dis: 1 });
   else if (G.noBattle && !b.down) A.push({ l: tt('태양 플레어로 이번 턴 공격 불가', 'No more attacks this turn (Solar Flare)'), dis: 1 });
   const canPos = b.tin < G.turn && !b.pc && b.att === 0 && G.turn > b.lock;
-  if (b.down && canPos) A.push({ l: tt('앞면으로 뒤집기 (공격 표시)', 'Flip face-up (Attack position)'), f: () => act(async () => { b.down = false; b.pos = 'atk'; b.pc = true; log(`${NM(b.id)}을(를) 뒤집었습니다.`, `Flipped ${NM(b.id)} face-up.`); render(); floatIn(p, z); await wait(300); await enter(p, z, 'flip'); }) });
-  else if (!b.down && canPos) A.push({ l: b.pos === 'atk' ? tt('수비 표시로 바꾸기', 'Switch to Defense position') : tt('공격 표시로 바꾸기', 'Switch to Attack position'), f: () => act(async () => { b.pos = b.pos === 'atk' ? 'def' : 'atk'; b.pc = true; render(); }) });
+  if (b.down && canPos) A.push({ l: tt('앞면으로 뒤집기 (공격 표시)', 'Flip face-up (Attack position)'), f: () => act(['flip', p, z]) });
+  else if (!b.down && canPos) A.push({ l: b.pos === 'atk' ? tt('수비 표시로 바꾸기', 'Switch to Defense position') : tt('공격 표시로 바꾸기', 'Switch to Attack position'), f: () => act(['pos', p, z]) });
   else if (!b.down && b.lock >= G.turn) A.push({ l: tt('조석 고정: 표시를 바꿀 수 없음', 'Tidally locked: cannot change position'), dis: 1 });
   return A;
 }
-async function act(fn) {
+const OPS = {
+  evo: (p, hi, z) => doEvolve(p, 'hand', hi, z),
+  sum: (p, hi, down, zs) => doSummon(p, hi, down, zs),
+  law: (p, hi, t) => playLaw(p, hi, t || undefined),
+  set: async (p, hi) => setEvent(p, hi),
+  atk: (p, z, tz) => attack(p, z, tz),
+  pulse: (p, z) => pulse(p, z),
+  flip: async (p, z) => { const b = P(p).B[z]; b.down = false; b.pos = 'atk'; b.pc = true; log(`${NM(b.id)}을(를) 뒤집었습니다.`, `Flipped ${NM(b.id)} face-up.`); render(); floatIn(p, z); await wait(300); await enter(p, z, 'flip'); },
+  pos: async (p, z) => { const b = P(p).B[z]; b.pos = b.pos === 'atk' ? 'def' : 'atk'; b.pc = true; render(); },
+};
+async function act(d) {
   if (G.busy || G.over) return;
   closeDlg(); G.busy = true; G.pick = null; $('pick').hidden = true; render();
-  try { await fn(); } catch (e) { console.error(e); }
+  if (G.mode === 'net') netSend({ t: 'op', d });
+  try { await OPS[d[0]](...d.slice(1)); } catch (e) { console.error(e); }
   if (G.over) return;
   G.busy = false; render();
-  const tk = $('tick'); if (tk && !P(G.cur).ai) tk.className = 'me';
+  const tk = $('tick'); if (tk && !ctrl(G.cur)) tk.className = 'me';
 }
 function startPick(o) {
   closeDlg(); G.pick = { ...o, chosen: [] };
@@ -1175,7 +1264,7 @@ function onSlot(s, k, z) {
     return;
   }
   const P_ = P(s), item = k === 'B' ? P_.B[z] : P_.S[z]; if (!item) return;
-  const mine = s === viewMe() && !P(s).ai;
+  const mine = s === viewMe() && !ctrl(s);
   if (item.down && !mine) return showDetail(null, [], tt('뒷면 카드입니다. 무엇인지 알 수 없습니다.', 'A face-down card. You cannot see what it is.'));
   const acts = k === 'B' && mine ? bodyActions(s, z) : [];
   let extra = '';
@@ -1196,6 +1285,12 @@ function showDetail(id, acts, extra) {
   openDlg(`<div class="det"><div class="big">${cardHTML(id)}</div><div class="txt"><h3>${esc(NM(id))}</h3><div class="meta">${meta}</div><div class="fx">${esc(FXT(id))}</div>${chain ? `<div class="chain">${esc(chain)}</div>` : ''}${link}${pwl}${extra || ''}
     <div class="acts">${acts.map((a, i) => `<button class="btn${a.pri ? ' pri' : ''}" data-a="${i}"${a.dis ? ' disabled' : ''}>${esc(a.l)}</button>`).join('')}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div></div></div>`);
   $('dlg').querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = acts[+b.dataset.a]; if (a && a.f) a.f(); });
+  tilt($('dlg').querySelector('.big .card'));
+}
+function tilt(el) {
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; el.style.transform = `perspective(700px) rotateY(${(x - .5) * 18}deg) rotateX(${(.5 - y) * 14}deg) scale(1.02)`; el.style.setProperty('--mx', x * 100 + '%'); el.style.setProperty('--my', y * 100 + '%'); el.style.setProperty('--sh', 1); });
+  el.addEventListener('pointerleave', () => { el.style.transform = ''; el.style.setProperty('--sh', 0); });
 }
 function openDlg(html, closable = true) {
   $('dlg').innerHTML = html; $('ov').hidden = false; $('ov').dataset.cl = closable ? '1' : '';
@@ -1205,7 +1300,9 @@ function openDlg(html, closable = true) {
 function closeDlg() { $('ov').hidden = true; $('dlg').innerHTML = ''; }
 function choose(p, title, ids) {
   if (P(p).ai) return Promise.resolve(ids.reduce((m, id) => D(id).a > D(m).a ? id : m, ids[0]));
-  return new Promise(res => {
+  if (P(p).remote) return netRecv('ch').then(m => m ? m.id : ids[0]);
+  return new Promise(res0 => {
+    const res = id => { if (G.mode === 'net') netSend({ t: 'ch', id }); res0(id); };
     openDlg(`<h2>${esc(title)}</h2><div class="ch">${ids.map(id => `<button type="button" data-c="${id}" title="${esc(FXT(id))}">${cardHTML(id)}</button>`).join('')}</div>`, false);
     $('dlg').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { closeDlg(); res(b.dataset.c); });
   });
@@ -1223,13 +1320,13 @@ function showGy(p) {
 }
 function showOver() {
   const w = G.winner, me = viewMe();
-  const youWin = G.mode === 'ai' ? w === 0 : null;
+  const youWin = G.mode === 'ai' ? w === 0 : G.mode === 'net' ? w === G.me : null;
   const head = youWin === true ? tt('승리!', 'Victory!') : youWin === false ? tt('패배', 'Defeat') : tt(`${P(w).name} 승리!`, `${P(w).name} wins!`);
   const sub = youWin === false ? tt('우주는 다른 길을 골랐습니다. 다시 도전해 보세요.', 'This universe took another path. Try again.') : tt('당신의 우주가 살아남았습니다.', 'Your universe endured.');
   openDlg(`<h2 style="font-size:28px;color:${youWin === false ? 'var(--bad)' : 'var(--accent)'}">${head}</h2><p>${G.mode === 'hot' ? '' : sub}</p>
     <p style="font-family:var(--mono);font-size:13px;color:var(--muted)">${tt('턴', 'Turns')} ${G.turn} · ${esc(P(0).name)} LP ${P(0).lp} · ${esc(P(1).name)} LP ${P(1).lp}</p>
-    <div class="acts"><button class="btn pri" data-again>${tt('같은 덱으로 다시', 'Rematch with the same decks')}</button><button class="btn" data-menu>${tt('처음 화면으로', 'Back to the title')}</button></div>`, false);
-  $('dlg').querySelector('[data-again]').onclick = () => { closeDlg(); start(G.mode, G.decks[0], G.mode === 'ai' ? pickAIDeck(G.decks[0]) : G.decks[1]); };
+    <div class="acts">${G.mode === 'net' ? '' : `<button class="btn pri" data-again>${tt('같은 덱으로 다시', 'Rematch with the same decks')}</button>`}<button class="btn" data-menu>${tt('처음 화면으로', 'Back to the title')}</button></div>`, false);
+  const ag = $('dlg').querySelector('[data-again]'); if (ag) ag.onclick = () => { closeDlg(); start(G.mode, G.decks[0], G.mode === 'ai' ? pickAIDeck(G.decks[0]) : G.decks[1]); };
   $('dlg').querySelector('[data-menu]').onclick = () => { closeDlg(); toTitle(); };
 }
 function showLog() {
@@ -1402,10 +1499,12 @@ function renderTitle() {
   const HERO = { stellar: ['hcloud', 'sun', 'blackhole', 'bluegiant', 'quasar'], life: ['prok', 'fish', 'sapiens', 'space', 'ftl'], cosmos: ['rocky', 'galaxy', 'wormhole', 'dyson', 'truman'] };
   const hd = deckById(myDeckId), hids = HERO[hd.id] || Object.keys(hd.list).filter(isBody).sort((a, b) => D(b).lv - D(a).lv).slice(0, 5).reverse();
   $('hero').innerHTML = hids.map(id => cardHTML(id)).join('');
+  $('hero').querySelectorAll('.card').forEach(c => { const base = getComputedStyle(c).transform; tilt(c); c.addEventListener('pointerleave', () => { c.style.transform = ''; }); });
   $('deckList').innerHTML = decks.map(d => `<button type="button" class="dk" data-d="${d.id}" aria-pressed="${d.id === myDeckId}"><span class="sw" style="background:${d.col}"></span><span><b>${esc(d[L][0])}</b><small>${esc(d[L][1])}</small></span></button>`).join('');
   $('deckList').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { myDeckId = b.dataset.d; try { localStorage.setItem('duel-pick', myDeckId); } catch (e) {} renderTitle(); });
   $('tAI').textContent = tt('컴퓨터와 대전', 'Play vs computer');
   $('tHot').textContent = tt('2인 대전 (한 기기)', '2 players (one device)');
+  $('tNet').textContent = tt('🌐 온라인 대전 (방 코드)', '🌐 Online duel (room code)');
   $('tHowH').textContent = tt('한눈에 보는 규칙', 'Rules at a glance');
   $('tHow').innerHTML = L === 'en' ? `<p style="margin:0 0 6px">Each turn: draw, summon one entity, evolve, cast Laws, set Events, attack.</p><p style="margin:0 0 6px">Big stars need <b>Collapse</b> material. Cells become civilizations by <b>Evolution</b>.</p><p style="margin:0">The cosmic <b>era</b> changes every few turns: Stellar Dawn, Living Seas, Age of Civilization, and finally Heat Death.</p>`
     : `<p style="margin:0 0 6px">매 턴: 뽑기 → 개체 1장 소환 → 진화 → 법칙 사용 → 사건 세트 → 공격.</p><p style="margin:0 0 6px">큰 별은 <b>응축</b> 재료가 필요하고, 세포는 <b>진화</b>를 거쳐 문명이 됩니다.</p><p style="margin:0">몇 턴마다 우주의 <b>시대</b>가 바뀝니다: 별의 새벽 → 생명의 바다 → 문명의 시대 → 열적 죽음.</p>`;
@@ -1428,19 +1527,137 @@ function start(mode, dA, dB) {
   banner(tt('대전 시작', 'Duel start'), `${dA[L][0]} vs ${dB[L][0]}`);
   setTimeout(() => startTurn(), FAST ? 0 : 1200);
 }
-function toTitle() { if (G) G.over = true; G = null; $('app').hidden = true; $('title').hidden = false; $('pick').hidden = true; renderTitle(); }
+/* ───────── 온라인 대전 ─────────
+   서버 없이 브라우저끼리 직접 잇는다(WebRTC, PeerJS). 우주 시뮬의 단체 실행과 같은 방식이다.
+   처음 서로를 찾을 때만 PeerJS 공개 중계 서버를 쓰고, 그 뒤 주고받는 것은 '행동'뿐이다.
+   두 기기는 같은 씨앗(seed)으로 같은 덱 섞기·난수를 쓰고, 상대의 행동(소환·공격·사건 발동 여부·카드 선택)을 받아 똑같이 실행해서 같은 판을 유지한다.
+   방을 만든 쪽이 플레이어 1(먼저 시작), 참가한 쪽이 플레이어 2. */
+const PEER_LIB = ['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
+const PEER_PREFIX = 'cosmicduel-v1-';
+const PEER_OPT = { debug: 1, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] } };
+const NET = { peer: null, conn: null, q: [], wait: null, closing: false };
+function loadPeer() {
+  if (window.Peer) return Promise.resolve();
+  return PEER_LIB.reduce((pr, url) => pr.catch(() => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = url; sc.onload = () => window.Peer ? ok() : no(); sc.onerror = no; document.head.appendChild(sc); })), Promise.reject());
+}
+function netSend(m) { try { if (NET.conn && NET.conn.open) NET.conn.send(m); } catch (e) { console.error(e); } }
+function netRecv(t) {
+  return new Promise(res => {
+    const take = () => { const m = NET.q.shift(); if (m && m.t !== t) console.warn('[duel] 순서가 어긋난 메시지', t, m); res(m); };
+    if (NET.q.length) take(); else NET.wait = () => { NET.wait = null; take(); };
+  });
+}
+function netOnData(m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.t === 'bye') { netLost(true); return; }
+  NET.q.push(m); if (NET.wait) NET.wait();
+}
+function netLost(left) {
+  if (NET.closing) return;
+  const wasGame = G && G.mode === 'net' && !G.over;
+  netClose();
+  if (wasGame) { G.over = true; G.busy = true; if (NET.wait) NET.wait(); openDlg(`<h2>${left ? tt('상대가 대전을 나갔습니다', 'Your opponent left the duel') : tt('상대와 연결이 끊어졌습니다', 'Lost the connection to your opponent')}</h2><div class="acts"><button class="btn pri" data-menu>${tt('처음 화면으로', 'Back to the title')}</button></div>`, false); $('dlg').querySelector('[data-menu]').onclick = () => { closeDlg(); toTitle(); }; }
+}
+function netClose() {
+  NET.closing = true;
+  try { if (NET.conn && NET.conn.open) NET.conn.send({ t: 'bye' }); } catch (e) {}
+  setTimeout(() => { try { NET.conn && NET.conn.close(); } catch (e) {} try { NET.peer && NET.peer.destroy(); } catch (e) {} NET.conn = NET.peer = null; NET.q = []; NET.closing = false; }, 150);
+}
+function bindConn(conn) {
+  NET.conn = conn; NET.q = []; NET.closing = false;
+  conn.on('data', netOnData);
+  conn.on('close', () => netLost(false));
+  conn.on('error', () => netLost(false));
+}
+const mkCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[Math.floor(Math.random() * A.length)]; return c; };
+const deckMsg = d => ({ name: d[L][0], list: d.list });
+const deckFromMsg = m => ({ id: 'net', col: '#ffffff', ko: [String(m.name || '상대 덱').slice(0, 24), ''], en: [String(m.name || 'Opponent deck').slice(0, 24), ''], list: m.list });
+function netFail(err) {
+  const blocked = !ONSITE && location.protocol !== 'file:';
+  const msg = blocked ? tt('이 화면(Claude 아티팩트)에서는 브라우저끼리 직접 연결하는 기능이 막혀 있어 온라인 대전을 할 수 없습니다. 사이트나 오프라인 사본에서 열어 주세요.', 'Direct browser-to-browser connections are blocked in this view (Claude artifact), so online duels cannot run here. Open the game on the website or the offline copy.')
+    : err && err.type === 'peer-unavailable' ? tt('그 코드의 방을 찾지 못했습니다. 코드를 확인하거나, 방을 만든 사람이 창을 열어 두었는지 확인해 주세요.', 'No room with that code. Check the code, and that the host still has the page open.')
+    : tt('연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.', 'Could not connect. Check your internet connection and try again.') + (err && err.type ? ` (${esc(err.type)})` : '');
+  netClose();
+  openDlg(`<h2>${tt('온라인 대전', 'Online duel')}</h2><p>${msg}</p>${blocked ? `<p><a href="https://scientia3logica.github.io/universe-sim/duel/" target="_blank" rel="noopener">scientia3logica.github.io/universe-sim/duel/</a></p>` : ''}<div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
+}
+function openNet() {
+  const d = deckById(myDeckId);
+  openDlg(`<h2>${tt('온라인 대전', 'Online duel')}</h2>
+    <p>${tt('한 사람이 방을 만들고, 다른 사람이 그 5자리 코드로 참가합니다. 각자 시작 화면에서 고른 덱으로 싸웁니다.', 'One player creates a room and the other joins with its 5-character code. Each player uses the deck chosen on the title screen.')}</p>
+    <p style="color:var(--muted);font-size:13.5px">${tt('내 덱', 'My deck')}: <b style="color:var(--text)">${esc(d[L][0])}</b></p>
+    <div class="acts"><button class="btn pri" data-host>${tt('방 만들기', 'Create a room')}</button>
+    <div style="display:flex;gap:8px"><input id="netCode" maxlength="5" autocomplete="off" placeholder="${tt('코드 5자리', '5-char code')}" style="flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#121a2c;color:var(--text);font:600 18px var(--mono);letter-spacing:.2em;text-transform:uppercase;padding:0 12px"><button class="btn" data-join>${tt('참가하기', 'Join')}</button></div>
+    <button class="btn" data-x>${tt('닫기', 'Close')}</button></div>
+    <p class="foot" style="margin-top:10px">${tt('브라우저끼리 직접 연결합니다(처음 찾을 때만 공개 중계 서버 사용). 방을 만든 사람이 창을 닫으면 코드가 없어집니다.', 'Browsers connect directly (a public relay is used only to find each other). The code disappears when the host closes the page.')}</p>`);
+  $('dlg').querySelector('[data-host]').onclick = () => netHost(d);
+  $('dlg').querySelector('[data-join]').onclick = () => netJoin(d, ($('netCode').value || '').trim().toUpperCase());
+  $('netCode').onkeydown = e => { if (e.key === 'Enter') $('dlg').querySelector('[data-join]').click(); };
+}
+function netWaitDlg(html) { openDlg(html + `<div class="acts"><button class="btn" data-cancel>${tt('취소', 'Cancel')}</button></div>`, false); $('dlg').querySelector('[data-cancel]').onclick = () => { netClose(); closeDlg(); }; }
+async function netHost(d, tries = 0) {
+  netWaitDlg(`<h2>${tt('방 만드는 중…', 'Creating a room…')}</h2>`);
+  try { await loadPeer(); } catch (e) { return netFail({ type: 'library' }); }
+  const code = mkCode();
+  let peer; try { peer = new window.Peer(PEER_PREFIX + code, PEER_OPT); } catch (e) { return netFail(e); }
+  NET.peer = peer;
+  peer.on('error', err => { if (err.type === 'unavailable-id' && tries < 3) { try { peer.destroy(); } catch (e) {} return netHost(d, tries + 1); } if (!NET.conn) netFail(err); });
+  peer.on('open', () => netWaitDlg(`<h2>${tt('방 코드', 'Room code')}</h2><p style="font:700 40px/1.2 var(--mono);letter-spacing:.18em;color:var(--accent);margin:10px 0">${code}</p><p>${tt('상대에게 이 코드를 알려 주세요. 상대가 참가하면 바로 시작합니다. 창을 닫지 마세요.', 'Give this code to your opponent. The duel starts as soon as they join. Keep this page open.')}</p>`));
+  peer.on('connection', conn => {
+    if (NET.conn) { conn.on('open', () => { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 300); }); return; }
+    bindConn(conn);
+    conn.on('open', async () => {
+      const h = await netRecv('hello');
+      if (!h || !h.deck || !h.deck.list || !Object.keys(h.deck.list).every(k => CARDS[k]) || !deckOK(h.deck.list)) { netSend({ t: 'reject' }); return netFail({ type: 'bad-deck' }); }
+      const seed = Math.floor(Math.random() * 2 ** 31);
+      netSend({ t: 'start', seed, decks: [deckMsg(d), h.deck] });
+      startNet(0, seed, deckFromMsg(deckMsg(d)), deckFromMsg(h.deck));
+    });
+  });
+}
+async function netJoin(d, code) {
+  if (!/^[A-Z0-9]{5}$/.test(code)) { $('netCode').focus(); return; }
+  netWaitDlg(`<h2>${tt('참가하는 중…', 'Joining…')}</h2><p style="font:600 22px var(--mono);letter-spacing:.18em">${esc(code)}</p>`);
+  try { await loadPeer(); } catch (e) { return netFail({ type: 'library' }); }
+  let peer; try { peer = new window.Peer(PEER_OPT); } catch (e) { return netFail(e); }
+  NET.peer = peer;
+  const to = setTimeout(() => { if (!G || G.mode !== 'net') netFail({ type: 'timeout' }); }, 20000);
+  peer.on('error', err => { clearTimeout(to); if (!G || G.mode !== 'net') netFail(err); });
+  peer.on('open', () => {
+    const conn = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
+    bindConn(conn);
+    conn.on('open', async () => {
+      netSend({ t: 'hello', deck: deckMsg(d) });
+      const m = await netRecv('start'); clearTimeout(to);
+      if (!m || m.t !== 'start') return netFail({ type: m && m.t === 'full' ? 'room-full' : 'rejected' });
+      startNet(1, m.seed, deckFromMsg(m.decks[0]), deckFromMsg(m.decks[1]));
+    });
+  });
+}
+function startNet(me, seed, dA, dB) {
+  closeDlg(); $('title').hidden = true; $('gal').hidden = true; $('app').hidden = false;
+  const names = me === 0 ? [tt('나', 'You'), tt('상대', 'Opponent')] : [tt('상대', 'Opponent'), tt('나', 'You')];
+  newGame('net', dA, dB, names, { seed, me });
+  renderTitle(); render();
+  G.log.push({ ko: `온라인 대전 시작! ${dA.ko[0]} vs ${dB.ko[0]}`, en: `Online duel start! ${dA.en[0]} vs ${dB.en[0]}`, t: 0 });
+  banner(tt('온라인 대전 시작', 'Online duel start'), me === 0 ? tt('내가 먼저 시작합니다', 'You go first') : tt('상대가 먼저 시작합니다', 'Your opponent goes first'));
+  setTimeout(() => startTurn(), 1400);
+}
+addEventListener('pagehide', () => { try { if (NET.conn && NET.conn.open) NET.conn.send({ t: 'bye' }); } catch (e) {} });
+
+function toTitle() { netClose(); if (G) G.over = true; G = null; $('app').hidden = true; $('title').hidden = false; $('pick').hidden = true; renderTitle(); }
 
 /* ───────── 이벤트 연결 ───────── */
 $('tLang').onclick = () => setLang(L === 'en' ? 'ko' : 'en');
 $('bLang').onclick = () => setLang(L === 'en' ? 'ko' : 'en');
 $('tAI').onclick = () => { const d = deckById(myDeckId); start('ai', d, pickAIDeck(d)); };
+$('tNet').onclick = openNet;
 $('tHot').onclick = () => { const d = deckById(myDeckId); start('hot', d, pickAIDeck(d)); };
 $('tRules').onclick = () => openDlg(rulesHTML() + `<div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
 $('bRules').onclick = $('tRules').onclick;
 $('tGal').onclick = openGallery;
 $('bLog').onclick = () => G && showLog();
 $('bQuit').onclick = () => { openDlg(`<h2>${tt('대전을 끝낼까요?', 'Leave this duel?')}</h2><div class="acts"><button class="btn bad" data-q>${tt('나가기', 'Leave')}</button><button class="btn" data-x>${tt('계속하기', 'Keep playing')}</button></div>`); $('dlg').querySelector('[data-q]').onclick = () => { closeDlg(); toTitle(); }; };
-$('bEnd').onclick = () => { if (G && !G.busy && !P(G.cur).ai && !G.over) { G.busy = true; render(); endTurn(); } };
+$('bEnd').onclick = () => { if (G && !G.busy && !ctrl(G.cur) && !G.over) { G.busy = true; render(); if (G.mode === 'net') netSend({ t: 'op', d: ['end'] }); endTurn(); } };
 $('era').onclick = () => { const e = eraOf(Math.max(1, G.turn)); openDlg(`<h2>${esc(ERAS[e][L][0])}</h2><p>${esc(ERAS[e][L][1])}</p>` + (rulesHTML().split(/<h3>/).find(x => x.includes('<table>') && x.includes(ERAS[3][L][0])) || '').replace(/^/, '<h3>').replace(/<\/div>$/, '') + `<div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`); };
 $('pickNo').onclick = () => { G.pick = null; $('pick').hidden = true; render(); document.querySelectorAll('.slot').forEach(e => e.classList.remove('ok', 'chosen')); };
 $('ov').onclick = e => { if (e.target === $('ov') && $('ov').dataset.cl) closeDlg(); };
