@@ -171,6 +171,7 @@ a{color:var(--cool)}
 .gi .ctl button{width:34px;height:30px;border-radius:8px;border:1px solid var(--line);font-size:16px}
 .gi .ctl b{font:600 13px var(--mono)}
 .gdeck{overflow:auto;border-left:1px solid var(--line);padding-left:12px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.gi.hit{border-radius:10px;animation:hit 1.6s ease-out}@keyframes hit{0%,40%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 3px transparent}}
 .gdeck .ln{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}
 .gdeck .ln span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:760px){.gbody{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.gdeck{border-left:0;border-top:1px solid var(--line);padding:8px 0 0;max-height:30vh}}
@@ -1899,8 +1900,8 @@ async function aiTurn(p) {
 function render() {
   if (!G) return;
   const me = viewMe(), op = opp(me);
-  $('sTop').innerHTML = sideHTML(op, true);
-  $('sBot').innerHTML = sideHTML(me, false);
+  setHTML($('sTop'), sideHTML(op, true));
+  setHTML($('sBot'), sideHTML(me, false));
   if (!G.handoff) { P(0).fresh = 0; P(1).fresh = 0; }
   const e = eraOf(Math.max(1, G.turn)), E = eraAt(G.turn);
   const left = eraEnd(e) - G.turn;
@@ -1911,6 +1912,19 @@ function render() {
   $('bEnd').disabled = !myTurn || G.busy || !!G.pick;
   if (G.pick) markPick();
 }
+// 화면을 통째로 갈아엎지 않고 바뀐 부분만 고친다. 그대로인 카드는 그림을 다시 읽지 않아 깜빡이지 않는다
+function morph(a, b) {
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b); return; }
+  if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return; }
+  if (a.nodeType !== 1) { a.replaceWith(b); return; }
+  if (a.outerHTML === b.outerHTML) return;
+  for (const at of [...a.attributes]) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+  for (const at of [...b.attributes]) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+  const A = [...a.childNodes], B = [...b.childNodes];
+  B.forEach((n, i) => { if (i < A.length) morph(A[i], n); else a.appendChild(n); });
+  for (let i = B.length; i < A.length; i++) A[i].remove();
+}
+function setHTML(el, html) { if (!el.firstChild) { el.innerHTML = html; return; } const t = document.createElement(el.nodeName); t.innerHTML = html; const A = [...el.childNodes], B = [...t.childNodes]; B.forEach((n, i) => { if (i < A.length) morph(A[i], n); else el.appendChild(n); }); for (let i = B.length; i < A.length; i++) A[i].remove(); }
 function sideHTML(p, top) {
   const me = P(p), mine = !top, hide = top || G.handoff;
   const lpPct = Math.max(0, Math.min(100, me.lp / Math.max(me.lp0, me.lp) * 100));
@@ -2227,7 +2241,7 @@ function renderGal() {
       <div><b style="font-size:15px">⚡ ${pw.toFixed(1)} <span style="color:var(--muted);font-weight:400">/ ${DECK_CAP.toFixed(1)}</span></b> <span style="color:var(--muted)">· ${n}${tt('장', ' cards')} (${DECK_MIN}–${DECK_MAX})</span>
         <div class="lp" style="max-width:none;height:10px;margin-top:4px"><i style="width:${pct}%;background:${pw > DECK_CAP ? 'var(--bad)' : 'linear-gradient(90deg,#ffbf5e,#fff0a0)'}"></i></div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${PRESETS.map((d, i) => `<button class="btn sm" data-load="${i}">${esc(d[L][0])}</button>`).join('')}<button class="btn sm" data-clear>${tt('비우기', 'Clear')}</button></div>
-      ${Object.entries(work).filter(([, v]) => v).sort((a, b) => (D(a[0]).t + D(a[0]).lv).localeCompare(D(b[0]).t + D(b[0]).lv)).map(([id, v]) => `<div class="ln"><span style="color:var(--${D(id).t})">${esc(NM(id))}</span><span>⚡${PW(id).toFixed(1)} ×${v}</span></div>`).join('')}
+      ${Object.entries(work).filter(([, v]) => v).sort((a, b) => (D(a[0]).t + D(a[0]).lv).localeCompare(D(b[0]).t + D(b[0]).lv)).map(([id, v]) => `<div class="ln"><span data-go="${id}" role="button" tabindex="0" title="${tt('목록에서 찾기', 'Find in the list')}" style="color:var(--${D(id).t});cursor:pointer">${esc(NM(id))}</span><span>⚡${PW(id).toFixed(1)} ×${v}</span></div>`).join('')}
       <button class="btn pri" data-save ${ok && !full ? '' : 'disabled'}>${!ok ? esc(why) : full ? tt('덱은 10개까지 저장됩니다', 'Up to 10 decks can be saved') : editId ? tt('저장하고 이 덱 쓰기', 'Save and use this deck') : tt('새 덱으로 저장하고 쓰기', 'Save as a new deck and use it')}</button>
       ${editId ? `<button class="btn" data-copy ${ok && saved.length < DECK_SLOTS ? '' : 'disabled'}>${tt('다른 이름으로 새로 저장', 'Save as a copy')}</button><button class="btn bad" data-del>${tt('이 덱 지우기', 'Delete this deck')}</button>` : ''}</div></div>`;
   const g = $('gal');
@@ -2250,6 +2264,14 @@ function renderGal() {
   const cp = g.querySelector('[data-copy]'); if (cp) cp.onclick = () => { const d = { id: 'u' + Date.now().toString(36), name: nm() + tt(' 사본', ' copy'), list: { ...work } }; saved.push(d); editId = d.id; editName = d.name; saveDecks(); renderGal(); };
   const del = g.querySelector('[data-del]'); if (del) del.onclick = () => { if (del.dataset.sure) { saved = saved.filter(x => x.id !== editId); saveDecks(); if (myDeckId === editId) myDeckId = 'stellar'; const d = saved[0]; if (d) { editId = d.id; editName = d.name; work = { ...d.list }; } else { editId = null; editName = tt('새 덱', 'New deck'); work = {}; } renderGal(); } else { del.dataset.sure = 1; del.textContent = tt('한 번 더 누르면 지워집니다', 'Press again to delete'); } };
   g.querySelectorAll('.glist [data-v]').forEach(c => c.onclick = () => { showDetail(c.dataset.v, [], ''); });
+  // 오른쪽 덱 목록의 카드 이름을 누르면 왼쪽 목록의 그 카드로 이동
+  g.querySelectorAll('[data-go]').forEach(e => e.onclick = e.onkeydown = ev => {
+    if (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
+    const id = e.dataset.go; if (galF !== 'all' && D(id).t !== galF) { galF = 'all'; renderGal(); }
+    const gi = $('gal').querySelector(`.glist [data-v="${id}"]`); if (!gi) return; const box = gi.closest('.gi');
+    box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    box.classList.remove('hit'); void box.offsetWidth; box.classList.add('hit'); setTimeout(() => box.classList.remove('hit'), 1600);
+  });
 }
 
 /* ───────── 시작 화면 ───────── */
