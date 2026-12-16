@@ -73,6 +73,7 @@ a{color:var(--cool)}
 .card .art{position:relative;flex:1;overflow:hidden;background:#060912}
 .card .art svg{position:absolute;inset:0;width:100%;height:100%}
 .card .lv{position:absolute;top:2px;right:3px;font:600 calc(var(--fs,1)*9px)/1 var(--mono);color:var(--tc);text-shadow:0 1px 2px #000;background:rgba(0,0,0,.55);padding:2px 3px;border-radius:4px}
+.card .pw{position:absolute;bottom:2px;left:3px;font:600 calc(var(--fs,1)*9px)/1 var(--mono);color:#fff6c8;background:rgba(0,0,0,.6);padding:2px 3px;border-radius:4px}
 .card .st{display:flex;justify-content:space-between;padding:2px 4px 3px;font:600 calc(var(--fs,1)*10.5px)/1.1 var(--mono);background:rgba(0,0,0,.4)}
 .card .st .a{color:#ffb38a}.card .st .d{color:#a8d2ff}
 .card .st .up{color:#7dffb0}.card .st .dn{color:#ff8a80}
@@ -337,6 +338,11 @@ const RAW = [
 const CARDS = {};
 RAW.forEach(r => { CARDS[r[0]] = { id: r[0], t: r[1], lv: r[2], a: r[3], d: r[4], art: r[5], from: r[6], tag: r[7], ko: [r[8], r[9]], en: [r[10], r[11]] }; });
 const D = id => CARDS[id];
+/* 카드 파워(n.x): 카드의 힘이 아니라 판에 미치는 영향력. 소환 조건(응축·진화 전용·결합 재료)이나 발동 조건이 까다로울수록 같은 힘이라도 낮게 매긴다. 덱은 파워 합계로 제한한다. */
+const POW = {hcloud: 1.2, dust: 0.8, protostar: 0.9, browndwarf: 1.1, reddwarf: 1.3, sun: 2.0, redgiant: 2.0, whitedwarf: 1.4, bluegiant: 2.1, neutron: 2.0, pulsar: 1.8, magnetar: 2.3, blackhole: 3.0, quasar: 2.2, galaxy: 2.4, comet: 1.6, rogue: 1.0, gasgiant: 1.7, rocky: 1.0, whitehole: 2.4, wormhole: 2.0, binary: 1.8, pnebula: 1.0, soup: 1.0, prok: 1.2, cyano: 1.5, euk: 0.9, jelly: 1.3, trilo: 1.0, fish: 1.3, amph: 1.3, reptile: 2.0, whale: 1.6, mammal: 1.1, primate: 1.2, sapiens: 1.6, tardi: 1.5, myco: 1.0, coral: 1.2, apex: 1.5, pollin: 1.4, flower: 0.9, agri: 1.6, indus: 1.9, space: 2.4, ftl: 2.6, time: 2.8, truman: 2.7, dyson: 2.0, elevator: 1.5, empire: 2.5, gravity: 1.2, emc2: 1.8, entropy: 1.4, selection: 1.5, mutation: 1.7, bigbang: 2.2, hubble: 1.8, strong: 1.4, photo: 1.0, tunnel: 1.4, dark: 2.0, observe: 1.5, vacuum: 1.8, coevo: 1.3, gwave: 2.3, kilonova: 2.0, nucleo: 2.0, symb: 1.6, network: 1.5, nova: 2.4, roche: 1.6, grb: 1.8, extinct: 1.6, flare: 1.7, tidal: 1.6, asteroid: 1.7, pansp: 1.2, chainnova: 2.5, lens: 2.0, decoher: 1.8};
+const PW = id => POW[id] || 1;
+const DECK_CAP = 55, DECK_MIN = 20, DECK_MAX = 40, DECK_SLOTS = 10;
+const deckPow = l => Math.round(Object.entries(l).reduce((a, [id, n]) => a + PW(id) * n, 0) * 10) / 10;
 const LINK = { binary: ['protostar', 'reddwarf', 'sun'], pnebula: ['redgiant', 'whitedwarf'], apex: ['prok', 'fish', 'mammal'], pollin: ['flower'], flower: ['pollin'], elevator: ['space'], empire: ['agri', 'indus', 'space', 'network'], gwave: ['neutron', 'pulsar', 'magnetar', 'blackhole'], kilonova: ['neutron', 'pulsar', 'magnetar', 'blackhole'], nucleo: ['sun', 'bluegiant', 'galaxy', 'blackhole', 'whitehole'], symb: ['prok', 'euk', 'reptile', 'whale'], network: ['agri', 'indus', 'space', 'empire'], chainnova: ['bluegiant', 'roche'], neutron: ['gwave', 'kilonova'], blackhole: ['kilonova', 'gwave'], space: ['elevator'] };
 const COMPACT = ['neutron', 'pulsar', 'magnetar', 'blackhole', 'quasar'];
 const NM = id => D(id)[L][0];
@@ -354,14 +360,19 @@ const PRESETS = [
  { id: 'stellar', col: '#ffbf5e', ko: ['항성 용광로', '가스 구름을 응축해 별을 만들고, 거성과 블랙홀로 키운다. 물리 법칙으로 밀어붙이는 덱.'], en: ['Stellar Forge', 'Collapse gas clouds into stars and grow them into giants and black holes. Pushes hard with the laws of physics.'],
    list: { hcloud: 2, protostar: 3, binary: 1, browndwarf: 1, reddwarf: 1, sun: 2, redgiant: 2, pnebula: 1, whitedwarf: 1, bluegiant: 2, neutron: 2, blackhole: 1, quasar: 1, pulsar: 1, gravity: 1, emc2: 1, strong: 1, gwave: 1, kilonova: 1, nucleo: 1, observe: 1, chainnova: 1, roche: 1 } },
  { id: 'life', col: '#63d98f', ko: ['생명의 나무', '세포에서 어류, 포유류, 지적 생명을 거쳐 초광속 문명까지 진화시키는 덱.'], en: ['Tree of Life', 'Evolve cells into fish, mammals and sapient life, all the way to an FTL civilization.'],
-   list: { prok: 3, euk: 2, pollin: 1, flower: 1, apex: 1, fish: 2, amph: 1, mammal: 2, primate: 2, sapiens: 2, agri: 1, indus: 1, space: 1, ftl: 1, time: 1, tardi: 1, selection: 1, mutation: 1, symb: 1, coevo: 1, pansp: 1, extinct: 1, decoher: 1 } },
+   list: { prok: 3, euk: 2, cyano: 1, pollin: 1, flower: 1, apex: 1, fish: 2, amph: 2, mammal: 2, primate: 2, sapiens: 2, agri: 1, indus: 1, space: 1, ftl: 1, time: 1, tardi: 1, selection: 1, mutation: 1, symb: 1, coevo: 1, photo: 1, pansp: 1, extinct: 1, flare: 1, decoher: 1 } },
  { id: 'cosmos', col: '#4fd6d0', ko: ['혼돈 우주', '행성·은하·웜홀과 문명이 뒤섞인 덱. 사건 카드로 상대의 수를 받아친다.'], en: ['Chaotic Cosmos', 'Planets, galaxies, wormholes and civilizations mixed together. Counters your opponent with Events.'],
    list: { rocky: 1, sun: 2, comet: 2, gasgiant: 1, magnetar: 1, whitehole: 1, wormhole: 1, galaxy: 1, whale: 1, soup: 1, elevator: 1, mammal: 1, primate: 1, sapiens: 1, agri: 1, indus: 1, space: 1, truman: 1, empire: 1, dyson: 1, dark: 1, network: 1, tunnel: 1, bigbang: 1, vacuum: 1, grb: 1, lens: 1, tidal: 1 } },
 ];
 const deckCount = l => Object.values(l).reduce((a, b) => a + b, 0);
-let custom = null;
-try { custom = JSON.parse(localStorage.getItem('duel-deck') || 'null'); } catch (e) {}
-if (custom && (typeof custom !== 'object' || Object.keys(custom).some(k => !CARDS[k]))) custom = null;
+// 저장한 덱(최대 10개): [{id, name, list}]. 예전 한 개짜리 'duel-deck'은 '내 덱'으로 옮긴다.
+let saved = [];
+try { saved = JSON.parse(localStorage.getItem('duel-decks') || '[]'); } catch (e) {}
+if (!Array.isArray(saved)) saved = [];
+saved = saved.filter(d => d && typeof d.name === 'string' && d.list && typeof d.list === 'object' && Object.keys(d.list).every(k => CARDS[k])).slice(0, 10);
+try { const old = JSON.parse(localStorage.getItem('duel-deck') || 'null'); if (old && typeof old === 'object' && Object.keys(old).every(k => CARDS[k]) && !saved.length) saved.push({ id: 'u1', name: '내 덱', list: old }); } catch (e) {}
+const saveDecks = () => { try { localStorage.setItem('duel-decks', JSON.stringify(saved)); } catch (e) {} };
+const deckOK = l => { const n = deckCount(l); return n >= DECK_MIN && n <= DECK_MAX && deckPow(l) <= DECK_CAP + 1e-9 && Object.values(l).every(v => v <= 3); };
 let myDeckId = 'stellar';
 try { myDeckId = localStorage.getItem('duel-pick') || 'stellar'; } catch (e) {}
 
@@ -550,7 +561,7 @@ function cardHTML(id, o = {}) {
   const c = D(id);
   if (o.back) return `<div class="card back${o.cls ? ' ' + o.cls : ''}" ${o.attr || ''}></div>`;
   const body = isBody(id);
-  const lv = body ? `<span class="lv">★${c.lv}</span>` : '';
+  const lv = (body ? `<span class="lv">★${c.lv}</span>` : '') + (o.pw ? `<span class="pw" title="${tt('파워', 'Power')}">⚡${PW(id).toFixed(1)}</span>` : '');
   let st;
   if (body) {
     const A = o.atk ?? c.a, Df = o.def ?? c.d;
@@ -1180,8 +1191,9 @@ function showDetail(id, acts, extra) {
   const c = D(id);
   const meta = isBody(id) ? `${tyName(c.t)} · ${tt('레벨', 'Level')} ${c.lv} · ${tt('공격', 'ATK')} ${c.a} / ${tt('수비', 'DEF')} ${c.d}${tribNeed(id) && !evoOnly(id) ? ' · ' + tt(`응축 ${tribNeed(id)}장`, `Collapse ×${tribNeed(id)}`) : ''}` : tyName(c.t) + (c.tag === 'const' ? tt(' · 상수', ' · Constant') : '');
   const chain = isBody(id) ? [c.from ? tt(`진화 원본: ${NM(c.from)}`, `Evolves from: ${NM(c.from)}`) : '', nextForms(id).length ? tt(`다음 진화: ${nextForms(id).map(NM).join(', ')}`, `Evolves into: ${nextForms(id).map(NM).join(', ')}`) : ''].filter(Boolean).join(' · ') : '';
+  const pwl = `<div class="chain">⚡ ${tt('파워', 'Power')} ${PW(id).toFixed(1)}</div>`;
   const link = LINK[id] ? `<div class="chain" style="color:var(--accent)">${tt('연계 카드', 'Works with')}: ${LINK[id].map(x => esc(NM(x))).join(', ')}</div>` : '';
-  openDlg(`<div class="det"><div class="big">${cardHTML(id)}</div><div class="txt"><h3>${esc(NM(id))}</h3><div class="meta">${meta}</div><div class="fx">${esc(FXT(id))}</div>${chain ? `<div class="chain">${esc(chain)}</div>` : ''}${link}${extra || ''}
+  openDlg(`<div class="det"><div class="big">${cardHTML(id)}</div><div class="txt"><h3>${esc(NM(id))}</h3><div class="meta">${meta}</div><div class="fx">${esc(FXT(id))}</div>${chain ? `<div class="chain">${esc(chain)}</div>` : ''}${link}${pwl}${extra || ''}
     <div class="acts">${acts.map((a, i) => `<button class="btn${a.pri ? ' pri' : ''}" data-a="${i}"${a.dis ? ' disabled' : ''}>${esc(a.l)}</button>`).join('')}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div></div></div>`);
   $('dlg').querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = acts[+b.dataset.a]; if (a && a.f) a.f(); });
 }
@@ -1236,7 +1248,7 @@ function rulesHTML() {
     evt: tt('우주의 사건. 뒷면으로 깔아 두었다가 상대 턴에 조건이 맞으면 발동합니다. 상대의 공격·소환을 받아치는 카드입니다.', 'Cosmic events. Set them face-down and spring them on your opponent\'s turn when their condition is met. They counter attacks and summons.')
   }[t]}</td></tr>`).join('');
   if (L === 'en') return `<div class="rules"><h2>Full rules</h2>
-  <h3>Goal</h3><p>Each player is a young universe with <b>8000 LP</b> (life points). You win when your opponent's LP drops to 0, or when they have to draw from an empty deck. Each deck has exactly 30 cards, and you start with 5 in hand.</p>
+  <h3>Goal</h3><p>Each player is a young universe with <b>8000 LP</b> (life points). You win when your opponent's LP drops to 0, or when they have to draw from an empty deck. Each deck is limited by total card power (see Deck building), and you start with 5 cards in hand.</p>
   <h3>The board</h3><ul><li><b>Entity zones</b> (4, the large row near the middle): your Celestial, Life and Civilization cards.</li>
   <li><b>Law/Event zones</b> (3, the smaller row): face-down Events and [Constant] Laws.</li>
   <li>Your hand is at the bottom. The number beside LP shows your deck, hand and discard pile. Tap <i>Discard</i> to look through a discard pile.</li>
@@ -1274,14 +1286,14 @@ function rulesHTML() {
   <li>An Event that stops an attack (Supernova, Solar Flare, Tidal Locking …) cancels the battle entirely.</li></ul>
   <h3>Numbers that change</h3><p>The ATK/DEF on a field card already include every bonus. Green numbers are higher than printed, red ones lower. Bonuses come from the era, other cards (Main-sequence Star, Spiral Galaxy, Coral Reef), Constants, and lasting effects (Entropy, Jellyfish, Cyanobacteria). Tap the card to see its current values.</p>
   <h3>Cosmic eras</h3><p>The shared clock of the universe moves on with every turn (both players' turns count) and favours a different kind of entity. In Heat Death every entity weakens and both players lose 300 LP at the end of each turn, so the game always ends.</p><table>${eraRows}</table>
-  <h3>Deck building</h3><ul><li>Exactly 30 cards, at most 3 copies of any card. Build and save your own deck in the gallery; it stays in this browser.</li>
+  <h3>Deck building</h3><ul><li>A deck is limited by <b>power</b>, not by card count. Every card has a power such as ⚡1.6 (bottom-left of its picture in the gallery). The total must stay at or under <b>${DECK_CAP.toFixed(1)}</b>, with ${DECK_MIN}–${DECK_MAX} cards and at most 3 copies of a card.</li><li>Power measures a card's <b>influence on the game</b>, not its raw strength. A card that is strong but hard to bring out (Collapse, Evolution only, Fusion materials) or that only works under narrow conditions has a lower power than its stats suggest; flexible cards that always do something have a higher one. So you can fit many small cards, or a few game-changing ones.</li><li>Save up to <b>10 named decks</b> in the gallery. They stay in this browser.</li>
   <li>Mix low-level entities (to have something to Collapse) with a few big ones, 4–6 Laws and 2–4 Events.</li></ul>
   <h3>Two players on one device</h3><p>The board turns to face whoever is playing. Between turns, and when an Event can be activated, a screen asks the other player to look away before the hand is shown.</p>
   <h3>Tips</h3><ul><li>Set an Event before attacking into an empty-looking field: your opponent may have one too.</li>
   <li>Keep a weak entity out as future Collapse material, or as the base of an Evolution chain.</li>
   <li>Plan for the era: Life decks are strongest in Living Seas, Civilizations in the Age of Civilization.</li></ul></div>`;
   return `<div class="rules"><h2>자세한 규칙</h2>
-  <h3>목표</h3><p>두 사람은 각자 갓 태어난 우주이고 <b>LP(생명점) 8000</b>으로 시작합니다. 상대의 LP를 0으로 만들거나, 상대가 빈 덱에서 카드를 뽑아야 할 때 이깁니다. 덱은 정확히 30장이고, 손패 5장으로 시작합니다.</p>
+  <h3>목표</h3><p>두 사람은 각자 갓 태어난 우주이고 <b>LP(생명점) 8000</b>으로 시작합니다. 상대의 LP를 0으로 만들거나, 상대가 빈 덱에서 카드를 뽑아야 할 때 이깁니다. 덱은 카드 파워 합계로 제한되고(아래 덱 만들기 참고), 손패 5장으로 시작합니다.</p>
   <h3>판 보는 법</h3><ul><li><b>개체 칸</b>(4칸, 가운데 쪽 큰 줄): 천체·생명·문명 카드를 놓습니다.</li>
   <li><b>법칙·사건 칸</b>(3칸, 작은 줄): 뒷면 사건 카드와 [상수] 법칙이 놓입니다.</li>
   <li>손패는 맨 아래에 있습니다. LP 옆 숫자는 덱·손패·버림 더미 장수이고, <i>버림</i>을 누르면 버림 더미를 볼 수 있습니다.</li>
@@ -1319,7 +1331,7 @@ function rulesHTML() {
   <li>공격을 막는 사건(초신성 폭발·태양 플레어·조석 고정 등)이 발동하면 그 전투는 일어나지 않습니다.</li></ul>
   <h3>바뀌는 숫자</h3><p>필드 카드의 공격력·수비력은 모든 보너스를 이미 더한 값입니다. 초록색은 원래보다 높고, 빨간색은 낮다는 뜻입니다. 보너스는 시대, 다른 카드(주계열성·나선 은하·산호초), [상수] 법칙, 오래 남는 효과(엔트로피 증가·해파리·남세균)에서 옵니다. 카드를 누르면 지금 값을 볼 수 있습니다.</p>
   <h3>우주의 시대</h3><p>두 사람이 함께 쓰는 우주 시계가 턴마다(두 사람의 턴 모두 셈) 흐르고, 시대마다 유리한 개체가 바뀝니다. 열적 죽음 시대에는 모든 개체가 약해지고 턴이 끝날 때마다 두 사람 모두 300을 잃어서 게임이 반드시 끝납니다.</p><table>${eraRows}</table>
-  <h3>덱 만들기</h3><ul><li>정확히 30장, 같은 카드는 3장까지입니다. 카드 도감에서 내 덱을 만들어 저장하면 이 브라우저에 남습니다.</li>
+  <h3>덱 만들기</h3><ul><li>덱은 장수가 아니라 <b>파워</b>로 제한됩니다. 카드마다 ⚡1.6 같은 파워가 있고(도감에서 그림 왼쪽 아래), 합계가 <b>${DECK_CAP.toFixed(1)}</b> 이하여야 합니다. 장수는 ${DECK_MIN}–${DECK_MAX}장, 같은 카드는 3장까지입니다.</li><li>파워는 카드의 단순한 힘이 아니라 <b>판에 미치는 영향력</b>입니다. 강해도 내기 어렵거나(응축·진화 전용·결합 재료) 조건이 까다로워 자주 못 쓰는 카드는 능력치보다 낮게, 언제든 쓸모 있는 카드는 높게 매겼습니다. 그래서 작은 카드를 많이 넣을 수도, 판을 뒤집는 카드 몇 장에 집중할 수도 있습니다.</li><li>카드 도감에서 덱을 <b>10개까지</b> 이름을 붙여 저장할 수 있고, 이 브라우저에 남습니다.</li>
   <li>응축 재료가 될 낮은 레벨 개체와 큰 개체 몇 장, 법칙 4–6장, 사건 2–4장을 섞으면 다루기 좋습니다.</li></ul>
   <h3>2인 대전 (한 기기)</h3><p>판은 지금 차례인 사람 쪽으로 돌아갑니다. 턴이 바뀔 때와 사건을 발동할 기회가 왔을 때, 다른 사람이 화면을 보지 않도록 가림 화면이 먼저 나옵니다.</p>
   <h3>요령</h3><ul><li>비어 보이는 필드를 공격하기 전에, 상대도 사건을 깔아 두었을 수 있다는 걸 기억하세요.</li>
@@ -1328,38 +1340,54 @@ function rulesHTML() {
 }
 
 /* ───────── 도감·덱 만들기 ───────── */
-let galF = 'all', work = null;
+let galF = 'all', work = null, editId = null, editName = '';
 function openGallery() {
-  work = { ...(custom || PRESETS[0].list) };
+  const cur = saved.find(d => d.id === myDeckId) || saved[0];
+  if (cur) { editId = cur.id; editName = cur.name; work = { ...cur.list }; } else { editId = null; editName = tt('새 덱', 'New deck'); work = { ...PRESETS[0].list }; }
   $('gal').hidden = false; renderGal();
 }
 function renderGal() {
   const ids = RAW.map(r => r[0]).filter(id => galF === 'all' || D(id).t === galF);
-  const n = deckCount(work), ok = n === 30;
+  const n = deckCount(work), pw = deckPow(work), ok = deckOK(work);
   const F = ['all', 'cel', 'life', 'civ', 'law', 'evt'];
   const sc = [...$('gal').querySelectorAll('.glist,.gdeck')].map(e => e.scrollTop);
-  $('gal').firstElementChild.innerHTML = `<div class="gtop"><h2>${tt('카드 도감 · 내 덱 만들기', 'Card gallery · Build your deck')}</h2>
+  const full = !editId && saved.length >= DECK_SLOTS;
+  const why = pw > DECK_CAP ? tt(`파워가 ${DECK_CAP.toFixed(1)}을 넘었습니다`, `Power is over ${DECK_CAP.toFixed(1)}`) : n < DECK_MIN ? tt(`카드가 ${DECK_MIN}장 이상이어야 합니다`, `Needs at least ${DECK_MIN} cards`) : n > DECK_MAX ? tt(`카드는 ${DECK_MAX}장까지입니다`, `At most ${DECK_MAX} cards`) : '';
+  const pct = Math.min(100, pw / DECK_CAP * 100);
+  $('gal').firstElementChild.innerHTML = `<div class="gtop"><h2>${tt('카드 도감 · 덱 만들기', 'Card gallery · Deck builder')}</h2>
     <div class="filt">${F.map(f => `<button type="button" data-f="${f}" aria-pressed="${galF === f}">${f === 'all' ? tt('전체', 'All') : tyName(f)}</button>`).join('')}</div>
     <button class="btn sm" data-x>${tt('닫기', 'Close')}</button></div>
-    <div class="gbody"><div class="glist">${ids.map(id => `<div class="gi">${cardHTML(id, { attr: `data-v="${id}"` })}<div class="ctl"><button type="button" data-m="${id}" aria-label="−">−</button><b>${work[id] || 0}/3</b><button type="button" data-p="${id}" aria-label="+">+</button></div></div>`).join('')}</div>
-    <div class="gdeck"><b style="font-size:15px">${tt('내 덱', 'My deck')} <span style="color:${ok ? 'var(--good)' : 'var(--accent)'}">${n}/30</span></b>
+    <div class="gbody"><div class="glist">${ids.map(id => `<div class="gi">${cardHTML(id, { attr: `data-v="${id}"`, pw: 1 })}<div class="ctl"><button type="button" data-m="${id}" aria-label="−">−</button><b>${work[id] || 0}/3</b><button type="button" data-p="${id}" aria-label="+"${(work[id] || 0) >= 3 || n >= DECK_MAX || pw + PW(id) > DECK_CAP + 1e-9 ? ' disabled' : ''}>+</button></div></div>`).join('')}</div>
+    <div class="gdeck">
+      <label style="font-size:12.5px;color:var(--muted)">${tt('편집할 덱', 'Deck to edit')} (${saved.length}/${DECK_SLOTS})
+        <select id="gSel" style="display:block;width:100%;margin-top:3px;min-height:36px;border-radius:8px;background:#121a2c;color:var(--text);border:1px solid var(--line);font:inherit;font-size:14px">${saved.map(d => `<option value="${esc(d.id)}"${d.id === editId ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}<option value=""${!editId ? ' selected' : ''}${saved.length >= DECK_SLOTS ? ' disabled' : ''}>${tt('＋ 새 덱', '+ New deck')}</option></select></label>
+      <label style="font-size:12.5px;color:var(--muted)">${tt('덱 이름', 'Deck name')}<input id="gName" maxlength="24" value="${esc(editName)}" style="display:block;width:100%;margin-top:3px;min-height:36px;border-radius:8px;background:#121a2c;color:var(--text);border:1px solid var(--line);padding:4px 8px;font:inherit;font-size:16px"></label>
+      <div><b style="font-size:15px">⚡ ${pw.toFixed(1)} <span style="color:var(--muted);font-weight:400">/ ${DECK_CAP.toFixed(1)}</span></b> <span style="color:var(--muted)">· ${n}${tt('장', ' cards')} (${DECK_MIN}–${DECK_MAX})</span>
+        <div class="lp" style="max-width:none;height:10px;margin-top:4px"><i style="width:${pct}%;background:${pw > DECK_CAP ? 'var(--bad)' : 'linear-gradient(90deg,#ffbf5e,#fff0a0)'}"></i></div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${PRESETS.map((d, i) => `<button class="btn sm" data-load="${i}">${esc(d[L][0])}</button>`).join('')}<button class="btn sm" data-clear>${tt('비우기', 'Clear')}</button></div>
-      ${Object.entries(work).filter(([, v]) => v).sort((a, b) => (D(a[0]).t + D(a[0]).lv).localeCompare(D(b[0]).t + D(b[0]).lv)).map(([id, v]) => `<div class="ln"><span style="color:var(--${D(id).t})">${esc(NM(id))}</span><span>×${v}</span></div>`).join('')}
-      <button class="btn pri" data-save ${ok ? '' : 'disabled'}>${ok ? tt('저장하고 이 덱 쓰기', 'Save and use this deck') : tt('정확히 30장이어야 저장됩니다', 'Needs exactly 30 cards to save')}</button></div></div>`;
+      ${Object.entries(work).filter(([, v]) => v).sort((a, b) => (D(a[0]).t + D(a[0]).lv).localeCompare(D(b[0]).t + D(b[0]).lv)).map(([id, v]) => `<div class="ln"><span style="color:var(--${D(id).t})">${esc(NM(id))}</span><span>⚡${PW(id).toFixed(1)} ×${v}</span></div>`).join('')}
+      <button class="btn pri" data-save ${ok && !full ? '' : 'disabled'}>${!ok ? esc(why) : full ? tt('덱은 10개까지 저장됩니다', 'Up to 10 decks can be saved') : editId ? tt('저장하고 이 덱 쓰기', 'Save and use this deck') : tt('새 덱으로 저장하고 쓰기', 'Save as a new deck and use it')}</button>
+      ${editId ? `<button class="btn" data-copy ${ok && saved.length < DECK_SLOTS ? '' : 'disabled'}>${tt('다른 이름으로 새로 저장', 'Save as a copy')}</button><button class="btn bad" data-del>${tt('이 덱 지우기', 'Delete this deck')}</button>` : ''}</div></div>`;
   const g = $('gal');
   g.querySelectorAll('.glist,.gdeck').forEach((e, i) => { if (sc[i] != null) e.scrollTop = sc[i]; });
   g.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { g.hidden = true; renderTitle(); });
   g.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { galF = b.dataset.f; renderGal(); });
-  g.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const id = b.dataset.p; if ((work[id] || 0) < 3 && deckCount(work) < 30) { work[id] = (work[id] || 0) + 1; renderGal(); } });
+  g.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const id = b.dataset.p; if ((work[id] || 0) < 3 && deckCount(work) < DECK_MAX && deckPow(work) + PW(id) <= DECK_CAP + 1e-9) { work[id] = (work[id] || 0) + 1; renderGal(); } });
   g.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const id = b.dataset.m; if (work[id]) { work[id]--; if (!work[id]) delete work[id]; renderGal(); } });
   g.querySelectorAll('[data-load]').forEach(b => b.onclick = () => { work = { ...PRESETS[+b.dataset.load].list }; renderGal(); });
   g.querySelector('[data-clear]').onclick = () => { work = {}; renderGal(); };
-  g.querySelector('[data-save]').onclick = () => { custom = { ...work }; myDeckId = 'custom'; try { localStorage.setItem('duel-deck', JSON.stringify(custom)); localStorage.setItem('duel-pick', 'custom'); } catch (e) {} g.hidden = true; renderTitle(); };
+  $('gName').oninput = e => { editName = e.target.value; };
+  $('gSel').onchange = e => { const d = saved.find(x => x.id === e.target.value); if (d) { editId = d.id; editName = d.name; work = { ...d.list }; } else { editId = null; editName = tt(`새 덱 ${saved.length + 1}`, `New deck ${saved.length + 1}`); work = {}; } renderGal(); };
+  const nm = () => (editName || '').trim().slice(0, 24) || tt(`내 덱 ${saved.length + 1}`, `My deck ${saved.length + 1}`);
+  const use = id => { myDeckId = id; try { localStorage.setItem('duel-pick', id); } catch (e) {} saveDecks(); g.hidden = true; renderTitle(); };
+  g.querySelector('[data-save]').onclick = () => { if (editId) { const d = saved.find(x => x.id === editId); d.name = nm(); d.list = { ...work }; use(d.id); } else { const d = { id: 'u' + Date.now().toString(36), name: nm(), list: { ...work } }; saved.push(d); use(d.id); } };
+  const cp = g.querySelector('[data-copy]'); if (cp) cp.onclick = () => { const d = { id: 'u' + Date.now().toString(36), name: nm() + tt(' 사본', ' copy'), list: { ...work } }; saved.push(d); editId = d.id; editName = d.name; saveDecks(); renderGal(); };
+  const del = g.querySelector('[data-del]'); if (del) del.onclick = () => { if (del.dataset.sure) { saved = saved.filter(x => x.id !== editId); saveDecks(); if (myDeckId === editId) myDeckId = 'stellar'; const d = saved[0]; if (d) { editId = d.id; editName = d.name; work = { ...d.list }; } else { editId = null; editName = tt('새 덱', 'New deck'); work = {}; } renderGal(); } else { del.dataset.sure = 1; del.textContent = tt('한 번 더 누르면 지워집니다', 'Press again to delete'); } };
   g.querySelectorAll('.glist [data-v]').forEach(c => c.onclick = () => { showDetail(c.dataset.v, [], ''); });
 }
 
 /* ───────── 시작 화면 ───────── */
-function deckById(id) { if (id === 'custom' && custom && deckCount(custom) === 30) return { id: 'custom', col: '#ffffff', ko: ['내 덱', '도감에서 직접 만든 30장'], en: ['My deck', 'The 30 cards you built in the gallery'], list: custom }; return PRESETS.find(d => d.id === id) || PRESETS[0]; }
+function deckById(id) { const d = saved.find(x => x.id === id); if (d && deckOK(d.list)) { const sub = `${deckCount(d.list)}장 · 파워 ${deckPow(d.list).toFixed(1)}`, subE = `${deckCount(d.list)} cards · power ${deckPow(d.list).toFixed(1)}`; return { id: d.id, col: '#ffffff', ko: [d.name, sub], en: [d.name, subE], list: d.list }; } return PRESETS.find(d => d.id === id) || PRESETS[0]; }
 function pickAIDeck(mine) { const others = PRESETS.filter(d => d.id !== mine.id); return others[Math.floor(Math.random() * others.length)]; }
 function renderTitle() {
   document.documentElement.lang = L;
@@ -1369,7 +1397,7 @@ function renderTitle() {
   $('tSub').textContent = tt('가스를 응축해 별을 만들고, 세포를 문명까지 진화시키고, 물리 법칙과 우주의 사건으로 상대의 우주를 무너뜨리는 턴제 카드 대전.', 'A turn-based card battle: collapse gas into stars, evolve cells into civilizations, and topple the rival universe with the laws of physics and cosmic events.');
   
   $('tDeckH').textContent = tt('내 덱 고르기', 'Choose your deck');
-  const decks = [...PRESETS, ...(custom && deckCount(custom) === 30 ? [deckById('custom')] : [])];
+  const decks = [...PRESETS.map(d => ({ ...d, ko: [d.ko[0], d.ko[1] + ` (⚡${deckPow(d.list).toFixed(1)})`], en: [d.en[0], d.en[1] + ` (⚡${deckPow(d.list).toFixed(1)})`] })), ...saved.filter(d => deckOK(d.list)).map(d => deckById(d.id))];
   if (!decks.some(d => d.id === myDeckId)) myDeckId = 'stellar';
   const HERO = { stellar: ['hcloud', 'sun', 'blackhole', 'bluegiant', 'quasar'], life: ['prok', 'fish', 'sapiens', 'space', 'ftl'], cosmos: ['rocky', 'galaxy', 'wormhole', 'dyson', 'truman'] };
   const hd = deckById(myDeckId), hids = HERO[hd.id] || Object.keys(hd.list).filter(isBody).sort((a, b) => D(b).lv - D(a).lv).slice(0, 5).reverse();
@@ -1382,7 +1410,7 @@ function renderTitle() {
   $('tHow').innerHTML = L === 'en' ? `<p style="margin:0 0 6px">Each turn: draw, summon one entity, evolve, cast Laws, set Events, attack.</p><p style="margin:0 0 6px">Big stars need <b>Collapse</b> material. Cells become civilizations by <b>Evolution</b>.</p><p style="margin:0">The cosmic <b>era</b> changes every few turns: Stellar Dawn, Living Seas, Age of Civilization, and finally Heat Death.</p>`
     : `<p style="margin:0 0 6px">매 턴: 뽑기 → 개체 1장 소환 → 진화 → 법칙 사용 → 사건 세트 → 공격.</p><p style="margin:0 0 6px">큰 별은 <b>응축</b> 재료가 필요하고, 세포는 <b>진화</b>를 거쳐 문명이 됩니다.</p><p style="margin:0">몇 턴마다 우주의 <b>시대</b>가 바뀝니다: 별의 새벽 → 생명의 바다 → 문명의 시대 → 열적 죽음.</p>`;
   $('tRules').textContent = tt('자세한 규칙', 'Full rules');
-  $('tGal').textContent = tt(`카드 도감 · 덱 만들기 (${RAW.length}종)`, `Card gallery · Deck builder (${RAW.length} cards)`);
+  $('tGal').textContent = tt(`카드 도감 · 덱 만들기 (${RAW.length}종, 덱 ${saved.length}/10)`, `Card gallery · Deck builder (${RAW.length} cards, ${saved.length}/10 decks)`);
   $('tFoot').textContent = tt('평행우주 시뮬레이션과 생명 진화 시뮬레이션의 천체·법칙·생물·문명을 카드로 옮긴 독자적인 게임입니다.', 'An original game that turns the stars, laws, species and civilizations of the parallel-universe and life-evolution simulations into cards.');
   $('simLinks').innerHTML = ONSITE ? `<a class="btn sm" href="../">${tt('← 우주 시뮬', '← Universe sim')}</a><a class="btn sm" href="../life/">${tt('← 생명 시뮬', '← Life sim')}</a>` : '';
   $('gTitle').innerHTML = `${tt('코스믹 듀얼', 'Cosmic Duel')}<span>${G ? esc(deckById(G.decks[0].id)[L][0]) + ' vs ' + esc(G.decks[1][L][0]) : ''}</span>`;
