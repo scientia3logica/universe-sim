@@ -437,7 +437,443 @@ try { myDeckId = localStorage.getItem('duel-pick') || 'stellar'; } catch (e) {}
 /* ───────── 그림 (SVG) ───────── */
 function rng(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
 const glow = (id, c, o = 1) => `<radialGradient id="${id}"><stop offset="0" stop-color="#fff" stop-opacity="${o}"/><stop offset=".3" stop-color="${c}" stop-opacity="${o * .9}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
-function stars(r, n, op = .8) { let s = ''; for (let i = 0; i < n; i++) { const tw = r() < .35; s += `<circle${tw ? ` class="tw" style="animation-delay:-${(r() * 3).toFixed(2)}s"` : ''} cx="${(r() * 100).toFixed(1)}" cy="${(r() * 72).toFixed(1)}" r="${(r() * .55 + .15 + (tw ? .25 : 0)).toFixed(2)}" fill="#fff" opacity="${(r() * op).toFixed(2)}"/>`; } return s; }
+function stars(r, n, op = .8) { let s = ''; for (let i = 0; i < n; i++) { const tw = r() < .3, dl = r() * 3, x = r() * 100, y = r() * 72, rr = r() * .55 + .4, o = r() * op * .7 + .3; if (tw) s += `<circle class="tw" style="animation-delay:-${dl.toFixed(2)}s" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(2)}" fill="#fff" opacity="${o.toFixed(2)}"/>`; } return s; }
+/* ───────── 그림 (캔버스: 사진처럼 그린 배경과 천체) ─────────
+   카드마다 한 번만 400×288 픽셀로 그려 두고(JPEG), 그 위에 SVG 모션을 얹는다.
+   좌표는 SVG와 같은 100×72 단위(1단위 = 4픽셀). 밝기는 0~1을 넘어도 되게 실수로 더한 뒤
+   마지막에 부드럽게 눌러(톤 매핑) 빛이 번지는 느낌을 낸다. */
+const PW_ = 400, PH_ = 288, PS_ = 4;
+const hex3 = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const cl01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const scl = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+function mkPerlin(seed) {
+  const r = rng('p' + seed), P = new Uint16Array(512), GX = new Float32Array(256), GY = new Float32Array(256), a = [];
+  for (let i = 0; i < 256; i++) { a.push(i); const t = r() * 6.2832; GX[i] = Math.cos(t); GY[i] = Math.sin(t); }
+  for (let i = 255; i > 0; i--) { const j = (r() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; }
+  for (let i = 0; i < 512; i++) P[i] = a[i & 255];
+  return (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, X = xi & 255, Y = yi & 255;
+    const h00 = P[P[X] + Y], h10 = P[P[X + 1] + Y], h01 = P[P[X] + Y + 1], h11 = P[P[X + 1] + Y + 1];
+    const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10), v = yf * yf * yf * (yf * (yf * 6 - 15) + 10);
+    const a0 = GX[h00] * xf + GY[h00] * yf, b0 = GX[h10] * (xf - 1) + GY[h10] * yf;
+    const a1 = GX[h01] * xf + GY[h01] * (yf - 1), b1 = GX[h11] * (xf - 1) + GY[h11] * (yf - 1);
+    const n0 = a0 + u * (b0 - a0), n1 = a1 + u * (b1 - a1);
+    return n0 + v * (n1 - n0);
+  };
+}
+function painter(seed) {
+  const F = new Float32Array(PW_ * PH_ * 3), r = rng('paint' + seed), N = mkPerlin(seed), N2 = mkPerlin(seed + '~');
+  const fbm = (x, y, o = 4, n = N) => { let s = 0, a = 1, f = 1, t = 0; for (let i = 0; i < o; i++) { s += n(x * f, y * f) * a; t += a; a *= .5; f *= 2.03; } return s / t; };
+  const p = {
+    F, r, N, N2, fbm,
+    // (x, y, i): x, y는 100×72 단위, i는 픽셀 버퍼 위치
+    box(x0, y0, x1, y1, fn) {
+      const i0 = Math.max(0, Math.floor(x0 * PS_)), i1 = Math.min(PW_, Math.ceil(x1 * PS_)), j0 = Math.max(0, Math.floor(y0 * PS_)), j1 = Math.min(PH_, Math.ceil(y1 * PS_));
+      for (let j = j0; j < j1; j++) { const y = (j + .5) / PS_; for (let i = i0; i < i1; i++) fn((i + .5) / PS_, y, (j * PW_ + i) * 3); }
+    },
+    each(fn) { p.box(0, 0, 100, 72, fn); },
+    add(i, c, k) { F[i] += c[0] * k; F[i + 1] += c[1] * k; F[i + 2] += c[2] * k; },
+    put(i, c, a = 1) { F[i] += (c[0] - F[i]) * a; F[i + 1] += (c[1] - F[i + 1]) * a; F[i + 2] += (c[2] - F[i + 2]) * a; },
+    mul(i, k) { F[i] *= k; F[i + 1] *= k; F[i + 2] *= k; },
+    sky(stops) { const S = stops.map(([t, h]) => [t, typeof h === 'string' ? hex3(h) : h]); p.each((x, y, i) => { const t = y / 72; let k = 0; while (k < S.length - 2 && t > S[k + 1][0]) k++; const [t0, c0] = S[k], [t1, c1] = S[k + 1]; p.put(i, mixc(c0, c1, cl01((t - t0) / (t1 - t0 || 1)))); }); },
+    glow(cx, cy, R, c, k, pw = 2) { p.box(cx - R, cy - R, cx + R, cy + R, (x, y, i) => { const d = Math.hypot(x - cx, y - cy) / R; if (d < 1) p.add(i, c, k * Math.pow(1 - d, pw)); }); },
+    // 부드러운 값은 가로세로 절반 해상도로 계산해 이어 붙인다(4배 빠름)
+    lo(fn) {
+      const w = PW_ / 2 + 1, h = PH_ / 2 + 1, A = new Float32Array(w * h * 2);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = fn(i * 2 / PS_, j * 2 / PS_); A[(j * w + i) * 2] = v[0]; A[(j * w + i) * 2 + 1] = v[1]; }
+      return (x, y, c) => { const fx = x * PS_ / 2 - .25, fy = y * PS_ / 2 - .25, i = Math.max(0, Math.min(w - 2, fx | 0)), j = Math.max(0, Math.min(h - 2, fy | 0)), u = cl01(fx - i), v = cl01(fy - j), o = (j * w + i) * 2 + c, o2 = o + w * 2;
+        return (A[o] * (1 - u) + A[o + 2] * u) * (1 - v) + (A[o2] * (1 - u) + A[o2 + 2] * u) * v; };
+    },
+    // 성운: 두 색을 노이즈로 섞고, ridged=true면 가는 필라멘트를 더한다
+    neb(c1, c2, k, sc, mask, ridged) {
+      const L = p.lo((x, y) => {
+        const m = mask ? mask(x, y) : 1; if (m <= .002) return [0, 0];
+        const n = fbm(x / sc, y / sc, 5), t = cl01(.5 + fbm(x / sc / 1.7 + 9, y / sc / 1.7, 3, N2) * 1.8);
+        let v = Math.max(0, n + .18); v = v * v * 2.2;
+        if (ridged) { const q = 1 - Math.abs(fbm(x / sc * 1.6 + 3, y / sc * 1.6, 4, N2)); v += Math.pow(q, 9) * .5; }
+        return [v * m, t];
+      });
+      p.each((x, y, i) => { const v = L(x, y, 0); if (v > .001) p.add(i, mixc(c1, c2, L(x, y, 1)), k * v); });
+    },
+    dark(k, sc, mask) { const L = p.lo((x, y) => { const m = mask ? mask(x, y) : 1; return [m <= .002 ? 0 : cl01((fbm(x / sc + 17, y / sc, 5) + .1) * 2.4) * m, 0]; }); p.each((x, y, i) => p.mul(i, 1 - k * L(x, y, 0))); },
+    // 별: 대부분 작고, 아주 드물게 밝은 별은 십자 빛살
+    stars(n, k = 1, spikes = true) {
+      const pal = [[1, .82, .66], [1, .95, .88], [1, 1, 1], [.78, .87, 1], [.66, .8, 1]];
+      for (let s = 0; s < n; s++) {
+        const x = r() * 100, y = r() * 72, b = Math.pow(r(), 5) * k, c = pal[(r() * pal.length) | 0], sg = .16 + b * .35;
+        p.box(x - 1.2, y - 1.2, x + 1.2, y + 1.2, (px, py, i) => { const d2 = ((px - x) ** 2 + (py - y) ** 2) / (sg * sg); p.add(i, c, (.25 + b * 2.4) * Math.exp(-d2)); });
+        if (spikes && b > .55) p.spike(x, y, c, b * .9, 3 + b * 6);
+      }
+    },
+    spike(cx, cy, c, k, L) {
+      p.box(cx - L, cy - .4, cx + L, cy + .4, (x, y, i) => p.add(i, c, k * Math.exp(-Math.abs(x - cx) / (L * .3)) * Math.exp(-(((y - cy) / .13) ** 2))));
+      p.box(cx - .4, cy - L, cx + .4, cy + L, (x, y, i) => p.add(i, c, k * Math.exp(-Math.abs(y - cy) / (L * .3)) * Math.exp(-(((x - cx) / .13) ** 2))));
+    },
+    // 공: tex(경도, 위도, nx, ny, nz) → 색. emis=스스로 빛나는 별(가장자리 어둡게), 아니면 빛 방향 L로 음영
+    sphere(cx, cy, R, tex, o = {}) {
+      const L = o.L || [-.55, -.5, .67], amb = o.amb ?? .02, ext = o.atmo ? (o.atmoW || 2) * 2.5 : 0;
+      p.box(cx - R - ext, cy - R - ext, cx + R + ext, cy + R + ext, (x, y, i) => {
+        const dx = (x - cx) / R, dy = (y - cy) / R, d = Math.hypot(dx, dy);
+        if (o.atmo) {
+          const e = (d - 1) * R, w = o.atmoW || 2, lit = cl01(.25 + .9 * ((dx * L[0] + dy * L[1]) / (d || 1)));
+          const a = e > 0 ? Math.exp(-((e / w) ** 2)) : Math.exp(-((e / (w * .5)) ** 2));
+          p.add(i, o.atmo, (o.atmoK ?? 1) * a * lit);
+        }
+        if (d >= 1) return;
+        const nz = Math.sqrt(1 - d * d), lon = Math.atan2(dx, nz), lat = Math.asin(dy);
+        let c = tex(lon, lat, dx, dy, nz), k;
+        if (o.emis) k = (o.bright ?? 1.15) * (1 - (o.limb ?? .55) * (1 - Math.sqrt(nz)));
+        else { const lam = dx * L[0] + dy * L[1] + nz * L[2]; k = amb + Math.max(0, lam) * (o.sun ?? 1.15); if (o.night && lam < .05) { const nl = o.night(lon, lat); if (nl) c = mixc(c, nl, 1), k = Math.max(k, cl01((.05 - lam) * 6)); } }
+        const aa = cl01((1 - d) * R * PS_);
+        p.put(i, scl(c, k), aa);
+      });
+    },
+    hills(base, amp, sc, c1, c2, off = 0) { const A = hex3(c1), B = hex3(c2); p.each((x, y, i) => { const h = base + fbm(x / sc + off, off * 1.7, 4) * amp; if (y > h - .3) p.put(i, mixc(A, B, cl01((y - h) / 14)), cl01((y - h + .3) * PS_)); }); },
+    rays(cx, cy, c, k, len, freq = 7) { const L = p.lo((x, y) => { const d = Math.hypot(x - cx, y - cy), th = Math.atan2(y - cy, x - cx); const q = cl01(.5 + fbm(th * freq, 2.3, 3, N2) * 1.9); return [q * q * q * Math.exp(-d / len), 0]; }); p.each((x, y, i) => p.add(i, c, k * L(x, y, 0))); },
+    caust(k, depth, c = [.75, .95, 1]) { p.each((x, y, i) => { if (y > depth) return; const q = 1 - Math.abs(fbm(x / 7 + 4, y / 3.2, 3, N2)); p.add(i, c, k * Math.pow(q, 10) * (1 - y / depth)); }); },
+    bokeh(n, cols, r0, r1, k) { for (let s = 0; s < n; s++) { const x = r() * 100, y = r() * 72, R = r0 + r() * (r1 - r0), c = cols[(r() * cols.length) | 0], kk = k * (.4 + r() * .8); p.box(x - R, y - R, x + R, y + R, (px, py, i) => { const d = Math.hypot(px - x, py - y) / R; if (d < 1) p.add(i, c, kk * (.55 + .45 * d * d) * cl01((1 - d) * R * 1.5)); }); } },
+    motes(n, c, k, sz = .25) { for (let s = 0; s < n; s++) { const x = r() * 100, y = r() * 72, b = k * (.3 + r()); p.box(x - 1, y - 1, x + 1, y + 1, (px, py, i) => p.add(i, c, b * Math.exp(-(((px - x) ** 2 + (py - y) ** 2) / (sz * sz))))); } },
+    out() {
+      const cv = document.createElement('canvas'); cv.width = PW_; cv.height = PH_;
+      const ctx = cv.getContext('2d'), im = ctx.createImageData(PW_, PH_), D8 = im.data;
+      for (let i = 0, j = 0; i < F.length; i += 3, j += 4) {
+        for (let c = 0; c < 3; c++) { let v = F[i + c]; v = v < .78 ? v : .78 + .22 * (1 - Math.exp(-(v - .78) / .22)); D8[j + c] = v <= 0 ? 0 : v >= 1 ? 255 : v * 255 + .5; }
+        D8[j + 3] = 255;
+      }
+      ctx.putImageData(im, 0, 0);
+      return cv.toDataURL('image/jpeg', .86);
+    }
+  };
+  return p;
+}
+// 블랙홀·퀘이사: 강착원반(가까이 오는 쪽이 더 밝음 = 도플러 효과)과 중력렌즈로 위로 휘어 보이는 뒤쪽 원반
+function paintBH(p, cx, cy, Rs, out, inc, kk, cols) {
+  const { fbm } = p, rin = Rs * 1.2;
+  const prof = rd => rd < rin || rd > out ? 0 : Math.pow(rd / rin, -1.5) * (1 - Math.exp(-(rd - rin) / 1.6)) * Math.exp(-((rd / out) ** 4));
+  p.box(cx - out - 4, cy - out * .9, cx + out + 4, cy + out * .9, (x, y, i) => {
+    const dx = x - cx, dy = y - cy, rho = Math.hypot(dx, dy);
+    if (rho < Rs) { p.put(i, [0, 0, 0], cl01((Rs - rho) * PS_)); }
+    // 렌즈로 보이는 뒤쪽 원반(위쪽 고리)
+    if (rho > Rs * .98 && rho < Rs * 2.3) {
+      const rb = rin + (rho - Rs) * 2.4, dop = 1 - .5 * dx / rho, I = prof(rb) * dop * dop * dop * (dy < 0 ? 1 : .3) * (.75 + .5 * fbm(Math.atan2(dy, dx) * 2.5, rb / 2.2));
+      p.add(i, mixc(cols[0], cols[1], cl01((rb - rin) / (out * .55))), kk * 1.3 * I);
+    }
+    p.add(i, [1, .86, .7], kk * .35 * Math.exp(-(((rho - Rs * 1.04) / .4) ** 2)));
+    // 앞쪽 원반(얇은 띠). 뒤쪽 절반은 그림자에 가려진다
+    const yd = dy / inc, rd = Math.hypot(dx, yd);
+    if (rd > rin && rd < out && (dy >= 0 || rho > Rs)) {
+      const dop = 1 - .55 * dx / rd, th = Math.atan2(yd, dx), I = prof(rd) * dop * dop * dop * (.7 + .6 * fbm(th * 3, rd / 2.4));
+      p.add(i, mixc(cols[0], cols[1], cl01((rd - rin) / (out * .55))), kk * I);
+    }
+  });
+}
+function paintGalaxy(p, cx, cy, tilt, arms, size, cArm, cCore) {
+  const { fbm, N2 } = p;
+  p.box(cx - size - 4, cy - size * tilt - 6, cx + size + 4, cy + size * tilt + 6, (x, y, i) => {
+    const dx = x - cx, dy = (y - cy) / tilt, rr = Math.hypot(dx, dy); if (rr > size * 1.15) return;
+    const th = Math.atan2(dy, dx), ph = th - Math.log(rr + 1) * 2.3;
+    const arm = Math.pow(.5 + .5 * Math.cos(arms * ph), 3), clump = .55 + .9 * Math.max(0, fbm(dx / 3.5, dy / 3.5, 4));
+    const disk = Math.exp(-rr / (size * .3)), lane = Math.pow(.5 + .5 * Math.cos(arms * (ph + .5)), 7) * .65 * Math.exp(-rr / (size * .6));
+    let I = disk * (.22 + arm * clump * 1.35) * (1 - lane);
+    p.add(i, mixc(cArm, cCore, Math.exp(-rr / (size * .2))), I * 1.15);
+    if (arm > .55 && fbm(dx / 1.6, dy / 1.6, 2, N2) > .3) p.add(i, [1, .45, .7], .5 * disk);
+    p.add(i, cCore, 2.4 * Math.exp(-((rr / (size * .1)) ** 2)));
+  });
+}
+const earthTex = (p, seed = 0) => (lo, la) => {
+  const h = p.fbm(lo * 2.1 + seed, la * 2.4, 5), m = p.fbm(lo * 4 + 7, la * 4, 3, p.N2);
+  let c = h > .05 ? mixc([.16, .36, .14], [.55, .46, .28], cl01(.5 + m * 2.2)) : mixc([.02, .1, .32], [.05, .28, .5], cl01((h + .25) * 3));
+  if (Math.abs(la) > 1.18 + m * .3) c = [.92, .95, 1];
+  const cl = p.fbm(lo * 3.5 + 20, la * 6, 4, p.N2); if (cl > .08) c = mixc(c, [1, 1, 1], cl01((cl - .08) * 4) * .9);
+  return c;
+};
+const cityLights = p => (lo, la) => p.fbm(lo * 2.1, la * 2.4, 5) > .05 && p.N2(lo * 40, la * 40) > .28 ? [1, .72, .35] : null;
+function paintArt(id) {
+  if (typeof document === 'undefined') return null;
+  const c = D(id), a = c.art, kind = a[0], p = painter(id), { fbm, N2 } = p, r = p.r;
+  const col = hex3(typeof a[1] === 'string' && a[1][0] === '#' ? a[1] : '#8cb4ff');
+  const deep = (t1 = '#03040b', t2 = '#070b1a') => p.sky([[0, t1], [1, t2]]);
+  const space = (c1, c2, k = .45, ns = 150) => { deep(); p.neb(hex3(c1), hex3(c2), k, 20); p.stars(ns); };
+  const ocean = (top, mid, bot, rk = .5) => { p.sky([[0, top], [.4, mid], [1, bot]]); p.caust(.55, 30); p.rays(62, -25, [.6, .85, 1], rk, 60, 9); p.motes(70, [.75, .9, 1], .18); };
+  const micro = (c1, c2) => { p.sky([[0, '#030a0a'], [1, '#04100e']]); p.glow(50, 36, 70, hex3(c1), .35, 1.4); p.neb(scl(hex3(c1), .7), hex3(c2), .35, 11); p.bokeh(16, [hex3(c1), hex3(c2), [.9, 1, .9]], 3, 13, .1); };
+  switch (kind) {
+    case 'cloud':
+      if (id === 'pnebula') {
+        space('#141c40', '#2a1238', .2, 140);
+        const A = hex3(a[1]), B = hex3(a[2]);
+        p.each((x, y, i) => {
+          const dx = x - 50, dy = (y - 36) / .82, d = Math.hypot(dx, dy), n = fbm(x / 6, y / 6, 5), R = 19 + n * 7;
+          const ring = Math.exp(-(((d - R) / 5.5) ** 2)) * (.55 + Math.max(0, n) * 2.2), inner = Math.exp(-((d / R) ** 2) * 2) * .45;
+          p.add(i, mixc(A, B, cl01((d - 10) / 18)), ring * 1.5 + inner * .9);
+          p.add(i, B, .5 * Math.pow(cl01(.5 + fbm(Math.atan2(dy, dx) * 6, d / 10, 3, N2) * 1.8), 5) * Math.exp(-Math.abs(d - R - 6) / 6));
+        });
+        p.glow(50, 36, 14, [.75, .9, 1], .7, 2); p.glow(50, 36, 3, [1, 1, 1], 3, 1.5); p.spike(50, 36, [.85, .95, 1], 1, 10);
+      } else {
+        space('#0c1430', '#1a0c1c', .25, 170);
+        p.neb(hex3(a[1]), hex3(a[2]), 1.6, 15, (x, y) => Math.exp(-(((x - 52) / 40) ** 2 + ((y - 38) / 30) ** 2)), true);
+        p.dark(.85, 8, (x, y) => Math.exp(-(((y - 30 - x * .25) / 10) ** 2)));
+        p.glow(58, 38, 12, [1, .9, .85], 1.4, 3); p.spike(58, 38, [1, .95, .9], 1.3, 16); p.glow(30, 22, 5, [.8, .9, 1], 1, 2.5); p.glow(74, 52, 4, [1, .85, .8], .9, 2.5);
+      }
+      break;
+    case 'dust': {
+      deep(); p.neb(hex3('#3a3050'), hex3('#4a3a2a'), .9, 26, (x, y) => Math.exp(-(((y - 36 - Math.sin(x / 14) * 12) / 22) ** 2))); p.stars(320, .8);
+      p.each((x, y, i) => { const n = fbm(x / 8, y / 5, 5), b = (y - 36 - Math.sin(x / 14) * 12) / 8 + n * 1.3, lane = Math.exp(-b * b * 1.4); p.mul(i, 1 - .94 * lane); p.add(i, col, .45 * Math.exp(-(((Math.abs(b) - 1.05) / .32) ** 2))); });
+      break; }
+    case 'proto':
+      space('#2a1608', '#0c0c28', .35, 120);
+      p.glow(50, 36, 42, col, .4, 2);
+      p.each((x, y, i) => {
+        const dx = x - 50, dy = (y - 36) / .3, rd = Math.hypot(dx, dy); if (rd < 2.5 || rd > 46) return;
+        const gap = 1 - .85 * Math.exp(-(((rd - 13) / 1.5) ** 2)) - .8 * Math.exp(-(((rd - 22) / 1.7) ** 2)) - .7 * Math.exp(-(((rd - 31) / 2) ** 2));
+        const I = Math.pow(rd / 6, -1.05) * gap * (.8 + fbm(dx / 5, dy / 5, 3) * .6) * Math.exp(-((rd / 43) ** 6)) * (y < 36 ? .7 : 1);
+        p.add(i, mixc([1, .95, .85], col, cl01(rd / 18)), I * 1.5);
+      });
+      p.each((x, y, i) => { const w = 1 + Math.abs(y - 36) * .07; p.add(i, [.6, .8, 1], .45 * Math.exp(-(((x - 50) / w) ** 2)) * Math.exp(-Math.abs(y - 36) / 24) * (.6 + fbm(0, y / 3, 3) * .9)); });
+      p.glow(50, 36, 8, [1, .97, .9], 2.6, 2.4); p.spike(50, 36, [1, .95, .85], .9, 12);
+      break;
+    case 'star': {
+      const R = a[2], rays = a[3], bd = id === 'browndwarf';
+      space('#0e1020', '#0a1030', .18, 140);
+      p.glow(50, 36, R * 3.4, col, bd ? .35 : 1, 2.3); p.glow(50, 36, R * 1.7, mixc(col, [1, 1, 1], .4), bd ? .2 : .8, 2);
+      p.sphere(50, 36, R, bd
+        ? (lo, la) => mixc(scl(col, .5), mixc(col, [1, .8, .6], .3), cl01(.5 + Math.sin(la * 9 + fbm(lo * 2, la * 5, 3) * 3) * .45))
+        : (lo, la) => mixc(col, [1, 1, 1], cl01(.3 + fbm(lo * R * .8, la * R * .8, 3) * 1.1)), { emis: true, limb: .6, bright: bd ? .8 : 1.25 });
+      if (rays) { p.spike(50, 36, [1, 1, 1], 1.1, R * 2.6); }
+      break; }
+    case 'giant':
+      space('#2a0806', '#0a0a20', .25, 100);
+      p.glow(64, 46, 64, col, .75, 1.6);
+      p.sphere(64, 46, 40, (lo, la) => mixc([.55, .1, .04], [1, .8, .48], cl01(.45 + (fbm(lo * 3.2, la * 3.2, 4) + .5 * fbm(lo * 10, la * 10, 2, N2)) * 1.1)), { emis: true, limb: .75, bright: 1.2 });
+      p.glow(14, 18, 9, [.6, .75, 1], 1.6, 3); p.spike(14, 18, [.7, .8, 1], .7, 9);
+      break;
+    case 'neutron':
+      space('#081838', '#1a0a3a', .35, 150);
+      p.each((x, y, i) => { const dx = x - 50, dy = y - 36, rr = Math.hypot(dx, dy); if (rr < 3) return; const s = Math.abs(dx) / rr, Lv = rr / Math.max(.02, s * s), q = Math.log(Lv) * 3.2, f = 1 - Math.abs((((q % 1) + 1) % 1) * 2 - 1); p.add(i, col, .9 * Math.pow(f, 14) * Math.exp(-rr / 26)); });
+      p.glow(50, 36, 24, col, 1.1, 2.5); p.glow(50, 36, 5, [1, 1, 1], 3, 2); p.spike(50, 36, [.9, .95, 1], 1.2, 16);
+      break;
+    case 'pulsar':
+      space('#081a2a', '#2a0a2a', .3, 140);
+      p.neb(col, [1, .55, .3], 1.3, 8, (x, y) => Math.exp(-(((x - 50) / 26) ** 2 + ((y - 36) / 20) ** 2)), true);
+      p.glow(50, 36, 18, col, 1.2, 2.5); p.glow(50, 36, 4, [1, 1, 1], 3, 2);
+      break;
+    case 'bh':
+      deep(); p.neb(hex3('#221040'), hex3('#0a1a34'), .35, 20); p.stars(190);
+      paintBH(p, 50, 36, 13, 46, .2, 1.5, [[1, .95, .82], [1, .48, .14]]);
+      break;
+    case 'quasar':
+      deep(); p.neb(hex3('#1a1030'), hex3('#0a2030'), .3, 18); p.stars(150);
+      p.glow(50, 36, 44, [1, .85, .6], .5, 1.5);
+      p.each((x, y, i) => { const dy = y - 36, w = 1 + Math.abs(dy) * .05; p.add(i, [.65, .85, 1], 1.7 * Math.exp(-(((x - 50) / w) ** 2)) * Math.exp(-Math.abs(dy) / 40) * (.6 + .7 * Math.max(0, fbm(0, dy / 3, 3) + .3))); });
+      paintBH(p, 50, 36, 6, 30, .22, 2, [[1, 1, .92], [1, .6, .25]]);
+      p.glow(50, 36, 12, [1, .95, .85], 1.2, 2.5);
+      break;
+    case 'galaxy':
+      deep(); p.stars(130);
+      paintGalaxy(p, 50, 36, .55, 2, 44, [.72, .84, 1], [1, .9, .7]);
+      break;
+    case 'comet': {
+      deep(); p.neb(hex3('#0a1a2a'), hex3('#14102a'), .25, 20); p.stars(150);
+      const hx = 74, hy = 20, ux = -.74, uy = .67;
+      p.each((x, y, i) => {
+        const vx = x - hx, vy = y - hy, t = vx * ux + vy * uy, pp = -vx * uy + vy * ux; if (t <= 0) return;
+        const w1 = .5 + t * .045, I1 = Math.exp(-((pp / w1) ** 2)) * Math.exp(-t / 75) * (.5 + .9 * Math.max(0, fbm(t / 7, pp * 1.5, 3) + .2));
+        const pp2 = pp + .0045 * t * t, w2 = 1 + t * .14, I2 = Math.exp(-((pp2 / w2) ** 2)) * Math.exp(-t / 50);
+        p.add(i, [.5, .78, 1], I1 * 1.5); p.add(i, [1, .9, .72], I2 * .9);
+      });
+      p.glow(hx, hy, 10, [.75, 1, 1], 1.3, 2); p.glow(hx, hy, 2.5, [1, 1, 1], 3, 1.6);
+      break; }
+    case 'planet': {
+      const k2 = a[3], c1 = hex3(a[1]), c2 = hex3(a[2]);
+      deep(); p.neb(hex3('#101830'), hex3('#1a1028'), .22, 20); p.stars(160);
+      if (k2 === 0) p.sphere(50, 36, 24, (lo, la) => mixc([.1, .13, .2], [.32, .38, .52], cl01(.5 + fbm(lo * 3, la * 3, 5) * 1.6)), { L: [.88, -.25, .3], amb: .06, atmo: [.25, .45, .9], atmoW: 1.5, atmoK: .6 });
+      else if (k2 === 1) {
+        const ring = (front) => p.box(4, 20, 96, 52, (x, y, i) => {
+          const dx = x - 50, dy0 = y - 36, ca = Math.cos(-.2), sa = Math.sin(-.2), X = dx * ca + dy0 * sa, Y = -dx * sa + dy0 * ca, rr = Math.hypot(X, Y / .2);
+          if (rr < 29 || rr > 43 || (Y > 0) !== front) return; if (!front && Math.hypot(dx, dy0) < 24) return;
+          const dens = (.55 + .45 * Math.sin(rr * 2.4)) * (rr > 35 && rr < 36.4 ? .08 : 1) * cl01((43 - rr) * 2) * cl01((rr - 29) * 2);
+          p.put(i, scl([.92, .8, .6], 1.05), dens * .85);
+        });
+        ring(false);
+        p.sphere(50, 36, 24, (lo, la) => { const b = Math.sin(la * 13 + fbm(lo * 3, la * 3, 4) * 2.4); let c = mixc(scl(c2, .95), [.97, .87, .7], .5 + .5 * b); const sd = Math.hypot((lo - .45) * 1.4, (la - .32) * 3); if (sd < .35) c = mixc(c, [.8, .35, .2], cl01((.35 - sd) * 5)); return c; }, { L: [-.6, -.45, .66], amb: .03 });
+        ring(true);
+      } else p.sphere(50, 36, 24, earthTex(p), { L: [-.6, -.45, .66], amb: .02, atmo: [.35, .62, 1], atmoW: 1.6, night: cityLights(p) });
+      break; }
+    case 'whitehole':
+      p.sky([[0, '#101a38'], [1, '#0a1022']]); p.neb([.55, .65, 1], [.85, .75, 1], .55, 16); p.stars(80);
+      p.rays(50, 36, [.85, .92, 1], 1.3, 30, 9); p.glow(50, 36, 34, [.8, .9, 1], 1.1, 1.8); p.glow(50, 36, 9, [1, 1, 1], 4, 2); p.spike(50, 36, [1, 1, 1], 1.6, 30);
+      break;
+    case 'wormhole': {
+      deep(); p.neb(hex3('#1a1040'), hex3('#0a2040'), .35, 20); p.stars(170);
+      const R = 22;
+      p.box(52 - R - 3, 36 - R - 3, 52 + R + 3, 36 + R + 3, (x, y, i) => {
+        const dx = x - 52, dy = y - 36, d = Math.hypot(dx, dy), q = d / R;
+        if (q < 1) {
+          const w = 1 / (q + .25), n = fbm(dx * w / 5 + 30, dy * w / 5, 5), t = cl01(.5 + fbm(dx * w / 9, dy * w / 9 + 5, 3, N2) * 2);
+          p.put(i, scl(mixc([.15, .5, .6], [.85, .55, .25], t), .15 + Math.max(0, n + .2) * 1.6 * (1 - q * .5)), cl01((1 - q) * R * PS_));
+          if (N2(dx * w * 3, dy * w * 3) > .52) p.add(i, [1, .95, .8], 1.5);
+        }
+        p.add(i, mixc(col, [1, 1, 1], .5), 1.4 * Math.exp(-(((q - 1) / .035) ** 2)) + .35 * Math.exp(-(((q - 1) / .15) ** 2)));
+      });
+      break; }
+    case 'binary':
+      space('#24180a', '#0a1838', .4, 150);
+      break;
+    case 'nova':
+      deep(); p.stars(130);
+      p.each((x, y, i) => {
+        const dx = x - 50, dy = y - 36, d = Math.hypot(dx, dy), th = Math.atan2(dy, dx), n = fbm(x / 5, y / 5, 5), R = 24 + n * 8;
+        const shell = Math.exp(-(((d - R) / 4.5) ** 2)) * (.4 + Math.max(0, n) * 2.6), fil = Math.pow(cl01(.5 + fbm(th * 8, d / 12, 3, N2) * 1.8), 6) * Math.exp(-d / 28);
+        p.add(i, mixc([1, .85, .55], [1, .32, .18], cl01(d / 30)), shell * 1.3 + fil * 1.2);
+      });
+      p.glow(50, 36, 16, [1, .9, .7], 1.6, 2); p.glow(50, 36, 4, [1, 1, 1], 3, 1.5); p.spike(50, 36, [1, .95, .85], 1.4, 22);
+      break;
+    case 'roche':
+      space('#1a102a', '#0a1020', .3, 130);
+      p.glow(92, 36, 34, [1, .8, .55], 1.3, 1.7); p.glow(92, 36, 10, [1, 1, .9], 2.5, 2);
+      p.sphere(40, 36, 13, (lo, la) => { const cr = 1 - Math.abs(fbm(lo * 3.5, la * 3.5, 4, N2)); const base = mixc([.3, .2, .14], [.7, .55, .4], cl01(.5 + fbm(lo * 3, la * 3, 4) * 1.5)); return cr > .9 ? mixc(base, [1, .55, .15], cl01((cr - .9) * 14)) : base; }, { L: [.85, -.15, .5], amb: .08 });
+      p.box(26, 22, 54, 50, (x, y, i) => { const dx = (x - 40) / 13, dy = (y - 36) / 13; if (dx * dx + dy * dy < 1 && 1 - Math.abs(fbm((x - 40) / 4, (y - 36) / 4, 4, N2)) > .93) p.add(i, [1, .5, .12], .8); });
+      break;
+    case 'grb':
+      space('#0a1a30', '#1a0a2a', .5, 140);
+      p.glow(50, 36, 26, col, 1, 2);
+      break;
+    case 'extinct':
+      p.sky([[0, '#140402'], [.35, '#3a0e04'], [.72, '#b8380c'], [.82, '#ff7a20'], [1, '#1a0602']]);
+      p.dark(.75, 9, (x, y) => cl01(1 - y / 60));
+      p.glow(64, 56, 42, [1, .45, .12], 1.1, 1.6);
+      p.hills(57, 9, 22, '#120604', '#050202', 2);
+      p.motes(90, [1, .55, .2], .5, .22);
+      p.box(8, 0, 64, 56, (x, y, i) => { const ux = .69, uy = .72, vx = x - 58, vy = y - 50, t = -(vx * ux + vy * uy), pp = -vx * uy + vy * ux; if (t < 0) return; const w = .6 + t * .05; p.add(i, mixc([1, .95, .8], [1, .45, .1], cl01(t / 30)), 1.8 * Math.exp(-((pp / w) ** 2)) * Math.exp(-t / 40)); });
+      p.glow(58, 50, 10, [1, .8, .5], 1.6, 2);
+      break;
+    case 'flare': {
+      deep(); p.stars(100);
+      p.each((x, y, i) => { const d = Math.hypot(x - 50, y - 120); if (d > 70) { const th = Math.atan2(y - 120, x - 50); p.add(i, col, 1.2 * Math.exp(-(d - 70) / 4) * (.5 + Math.max(0, fbm(th * 60, d / 4, 3)) * 1.6) + .5 * Math.exp(-(d - 70) / 14)); } });
+      p.sphere(50, 120, 70, (lo, la) => mixc([1, .4, .08], [1, .92, .5], cl01(.45 + fbm(lo * 30, la * 30, 3) * 1.3)), { emis: true, limb: .5, bright: 1.25 });
+      const qb = (t, a0, a1, a2) => (1 - t) * (1 - t) * a0 + 2 * (1 - t) * t * a1 + t * t * a2;
+      for (let s = 0; s <= 70; s++) { const t = s / 70, seg = t < .5, u = seg ? t * 2 : (t - .5) * 2; const X = seg ? qb(u, 26, 30, 60) : qb(u, 60, 78, 72), Y = seg ? qb(u, 54, 6, 14) : qb(u, 14, 20, 52); p.glow(X + (r() - .5) * 1.5, Y + (r() - .5) * 1.5, 4.5, [1, .55, .2], .32, 2); }
+      break; }
+    case 'tidal':
+      space('#1a1430', '#0a1028', .35, 140);
+      p.glow(10, 36, 36, [1, .82, .5], 1.1, 1.6);
+      p.sphere(64, 36, 16, (lo, la) => mixc([.35, .2, .12], [.95, .62, .32], cl01(.5 + fbm(lo * 4, la * 4, 4) * 1.6 - Math.max(0, lo) * .4)), { L: [-1, 0, .05], amb: .03, sun: 1.3, atmo: [1, .7, .4], atmoW: 1, atmoK: .5, night: (lo, la) => lo > .3 && N2(lo * 20, la * 20) > .45 ? [.3, .5, 1] : null });
+      break;
+    case 'asteroid':
+      deep(); p.neb(hex3('#10183a'), hex3('#2a1020'), .25, 20); p.stars(150);
+      p.sphere(30, 96, 50, earthTex(p, 3), { L: [.4, -.8, .45], amb: .02, atmo: [.35, .62, 1], atmoW: 2, night: cityLights(p) });
+      break;
+    case 'pansp':
+      space('#0a2a1a', '#0a1030', .45, 140);
+      break;
+    case 'lens':
+      deep(); p.stars(150);
+      for (let s = 0; s < 9; s++) p.glow(50 + (r() - .5) * 26, 36 + (r() - .5) * 18, 6 + r() * 8, [1, .85, .55], .45 + r() * .4, 2.2);
+      p.glow(50, 36, 30, [1, .8, .5], .35, 1.6);
+      p.each((x, y, i) => { const dx = x - 50, dy = y - 36, d = Math.hypot(dx, dy), th = Math.atan2(dy, dx); const arc = Math.pow(Math.max(0, Math.cos(th * 2 + .6)), 3); p.add(i, [.55, .75, 1], 1.4 * arc * Math.exp(-(((d - 21) / 1.3) ** 2)) * (.6 + fbm(th * 4, 1, 3) * 1.2)); });
+      break;
+    case 'eq': {
+      const ev = c.t === 'evt';
+      p.sky([[0, ev ? '#26081a' : '#0a1438'], [1, '#04050d']]);
+      p.neb(ev ? [.9, .25, .4] : [.25, .38, .95], ev ? [.5, .2, .75] : [.55, .3, .9], .5, 19, (x, y) => .3 + .7 * cl01(Math.abs(y - 38) / 22 + Math.abs(x - 50) / 60));
+      p.stars(110, .7);
+      p.glow(50, 38, 30, ev ? [1, .5, .6] : [.55, .7, 1], .4, 1.8);
+      break; }
+    case 'soup':
+      p.sky([[0, '#1a4a3a'], [.45, '#0c2c22'], [1, '#05140e']]); p.neb([.25, .55, .3], [.4, .45, .2], .4, 12);
+      p.rays(80, -10, [.95, 1, .6], .55, 55); p.glow(28, 76, 30, [1, .45, .1], 1, 1.6); p.motes(80, [.8, 1, .7], .2);
+      break;
+    case 'prok': micro('#2a8a5a', '#1a4a8a'); break;
+    case 'cyano': micro('#1a9a5a', '#4aa02a'); break;
+    case 'euk': micro('#2a7a9a', '#5a2a8a'); break;
+    case 'tardi': micro('#6a8a3a', '#3a5a2a'); break;
+    case 'myco': p.sky([[0, '#0a0c08'], [1, '#1c140a']]); p.neb([.35, .25, .12], [.2, .18, .1], .5, 9); p.bokeh(20, [[.4, 1, .6], [.4, .8, 1], [.8, 1, .5]], 1, 4, .35); break;
+    case 'jelly': p.sky([[0, '#0c1c48'], [.5, '#060c26'], [1, '#02030a']]); p.rays(50, -30, [.5, .7, 1], .3, 50); p.motes(120, [.8, .9, 1], .25, .2); p.bokeh(10, [[1, .5, .8], [.4, .7, 1]], 2, 6, .15); break;
+    case 'trilo': p.each((x, y, i) => { const n = fbm(x / 4, y / 4, 5), rip = Math.sin(x * .9 + y * .3 + fbm(x / 12, y / 12, 3) * 5) * .07; p.put(i, scl([.48, .38, .26], .55 + n * .7 + rip)); }); p.caust(.5, 72, [1, .95, .8]); break;
+    case 'fish': ocean('#2a7aaa', '#0c3a62', '#03101f', .6); break;
+    case 'whale': ocean('#1a4a7a', '#06203e', '#020812', .45); break;
+    case 'coral': ocean('#3ab8d0', '#127090', '#06283c', .7); p.hills(62, 6, 20, '#a8946a', '#4a3a24', 5); break;
+    case 'amph': p.sky([[0, '#1a2a22'], [.5, '#3a5a3a'], [.7, '#1a3020'], [1, '#08140c']]); p.glow(60, 40, 50, [.7, .85, .6], .35, 1.3); p.hills(40, 14, 14, '#0e1e12', '#122a18', 1); p.hills(53, 4, 30, '#1c3a22', '#0a1a10', 4); p.each((x, y, i) => { if (y > 60) p.add(i, [.5, .7, .5], .12 * (1 + Math.sin(y * 6 + fbm(x / 6, y, 2) * 6))); }); break;
+    case 'reptile': {
+      const apex = id === 'apex';
+      p.sky([[0, apex ? '#2a0e18' : '#24183a'], [.4, apex ? '#902a1a' : '#8a3a2a'], [.65, apex ? '#ff6a2a' : '#f0943a'], [1, '#2a1408']]);
+      p.glow(80, 14, 30, [1, .7, .35], 1, 1.6); p.glow(80, 14, 6, [1, .95, .8], 2.5, 1.5);
+      p.hills(38, 18, 10, '#3a1a20', '#2a1418', 3);
+      p.box(56, 10, 92, 50, (x, y, i) => { const h = 22 + Math.abs(x - 74) * 1.3; if (y > h) p.put(i, [.16, .08, .08], cl01((y - h) * PS_)); });
+      p.glow(74, 22, 8, [1, .5, .2], .8, 2);
+      p.hills(58, 5, 18, '#2a2a12', '#141408', 6);
+      break; }
+    case 'mammal':
+      p.sky([[0, '#04071a'], [.6, '#121c38'], [.78, '#2a2a3a'], [1, '#100c06']]); p.stars(120, .6, false);
+      p.glow(82, 12, 22, [.8, .85, 1], .45, 1.8); p.sphere(82, 12, 4, (lo, la) => mixc([.7, .7, .68], [.95, .95, .9], cl01(.5 + fbm(lo * 4, la * 4, 3) * 2)), { L: [-.4, -.2, .9], amb: .05 });
+      p.hills(50, 8, 16, '#1a160e', '#0c0a06', 2); p.hills(57, 3, 30, '#2a2014', '#120e08', 7);
+      break;
+    case 'primate':
+      p.sky([[0, '#2a1a3a'], [.42, '#c0603a'], [.62, '#ffb060'], [1, '#2a1a0c']]);
+      p.glow(74, 22, 40, [1, .7, .35], .9, 1.5); p.glow(74, 22, 8, [1, .95, .75], 2.5, 1.6);
+      p.hills(52, 6, 24, '#5a3020', '#3a2014', 1); p.hills(60, 3, 30, '#2a1c10', '#120c06', 8);
+      break;
+    case 'sapiens':
+      deep('#02030a', '#0a0c1e');
+      p.neb([.6, .55, .8], [1, .8, .6], 1.1, 9, (x, y) => Math.exp(-(((y - 64 + x * .55) / 13) ** 2)), true); p.stars(260, .9);
+      p.glow(50, 80, 40, [.4, .5, .9], .4, 1.5);
+      break;
+    case 'insect': case 'flower':
+      p.sky([[0, '#3a7ab8'], [.45, '#a8d0e0'], [.6, '#5a8a3a'], [1, '#1a3a12']]); p.glow(80, 8, 40, [1, .95, .8], .9, 1.6);
+      p.bokeh(18, [[1, .55, .8], [1, .85, .3], [1, 1, 1], [.7, .5, 1]], 2, 7, .35); p.hills(60, 4, 14, '#3a6a2a', '#14300e', 3);
+      break;
+    case 'agri':
+      p.sky([[0, '#2a3a6a'], [.3, '#d0805a'], [.45, '#ffd080'], [.47, '#8a7a4a'], [1, '#4a3418']]); p.glow(76, 16, 30, [1, .8, .45], 1, 1.6); p.glow(76, 16, 6, [1, .97, .85], 2.4, 1.5);
+      p.hills(30, 5, 18, '#5a6a8a', '#7a6a50', 2);
+      break;
+    case 'indus':
+      p.sky([[0, '#1c1612'], [.45, '#6a3418'], [.7, '#c86a30'], [1, '#1a1410']]);
+      p.dark(.6, 10, (x, y) => cl01(1 - y / 50)); p.glow(70, 60, 44, [1, .5, .2], .9, 1.6); p.motes(40, [1, .7, .3], .35);
+      break;
+    case 'space': case 'elevator': {
+      deep(); p.neb(hex3('#0a1838'), hex3('#18102a'), .25, 20); p.stars(170);
+      const big = kind === 'elevator';
+      p.sphere(big ? 50 : 22, big ? 100 : 70, big ? 44 : 34, earthTex(p, big ? 8 : 1), { L: big ? [.5, -.75, .43] : [.7, -.6, .4], amb: .02, atmo: [.35, .62, 1], atmoW: 2, night: cityLights(p) });
+      break; }
+    case 'ftl':
+      p.sky([[0, '#02040c'], [1, '#040818']]);
+      p.each((x, y, i) => { const dx = x - 50, dy = (y - 36) / .7, d = Math.hypot(dx, dy), th = Math.atan2(dy, dx), n = N2(th * 26, 2.7) + .5 * N2(th * 60, 8.1); const I = Math.pow(Math.max(0, n + .2), 3) * cl01(d / 8) * Math.exp(-d / 70) * 4; p.add(i, mixc(col, [1, 1, 1], cl01(1 - d / 30)), I); p.add(i, [.2, .35, .9], .5 * Math.exp(-d / 40)); });
+      p.glow(50, 36, 14, [.8, .95, 1], 2, 2);
+      break;
+    case 'time':
+      deep();
+      p.each((x, y, i) => { const dx = x - 50, dy = y - 36, d = Math.hypot(dx, dy) + .5, th = Math.atan2(dy, dx) + Math.log(d) * 1.6; const n = fbm(Math.cos(th) * 3 + d / 9, Math.sin(th) * 3, 4); p.add(i, mixc([1, .78, .35], [.55, .3, .85], cl01(d / 34)), Math.max(0, n + .25) * 1.6 * Math.exp(-d / 30)); });
+      p.stars(100); p.glow(50, 36, 10, [1, .9, .6], 1.6, 2);
+      break;
+    case 'truman':
+      p.sky([[0, '#1a4a90'], [.65, '#8ac0e8'], [.82, '#4a7a4a'], [1, '#16301a']]);
+      p.each((x, y, i) => { if (y < 50) { const cl = fbm(x / 14, y / 6, 5, N2); if (cl > .05) p.put(i, [1, 1, 1], cl01((cl - .05) * 3) * .85); } });
+      p.glow(20, 12, 20, [1, .95, .8], 1, 1.8); p.hills(58, 4, 20, '#3a6a3a', '#163018', 2);
+      break;
+    case 'dyson':
+      deep(); p.neb(hex3('#2a1a08'), hex3('#0a1030'), .3, 20); p.stars(150);
+      p.glow(50, 36, 34, col, 1.3, 2); p.sphere(50, 36, 8, (lo, la) => mixc(col, [1, 1, 1], cl01(.4 + fbm(lo * 8, la * 8, 3))), { emis: true, bright: 1.4 });
+      break;
+    case 'empire':
+      deep(); p.stars(130);
+      paintGalaxy(p, 50, 36, .6, 3, 42, [.6, .8, 1], [1, .92, .75]);
+      break;
+    default: return null;
+  }
+  return p.out();
+}
+const picCache = {}, picQ = [], BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+let picBusy = false;
+const picOf = id => id in picCache ? picCache[id] : (picCache[id] = (() => { try { return FAST ? null : paintArt(id); } catch (e) { return null; } })());
+// 그림은 한 번에 몇 장씩 나눠 그리고, 다 그린 카드는 화면에 있는 그림을 바로 바꿔 끼운다(도감을 열 때 멈추지 않게)
+function needPic(id) { if (id in picCache || picQ.includes(id)) return; picQ.push(id); if (!picBusy) { picBusy = true; setTimeout(picRun, 0); } }
+function picRun() {
+  const t0 = performance.now();
+  while (picQ.length && performance.now() - t0 < 20) { const id = picQ.shift(); picOf(id); delete artCache[id]; document.querySelectorAll(`image[data-pic="${id}"]`).forEach(e => e.setAttribute('href', picCache[id] || BLANK)); }
+  if (picQ.length) setTimeout(picRun, 12); else picBusy = false;
+}
+function warmPics() { if (!FAST) setTimeout(() => Object.keys(CARDS).forEach(needPic), 500); }
+const twk = (r, n) => { let s = ''; for (let i = 0; i < n; i++) s += `<circle class="tw" style="animation-delay:-${(r() * 3).toFixed(2)}s" cx="${(r() * 100).toFixed(1)}" cy="${(r() * 72).toFixed(1)}" r="${(r() * .4 + .35).toFixed(2)}" fill="#fff" opacity="${(r() * .5 + .4).toFixed(2)}"/>`; return s; };
 function art(id) {
   const c = D(id), a = c.art, k = a[0], r = rng(id), g = 'g' + id;
   let bg = `<rect width="100" height="72" fill="#05070f"/>`, s = '', defs = '';
@@ -614,6 +1050,48 @@ function art(id) {
       else if (motif === 'bubble') s += `<circle cx="64" cy="40" r="26" fill="#8cb4ff" opacity=".08" stroke="${lc}" stroke-width=".8"/><circle cx="64" cy="40" r="16" fill="#8cb4ff" opacity=".1"/>`;
       s = `<g class="spinv" style="--sd:90s">${s}</g>`;
       s += `<text class="glowt" x="50" y="40" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="${Math.min(14, 95 / eq.length).toFixed(1)}" font-weight="600" fill="#e8f0ff">${esc(eq)}</text>`; break; }
+  }
+  if (!FAST && !(id in picCache)) needPic(id);
+  const pic = picCache[id];
+  if (!FAST && pic !== null) {
+    bg = `<rect width="100" height="72" fill="#05070f"/><image data-pic="${id}" href="${pic || BLANK}" x="0" y="0" width="100" height="72" preserveAspectRatio="xMidYMid slice"/>`;
+    const cut = (...xs) => { xs.forEach(x => { s = s.split(x).join(''); }); return s; };
+    switch (k) {
+      case 'cloud': s = `<g opacity=".35">${s}</g>`; break;
+      case 'dust': s = `<g opacity=".45">${s}</g>`; break;
+      case 'proto': s = twk(r, 8) + `<circle class="pulse" cx="50" cy="36" r="14" fill="url(#${g})" opacity=".45"/><ellipse class="flow thin" cx="50" cy="36" rx="30" ry="9" fill="none" stroke="#ffe0b0" stroke-width=".5" opacity=".6"/><ellipse class="flow thin r" cx="50" cy="36" rx="18" ry="5.4" fill="none" stroke="#fff" stroke-width=".4" opacity=".5"/>`; break;
+      case 'star': s = s.replace(/<circle cx="50" cy="36" r="[\d.]+" fill="#[0-9a-f]+"\/><circle [^>]*opacity="\.35"\/>/, '').replace('opacity=".9"/>', 'opacity=".3"/>'); break;
+      case 'giant': s = twk(r, 6) + `<circle class="pulse" cx="64" cy="46" r="58" fill="url(#${g})" opacity=".22"/>`; break;
+      case 'neutron': cut(`<circle cx="50" cy="36" r="22" fill="url(#${g})"/>`); break;
+      case 'pulsar': cut(`<circle cx="50" cy="36" r="16" fill="url(#${g})"/>`); break;
+      case 'bh': s = twk(r, 10) + `<ellipse class="pulse" cx="50" cy="36" rx="40" ry="8" fill="url(#${g})" opacity=".25"/><path class="flow thin" d="M4 36 A46 9.2 0 0 0 96 36" fill="none" stroke="#fff4e0" stroke-width=".5" opacity=".3"/><path class="flow thin r" d="M22 36 A28 5.6 0 0 0 78 36" fill="none" stroke="#fff" stroke-width=".4" opacity=".3"/>`; break;
+      case 'quasar': s = twk(r, 8) + `<rect class="flick" x="48.6" y="-4" width="2.8" height="80" fill="url(#${g}j)" opacity=".55"/><path class="flow thin" d="M20 36 A30 6.6 0 0 0 80 36" fill="none" stroke="#fff3c0" stroke-width=".5" opacity=".6"/>`; break;
+      case 'galaxy': cut(`<ellipse cx="50" cy="36" rx="6" ry="4" fill="#fff6dc"/>`, `<circle cx="50" cy="36" r="34" fill="url(#${g})" opacity=".35"/>`); s = `<g opacity=".45">${s}</g>`; break;
+      case 'comet': s = twk(r, 8) + `<path class="flick" d="M72 18 Q40 40 4 70 L14 72 Q46 46 76 22Z" fill="url(#${g})" opacity=".18"/><circle class="pulse" cx="74" cy="20" r="2" fill="#fff" opacity=".9"/>`; break;
+      case 'planet': s = twk(r, 10); break;
+      case 'whitehole': cut('<rect width="100" height="72" fill="#0a1020"/>', `<circle cx="50" cy="36" r="34" fill="url(#${g})"/>`); s = `<g opacity=".4">${s}</g>`; break;
+      case 'wormhole': s = twk(r, 8) + `<g class="breathe"><circle cx="52" cy="36" r="23" fill="none" stroke="${col}" stroke-width=".6" opacity=".55"/><circle cx="52" cy="36" r="26" fill="none" stroke="${col}" stroke-width=".4" opacity=".25"/></g>`; break;
+      case 'nova': s = s.replace(`<circle class="pulse" cx="50" cy="36" r="34" fill="url(#${g})"/>`, `<circle class="pulse" cx="50" cy="36" r="20" fill="url(#${g})" opacity=".35"/>`).replace('<g class="burst">', '<g class="burst" opacity=".45">'); break;
+      case 'roche': cut(`<circle cx="88" cy="36" r="22" fill="url(#${g}s)"/><circle cx="40" cy="36" r="13" fill="url(#${g})"/>`); defs += `<radialGradient id="${g}d" cx=".7" cy=".4"><stop offset="0" stop-color="#ffe0b0"/><stop offset=".5" stop-color="#8a6a4a"/><stop offset="1" stop-color="#1a120a"/></radialGradient>`; s = s.split('fill="#a88060"').join(`fill="url(#${g}d)"`); break;
+      case 'extinct': cut('<path class="flow" d="M14 4 L58 50" stroke="#ffcf80" stroke-width="3"/>', `<circle cx="64" cy="54" r="30" fill="url(#${g})" opacity=".8"/>`, '<path d="M0 58 Q50 50 100 58 V72 H0Z" fill="#100604"/>'); break;
+      case 'flare': cut(`<circle cx="50" cy="120" r="70" fill="url(#${g})"/>`); s = s.replace('stroke="#ffcf60" stroke-width="5" fill="none" opacity=".75"', 'stroke="#ffcf60" stroke-width="2.4" fill="none" opacity=".35"').replace('stroke="#fff" stroke-width="1.4" fill="none"/>', 'stroke="#fff" stroke-width=".7" fill="none" opacity=".55"/>'); break;
+      case 'tidal': cut(`<circle cx="10" cy="36" r="30" fill="url(#${g})"/>`, `<circle cx="64" cy="36" r="16" fill="url(#${g}p)" stroke="${col}" stroke-width=".6"/>`); break;
+      case 'asteroid': cut(`<circle cx="30" cy="96" r="50" fill="url(#${g}p)"/>`); defs += `<radialGradient id="${g}k" cx=".7" cy=".3"><stop offset="0" stop-color="#d8b890"/><stop offset=".6" stop-color="#5a4a3a"/><stop offset="1" stop-color="#1a1410"/></radialGradient>`; s = s.replace('fill="#6a5a4a" stroke="#ffcf80" stroke-width="1"', `fill="url(#${g}k)" stroke="#ffcf80" stroke-width=".5"`); break;
+      case 'space': cut(`<circle cx="22" cy="70" r="34" fill="url(#${g})"/>`); break;
+      case 'elevator': cut(`<circle cx="50" cy="100" r="44" fill="url(#${g})"/>`); break;
+      case 'empire': cut(`<circle cx="50" cy="36" r="34" fill="url(#${g})" opacity=".3"/>`); break;
+      case 'dyson': s = s.replace(`<circle class="pulse" cx="50" cy="36" r="26" fill="url(#${g})"/>`, `<circle class="pulse" cx="50" cy="36" r="22" fill="url(#${g})" opacity=".35"/>`); break;
+      case 'lens': s = s.split('stroke-width="2.4"').join('stroke-width="1"'); cut('<circle cx="50" cy="36" r="9" fill="#000" stroke="#ffd9a0" stroke-width="1"/>'); s = `<g opacity=".55">${s}</g>`; break;
+      case 'indus': cut(`<circle cx="70" cy="60" r="40" fill="url(#${g})"/>`); break;
+      case 'soup': cut('<circle cx="80" cy="12" r="5" fill="#ffcf80" opacity=".7"/>'); break;
+      case 'mammal': cut('<circle cx="82" cy="12" r="4" fill="#e8e0c8" opacity=".6"/>'); break;
+    }
+  }
+  // 생물·문명 그림: 평면 색 대신 위는 밝고 아래는 어두운 입체 그라데이션
+  if ((c.t === 'life' || c.t === 'civ') && typeof col === 'string' && col[0] === '#') {
+    const C3 = hex3(col), h2 = v => '#' + v.map(x => Math.round(cl01(x) * 255).toString(16).padStart(2, '0')).join('');
+    defs += `<linearGradient id="${g}F" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${h2(mixc(C3, [1, 1, 1], .45))}"/><stop offset=".5" stop-color="${col}"/><stop offset="1" stop-color="${h2(scl(C3, .45))}"/></linearGradient>`;
+    s = s.split(`fill="${col}"`).join(`fill="url(#${g}F)" stroke="${h2(mixc(C3, [1, 1, 1], .6))}" stroke-width=".35" stroke-opacity=".6"`);
   }
   return `<svg viewBox="0 0 100 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${defs}</defs>${bg}${s}</svg>`;
 }
@@ -1678,6 +2156,7 @@ $('board').addEventListener('click', e => {
 })();
 
 renderTitle();
+if (!FAST) warmPics();
 if (QS.has('debug')) window.__dbg = { get G() { return G; }, P, place, mkInst, render, LAW };
 
 /* 자동 시험: ?autotest=N 이면 컴퓨터끼리 N판을 빠르게 두고 결과를 남긴다 */
