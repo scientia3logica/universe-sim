@@ -190,9 +190,9 @@ a{color:var(--cool)}
 .card svg .spin{transform-box:fill-box;transform-origin:center;animation:spin var(--sd,24s) linear infinite}
 .card svg .spinv{transform-box:view-box;transform-origin:50px 36px;animation:spin var(--sd,24s) linear infinite}
 .card svg .pan{animation:pan var(--sd,60s) linear infinite}
-.card svg .breath2{animation:breath2 7s ease-in-out infinite}
-@keyframes pan{to{transform:translateX(var(--dx,-100px))}}
-@keyframes breath2{50%{opacity:.55}}
+.card svg .breath2{animation:breath2 4s ease-in-out infinite}
+@keyframes pan{to{transform:translateX(-100px)}}
+@keyframes breath2{50%{opacity:.35}}
 .card svg .spinv0{transform-box:view-box;transform-origin:0 0;animation:spin var(--sd,24s) linear infinite}
 .card svg .rev{animation-direction:reverse}
 .card svg .flow{stroke-dasharray:12 3;animation:flow 4.2s linear infinite}.card svg .flow.thin{stroke-dasharray:3 9;stroke-linecap:round}.card svg .flow.r{animation-direction:reverse}
@@ -211,7 +211,7 @@ a{color:var(--cool)}
 .card svg .burst{transform-box:view-box;transform-origin:50px 36px;animation:burst 2.6s ease-out infinite}
 .card svg .ring{transform-box:fill-box;transform-origin:center;animation:ringA 2.6s ease-out infinite}
 .card svg .glowt{animation:glowt 3s ease-in-out infinite}
-.card svg .kb{transform-box:view-box;transform-origin:50px 36px;animation:kb 16s ease-in-out infinite alternate}
+.card svg .kb{transform-box:view-box;transform-origin:50px 36px;animation:kb 10s ease-in-out infinite alternate}
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.07) translate(-1px,.6px)}}
 @keyframes tw{50%{opacity:.08}}
 @keyframes pulseA{50%{transform:scale(1.1);opacity:.75}}
@@ -244,7 +244,7 @@ a{color:var(--cool)}
 @keyframes holo{from{background-position:120% 120%}to{background-position:-60% -60%}}
 .card .art::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;opacity:var(--sh,0);background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.35),transparent 45%);mix-blend-mode:overlay;transition:opacity .2s}
 .det .big .card,.hero .card{transition:transform .12s ease-out}
-.glist .card:not(:hover) svg *,.glist .card:not(:hover)::after,.glist .card:not(:hover) .art::after,.glist .card:not(:hover) .nm::after,#hand .card:not(:hover) .nm::after{animation-play-state:paused!important}
+.glist .card:not(:hover)::after,.glist .card:not(:hover) .art::after,.glist .card:not(:hover) .nm::after,#hand .card:not(:hover) .nm::after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
 </style>
 </head>
@@ -913,32 +913,32 @@ const layCache = {};
 function layerSpec(id) {
   const c = D(id), a = c.art, k = a[0], col = typeof a[1] === 'string' && a[1][0] === '#' ? a[1] : '#cfe0ff';
   switch (k) {
-    case 'galaxy': return { t: 'swirl', cx: 50, cy: 36, R: 46, k: .55, s: 110, o: .6, col: '#d8e6ff' };
-    case 'empire': return { t: 'swirl', cx: 50, cy: 36, R: 44, k: .6, s: 130, o: .55, col: '#d8e6ff' };
-    case 'bh': return { t: 'swirl', cx: 50, cy: 36, R: 46, k: .2, s: 22, o: .85, col: '#ffc884', hole: 13.2, rin: .3 };
-    case 'quasar': return { t: 'swirl', cx: 50, cy: 36, R: 30, k: .22, s: 12, o: .85, col: '#fff0c8', hole: 6.2, rin: .24 };
-    case 'proto': return { t: 'swirl', cx: 50, cy: 36, R: 34, k: .36, s: 50, o: .55, col: '#ffc890', rin: .12 };
-    case 'whitehole': return { t: 'swirl', cx: 50, cy: 36, R: 36, k: 1, s: 80, o: .4, col: '#e4eeff', rev: 1 };
-    case 'wormhole': return { t: 'swirl', cx: 52, cy: 36, R: 27, k: 1, s: 36, o: .45, col, rin: .2 };
-    case 'time': return { t: 'swirl', cx: 50, cy: 36, R: 34, k: 1, s: 60, o: .35, col: '#ffe0a0', rev: 1 };
-    case 'star': return { t: 'boil', cx: 50, cy: 36, R: a[2], s: 90, o: .55, col };
-    case 'giant': return { t: 'boil', cx: 64, cy: 46, R: 40, s: 200, o: .5, col: '#ffb070' };
-    case 'dyson': return { t: 'boil', cx: 50, cy: 36, R: 8, s: 60, o: .55, col };
-    case 'binary': return { t: 'boil', cx: 34, cy: 40, R: 7, s: 70, o: .55, col };
-    case 'flare': return { t: 'boil', cx: 50, cy: 120, R: 70, s: 300, o: .5, col: '#ffd070' };
-    case 'planet': return a[3] === 1 ? { t: 'planet', cx: 50, cy: 36, R: 24, s: 70, o: .45, col: '#fff0d8', lx: -.6, ly: -.45, band: 1 }
-      : { t: 'planet', cx: 50, cy: 36, R: 24, s: 90, o: a[3] === 0 ? .25 : .6, col: '#ffffff', lx: a[3] === 0 ? .88 : -.6, ly: a[3] === 0 ? -.25 : -.45 };
-    case 'space': return { t: 'planet', cx: 22, cy: 70, R: 34, s: 120, o: .6, col: '#ffffff', lx: .7, ly: -.6 };
-    case 'elevator': return { t: 'planet', cx: 50, cy: 100, R: 44, s: 150, o: .6, col: '#ffffff', lx: .5, ly: -.75 };
-    case 'asteroid': return { t: 'planet', cx: 30, cy: 96, R: 50, s: 160, o: .6, col: '#ffffff', lx: .4, ly: -.8 };
-    case 'tidal': return { t: 'planet', cx: 64, cy: 36, R: 16, s: 50, o: .35, col: '#ffd8b0', lx: -1, ly: 0, band: 1 };
-    case 'fish': case 'whale': case 'coral': case 'jelly': case 'trilo': return { t: 'caust', s: 26, o: k === 'trilo' ? .35 : .5, col: k === 'trilo' ? '#fff4d8' : '#d8f4ff', top: k === 'trilo' ? 0 : 1 };
-    case 'cloud': case 'dust': return { t: 'drift', s: 70, o: .55, col, sc: 3, y0: 0, y1: 72 };
+    case 'galaxy': return { t: 'swirl', cx: 50, cy: 36, R: 46, k: .55, s: 38, o: 0.81, col: '#d8e6ff' };
+    case 'empire': return { t: 'swirl', cx: 50, cy: 36, R: 44, k: .6, s: 46, o: 0.74, col: '#d8e6ff' };
+    case 'bh': return { t: 'swirl', cx: 50, cy: 36, R: 46, k: .2, s: 8, o: 0.95, col: '#ffc884', hole: 13.2, rin: .3 };
+    case 'quasar': return { t: 'swirl', cx: 50, cy: 36, R: 30, k: .22, s: 6, o: 0.95, col: '#fff0c8', hole: 6.2, rin: .24 };
+    case 'proto': return { t: 'swirl', cx: 50, cy: 36, R: 34, k: .36, s: 18, o: 0.74, col: '#ffc890', rin: .12 };
+    case 'whitehole': return { t: 'swirl', cx: 50, cy: 36, R: 36, k: 1, s: 28, o: 0.54, col: '#e4eeff', rev: 1 };
+    case 'wormhole': return { t: 'swirl', cx: 52, cy: 36, R: 27, k: 1, s: 13, o: 0.61, col, rin: .2 };
+    case 'time': return { t: 'swirl', cx: 50, cy: 36, R: 34, k: 1, s: 21, o: 0.47, col: '#ffe0a0', rev: 1 };
+    case 'star': return { t: 'boil', cx: 50, cy: 36, R: a[2], s: 31, o: 0.74, col };
+    case 'giant': return { t: 'boil', cx: 64, cy: 46, R: 40, s: 70, o: 0.68, col: '#ffb070' };
+    case 'dyson': return { t: 'boil', cx: 50, cy: 36, R: 8, s: 21, o: 0.74, col };
+    case 'binary': return { t: 'boil', cx: 34, cy: 40, R: 7, s: 24, o: 0.74, col };
+    case 'flare': return { t: 'boil', cx: 50, cy: 120, R: 70, s: 105, o: 0.68, col: '#ffd070' };
+    case 'planet': return a[3] === 1 ? { t: 'planet', cx: 50, cy: 36, R: 24, s: 24, o: 0.61, col: '#fff0d8', lx: -.6, ly: -.45, band: 1 }
+      : { t: 'planet', cx: 50, cy: 36, R: 24, s: 31, o: a[3] === 0 ? .35 : .8, col: '#ffffff', lx: a[3] === 0 ? .88 : -.6, ly: a[3] === 0 ? -.25 : -.45 };
+    case 'space': return { t: 'planet', cx: 22, cy: 70, R: 34, s: 42, o: 0.81, col: '#ffffff', lx: .7, ly: -.6 };
+    case 'elevator': return { t: 'planet', cx: 50, cy: 100, R: 44, s: 52, o: 0.81, col: '#ffffff', lx: .5, ly: -.75 };
+    case 'asteroid': return { t: 'planet', cx: 30, cy: 96, R: 50, s: 56, o: 0.81, col: '#ffffff', lx: .4, ly: -.8 };
+    case 'tidal': return { t: 'planet', cx: 64, cy: 36, R: 16, s: 18, o: 0.47, col: '#ffd8b0', lx: -1, ly: 0, band: 1 };
+    case 'fish': case 'whale': case 'coral': case 'jelly': case 'trilo': return { t: 'caust', s: 9, o: k === 'trilo' ? .5 : .7, col: k === 'trilo' ? '#fff4d8' : '#d8f4ff', top: k === 'trilo' ? 0 : 1 };
+    case 'cloud': case 'dust': return { t: 'drift', s: 24, o: 0.74, col, sc: 3, y0: 0, y1: 72 };
     case 'nova': case 'grb': case 'lens': case 'pansp': case 'neutron': case 'pulsar': case 'comet': case 'roche': case 'ftl': case 'eq':
-      return { t: 'drift', s: 90, o: .32, col, sc: 2.4, y0: 0, y1: 72 };
-    case 'prok': case 'cyano': case 'euk': case 'tardi': case 'myco': case 'soup': return { t: 'drift', s: 60, o: .55, col: k === 'soup' ? '#c8ffd8' : col, sc: 4, y0: 0, y1: 72, fine: 1 };
-    case 'indus': case 'extinct': return { t: 'drift', s: 50, o: .5, col: '#b0a090', sc: 2.6, y0: 0, y1: 52, smoke: 1 };
-    default: return { t: 'drift', s: 80, o: .4, col: '#ffffff', sc: 2.2, y0: 0, y1: 40 };
+      return { t: 'drift', s: 31, o: 0.43, col, sc: 2.4, y0: 0, y1: 72 };
+    case 'prok': case 'cyano': case 'euk': case 'tardi': case 'myco': case 'soup': return { t: 'drift', s: 21, o: 0.74, col: k === 'soup' ? '#c8ffd8' : col, sc: 4, y0: 0, y1: 72, fine: 1 };
+    case 'indus': case 'extinct': return { t: 'drift', s: 18, o: 0.68, col: '#b0a090', sc: 2.6, y0: 0, y1: 52, smoke: 1 };
+    default: return { t: 'drift', s: 28, o: 0.54, col: '#ffffff', sc: 2.2, y0: 0, y1: 40 };
   }
 }
 // 투명 층 그리기: fn(u, v)는 0–1 좌표를 받아 0–1 세기를 돌려준다. 색은 하나, 세기는 알파로
@@ -1007,11 +1007,11 @@ function layerSVG(id, g) {
   if (L.t === 'planet') {
     const R = L.R, gx = (.5 + L.lx * .42).toFixed(2), gy = (.5 + L.ly * .42).toFixed(2);
     const d = `<clipPath id="${g}P"><circle cx="${L.cx}" cy="${L.cy}" r="${R}"/></clipPath><radialGradient id="${g}Pg" cx="${gx}" cy="${gy}" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="${g}Pm" maskUnits="userSpaceOnUse" x="${L.cx - R}" y="${L.cy - R}" width="${2 * R}" height="${2 * R}"><circle cx="${L.cx}" cy="${L.cy}" r="${R}" fill="url(#${g}Pg)"/></mask>`;
-    const W = 4 * R;
-    return { s: `<g ${blend} clip-path="url(#${g}P)" mask="url(#${g}Pm)"><g class="pan" style="--sd:${L.s}s;--dx:${-W}px">${im(L.cx - R, L.cy - R, W, 2 * R)}${im(L.cx - R + W, L.cy - R, W, 2 * R)}</g></g>`, d };
+    const W = 4 * R, H = (200 * R / W).toFixed(2);
+    return { s: `<g ${blend} clip-path="url(#${g}P)" mask="url(#${g}Pm)"><g transform="translate(${L.cx - R} ${L.cy - R}) scale(${W / 100})"><g class="pan" style="--sd:${L.s}s">${im(0, 0, 100, H)}${im(100, 0, 100, H)}</g></g></g>`, d };
   }
-  if (L.t === 'caust') return { s: `<g ${blend}><g class="pan" style="--sd:${L.s}s;--dx:-100px">${im(0, 0, 100, 72)}${im(100, 0, 100, 72)}</g><g class="pan rev" style="--sd:${L.s * 1.6}s;--dx:-100px" opacity=".7"><g transform="translate(200 0) scale(-1 1)">${im(0, 0, 100, 72)}${im(100, 0, 100, 72)}</g></g></g>`, d: '' };
-  return { s: `<g ${blend}><g class="pan" style="--sd:${L.s}s;--dx:-100px">${im(0, 0, 100, 72)}${im(100, 0, 100, 72)}</g></g>`, d: '' };
+  if (L.t === 'caust') return { s: `<g ${blend}><g class="pan" style="--sd:${L.s}s">${im(0, 0, 100, 72)}${im(100, 0, 100, 72)}</g><g class="pan rev" style="--sd:${L.s * 1.6}s" opacity=".7"><g transform="translate(200 0) scale(-1 1)">${im(0, 0, 100, 72)}${im(100, 0, 100, 72)}</g></g></g>`, d: '' };
+  return { s: `<g ${blend}><g class="pan" style="--sd:${L.s}s">${im(0, 0, 100, 72)}${im(100, 0, 100, 72)}</g></g>`, d: '' };
 }
 function warmPics() { if (!FAST) setTimeout(() => Object.keys(CARDS).forEach(needPic), 500); }
 const twk = (r, n) => { let s = ''; for (let i = 0; i < n; i++) s += `<circle class="tw" style="animation-delay:-${(r() * 3).toFixed(2)}s" cx="${(r() * 100).toFixed(1)}" cy="${(r() * 72).toFixed(1)}" r="${(r() * .4 + .35).toFixed(2)}" fill="#fff" opacity="${(r() * .5 + .4).toFixed(2)}"/>`; return s; };
