@@ -2213,10 +2213,13 @@ function renderGal() {
   const full = !editId && saved.length >= DECK_SLOTS;
   const why = pw > DECK_CAP ? tt(`파워가 ${DECK_CAP.toFixed(1)}을 넘었습니다`, `Power is over ${DECK_CAP.toFixed(1)}`) : n < DECK_MIN ? tt(`카드가 ${DECK_MIN}장 이상이어야 합니다`, `Needs at least ${DECK_MIN} cards`) : n > DECK_MAX ? tt(`카드는 ${DECK_MAX}장까지입니다`, `At most ${DECK_MAX} cards`) : '';
   const pct = Math.min(100, pw / DECK_CAP * 100);
+  // 카드 목록은 필터가 같으면 그대로 두고 숫자·버튼만 고친다(통째로 다시 그리면 그림이 다시 읽히며 깜빡인다)
+  const oldList = $('gal').querySelector('.glist'), keep = !!(oldList && oldList.dataset.gf === galF);
+  if (keep) oldList.remove();
   $('gal').firstElementChild.innerHTML = `<div class="gtop"><h2>${tt('카드 도감 · 덱 만들기', 'Card gallery · Deck builder')}</h2>
     <div class="filt">${F.map(f => `<button type="button" data-f="${f}" aria-pressed="${galF === f}">${f === 'all' ? tt('전체', 'All') : tyName(f)}</button>`).join('')}</div>
     <button class="btn sm" data-x>${tt('닫기', 'Close')}</button></div>
-    <div class="gbody"><div class="glist">${ids.map(id => `<div class="gi">${cardHTML(id, { attr: `data-v="${id}"`, pw: 1 })}<div class="ctl"><button type="button" data-m="${id}" aria-label="−">−</button><b>${work[id] || 0}/3</b><button type="button" data-p="${id}" aria-label="+"${(work[id] || 0) >= 3 || n >= DECK_MAX || pw + PW(id) > DECK_CAP + 1e-9 ? ' disabled' : ''}>+</button></div></div>`).join('')}</div>
+    <div class="gbody"><div class="glist" data-gf="${galF}">${keep ? '' : ids.map(id => `<div class="gi">${cardHTML(id, { attr: `data-v="${id}"`, pw: 1 })}<div class="ctl"><button type="button" data-m="${id}" aria-label="−">−</button><b>${work[id] || 0}/3</b><button type="button" data-p="${id}" aria-label="+"${(work[id] || 0) >= 3 || n >= DECK_MAX || pw + PW(id) > DECK_CAP + 1e-9 ? ' disabled' : ''}>+</button></div></div>`).join('')}</div>
     <div class="gdeck">
       <label style="font-size:12.5px;color:var(--muted)">${tt('편집할 덱', 'Deck to edit')} (${saved.length}/${DECK_SLOTS})
         <select id="gSel" style="display:block;width:100%;margin-top:3px;min-height:36px;border-radius:8px;background:#121a2c;color:var(--text);border:1px solid var(--line);font:inherit;font-size:14px">${saved.map(d => `<option value="${esc(d.id)}"${d.id === editId ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}<option value=""${!editId ? ' selected' : ''}${saved.length >= DECK_SLOTS ? ' disabled' : ''}>${tt('＋ 새 덱', '+ New deck')}</option></select></label>
@@ -2228,6 +2231,10 @@ function renderGal() {
       <button class="btn pri" data-save ${ok && !full ? '' : 'disabled'}>${!ok ? esc(why) : full ? tt('덱은 10개까지 저장됩니다', 'Up to 10 decks can be saved') : editId ? tt('저장하고 이 덱 쓰기', 'Save and use this deck') : tt('새 덱으로 저장하고 쓰기', 'Save as a new deck and use it')}</button>
       ${editId ? `<button class="btn" data-copy ${ok && saved.length < DECK_SLOTS ? '' : 'disabled'}>${tt('다른 이름으로 새로 저장', 'Save as a copy')}</button><button class="btn bad" data-del>${tt('이 덱 지우기', 'Delete this deck')}</button>` : ''}</div></div>`;
   const g = $('gal');
+  if (keep) {
+    const ph = g.querySelector('.glist'); ph.replaceWith(oldList);
+    oldList.querySelectorAll('.gi').forEach(gi => { const id = gi.querySelector('[data-p]').dataset.p; gi.querySelector('.ctl b').textContent = `${work[id] || 0}/3`; gi.querySelector('[data-p]').disabled = (work[id] || 0) >= 3 || n >= DECK_MAX || pw + PW(id) > DECK_CAP + 1e-9; });
+  }
   g.querySelectorAll('.glist,.gdeck').forEach((e, i) => { if (sc[i] != null) e.scrollTop = sc[i]; });
   g.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { g.hidden = true; renderTitle(); });
   g.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { galF = b.dataset.f; renderGal(); });
