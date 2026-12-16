@@ -165,7 +165,7 @@ a{color:var(--cool)}
 #log ol{margin:0;padding-left:20px;font-size:13.5px;max-height:60vh;overflow:auto}
 #log li{margin:3px 0;color:#cfd6e6}
 .rules h3{margin:14px 0 4px;font-size:15.5px;color:var(--accent)}
-.rules ul{margin:4px 0;padding-left:20px}.rules li{margin:3px 0}
+.rules ul,.rules ol{margin:4px 0;padding-left:20px}.rules li{margin:3px 0}.rules p{font-size:14.5px}.rules{font-size:14.5px;line-height:1.6;word-break:keep-all}.rules td:first-child{white-space:nowrap}.rules .tt td:nth-child(2){white-space:nowrap}
 .rules table{border-collapse:collapse;font-size:13.5px;width:100%}
 .rules td{border-top:1px solid var(--line);padding:5px 6px;vertical-align:top}
 @media(max-width:520px){#top h1 span{display:none}.info{font-size:11.5px}.cnt{font-size:10.5px}}
@@ -1142,32 +1142,99 @@ function showLog() {
 /* ───────── 규칙 ───────── */
 function rulesHTML() {
   const eraRows = ERAS.map((e, i) => `<tr><td>${['1–4', '5–10', '11–16', '17+'][i]}</td><td><b>${esc(e[L][0])}</b></td><td>${esc(e[L][1])}</td></tr>`).join('');
-  return L === 'en' ? `<div class="rules"><h2>How to play</h2>
-  <p>Each player is a young universe with <b>8000 LP</b>. Bring your opponent's LP to 0, or let them run out of cards to draw.</p>
-  <h3>Your turn</h3><ul><li>Draw 1 card (the very first turn of the game skips the draw and cannot attack).</li>
-  <li>Do these in any order: <b>one</b> Normal Summon or face-down Set, any number of Evolutions, Laws and Event sets, position changes, then attacks. Press <b>End turn</b> when done. Hand limit is 7.</li></ul>
-  <h3>Entities</h3><ul><li><b>Celestial</b>, <b>Life</b> and <b>Civilization</b> cards are entities. Level 1–4 summon freely. Level 5–6 need <b>1 Collapse</b> material, Level 7+ need <b>2</b>: send your own entities to the discard pile, like gas collapsing into a star.</li>
-  <li><b>Evolution</b>: place a card on top of the form it evolves from (shown on the card). The base must be face-up and on the field since an earlier turn. Evolution is free and does not use your Normal Summon. Some top forms can only appear by Evolution.</li>
-  <li>Attack position uses ATK, Defense position (sideways) uses DEF. A face-down entity is in Defense and flips when attacked.</li></ul>
-  <h3>Battle</h3><ul><li>ATK vs ATK: the lower one is destroyed and its owner takes the difference. Equal: both are destroyed.</li>
-  <li>ATK vs DEF: if ATK is higher the defender is destroyed with no damage (unless piercing). If DEF is higher, the attacker's owner takes the difference.</li>
-  <li>With no enemy entities you attack directly.</li></ul>
-  <h3>Laws and Events</h3><ul><li><b>Laws</b> are played on your turn. Constants stay in a Law/Event zone and keep working.</li>
-  <li><b>Events</b> are set face-down. From your opponent's next turn, you are asked whether to activate one when its trigger happens (an attack, a big summon, or your entity being destroyed).</li></ul>
-  <h3>Cosmic eras</h3><p>The shared clock of the universe moves on with every turn and favours a different kind of entity.</p><table>${eraRows}</table></div>`
-  : `<div class="rules"><h2>규칙</h2>
-  <p>두 사람은 각자 갓 태어난 우주이고 <b>LP 8000</b>으로 시작합니다. 상대의 LP를 0으로 만들거나, 상대가 뽑을 카드가 없게 되면 이깁니다.</p>
-  <h3>내 턴</h3><ul><li>카드 1장을 뽑습니다 (게임의 맨 첫 턴은 뽑지 않고 공격도 할 수 없습니다).</li>
-  <li>순서와 상관없이: 일반 소환 또는 뒷면 세트 <b>1번</b>, 진화·법칙·사건 세트·표시 변경은 원하는 만큼, 그리고 공격. 다 했으면 <b>턴 종료</b>. 손패는 7장까지입니다.</li></ul>
-  <h3>개체</h3><ul><li><b>천체·생명·문명</b> 카드가 개체입니다. 레벨 1–4는 바로 소환, 레벨 5–6은 <b>응축 재료 1장</b>, 레벨 7 이상은 <b>2장</b>이 필요합니다. 가스가 뭉쳐 별이 되듯, 내 개체를 버림 더미로 보내 더 큰 존재를 만듭니다.</li>
-  <li><b>진화</b>: 카드에 적힌 진화 원본 위에 올립니다. 원본은 앞면이고 이전 턴부터 필드에 있어야 합니다. 진화는 일반 소환 횟수를 쓰지 않습니다. 가장 높은 단계 몇 장은 진화로만 나옵니다.</li>
-  <li>공격 표시는 공격력, 가로로 누운 수비 표시는 수비력으로 싸웁니다. 뒷면 개체는 수비 표시이고 공격받으면 뒤집힙니다.</li></ul>
-  <h3>전투</h3><ul><li>공격 대 공격: 낮은 쪽이 파괴되고 그 주인이 차이만큼 피해를 입습니다. 같으면 둘 다 파괴됩니다.</li>
-  <li>공격 대 수비: 공격력이 높으면 수비 개체만 파괴되고 피해는 없습니다(관통 제외). 수비력이 높으면 공격한 쪽 주인이 차이만큼 피해를 입습니다.</li>
-  <li>상대 개체가 없으면 직접 공격합니다.</li></ul>
-  <h3>법칙과 사건</h3><ul><li><b>법칙</b>은 내 턴에 씁니다. [상수] 법칙은 법칙·사건 칸에 남아 계속 효과를 냅니다.</li>
-  <li><b>사건</b>은 뒷면으로 세트해 두면, 다음 상대 턴부터 조건(상대의 공격, 큰 개체 소환, 내 개체 파괴)이 맞을 때 발동할지 묻습니다.</li></ul>
-  <h3>우주의 시대</h3><p>두 사람이 함께 쓰는 우주 시계가 턴마다 흐르고, 시대마다 유리한 개체가 바뀝니다.</p><table>${eraRows}</table></div>`;
+  const typeRows = ['cel', 'life', 'civ', 'law', 'evt'].map(t => `<tr><td><b style="color:var(--${t})">${tyName(t)}</b></td><td>${RAW.filter(r => r[1] === t).length}${tt('종', '')}</td><td>${{
+    cel: tt('별·행성·블랙홀 같은 천체. 응축으로 큰 별을 만들고, 별의 일생(원시별 → 주계열성 → 적색 거성 → 백색왜성 / 청색 거성 → 중성자별 → 블랙홀 → 퀘이사)을 따라 진화합니다.', 'Stars, planets and black holes. Collapse them into big stars and evolve them along a star\'s life (Protostar → Main-sequence Star → Red Giant → White Dwarf / Blue Giant → Neutron Star → Black Hole → Quasar).'),
+    life: tt('세포에서 지적 생명까지. 원핵세포 → 진핵세포 → 원시 어류 → 양서류 → 원시 포유류 → 영장류 → 지적 생명 순서로 진화합니다.', 'From cells to sapient life: Prokaryote → Eukaryote → Early Fish → Amphibian → Early Mammal → Primate → Sapient Species.'),
+    civ: tt('지적 생명이 이룬 문명. 농경 → 산업 → 우주 문명을 거쳐 초광속·타임머신·트루먼 쇼 문명 중 하나로 진화합니다.', 'Civilizations built by sapient life: Agrarian → Industrial → Spacefaring, then one of FTL, Time-Machine or Truman Show.'),
+    law: tt('물리 법칙. 내 턴에 손에서 써서 바로 효과를 냅니다. [상수] 법칙은 법칙·사건 칸에 남아 계속 작동합니다.', 'Laws of physics. Play them from your hand on your turn for an instant effect. [Constant] Laws stay in a Law/Event zone and keep working.'),
+    evt: tt('우주의 사건. 뒷면으로 깔아 두었다가 상대 턴에 조건이 맞으면 발동합니다. 상대의 공격·소환을 받아치는 카드입니다.', 'Cosmic events. Set them face-down and spring them on your opponent\'s turn when their condition is met. They counter attacks and summons.')
+  }[t]}</td></tr>`).join('');
+  if (L === 'en') return `<div class="rules"><h2>Full rules</h2>
+  <h3>Goal</h3><p>Each player is a young universe with <b>8000 LP</b> (life points). You win when your opponent's LP drops to 0, or when they have to draw from an empty deck. Each deck has exactly 30 cards, and you start with 5 in hand.</p>
+  <h3>The board</h3><ul><li><b>Entity zones</b> (4, the large row near the middle): your Celestial, Life and Civilization cards.</li>
+  <li><b>Law/Event zones</b> (3, the smaller row): face-down Events and [Constant] Laws.</li>
+  <li>Your hand is at the bottom. The number beside LP shows your deck, hand and discard pile. Tap <i>Discard</i> to look through a discard pile.</li>
+  <li>Tap any card to read its full text. Cards you can use now glow gold in your hand; entities that can still attack glow gold on the field.</li></ul>
+  <h3>Card types</h3><table class="tt">${typeRows}</table>
+  <h3>Turn order</h3><ol><li><b>Draw</b> 1 card. The player who goes first skips the draw on turn 1 and cannot attack on turn 1.</li>
+  <li><b>Act</b> in any order: one Normal Summon or Set, any number of Evolutions, Laws, Event sets, position changes and attacks.</li>
+  <li><b>End turn</b>: end-of-turn effects happen (such as LP gain from a Red Dwarf), temporary boosts wear off, and if you hold more than 7 cards your weakest cards are discarded until you have 7.</li></ol>
+  <h3>Bringing out entities</h3><table>
+  <tr><td><b>Normal Summon</b></td><td>Once per turn. Level 1–4 entities go straight onto an empty zone in Attack position.</td></tr>
+  <tr><td><b>Set</b></td><td>Instead of a Normal Summon, place a Level 1–4 entity face-down in Defense position. Your opponent cannot see it. From your next turn you can flip it face-up into Attack position.</td></tr>
+  <tr><td><b>Collapse Summon</b></td><td>Also uses your Normal Summon. Level 5–6 needs 1 of your entities as material, Level 7+ needs 2. The materials go to your discard pile, like a gas cloud collapsing into a star. Hydrogen Cloud and Primordial Soup draw you a card when used as material. The Dyson Sphere needs a star among its materials.</td></tr>
+  <tr><td><b>Evolution</b></td><td>Place a card from your hand on top of the entity it evolves from (written on the card). The base must be face-up and must have been on the field since an earlier turn, and each entity evolves at most once per turn. Evolution does <b>not</b> use your Normal Summon, needs no materials, and keeps the cards beneath (shown as +1, +2 …). The new form can still attack if the base had not attacked yet. Quasar, FTL, Time-Machine and Truman Show can only appear by Evolution.</td></tr>
+  <tr><td><b>Special summon</b></td><td>Some effects bring entities out of the deck or discard pile (White Hole, Prokaryote, Panspermia). These are free and do not count as your Normal Summon.</td></tr></table>
+  <h3>Positions</h3><ul><li><b>Attack position</b> (upright): can attack, and battles with its ATK.</li>
+  <li><b>Defense position</b> (sideways): cannot attack, and battles with its DEF when attacked. Losing in Defense never costs LP.</li>
+  <li>You may switch position once per turn for each entity that did not enter this turn and has not attacked.</li></ul>
+  <h3>Battle</h3><table>
+  <tr><td>ATK vs higher ATK</td><td>Your attacker is destroyed. You take the difference.</td></tr>
+  <tr><td>ATK vs lower ATK</td><td>The target is destroyed. Its owner takes the difference.</td></tr>
+  <tr><td>ATK vs equal ATK</td><td>Both are destroyed. No damage.</td></tr>
+  <tr><td>ATK vs lower DEF</td><td>The target is destroyed. No damage, unless the attacker has piercing (Neutron Star, Giant Reptile).</td></tr>
+  <tr><td>ATK vs higher DEF</td><td>Nothing is destroyed. You take the difference.</td></tr>
+  <tr><td>Face-down target</td><td>It flips face-up first, then battles with its DEF.</td></tr></table>
+  <p>Example: a 2400 ATK Blue Giant attacks a 1600 ATK Main-sequence Star in Attack position. The star is destroyed and its owner loses 800 LP.</p>
+  <ul><li>Each entity attacks once per turn (Spacefaring Civilization twice).</li>
+  <li><b>Direct attack</b>: if your opponent has no entities, attack their LP directly. Comets and anything with a Wormhole on your side may attack directly for half damage, FTL and Quantum Tunneling for full damage.</li>
+  <li>A face-up Gas Giant forces attacks onto itself.</li></ul>
+  <h3>Laws</h3><ul><li>Play them only on your own turn. Some ask for a target: valid targets glow gold.</li>
+  <li>Normal Laws go to the discard pile after resolving. [Constant] Laws (Hubble Expansion, Strong Force, Dark Matter) stay on a Law/Event zone until destroyed.</li></ul>
+  <h3>Events</h3><ul><li>Set them face-down in a Law/Event zone. They can be used from your opponent's <b>next</b> turn.</li>
+  <li>When their trigger happens, the game asks you whether to activate one: when an enemy attacks, when your opponent summons or evolves a Level 5+ entity, or when your entity is destroyed on their turn. Only one Event answers each trigger.</li>
+  <li>An Event that stops an attack (Supernova, Solar Flare, Tidal Locking …) cancels the battle entirely.</li></ul>
+  <h3>Numbers that change</h3><p>The ATK/DEF on a field card already include every bonus. Green numbers are higher than printed, red ones lower. Bonuses come from the era, other cards (Main-sequence Star, Spiral Galaxy, Coral Reef), Constants, and lasting effects (Entropy, Jellyfish, Cyanobacteria). Tap the card to see its current values.</p>
+  <h3>Cosmic eras</h3><p>The shared clock of the universe moves on with every turn (both players' turns count) and favours a different kind of entity. In Heat Death every entity weakens and both players lose 300 LP at the end of each turn, so the game always ends.</p><table>${eraRows}</table>
+  <h3>Deck building</h3><ul><li>Exactly 30 cards, at most 3 copies of any card. Build and save your own deck in the gallery; it stays in this browser.</li>
+  <li>Mix low-level entities (to have something to Collapse) with a few big ones, 4–6 Laws and 2–4 Events.</li></ul>
+  <h3>Two players on one device</h3><p>The board turns to face whoever is playing. Between turns, and when an Event can be activated, a screen asks the other player to look away before the hand is shown.</p>
+  <h3>Tips</h3><ul><li>Set an Event before attacking into an empty-looking field: your opponent may have one too.</li>
+  <li>Keep a weak entity out as future Collapse material, or as the base of an Evolution chain.</li>
+  <li>Plan for the era: Life decks are strongest in Living Seas, Civilizations in the Age of Civilization.</li></ul></div>`;
+  return `<div class="rules"><h2>자세한 규칙</h2>
+  <h3>목표</h3><p>두 사람은 각자 갓 태어난 우주이고 <b>LP(생명점) 8000</b>으로 시작합니다. 상대의 LP를 0으로 만들거나, 상대가 빈 덱에서 카드를 뽑아야 할 때 이깁니다. 덱은 정확히 30장이고, 손패 5장으로 시작합니다.</p>
+  <h3>판 보는 법</h3><ul><li><b>개체 칸</b>(4칸, 가운데 쪽 큰 줄): 천체·생명·문명 카드를 놓습니다.</li>
+  <li><b>법칙·사건 칸</b>(3칸, 작은 줄): 뒷면 사건 카드와 [상수] 법칙이 놓입니다.</li>
+  <li>손패는 맨 아래에 있습니다. LP 옆 숫자는 덱·손패·버림 더미 장수이고, <i>버림</i>을 누르면 버림 더미를 볼 수 있습니다.</li>
+  <li>어떤 카드든 누르면 전체 설명이 나옵니다. 지금 쓸 수 있는 손패와 아직 공격할 수 있는 개체는 금색으로 빛납니다.</li></ul>
+  <h3>카드 종류</h3><table class="tt">${typeRows}</table>
+  <h3>턴 순서</h3><ol><li><b>뽑기</b>: 카드 1장을 뽑습니다. 먼저 하는 사람은 1턴에 뽑지 않고, 1턴에는 공격도 할 수 없습니다.</li>
+  <li><b>행동</b>: 순서 상관없이, 일반 소환 또는 세트 1번, 그리고 진화·법칙·사건 세트·표시 변경·공격을 원하는 만큼 합니다.</li>
+  <li><b>턴 종료</b>: 턴 끝 효과(적색왜성의 LP 회복 등)가 일어나고, 이번 턴만의 강화가 사라지며, 손패가 7장을 넘으면 약한 카드부터 7장이 될 때까지 버립니다.</li></ol>
+  <h3>개체를 내는 방법</h3><table>
+  <tr><td><b>일반 소환</b></td><td>턴마다 1번. 레벨 1–4 개체를 빈칸에 공격 표시로 냅니다.</td></tr>
+  <tr><td><b>세트</b></td><td>일반 소환 대신 레벨 1–4 개체를 뒷면 수비 표시로 놓습니다. 상대는 무엇인지 모릅니다. 다음 턴부터 앞면으로 뒤집어 공격 표시로 바꿀 수 있습니다.</td></tr>
+  <tr><td><b>응축 소환</b></td><td>이것도 일반 소환 1번을 씁니다. 레벨 5–6은 내 개체 1장, 레벨 7 이상은 2장을 재료로 버림 더미에 보내고 냅니다. 가스 구름이 뭉쳐 별이 되는 것과 같습니다. 수소 구름과 원시 수프는 재료로 쓰이면 카드 1장을 뽑게 해 줍니다. 다이슨 구는 재료 중에 별이 있어야 합니다.</td></tr>
+  <tr><td><b>진화</b></td><td>손의 카드를 그 진화 원본(카드에 적혀 있음) 위에 올립니다. 원본은 앞면이어야 하고 이전 턴부터 필드에 있어야 하며, 개체마다 한 턴에 한 번만 진화합니다. 진화는 일반 소환 횟수를 쓰지 <b>않고</b> 재료도 필요 없으며, 아래 깔린 카드는 그대로 남습니다(+1, +2 …로 표시). 원본이 아직 공격하지 않았다면 진화한 뒤에도 공격할 수 있습니다. 퀘이사·초광속·타임머신·트루먼 쇼 문명은 진화로만 나옵니다.</td></tr>
+  <tr><td><b>특수 소환</b></td><td>화이트홀·원핵세포·범종설 같은 효과는 덱이나 버림 더미에서 개체를 불러냅니다. 일반 소환 횟수를 쓰지 않습니다.</td></tr></table>
+  <h3>표시 형식</h3><ul><li><b>공격 표시</b>(세로): 공격할 수 있고, 공격력으로 싸웁니다.</li>
+  <li><b>수비 표시</b>(가로): 공격할 수 없고, 공격받으면 수비력으로 싸웁니다. 수비 표시로 져도 LP는 줄지 않습니다.</li>
+  <li>이번 턴에 나오지 않았고 아직 공격하지 않은 개체는 턴마다 한 번 표시를 바꿀 수 있습니다.</li></ul>
+  <h3>전투</h3><table>
+  <tr><td>공격 &lt; 상대 공격</td><td>내 개체가 파괴되고, 차이만큼 내가 피해를 입습니다.</td></tr>
+  <tr><td>공격 &gt; 상대 공격</td><td>상대 개체가 파괴되고, 차이만큼 상대가 피해를 입습니다.</td></tr>
+  <tr><td>공격 = 상대 공격</td><td>둘 다 파괴되고 피해는 없습니다.</td></tr>
+  <tr><td>공격 &gt; 상대 수비</td><td>상대 개체만 파괴되고 피해는 없습니다. 관통(중성자별·거대 파충류)이면 넘는 만큼 피해를 줍니다.</td></tr>
+  <tr><td>공격 &lt; 상대 수비</td><td>아무것도 파괴되지 않고, 차이만큼 내가 피해를 입습니다.</td></tr>
+  <tr><td>뒷면 개체 공격</td><td>먼저 앞면으로 뒤집힌 뒤 수비력으로 싸웁니다.</td></tr></table>
+  <p>예: 공격력 2400인 청색 거성이 공격 표시인 공격력 1600 주계열성을 공격하면, 주계열성이 파괴되고 상대는 800 피해를 입습니다.</p>
+  <ul><li>개체마다 턴에 한 번 공격합니다(우주 문명은 두 번).</li>
+  <li><b>직접 공격</b>: 상대 필드에 개체가 없으면 상대 LP를 바로 공격합니다. 혜성과 내 필드에 웜홀이 있을 때는 개체가 있어도 절반 피해로, 초광속 문명과 양자 터널링을 받은 개체는 전부 피해로 직접 공격할 수 있습니다.</li>
+  <li>앞면 가스 거인이 있으면 상대는 가스 거인만 공격할 수 있습니다.</li></ul>
+  <h3>법칙</h3><ul><li>내 턴에만 씁니다. 대상을 고르는 법칙은 고를 수 있는 칸이 금색으로 빛납니다.</li>
+  <li>보통 법칙은 효과를 내고 버림 더미로 갑니다. [상수] 법칙(허블 팽창·강한 핵력·암흑 물질)은 파괴될 때까지 법칙·사건 칸에 남아 계속 작동합니다.</li></ul>
+  <h3>사건</h3><ul><li>법칙·사건 칸에 뒷면으로 세트하고, 상대의 <b>다음</b> 턴부터 쓸 수 있습니다.</li>
+  <li>조건이 생기면 게임이 발동할지 묻습니다: 상대 개체가 공격할 때, 상대가 레벨 5 이상 개체를 소환·진화할 때, 상대 턴에 내 개체가 파괴될 때. 조건 하나에 사건은 1장만 발동합니다.</li>
+  <li>공격을 막는 사건(초신성 폭발·태양 플레어·조석 고정 등)이 발동하면 그 전투는 일어나지 않습니다.</li></ul>
+  <h3>바뀌는 숫자</h3><p>필드 카드의 공격력·수비력은 모든 보너스를 이미 더한 값입니다. 초록색은 원래보다 높고, 빨간색은 낮다는 뜻입니다. 보너스는 시대, 다른 카드(주계열성·나선 은하·산호초), [상수] 법칙, 오래 남는 효과(엔트로피 증가·해파리·남세균)에서 옵니다. 카드를 누르면 지금 값을 볼 수 있습니다.</p>
+  <h3>우주의 시대</h3><p>두 사람이 함께 쓰는 우주 시계가 턴마다(두 사람의 턴 모두 셈) 흐르고, 시대마다 유리한 개체가 바뀝니다. 열적 죽음 시대에는 모든 개체가 약해지고 턴이 끝날 때마다 두 사람 모두 300을 잃어서 게임이 반드시 끝납니다.</p><table>${eraRows}</table>
+  <h3>덱 만들기</h3><ul><li>정확히 30장, 같은 카드는 3장까지입니다. 카드 도감에서 내 덱을 만들어 저장하면 이 브라우저에 남습니다.</li>
+  <li>응축 재료가 될 낮은 레벨 개체와 큰 개체 몇 장, 법칙 4–6장, 사건 2–4장을 섞으면 다루기 좋습니다.</li></ul>
+  <h3>2인 대전 (한 기기)</h3><p>판은 지금 차례인 사람 쪽으로 돌아갑니다. 턴이 바뀔 때와 사건을 발동할 기회가 왔을 때, 다른 사람이 화면을 보지 않도록 가림 화면이 먼저 나옵니다.</p>
+  <h3>요령</h3><ul><li>비어 보이는 필드를 공격하기 전에, 상대도 사건을 깔아 두었을 수 있다는 걸 기억하세요.</li>
+  <li>약한 개체 하나는 다음 응축 재료나 진화의 출발점으로 남겨 두면 좋습니다.</li>
+  <li>시대를 보고 계획하세요. 생명 덱은 생명의 바다, 문명 카드는 문명의 시대에 가장 강합니다.</li></ul></div>`;
 }
 
 /* ───────── 도감·덱 만들기 ───────── */
@@ -1180,6 +1247,7 @@ function renderGal() {
   const ids = RAW.map(r => r[0]).filter(id => galF === 'all' || D(id).t === galF);
   const n = deckCount(work), ok = n === 30;
   const F = ['all', 'cel', 'life', 'civ', 'law', 'evt'];
+  const sc = [...$('gal').querySelectorAll('.glist,.gdeck')].map(e => e.scrollTop);
   $('gal').firstElementChild.innerHTML = `<div class="gtop"><h2>${tt('카드 도감 · 내 덱 만들기', 'Card gallery · Build your deck')}</h2>
     <div class="filt">${F.map(f => `<button type="button" data-f="${f}" aria-pressed="${galF === f}">${f === 'all' ? tt('전체', 'All') : tyName(f)}</button>`).join('')}</div>
     <button class="btn sm" data-x>${tt('닫기', 'Close')}</button></div>
@@ -1189,6 +1257,7 @@ function renderGal() {
       ${Object.entries(work).filter(([, v]) => v).sort((a, b) => (D(a[0]).t + D(a[0]).lv).localeCompare(D(b[0]).t + D(b[0]).lv)).map(([id, v]) => `<div class="ln"><span style="color:var(--${D(id).t})">${esc(NM(id))}</span><span>×${v}</span></div>`).join('')}
       <button class="btn pri" data-save ${ok ? '' : 'disabled'}>${ok ? tt('저장하고 이 덱 쓰기', 'Save and use this deck') : tt('정확히 30장이어야 저장됩니다', 'Needs exactly 30 cards to save')}</button></div></div>`;
   const g = $('gal');
+  g.querySelectorAll('.glist,.gdeck').forEach((e, i) => { if (sc[i] != null) e.scrollTop = sc[i]; });
   g.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { g.hidden = true; renderTitle(); });
   g.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { galF = b.dataset.f; renderGal(); });
   g.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const id = b.dataset.p; if ((work[id] || 0) < 3 && deckCount(work) < 30) { work[id] = (work[id] || 0) + 1; renderGal(); } });
@@ -1254,7 +1323,7 @@ $('tGal').onclick = openGallery;
 $('bLog').onclick = () => G && showLog();
 $('bQuit').onclick = () => { openDlg(`<h2>${tt('대전을 끝낼까요?', 'Leave this duel?')}</h2><div class="acts"><button class="btn bad" data-q>${tt('나가기', 'Leave')}</button><button class="btn" data-x>${tt('계속하기', 'Keep playing')}</button></div>`); $('dlg').querySelector('[data-q]').onclick = () => { closeDlg(); toTitle(); }; };
 $('bEnd').onclick = () => { if (G && !G.busy && !P(G.cur).ai && !G.over) { G.busy = true; render(); endTurn(); } };
-$('era').onclick = () => { const e = eraOf(Math.max(1, G.turn)); openDlg(`<h2>${esc(ERAS[e][L][0])}</h2><p>${esc(ERAS[e][L][1])}</p>` + rulesHTML().split(/<h3>/).slice(-1).map(s => '<h3>' + s).join('') + `<div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`); };
+$('era').onclick = () => { const e = eraOf(Math.max(1, G.turn)); openDlg(`<h2>${esc(ERAS[e][L][0])}</h2><p>${esc(ERAS[e][L][1])}</p>` + (rulesHTML().split(/<h3>/).find(x => x.includes('<table>') && x.includes(ERAS[3][L][0])) || '').replace(/^/, '<h3>').replace(/<\/div>$/, '') + `<div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`); };
 $('pickNo').onclick = () => { G.pick = null; $('pick').hidden = true; render(); document.querySelectorAll('.slot').forEach(e => e.classList.remove('ok', 'chosen')); };
 $('ov').onclick = e => { if (e.target === $('ov') && $('ov').dataset.cl) closeDlg(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('ov').hidden && $('ov').dataset.cl) closeDlg(); else if (G && G.pick) $('pickNo').onclick(); else if (!$('gal').hidden) { $('gal').hidden = true; renderTitle(); } } if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.h != null) { e.preventDefault(); e.target.click(); } });
