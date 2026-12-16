@@ -102,7 +102,7 @@ a{color:var(--cool)}
 #pick{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-radius:12px;background:rgba(8,12,22,.95);border:1px solid var(--accent);font-size:14px;max-width:94vw;box-shadow:0 8px 30px rgba(0,0,0,.6)}
 
 /* 덮개 화면 */
-.ov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,4,10,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.ov{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,4,10,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .dlg{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;max-width:min(680px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .dlg h2{margin:0 0 10px;font-size:20px}
 .dlg p{margin:6px 0;color:#cfd6e6}
@@ -143,6 +143,7 @@ a{color:var(--cool)}
 .foot{color:var(--muted);font-size:12.5px}
 
 /* 도감·덱 만들기 */
+#gal{z-index:65}
 #gal .dlg{max-width:1100px;width:100%;height:100%;display:flex;flex-direction:column;padding:14px}
 .gtop{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .gtop h2{margin:0 auto 0 0}
@@ -1207,10 +1208,13 @@ function renderTitle() {
   $('tLang').textContent = L === 'en' ? '한국어' : 'English';
   $('tH1').textContent = tt('코스믹 듀얼', 'Cosmic Duel');
   $('tSub').textContent = tt('가스를 응축해 별을 만들고, 세포를 문명까지 진화시키고, 물리 법칙과 우주의 사건으로 상대의 우주를 무너뜨리는 턴제 카드 대전.', 'A turn-based card battle: collapse gas into stars, evolve cells into civilizations, and topple the rival universe with the laws of physics and cosmic events.');
-  $('hero').innerHTML = ['hcloud', 'sun', 'blackhole', 'sapiens', 'ftl'].map(id => cardHTML(id)).join('');
+  
   $('tDeckH').textContent = tt('내 덱 고르기', 'Choose your deck');
   const decks = [...PRESETS, ...(custom && deckCount(custom) === 30 ? [deckById('custom')] : [])];
   if (!decks.some(d => d.id === myDeckId)) myDeckId = 'stellar';
+  const HERO = { stellar: ['hcloud', 'sun', 'blackhole', 'bluegiant', 'quasar'], life: ['prok', 'fish', 'sapiens', 'space', 'ftl'], cosmos: ['rocky', 'galaxy', 'wormhole', 'dyson', 'truman'] };
+  const hd = deckById(myDeckId), hids = HERO[hd.id] || Object.keys(hd.list).filter(isBody).sort((a, b) => D(b).lv - D(a).lv).slice(0, 5).reverse();
+  $('hero').innerHTML = hids.map(id => cardHTML(id)).join('');
   $('deckList').innerHTML = decks.map(d => `<button type="button" class="dk" data-d="${d.id}" aria-pressed="${d.id === myDeckId}"><span class="sw" style="background:${d.col}"></span><span><b>${esc(d[L][0])}</b><small>${esc(d[L][1])}</small></span></button>`).join('');
   $('deckList').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { myDeckId = b.dataset.d; try { localStorage.setItem('duel-pick', myDeckId); } catch (e) {} renderTitle(); });
   $('tAI').textContent = tt('컴퓨터와 대전', 'Play vs computer');
