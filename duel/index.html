@@ -195,6 +195,8 @@ a{color:var(--cool)}
 .card svg .burst{transform-box:view-box;transform-origin:50px 36px;animation:burst 2.6s ease-out infinite}
 .card svg .ring{transform-box:fill-box;transform-origin:center;animation:ringA 2.6s ease-out infinite}
 .card svg .glowt{animation:glowt 3s ease-in-out infinite}
+.card svg image.kb{transform-box:view-box;transform-origin:50px 36px;animation:kb 16s ease-in-out infinite alternate}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.07) translate(-1px,.6px)}}
 @keyframes tw{50%{opacity:.08}}
 @keyframes pulseA{50%{transform:scale(1.1);opacity:.75}}
 @keyframes breathe{50%{transform:scale(1.04)}}
@@ -222,7 +224,7 @@ a{color:var(--cool)}
 .card.holo{border-color:transparent;background:linear-gradient(#0c1220,#0c1220) padding-box,conic-gradient(from var(--ha,0deg),#ff7ab0,#ffd27a,#7fffd0,#8cc8ff,#c89bff,#ff7ab0) border-box;animation:hring 6s linear infinite}
 @property --ha{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes hring{to{--ha:360deg}}
-.card.holo .art::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,rgba(255,110,200,.28) 38%,rgba(120,230,255,.3) 48%,rgba(255,240,140,.28) 58%,transparent 72%);background-size:260% 260%;background-repeat:no-repeat;mix-blend-mode:screen;opacity:.55;animation:holo 5s linear infinite}
+.card.holo .art::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,rgba(255,110,200,.28) 38%,rgba(120,230,255,.3) 48%,rgba(255,240,140,.28) 58%,transparent 72%);background-size:260% 260%;background-repeat:no-repeat;mix-blend-mode:screen;opacity:.3;animation:holo 5s linear infinite}
 @keyframes holo{from{background-position:120% 120%}to{background-position:-60% -60%}}
 .card .art::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;opacity:var(--sh,0);background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.35),transparent 45%);mix-blend-mode:overlay;transition:opacity .2s}
 .det .big .card,.hero .card{transition:transform .12s ease-out}
@@ -489,9 +491,9 @@ function painter(seed) {
     neb(c1, c2, k, sc, mask, ridged) {
       const L = p.lo((x, y) => {
         const m = mask ? mask(x, y) : 1; if (m <= .002) return [0, 0];
-        const n = fbm(x / sc, y / sc, 5), t = cl01(.5 + fbm(x / sc / 1.7 + 9, y / sc / 1.7, 3, N2) * 1.8);
-        let v = Math.max(0, n + .18); v = v * v * 2.2;
-        if (ridged) { const q = 1 - Math.abs(fbm(x / sc * 1.6 + 3, y / sc * 1.6, 4, N2)); v += Math.pow(q, 9) * .5; }
+        const X = x / sc, Y = y / sc, wk = ridged ? 2.2 : 1.4, wx = fbm(X + 5.2, Y + 1.3, 3, N2), wy = fbm(X + 1.7, Y + 9.2, 3, N2);
+        const n = fbm(X + wk * wx, Y + wk * wy, 5), t = cl01(.5 + (wx - wy) * 1.6);
+        let v = Math.max(0, n + .16); v = v * v * 2.4;
         return [v * m, t];
       });
       p.each((x, y, i) => { const v = L(x, y, 0); if (v > .001) p.add(i, mixc(c1, c2, L(x, y, 1)), k * v); });
@@ -506,7 +508,7 @@ function painter(seed) {
         if (spikes && b > .55) p.spike(x, y, c, b * .9, 3 + b * 6);
       }
     },
-    spike(cx, cy, c, k, L) {
+    spike(cx, cy, c, k, L) { k *= .6;
       p.box(cx - L, cy - .4, cx + L, cy + .4, (x, y, i) => p.add(i, c, k * Math.exp(-Math.abs(x - cx) / (L * .3)) * Math.exp(-(((y - cy) / .13) ** 2))));
       p.box(cx - .4, cy - L, cx + .4, cy + L, (x, y, i) => p.add(i, c, k * Math.exp(-Math.abs(y - cy) / (L * .3)) * Math.exp(-(((x - cx) / .13) ** 2))));
     },
@@ -611,7 +613,7 @@ function paintArt(id) {
         p.glow(50, 36, 14, [.75, .9, 1], .7, 2); p.glow(50, 36, 3, [1, 1, 1], 3, 1.5); p.spike(50, 36, [.85, .95, 1], 1, 10);
       } else {
         space('#0c1430', '#1a0c1c', .25, 170);
-        p.neb(hex3(a[1]), hex3(a[2]), 1.6, 15, (x, y) => Math.exp(-(((x - 52) / 40) ** 2 + ((y - 38) / 30) ** 2)), true);
+        p.neb(hex3(a[1]), hex3(a[2]), 2.6, 14, (x, y) => Math.exp(-(((x - 52) / 44) ** 2 + ((y - 38) / 34) ** 2)), true);
         p.dark(.85, 8, (x, y) => Math.exp(-(((y - 30 - x * .25) / 10) ** 2)));
         p.glow(58, 38, 12, [1, .9, .85], 1.4, 3); p.spike(58, 38, [1, .95, .9], 1.3, 16); p.glow(30, 22, 5, [.8, .9, 1], 1, 2.5); p.glow(74, 52, 4, [1, .85, .8], .9, 2.5);
       }
@@ -717,7 +719,10 @@ function paintArt(id) {
       });
       break; }
     case 'binary':
-      space('#24180a', '#0a1838', .4, 150);
+      space('#24180a', '#0a1838', .35, 150);
+      p.each((x, y, i) => { const t = cl01((x - 38) / 26), yy = 38.5 + (31 - 38.5) * t - Math.sin(t * Math.PI) * 3; if (x > 38 && x < 64) p.add(i, [1, .75, .45], .9 * Math.exp(-(((y - yy) / (.8 + (1 - t) * 1.2)) ** 2)) * (.5 + t * .8)); });
+      p.glow(34, 40, 22, col, 1, 2); p.sphere(34, 40, 7, (lo, la) => mixc(col, [1, 1, .9], cl01(.3 + fbm(lo * 6, la * 6, 3))), { emis: true, bright: 1.3 });
+      p.glow(68, 30, 15, [.6, .78, 1], 1.1, 2.2); p.glow(68, 30, 4, [1, 1, 1], 2.5, 1.6);
       break;
     case 'nova':
       deep(); p.stars(130);
@@ -762,9 +767,15 @@ function paintArt(id) {
     case 'asteroid':
       deep(); p.neb(hex3('#10183a'), hex3('#2a1020'), .25, 20); p.stars(150);
       p.sphere(30, 96, 50, earthTex(p, 3), { L: [.4, -.8, .45], amb: .02, atmo: [.35, .62, 1], atmoW: 2, night: cityLights(p) });
+      p.box(46, -2, 100, 54, (x, y, i) => { const ux = -.7, uy = .71, vx = x - 51, vy = y - 49, t = -(vx * ux + vy * uy), pp = -vx * uy + vy * ux; if (t < 0) return; const w = .8 + t * .06; p.add(i, mixc([1, .9, .7], [1, .45, .15], cl01(t / 20)), 1.4 * Math.exp(-((pp / w) ** 2)) * Math.exp(-t / 30)); });
+      p.glow(50, 49, 9, [1, .6, .25], 1.1, 2);
+      p.box(44, 43, 57, 56, (x, y, i) => { const dx = x - 50.5, dy = y - 49.5, a = Math.atan2(dy, dx), R = 4.2 * (1 + .22 * fbm(Math.cos(a) * 1.5, Math.sin(a) * 1.5, 3)), d = Math.hypot(dx, dy); if (d < R) { const lit = cl01(.25 + (dx * .7 - dy * .7) / R); p.put(i, scl(mixc([.25, .2, .16], [.6, .5, .4], cl01(.5 + fbm(dx / 1.2, dy / 1.2, 3) * 2)), .3 + lit), cl01((R - d) * PS_)); p.add(i, [1, .6, .25], .6 * Math.exp(-(((R - d) / .5) ** 2)) * cl01((dx * .7 - dy * .7) / R + .3)); } });
       break;
     case 'pansp':
       space('#0a2a1a', '#0a1030', .45, 140);
+      p.box(0, 0, 100, 72, (x, y, i) => { const ux = -.78, uy = .62, vx = x - 80, vy = y - 16, t = vx * ux + vy * uy, pp = -vx * uy + vy * ux; if (t < 0) return; const w = .8 + t * .1; p.add(i, [.75, 1, .85], .9 * Math.exp(-((pp / w) ** 2)) * Math.exp(-t / 45)); });
+      p.glow(80, 16, 8, [.85, 1, .95], 1.6, 2); p.glow(80, 16, 2, [1, 1, 1], 2.5, 1.5);
+      for (let k = 0; k < 14; k++) p.glow(30 + r() * 40, 28 + r() * 28, 1.6 + r() * 1.6, col, .8 + r() * .8, 2);
       break;
     case 'lens':
       deep(); p.stars(150);
@@ -825,6 +836,7 @@ function paintArt(id) {
     case 'agri':
       p.sky([[0, '#2a3a6a'], [.3, '#d0805a'], [.45, '#ffd080'], [.47, '#8a7a4a'], [1, '#4a3418']]); p.glow(76, 16, 30, [1, .8, .45], 1, 1.6); p.glow(76, 16, 6, [1, .97, .85], 2.4, 1.5);
       p.hills(30, 5, 18, '#5a6a8a', '#7a6a50', 2);
+      p.box(0, 33, 100, 72, (x, y, i) => { const h = 30 + fbm(x / 18 + 2, 3.4, 4) * 5; if (y < h + 3) return; const dz = (y - 33) / 39, u = (x - 40) / (dz + .02), row = .5 + .5 * Math.cos(u * 1.8), patch = fbm(u / 30, dz * 3, 3, N2); const base = patch > 0 ? mixc([.62, .52, .22], [.85, .7, .3], cl01(.5 + patch * 2)) : mixc([.3, .42, .14], [.45, .55, .2], cl01(.5 - patch * 2)); p.put(i, scl(base, (.55 + .45 * row * Math.min(1, dz * 3)) * (.75 + .5 * (1 - dz)))); p.add(i, [1, .75, .4], .25 * (1 - dz)); });
       break;
     case 'indus':
       p.sky([[0, '#1c1612'], [.45, '#6a3418'], [.7, '#c86a30'], [1, '#1a1410']]);
@@ -935,24 +947,25 @@ function art(id) {
       s = `<g class="bob"><circle cx="50" cy="26" r="26" fill="url(#${g})"/><path d="M30 30 Q30 10 50 10 Q70 10 70 30 Q60 26 50 30 Q40 26 30 30Z" fill="${col}" opacity=".7"/>`;
       for (let i = 0; i < 7; i++) { const x = 33 + i * 5.5; s += `<path d="M${x} 30 q${(r() - .5) * 8} 12 ${(r() - .5) * 6} 22 t${(r() - .5) * 6} 16" stroke="${col}" stroke-width=".8" fill="none" opacity=".75"/>`; } s += '</g>'; break;
     case 'trilo': bg = `<rect width="100" height="72" fill="#1a1510"/>`;
-      s = `<ellipse cx="50" cy="38" rx="20" ry="28" fill="${col}" opacity=".9" transform="rotate(90 50 38)"/><path d="M50 18 V58" stroke="#5a4028" stroke-width="2"/>`;
-      for (let i = 0; i < 9; i++) s += `<path d="M${24 + i * 6} 22 V54" stroke="#6a4a2a" stroke-width="1" opacity=".8"/>`;
-      s += `<ellipse cx="25" cy="38" rx="8" ry="14" fill="#a8804f"/><circle cx="24" cy="31" r="1.6" fill="#222"/><circle cx="24" cy="45" r="1.6" fill="#222"/>`; break;
+      s = `<g style="filter:drop-shadow(1.2px 1.6px 1.2px rgba(0,0,0,.7))"><path d="M31 21 L22 40 L33 24Z M69 21 L78 40 L67 24Z" fill="${col}"/><path d="M30 22 C30 12 40 7.5 50 7.5 C60 7.5 70 12 70 22 C66 24.4 58 25.4 50 25.4 C42 25.4 34 24.4 30 22Z" fill="${col}"/>`;
+      for (let i = 0; i < 10; i++) { const y = 25.6 + i * 3.2, w = 19 - i * .95; s += `<path d="M${50 - w} ${y} Q50 ${y - 1.2} ${50 + w} ${y} L${50 + w - 1.4} ${y + 2.9} Q50 ${y + 1.7} ${50 - w + 1.4} ${y + 2.9}Z" fill="${col}"/>`; }
+      s += `<path d="M40.5 57.6 Q50 70 59.5 57.6 Q50 59.6 40.5 57.6Z" fill="${col}"/><path d="M45.4 9.4 C47.6 8.6 52.4 8.6 54.6 9.4 L54 24.6 Q50 25.4 46 24.6Z M46.6 25.6 h6.8 l-1 32 h-4.8Z" fill="#3a2a18" opacity=".35"/><path d="M38 16.4 q2.4 -1.6 4.4 .2 M62 16.4 q-2.4 -1.6 -4.4 .2" stroke="#2a1e10" stroke-width=".7" fill="none" opacity=".6"/></g>`; break;
     case 'fish': bg = `<rect width="100" height="72" fill="#061a2a"/>`;
-      s = `<g class="swim"><path d="M18 36 Q40 14 66 36 Q40 58 18 36Z" fill="${col}"/><path d="M64 36 L86 22 L80 36 L86 50Z" fill="${col}" opacity=".85"/><circle cx="28" cy="33" r="2.2" fill="#fff"/><circle cx="28" cy="33" r="1" fill="#000"/><path d="M38 30 Q42 36 38 42" stroke="#d0f0ff" stroke-width=".8" fill="none"/></g>`;
+      s = `<g class="swim"><path d="M14 36 C20 28 32 24 46 25 C56 25.6 64 29 70 33 L84 23.6 C82 30 81 33 82 36 C81 39 82 42 84 48.4 L70 39 C64 43 56 46.4 46 47 C32 48 20 44 14 36Z M40 25.6 C44 19 50 16.6 57 17.6 C54.6 21 53.6 24 54.4 26.6Z M50 46.6 C52 50.4 55.4 52 59 51.4 C56.6 49.4 55.6 47.4 55.6 45.6Z M33 40 C37 44.6 42 47 47 46.8 C42.6 44 40.4 41.6 40 39.4Z" fill="${col}"/></g>`;
       for (let i = 0; i < 8; i++) s += `<circle class="rise" style="animation-delay:-${(r() * 5).toFixed(2)}s" cx="${r() * 100}" cy="${r() * 72}" r="${r() * 1.6 + .4}" fill="none" stroke="#9fd8ff" stroke-width=".5" opacity=".6"/>`; break;
     case 'amph': bg = `<rect width="100" height="72" fill="#0c1a0c"/><path d="M0 52 Q50 44 100 54 V72 H0Z" fill="#203a1a"/>`;
-      s = `<ellipse cx="50" cy="44" rx="20" ry="10" fill="${col}"/><circle cx="36" cy="38" r="7" fill="${col}"/><circle cx="34" cy="35" r="2" fill="#fff"/><circle cx="34" cy="35" r="1" fill="#000"/><path d="M58 50 L66 58 M42 52 L36 60 M66 44 Q80 46 86 40" stroke="${col}" stroke-width="3" stroke-linecap="round" fill="none"/>`; break;
+      s = `<path d="M11 44 C12.4 40.4 16.6 38.2 23 38 C30 37.4 36 39 44 39 C54 39 64 40 72 42 C80 44 88 44 97 40.6 C90.6 46 80.6 48.8 70 48.2 C62 47.8 54 47.2 46 47.2 C38 47.4 30 48.2 22 48.2 C15.6 48.2 11 47 11 44Z M26 47 L21.4 54 L17.4 55 L19.2 56.4 L24.6 55.6 L30.4 47.6Z M34 47.2 L35.6 54 L32.4 56.2 L38.2 56.2 L39 54 L38.4 47.2Z M58 47.6 L53.6 54 L49.4 55.4 L51.4 56.6 L57 55.8 L62.4 48.2Z M66 48 L70 54.4 L66.8 56.2 L72.4 56.2 L73.2 54 L70.4 47.8Z" fill="${col}"/>`; break;
     case 'reptile': bg = `<rect width="100" height="72" fill="#121a0e"/><circle cx="80" cy="14" r="6" fill="#ff9a50" opacity=".7"/><path d="M0 60 Q50 54 100 62 V72 H0Z" fill="#2a2a16"/>`;
-      s = `<path d="M14 18 Q20 12 26 16 Q30 30 38 38 Q52 30 66 36 Q82 40 94 56 Q78 46 70 48 L70 60 L64 60 L62 50 L46 50 L46 60 L40 60 L38 46 Q28 40 22 24 Q18 22 14 18Z" fill="${col}"/><circle cx="19" cy="17" r="1" fill="#000"/>`; break;
+      s = id === 'apex'
+        ? `<path d="M8 26 C10 22 16 20 24 20.6 C28 21 30.4 23 30 25 L27 27 L22 27.4 C24 29 28 30 32 30 C38 29 46 28 54 30 C62 32 72 36 80 40 C86 43 92 45 98 46 C90 48.4 82 47.6 74 46 C70 48 66 50 62 50.4 L64 56 L66.4 61 L70.4 62.4 L62 62.4 L58.6 56 L56 51 C52 51 49 50 46 48 L46.4 55 L44.6 61.6 L48.6 63 L40 63 L40.2 55 L39 46 C36.4 44 34.4 41 33.4 38.4 L34.4 42 L31.4 43 L30.4 38 C27 36.4 24 35.2 21 34.2 C16 33 10.6 31 8 29Z" fill="${col}"/>`
+        : `<path d="M10 14 C14 11 18 12 20 14 C21 15 20.4 16.4 19 16.6 C22 24 26 32 32 36 C38 33 46 32 54 33 C64 34 72 38 78 44 C84 49 90 54 98 58 C90 57 82 54 76 51 L74.4 60.4 L69.4 60.4 L68.4 52 C64 53 58 53.4 54 53 L53.4 60.4 L48.4 60.4 L47.4 52 C44 51 41 50 39 48 L38.6 60.4 L33.6 60.4 L33 46 C30 43 28 40 26 36 C22 30 18 24 15.6 18 C13 18 10.6 16.6 10 14Z" fill="${col}"/>`; break;
     case 'whale': bg = `<rect width="100" height="72" fill="#04142a"/>`;
-      s = `<path class="swim2" d="M10 40 Q22 22 52 26 Q72 28 80 36 L94 26 L90 40 L96 52 L80 44 Q66 54 40 52 Q16 50 10 40Z" fill="${col}"/><path d="M14 44 Q40 50 70 46" stroke="#cfe8ff" stroke-width="1" fill="none" opacity=".6"/><circle cx="22" cy="36" r="1.3" fill="#000"/>`;
+      s = `<g class="swim2"><path d="M6 40 C8 33 16 28 30 27 C48 26 62 28 72 33 C77 35.6 80 37 82 37.6 L92 30 C94 29 96.4 30 95.4 32 L90 39 L96 46 C97 48 95 49.2 93 48 L82 41.6 C74 46 62 50 44 50.6 C28 51 14 48 8 44 C6.6 43 6 41.6 6 40Z M30 46 C34 52 40 58 48 61.4 C49.2 61.8 50.2 60.8 49.4 60 C44.4 55 40.6 50 38.6 46Z" fill="${col}"/><path d="M12 45 Q30 50.4 52 49" stroke="#cfe8ff" stroke-width=".4" fill="none" opacity=".35"/></g>`;
       for (let i = 0; i < 6; i++) s += `<circle class="rise" style="animation-delay:-${i * .7}s" cx="${20 + r() * 10}" cy="${6 + i * 3}" r="${1 + r()}" fill="none" stroke="#9fd8ff" stroke-width=".5"/>`; break;
     case 'mammal': bg = `<rect width="100" height="72" fill="#14100a"/><path d="M0 56 Q50 50 100 56 V72 H0Z" fill="#2a2014"/>`;
-      s = `<ellipse cx="50" cy="44" rx="16" ry="10" fill="${col}"/><circle cx="34" cy="38" r="7" fill="${col}"/><circle cx="31" cy="32" r="3" fill="${col}"/><circle cx="38" cy="31" r="3" fill="${col}"/><circle cx="31" cy="38" r="1.2" fill="#000"/><path d="M66 44 Q80 40 84 30" stroke="${col}" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M44 53 V58 M56 53 V58" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/>`;
-      s += `<circle cx="82" cy="12" r="4" fill="#e8e0c8" opacity=".6"/>`; break;
+      s = `<path d="M17.6 44.6 C18.4 40.6 21.6 37.4 26 36.6 C28 34.2 31 33 33.4 34 C36.6 33.2 40.4 33 44 33.8 C52 34 60 36 64 40 C66.4 43 66.4 46 64.4 48 L62.4 52.4 L59.6 52.4 L59.2 48.8 C54 49.6 48 49.8 42 49.2 L40.2 52.4 L37.4 52.4 L38 48.6 C34 48.2 30 47.2 27 46.4 C24 46.4 20 46.4 17.6 44.6Z M30.8 34.4 C29.6 31 31.8 29.4 34 30.4 C35.2 31.6 34.8 33.2 33.6 34.2Z" fill="${col}"/><path d="M64 44 C72 44 80 40 86 31" stroke="${col}" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="82" cy="12" r="4" fill="#e8e0c8" opacity=".6"/>`; break;
     case 'primate': bg = `<rect width="100" height="72" fill="#1a120a"/><circle cx="74" cy="20" r="12" fill="#ff9a4a" opacity=".55"/><path d="M0 60 Q50 56 100 60 V72 H0Z" fill="#2a1c10"/>`;
-      s = `<circle cx="44" cy="22" r="6" fill="${col}"/><path d="M40 28 Q36 40 40 50 L36 62 M46 50 L50 62 M40 32 L30 44 M46 32 L56 40 L60 34" stroke="${col}" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M60 34 L66 22" stroke="#d8c8a0" stroke-width="1.6"/>`; break;
+      s = `<path d="M57 62 L69 14" stroke="${col}" stroke-width="1.1"/><path d="M44.5 16.5 q4.2 -.4 5 3.6 q.4 2.6 -1.2 4.4 l.6 2 q3.4 1 4.6 4.4 l2.6 6.6 l5.2 -3.4 l1.2 1.6 l-6.4 5.6 l-3.6 -5.2 l-.6 7.6 l3.4 9.6 l2.4 8.6 h-3.6 l-3.2 -8.6 l-3.6 -7 l-3.4 7.4 l-4.4 8.2 h-3.8 l4.8 -9.8 l2.2 -9.4 l-.4 -9.4 l-4.2 6.8 l-2.4 4.6 l-2 -1 l2.2 -5.4 l4 -8.4 q1.6 -2.6 4.2 -3.2 l-.4 -1.8 q-2 -1.4 -1.8 -4.2 q.4 -3.6 4 -4.4Z" fill="${col}"/>`; break;
     case 'sapiens': defs = glow(g, '#9fd8ff', .8); bg = `<rect width="100" height="72" fill="#0a0c18"/>`;
       s = stars(r, 25) + `<path d="M34 64 Q30 46 36 36 Q34 18 52 14 Q70 14 70 32 Q72 38 76 42 L70 44 Q70 52 62 52 L60 64Z" fill="${col}" opacity=".9"/><circle class="pulse" cx="54" cy="30" r="12" fill="url(#${g})"/>`;
       for (let i = 0; i < 6; i++) { const th = i * 1.05; s += `<path d="M54 30 L${54 + Math.cos(th) * 9} ${30 + Math.sin(th) * 9}" stroke="#fff" stroke-width=".6"/><circle cx="${54 + Math.cos(th) * 9}" cy="${30 + Math.sin(th) * 9}" r="1" fill="#fff"/>`; } break;
@@ -968,7 +981,7 @@ function art(id) {
     case 'coral': bg = `<rect width="100" height="72" fill="#04203a"/>`; s = '';
       const cb = (x, y, an, len, d) => { if (d > 4) return; const x2 = x + Math.cos(an) * len, y2 = y + Math.sin(an) * len; s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${col}" stroke-width="${(4 - d * .7).toFixed(1)}" stroke-linecap="round"/>`; cb(x2, y2, an - .45 - r() * .2, len * .78, d + 1); cb(x2, y2, an + .45 + r() * .2, len * .78, d + 1); };
       cb(36, 72, -Math.PI / 2, 14, 0); cb(68, 72, -Math.PI / 2 + .2, 12, 1);
-      for (let i = 0; i < 4; i++) s += `<path d="M${10 + r() * 80} ${10 + r() * 30} l6 -2 -1 4z" fill="#ffd86a"/>`; break;
+      for (let i = 0; i < 4; i++) { const x = 10 + r() * 80, y = 10 + r() * 30; s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} q3 -2 6 0 l2 -1.4 v2.8 l-2 -1.4 q-3 2 -6 0Z" fill="#0c2a3a" opacity=".7"/>`; } break;
     case 'agri': bg = `<rect width="100" height="72" fill="#3a2a18"/><rect width="100" height="34" fill="#2a3a5a"/><circle cx="76" cy="16" r="7" fill="#ffd27a"/>`;
       s = ''; for (let i = 0; i < 6; i++) s += `<path d="M${-10 + i * 22} 72 L${40 + i * 6} 34" stroke="${i % 2 ? col : '#8aa040'}" stroke-width="10" opacity=".75"/>`;
       s += `<path d="M14 34 L22 24 L30 34Z" fill="#a0603a"/><rect x="16" y="34" width="12" height="7" fill="#c08a5a"/>`; break;
@@ -1054,44 +1067,70 @@ function art(id) {
   if (!FAST && !(id in picCache)) needPic(id);
   const pic = picCache[id];
   if (!FAST && pic !== null) {
-    bg = `<rect width="100" height="72" fill="#05070f"/><image data-pic="${id}" href="${pic || BLANK}" x="0" y="0" width="100" height="72" preserveAspectRatio="xMidYMid slice"/>`;
-    const cut = (...xs) => { xs.forEach(x => { s = s.split(x).join(''); }); return s; };
+    bg = `<rect width="100" height="72" fill="#05070f"/><image class="kb" data-pic="${id}" href="${pic || BLANK}" x="0" y="0" width="100" height="72" preserveAspectRatio="xMidYMid slice"/>`;
+    // 숨 쉬듯 밝아졌다 어두워지는 빛 (그림의 광원 위에 얹는다)
+    let gi = 0;
+    const gp = (cx, cy, R, c, op) => { const gid = `${g}G${gi++}`; defs += `<radialGradient id="${gid}"><stop offset="0" stop-color="${c}" stop-opacity="1"/><stop offset=".35" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`; return `<circle class="pulse" style="animation-delay:-${(r() * 3).toFixed(1)}s;mix-blend-mode:screen" cx="${cx}" cy="${cy}" r="${R}" fill="url(#${gid})" opacity="${op}"/>`; };
+    const cut = (...xs) => { xs.forEach(x => { s = typeof x === 'string' ? s.split(x).join('') : s.replace(x, ''); }); return s; };
+    const C = typeof col === 'string' && col[0] === '#' ? col : '#ffffff';
     switch (k) {
-      case 'cloud': s = `<g opacity=".35">${s}</g>`; break;
-      case 'dust': s = `<g opacity=".45">${s}</g>`; break;
-      case 'proto': s = twk(r, 8) + `<circle class="pulse" cx="50" cy="36" r="14" fill="url(#${g})" opacity=".45"/><ellipse class="flow thin" cx="50" cy="36" rx="30" ry="9" fill="none" stroke="#ffe0b0" stroke-width=".5" opacity=".6"/><ellipse class="flow thin r" cx="50" cy="36" rx="18" ry="5.4" fill="none" stroke="#fff" stroke-width=".4" opacity=".5"/>`; break;
-      case 'star': s = s.replace(/<circle cx="50" cy="36" r="[\d.]+" fill="#[0-9a-f]+"\/><circle [^>]*opacity="\.35"\/>/, '').replace('opacity=".9"/>', 'opacity=".3"/>'); break;
-      case 'giant': s = twk(r, 6) + `<circle class="pulse" cx="64" cy="46" r="58" fill="url(#${g})" opacity=".22"/>`; break;
-      case 'neutron': cut(`<circle cx="50" cy="36" r="22" fill="url(#${g})"/>`); break;
-      case 'pulsar': cut(`<circle cx="50" cy="36" r="16" fill="url(#${g})"/>`); break;
-      case 'bh': s = twk(r, 10) + `<ellipse class="pulse" cx="50" cy="36" rx="40" ry="8" fill="url(#${g})" opacity=".25"/><path class="flow thin" d="M4 36 A46 9.2 0 0 0 96 36" fill="none" stroke="#fff4e0" stroke-width=".5" opacity=".3"/><path class="flow thin r" d="M22 36 A28 5.6 0 0 0 78 36" fill="none" stroke="#fff" stroke-width=".4" opacity=".3"/>`; break;
-      case 'quasar': s = twk(r, 8) + `<rect class="flick" x="48.6" y="-4" width="2.8" height="80" fill="url(#${g}j)" opacity=".55"/><path class="flow thin" d="M20 36 A30 6.6 0 0 0 80 36" fill="none" stroke="#fff3c0" stroke-width=".5" opacity=".6"/>`; break;
-      case 'galaxy': cut(`<ellipse cx="50" cy="36" rx="6" ry="4" fill="#fff6dc"/>`, `<circle cx="50" cy="36" r="34" fill="url(#${g})" opacity=".35"/>`); s = `<g opacity=".45">${s}</g>`; break;
-      case 'comet': s = twk(r, 8) + `<path class="flick" d="M72 18 Q40 40 4 70 L14 72 Q46 46 76 22Z" fill="url(#${g})" opacity=".18"/><circle class="pulse" cx="74" cy="20" r="2" fill="#fff" opacity=".9"/>`; break;
+      case 'cloud': s = twk(r, 8) + (id === 'pnebula' ? gp(50, 36, 9, '#e8f4ff', .5) : gp(58, 38, 9, '#fff4e8', .45)); break;
+      case 'dust': s = twk(r, 12); break;
+      case 'proto': s = twk(r, 6) + gp(50, 36, 12, '#ffe8c8', .5); break;
+      case 'star': s = twk(r, 8) + gp(50, 36, a[2] * 2.6, C, .4); break;
+      case 'giant': s = twk(r, 6) + gp(64, 46, 54, C, .2) + gp(14, 18, 5, '#bcd4ff', .6); break;
+      case 'neutron': s = twk(r, 8) + gp(50, 36, 10, C, .6); break;
+      case 'pulsar': s = twk(r, 8) + `<g class="spin" style="--sd:3.2s;mix-blend-mode:screen"><g transform="rotate(-28 50 36)"><path d="M50 36 L46.5 -10 L53.5 -10Z M50 36 L46.5 82 L53.5 82Z" fill="url(#${g}l)" opacity=".45"/></g></g>` + gp(50, 36, 9, '#ffffff', .6); break;
+      case 'bh': s = twk(r, 10) + gp(36, 38, 16, '#ffd9a0', .25); break;
+      case 'quasar': s = twk(r, 8) + `<rect class="flick" style="mix-blend-mode:screen" x="49" y="-4" width="2" height="80" fill="url(#${g}j)" opacity=".4"/>` + gp(50, 36, 10, '#fff4dc', .5); break;
+      case 'galaxy': case 'empire': s = twk(r, 8) + gp(50, 36, 9, '#fff0d0', .5); if (k === 'empire') for (let i = 0; i < 7; i++) { const th = r() * 6.28, d = 8 + r() * 24; s += `<circle class="tw" style="animation-delay:-${(r() * 3).toFixed(1)}s" cx="${(50 + Math.cos(th) * d).toFixed(1)}" cy="${(36 + Math.sin(th) * d * .6).toFixed(1)}" r=".7" fill="#ffd27a"/>`; } break;
+      case 'comet': s = twk(r, 8) + gp(74, 20, 5, '#e8ffff', .7); break;
       case 'planet': s = twk(r, 10); break;
-      case 'whitehole': cut('<rect width="100" height="72" fill="#0a1020"/>', `<circle cx="50" cy="36" r="34" fill="url(#${g})"/>`); s = `<g opacity=".4">${s}</g>`; break;
-      case 'wormhole': s = twk(r, 8) + `<g class="breathe"><circle cx="52" cy="36" r="23" fill="none" stroke="${col}" stroke-width=".6" opacity=".55"/><circle cx="52" cy="36" r="26" fill="none" stroke="${col}" stroke-width=".4" opacity=".25"/></g>`; break;
-      case 'nova': s = s.replace(`<circle class="pulse" cx="50" cy="36" r="34" fill="url(#${g})"/>`, `<circle class="pulse" cx="50" cy="36" r="20" fill="url(#${g})" opacity=".35"/>`).replace('<g class="burst">', '<g class="burst" opacity=".45">'); break;
-      case 'roche': cut(`<circle cx="88" cy="36" r="22" fill="url(#${g}s)"/><circle cx="40" cy="36" r="13" fill="url(#${g})"/>`); defs += `<radialGradient id="${g}d" cx=".7" cy=".4"><stop offset="0" stop-color="#ffe0b0"/><stop offset=".5" stop-color="#8a6a4a"/><stop offset="1" stop-color="#1a120a"/></radialGradient>`; s = s.split('fill="#a88060"').join(`fill="url(#${g}d)"`); break;
-      case 'extinct': cut('<path class="flow" d="M14 4 L58 50" stroke="#ffcf80" stroke-width="3"/>', `<circle cx="64" cy="54" r="30" fill="url(#${g})" opacity=".8"/>`, '<path d="M0 58 Q50 50 100 58 V72 H0Z" fill="#100604"/>'); break;
-      case 'flare': cut(`<circle cx="50" cy="120" r="70" fill="url(#${g})"/>`); s = s.replace('stroke="#ffcf60" stroke-width="5" fill="none" opacity=".75"', 'stroke="#ffcf60" stroke-width="2.4" fill="none" opacity=".35"').replace('stroke="#fff" stroke-width="1.4" fill="none"/>', 'stroke="#fff" stroke-width=".7" fill="none" opacity=".55"/>'); break;
-      case 'tidal': cut(`<circle cx="10" cy="36" r="30" fill="url(#${g})"/>`, `<circle cx="64" cy="36" r="16" fill="url(#${g}p)" stroke="${col}" stroke-width=".6"/>`); break;
-      case 'asteroid': cut(`<circle cx="30" cy="96" r="50" fill="url(#${g}p)"/>`); defs += `<radialGradient id="${g}k" cx=".7" cy=".3"><stop offset="0" stop-color="#d8b890"/><stop offset=".6" stop-color="#5a4a3a"/><stop offset="1" stop-color="#1a1410"/></radialGradient>`; s = s.replace('fill="#6a5a4a" stroke="#ffcf80" stroke-width="1"', `fill="url(#${g}k)" stroke="#ffcf80" stroke-width=".5"`); break;
-      case 'space': cut(`<circle cx="22" cy="70" r="34" fill="url(#${g})"/>`); break;
-      case 'elevator': cut(`<circle cx="50" cy="100" r="44" fill="url(#${g})"/>`); break;
-      case 'empire': cut(`<circle cx="50" cy="36" r="34" fill="url(#${g})" opacity=".3"/>`); break;
-      case 'dyson': s = s.replace(`<circle class="pulse" cx="50" cy="36" r="26" fill="url(#${g})"/>`, `<circle class="pulse" cx="50" cy="36" r="22" fill="url(#${g})" opacity=".35"/>`); break;
-      case 'lens': s = s.split('stroke-width="2.4"').join('stroke-width="1"'); cut('<circle cx="50" cy="36" r="9" fill="#000" stroke="#ffd9a0" stroke-width="1"/>'); s = `<g opacity=".55">${s}</g>`; break;
+      case 'whitehole': s = twk(r, 4) + gp(50, 36, 16, '#ffffff', .55); break;
+      case 'wormhole': s = twk(r, 8) + gp(52, 36, 25, C, .2); break;
+      case 'binary': s = twk(r, 8) + gp(34, 40, 10, C, .45) + gp(68, 30, 7, '#cfe4ff', .5); break;
+      case 'nova': s = twk(r, 6) + `<circle class="ring" cx="50" cy="36" r="30" fill="none" stroke="#ffb08a" stroke-width=".4" opacity=".35"/>` + gp(50, 36, 12, '#fff4e0', .55); break;
+      case 'roche': cut(/<ellipse cx="50" cy="36" rx="44"[^>]*\/>/); defs += `<radialGradient id="${g}d" cx=".72" cy=".4"><stop offset="0" stop-color="#ffe0b0"/><stop offset=".45" stop-color="#7a5a3e"/><stop offset="1" stop-color="#140e08"/></radialGradient>`; s = twk(r, 6) + s.replace(/<circle class="tw"[^>]*\/>/g, '').split('fill="#a88060"').join(`fill="url(#${g}d)"`).split('<circle cx="88" cy="36" r="22" fill="url(#' + g + 's)"/><circle cx="40" cy="36" r="13" fill="url(#' + g + ')"/>').join('') + gp(92, 36, 14, '#fff0d0', .35); break;
+      case 'grb': cut('<circle cx="84" cy="56" r="5" fill="#4a7ab0"/>', `<circle cx="50" cy="36" r="12" fill="url(#${g}c)"/>`); s = s.replace('<g class="flick"', '<g class="flick" style="mix-blend-mode:screen" opacity=".7"') + gp(50, 36, 8, '#ffffff', .6); break;
+      case 'extinct': s = gp(58, 50, 6, '#fff4d0', .6) + gp(64, 58, 30, '#ff7a2a', .2); break;
+      case 'flare': s = twk(r, 5) + gp(50, 30, 22, '#ffb04a', .22); break;
+      case 'tidal': s = twk(r, 8) + gp(10, 36, 26, '#ffd9a0', .25); break;
+      case 'asteroid': s = twk(r, 8) + gp(50, 49, 6, '#ffd0a0', .45); break;
+      case 'pansp': s = twk(r, 8) + gp(80, 16, 5, '#eafff0', .6); break;
+      case 'lens': s = twk(r, 8) + gp(50, 36, 12, '#ffe8c0', .35); break;
+      case 'eq': s = s.replace('<g class="spinv"', '<g class="spinv" opacity=".4"'); break;
+      case 'soup': cut('<circle cx="80" cy="12" r="5" fill="#ffcf80" opacity=".7"/>', '<path d="M0 60 Q25 52 50 60 T100 58 V72 H0Z" fill="#06301f" opacity=".8"/>'); s += gp(28, 70, 20, '#ff8a3a', .25); break;
+      case 'agri': s = `<path d="M17 31.5 L21 28 L25 31.5Z M17.8 31.5 h6.4 v3 h-6.4Z" fill="#1a120a"/>` + gp(76, 16, 10, '#fff0c0', .45); break;
       case 'indus': cut(`<circle cx="70" cy="60" r="40" fill="url(#${g})"/>`); break;
-      case 'soup': cut('<circle cx="80" cy="12" r="5" fill="#ffcf80" opacity=".7"/>'); break;
+      case 'space': cut(`<circle cx="22" cy="70" r="34" fill="url(#${g})"/>`, '<circle cx="73" cy="28" r="1.6" fill="#5fa8ff"/>'); defs += `<linearGradient id="${g}R" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a6270"/><stop offset=".45" stop-color="#e8ecf2"/><stop offset="1" stop-color="#2a3038"/></linearGradient>`; s = s.replace(/<circle class="tw"[^>]*\/>/g, '').replace('fill="#e8eef8"', `fill="url(#${g}R)"`).replace('fill="#ff7a6a"', 'fill="#3a3e46"').replace('<path class="flick" d="M62 48 L56 60 L64 52Z" fill="#ffb04a"/>', '<path class="flick" d="M62 48 L55 62 L64 52Z" fill="#ffd8a0" style="filter:drop-shadow(0 0 2px #ff9a40)"/>') + twk(r, 6); break;
+      case 'elevator': cut(`<circle cx="50" cy="100" r="44" fill="url(#${g})"/>`); break;
+      case 'ftl': s = `<g opacity=".35" style="mix-blend-mode:screen">${s}</g>`; break;
+      case 'time': s = twk(r, 6) + gp(50, 36, 12, '#ffe8b0', .5); break;
+      case 'truman': s = `<g opacity=".35">${s.replace('<path d="M0 60 Q50 50 100 60 V72 H0Z" fill="#0a2a1a"/>', '')}</g>`; break;
+      case 'dyson': s = s.replace(`<circle class="pulse" cx="50" cy="36" r="26" fill="url(#${g})"/>`, '').split('stroke="#b8c8e0" stroke-width=".8"').join('stroke="#b8c8e0" stroke-width=".35" opacity=".7"') + gp(50, 36, 12, '#fff0c0', .4); break;
       case 'mammal': cut('<circle cx="82" cy="12" r="4" fill="#e8e0c8" opacity=".6"/>'); break;
     }
   }
-  // 생물·문명 그림: 평면 색 대신 위는 밝고 아래는 어두운 입체 그라데이션
+  // 생물: 큰 동물은 배경 빛을 등진 실루엣(가장자리만 빛남)으로, 작은 생물·식물은 입체 그라데이션으로
   if ((c.t === 'life' || c.t === 'civ') && typeof col === 'string' && col[0] === '#') {
     const C3 = hex3(col), h2 = v => '#' + v.map(x => Math.round(cl01(x) * 255).toString(16).padStart(2, '0')).join('');
-    defs += `<linearGradient id="${g}F" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${h2(mixc(C3, [1, 1, 1], .45))}"/><stop offset=".5" stop-color="${col}"/><stop offset="1" stop-color="${h2(scl(C3, .45))}"/></linearGradient>`;
-    s = s.split(`fill="${col}"`).join(`fill="url(#${g}F)" stroke="${h2(mixc(C3, [1, 1, 1], .6))}" stroke-width=".35" stroke-opacity=".6"`);
+    const SIL = { fish: '#a8dcff', whale: '#8cc4ff', amph: '#d8f0a8', reptile: id === 'apex' ? '#ff9a60' : '#ffb878', mammal: '#c8d4ff', primate: '#ffc890', sapiens: '#a8c0ff', insect: '#fff2c8' };
+    const MIC = { prok: 1, cyano: 1, euk: 1, tardi: 1, myco: 1, jelly: 1 };
+    if (!FAST && MIC[k] && pic !== null) {
+      defs += `<radialGradient id="${g}F" cx=".4" cy=".35"><stop offset="0" stop-color="${h2(mixc(C3, [1, 1, 1], .5))}" stop-opacity=".55"/><stop offset=".7" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${h2(mixc(C3, [1, 1, 1], .3))}" stop-opacity=".7"/></radialGradient>`;
+      s = s.replace(/<circle [^>]*r="1(\.\d)?" fill="#(000|222)"\/>/g, '').split(`fill="${col}"`).join(`fill="url(#${g}F)" stroke="${h2(mixc(C3, [1, 1, 1], .55))}" stroke-width=".5" stroke-opacity=".8"`);
+      s = `<g style="mix-blend-mode:screen;filter:blur(.15px) drop-shadow(0 0 1.8px ${col})">${s}</g>`;
+    } else if (!FAST && SIL[k]) {
+      const Lt = hex3(SIL[k]), dk = mixc(scl(Lt, .1), [.02, .02, .03], .4);
+      defs += `<linearGradient id="${g}F" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="${h2(mixc(dk, Lt, .32))}"/><stop offset=".3" stop-color="${h2(dk)}"/><stop offset="1" stop-color="${h2(scl(dk, .6))}"/></linearGradient>`;
+      s = s.replace(/<circle [^>]*r="[0-2](\.\d)?" fill="#(fff|000|222)"\/>/g, '');
+      s = s.split(`fill="${col}"`).join(`fill="url(#${g}F)" stroke="${SIL[k]}" stroke-width=".45" stroke-opacity=".75"`).split(`stroke="${col}"`).join(`stroke="url(#${g}F)"`);
+      s = `<g style="filter:drop-shadow(0 0 1.2px ${SIL[k]}88)">${s}</g>`;
+    } else {
+      defs += `<linearGradient id="${g}F" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${h2(mixc(C3, [1, 1, 1], .45))}"/><stop offset=".5" stop-color="${col}"/><stop offset="1" stop-color="${h2(scl(C3, .45))}"/></linearGradient>`;
+      s = s.split(`fill="${col}"`).join(`fill="url(#${g}F)" stroke="${h2(mixc(C3, [1, 1, 1], .6))}" stroke-width=".35" stroke-opacity=".6"`);
+      if (!FAST && pic !== null) s = `<g style="filter:drop-shadow(0 0 1.5px ${col}66)">${s}</g>`;
+    }
   }
   return `<svg viewBox="0 0 100 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${defs}</defs>${bg}${s}</svg>`;
 }
