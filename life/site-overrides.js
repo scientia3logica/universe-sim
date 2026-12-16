@@ -27,6 +27,26 @@
   document.head.appendChild(hst);
   var s = document.getElementById('bSetup');
   if (s && s.parentNode) s.parentNode.insertBefore(mk(), s);
+  // 카드 대전 게임(../duel/)으로 가는 버튼: 시작 화면 왼쪽 위('← 우주 시뮬' 아래)와 시뮬 화면 위쪽('← 우주 시뮬' 옆). 언어를 ?lang= 으로 넘긴다.
+  var duels = [];
+  var mkDuel = function () {
+    var a = document.createElement('a');
+    a.className = 'btn sm';
+    a.style.cssText = 'flex:none;text-decoration:none;display:inline-flex;align-items:center;color:#ffd08a;border-color:rgba(255,191,94,.5)';
+    duels.push(a); return a;
+  };
+  var dh = mkDuel();
+  dh.id = 'duelGoHome';
+  dh.style.cssText += ';position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 44px);z-index:61;' +
+    'background:rgba(8,14,20,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)';
+  document.body.appendChild(dh);
+  hst.textContent += '#duelGoHome{display:none!important}body:has(#home:not([hidden]):not(.out)) #duelGoHome{display:inline-flex!important}';
+  if (s && s.parentNode) s.parentNode.insertBefore(mkDuel(), s);
+  var sync0 = sync;
+  sync = function () {
+    sync0();
+    duels.forEach(function (a) { var e = en(); a.href = '../duel/?lang=' + (e ? 'en' : 'ko'); a.textContent = e ? 'Card duel →' : '카드 대전 →'; a.title = e ? 'Cosmic Duel: a card battle game made from these simulations' : '코스믹 듀얼: 우주·생명 시뮬을 바탕으로 만든 카드 대전 게임'; });
+  };
   sync();
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 

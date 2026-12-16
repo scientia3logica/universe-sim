@@ -111,3 +111,31 @@
     }, true);
   }
 })();
+
+/* 카드 대전 게임(duel/)으로 가는 버튼: 위쪽 메뉴(생명 시뮬 버튼 옆)와 시작 화면 왼쪽 위(생명 시뮬 버튼 아래). 언어를 ?lang= 으로 넘긴다. */
+(function () {
+  'use strict';
+  if (window.claude) return;
+  var EN = function () { return document.documentElement.lang === 'en'; };
+  var st = document.createElement('style');
+  st.textContent = 'a.tb.duelGo{text-decoration:none;color:#ffd08a;border-color:rgba(255,191,94,.55)}a.tb.duelGo:hover{border-color:#ffbf5e}' +
+    '#duelGoHome{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 42px);z-index:71;display:none;' +
+    'padding:8px 13px;border-radius:999px;border:1px solid rgba(255,191,94,.55);background:rgba(20,14,6,.75);color:#ffd08a;' +
+    'font:500 13px/1.2 "IBM Plex Sans KR",system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(8px)}' +
+    '#duelGoHome:hover{border-color:#ffbf5e;background:rgba(36,24,8,.85)}' +
+    'body:has(#home:not([hidden])) #duelGoHome{display:inline-block}';
+  document.head.appendChild(st);
+  var top = document.createElement('a'); top.className = 'tb duelGo';
+  var home = document.createElement('a'); home.id = 'duelGoHome';
+  var bar = document.getElementById('topbtns');
+  if (bar) { var life = bar.querySelector('.lifeGo'); bar.insertBefore(top, life ? life.nextSibling : bar.firstChild); }
+  document.body.appendChild(home);
+  var sync = function () {
+    var en = EN(), href = 'duel/?lang=' + (en ? 'en' : 'ko');
+    top.href = home.href = href;
+    top.textContent = home.textContent = en ? 'Card duel →' : '카드 대전 →';
+    top.title = home.title = en ? 'Cosmic Duel: a card battle game made from this simulation' : '코스믹 듀얼: 이 시뮬을 바탕으로 만든 카드 대전 게임';
+  };
+  sync();
+  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+})();

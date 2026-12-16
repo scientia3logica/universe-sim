@@ -1,6 +1,9 @@
 {
   "_doc": "사이트 업데이트 내역. 새 버전을 main에 올릴 때마다 바뀐 시뮬(uni: 평행우주, life: 생명 진화)의 목록 맨 앞에 항목을 하나 넣는다. v는 그 시뮬 안에서 겹치지 않는 버전명(날짜 기반, 같은 날 두 번째부터 .2 .3 ...). update-notify.js가 읽는다.",
   "uni": [
+    {"v": "2026.12.16", "date": "2026-12-16",
+     "ko": ["🃏 카드 대전 게임 '코스믹 듀얼' 추가: 위쪽 메뉴와 시작 화면의 '카드 대전 →' 버튼으로 이동. 천체·생물·문명·물리 법칙·우주 사건 카드 66종, 컴퓨터 대전과 2인 대전, 덱 만들기"],
+     "en": ["🃏 New card battle game 'Cosmic Duel': open it with the 'Card duel →' button in the top menu or on the start screen. 66 cards of stars, species, civilizations, laws of physics and cosmic events, play vs the computer or 2 players, deck builder"]},
     {"v": "2026.12.15.3", "date": "2026-12-15",
      "ko": ["👥 단체 실행: 관리/관전자(MS)가 5자리 코드를 만들고 팀원이 닉네임으로 입장, MS가 설정을 시작하면 각자 법칙을 조정하고 '조정 완료' (모두 완료되면 자동 시작, MS 강제 시작 가능)",
             "MS는 모든 팀원의 우주를 분할 화면으로 보고, 한 명을 누르면 그 우주의 검색·문명 등 모든 탭과 과거 재생을 쓸 수 있음 (보는 동안 재생·속도는 MS가 조절)",
@@ -49,6 +52,9 @@
      "en": ["Slow motion for special events (red giants, supernovae, planet destruction) in the 3D view"]}
   ],
   "life": [
+    {"v": "2026.12.16", "date": "2026-12-16",
+     "ko": ["🃏 카드 대전 게임 '코스믹 듀얼' 추가: 위쪽 메뉴와 시작 화면의 '카드 대전 →' 버튼으로 이동. 천체·생물·문명·물리 법칙·우주 사건 카드 66종, 컴퓨터 대전과 2인 대전, 덱 만들기"],
+     "en": ["🃏 New card battle game 'Cosmic Duel': open it with the 'Card duel →' button in the top menu or on the start screen. 66 cards of stars, species, civilizations, laws of physics and cosmic events, play vs the computer or 2 players, deck builder"]},
     {"v": "2026.12.15.3", "date": "2026-12-15",
      "ko": ["👥 단체 실행: MS가 분할 화면의 '⏹ 모두 지금 끝내기'로 진행 중인 모든 행성을 지금 상태에서 끝내고 바로 통계를 볼 수 있음 (두 번 눌러 확인)"],
      "en": ["👥 Group play: the MS can press 'End all now' (twice to confirm) in the split view to end every running planet as it is and open the statistics right away"]},
