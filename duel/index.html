@@ -59,17 +59,6 @@ a{color:var(--cool)}
 #era b{font-weight:600}
 #tick{flex:1;font-size:12.5px;color:var(--muted);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tick.me{color:var(--accent)}
-#handWrap{display:flex;align-items:flex-end;justify-content:center;width:100%;position:relative}
-#handWrap #hand{flex:0 1 auto;min-width:0;width:auto}
-.hhand{flex:none;width:calc(var(--hw)*.8);margin-bottom:-4px;pointer-events:none;position:relative;z-index:3;filter:drop-shadow(0 0 6px rgba(120,170,255,.25))}
-.hhand.L{margin-right:calc(var(--hw)*-.34)}.hhand.R{margin-left:calc(var(--hw)*-.34)}
-.hhand svg{display:block;width:100%;overflow:visible}
-.hhand .fg{transform-box:fill-box;transform-origin:50% 100%;transition:transform .14s ease-out}
-.hhand .th{transform-origin:50% 90%}
-.hhand .pinch .f2{transform:scaleY(.6) rotate(-14deg)}.hhand .pinch .f3,.hhand .pinch .f4{transform:scaleY(.42)}.hhand .pinch .f1{transform:scaleY(.82)}.hhand .pinch .th{transform:rotate(26deg)}
-.hhand .snap .f2{transform:scaleY(.36) rotate(18deg);transition-duration:.05s}.hhand .snap .th{transform:rotate(-8deg);transition-duration:.05s}.hhand .snap .f1{transform:none}
-.hhand .snapfx{transition:opacity .25s}.hhand .snap .snapfx{opacity:1;transition:none}
-@media (max-width:520px){.hhand{width:calc(var(--hw)*.62)}.hhand.L{margin-right:calc(var(--hw)*-.3)}.hhand.R{margin-left:calc(var(--hw)*-.3)}}
 #hand{display:flex;gap:6px;overflow-x:auto;overflow-y:visible;width:100%;justify-content:safe center;padding:6px 2px 4px;scrollbar-width:thin;min-height:calc(var(--hw)*1.4 + 10px)}
 #hand .card{width:var(--hw);flex:none;cursor:pointer;transition:transform .15s}
 #hand .card:hover{transform:translateY(-4px)}
@@ -345,20 +334,20 @@ const RAW = [
  ['browndwarf','cel',3,1000,1400,['star','#b4603a',9,0],null,'', '갈색왜성','한 번은 전투로 파괴되지 않는다 (핵융합에 이르지 못했지만 단단한 별).','Brown Dwarf','The first time it would be destroyed by battle, it survives (a failed star, but a sturdy one).'],
  ['reddwarf','cel',3,900,1500,['star','#ff6a4a',8,1],null,'star', '적색왜성','내 턴이 끝날 때 LP 200 회복 (수조 년을 사는 별).','Red Dwarf','At the end of your turn: gain 200 LP (a star that lives for trillions of years).'],
  ['sun','cel',4,1600,1200,['star','#ffd56a',13,1],'protostar','star', '주계열성','내 생명 개체 모두 공격력 +300 (생명 가능 지대).','Main-sequence Star','All your Life entities gain 300 ATK (habitable zone).'],
- ['redgiant','cel',5,2100,1800,['giant','#ff7a4a'],'sun','star', '적색 거성','진화로 등장하면, 상대의 레벨 3 이하 개체 중 공격력이 가장 높은 1장을 삼켜 파괴한다.','Red Giant','When it appears by Evolution: engulf and destroy your opponent\'s highest-ATK entity of Level 3 or lower.'],
+ ['redgiant','cel',5,2100,1800,['giant','#ff7a4a'],'sun','star', '적색 거성','진화로 등장하면 양쪽 필드의 레벨 3 이하 개체를 모두 삼켜 파괴한다(내 것도). 삼킨 1장마다 이 카드의 공격력이 영구히 400 오른다.','Red Giant','When it appears by Evolution: engulf and destroy every Level 3 or lower entity on both fields (yours too). It permanently gains 400 ATK for each one.'],
  ['whitedwarf','cel',4,1200,2300,['star','#e6f0ff',7,0,1],'redgiant','star', '백색왜성','진화로 등장하면 LP 800 회복 (행성상 성운이 흩어진다).','White Dwarf','When it appears by Evolution: gain 800 LP (the planetary nebula drifts away).'],
- ['bluegiant','cel',6,2400,1500,['star','#8fc4ff',16,1],null,'star', '청색 거성','파괴되면 상대에게 500 피해 (초신성).','Blue Giant','When destroyed: deal 500 damage to your opponent (supernova).'],
+ ['bluegiant','cel',6,2200,1500,['star','#8fc4ff',16,1],null,'star', '청색 거성','파괴되면 초신성: 양쪽 필드의 레벨 3 이하 개체를 모두 파괴하고(내 것도) 상대에게 500 피해.','Blue Giant','When destroyed, it goes supernova: destroy every Level 3 or lower entity on both fields (yours too) and deal 500 damage to your opponent.'],
  ['neutron','cel',6,2300,2600,['neutron','#bfe1ff'],'bluegiant','', '중성자별','수비 표시 개체를 공격하면, 수비력을 넘는 만큼 상대에게 피해 (관통).','Neutron Star','When it attacks a Defense-position entity: deal the damage that exceeds its DEF (piercing).'],
  ['pulsar','cel',5,1800,1100,['pulsar','#9fe8ff'],'neutron','', '펄서','공격 대신 턴마다 한 번, 상대에게 300 피해를 준다 (전파 펄스).','Pulsar','Once per turn, instead of attacking: deal 300 damage to your opponent (radio pulse).'],
- ['magnetar','cel',6,2200,1800,['pulsar','#ff9be0'],'neutron','', '마그네타','등장하면 상대의 뒷면 법칙·사건 카드 1장을 무작위로 파괴한다 (자기장 폭풍).','Magnetar','When it appears: destroy 1 random face-down Law/Event card of your opponent (magnetic storm).'],
- ['blackhole','cel',8,2800,2800,['bh','#ffad5a'],'neutron','', '블랙홀','등장하면 상대 개체 중 공격력이 가장 높은 1장을 파괴한다.','Black Hole','When it appears: destroy your opponent\'s highest-ATK entity.'],
- ['quasar','cel',9,3500,2000,['quasar','#ffc46a'],'blackhole','evo', '퀘이사','블랙홀에서만 진화한다. 진화하면 상대에게 1000 피해.','Quasar','Can only appear by Evolution from a Black Hole. On Evolution: deal 1000 damage to your opponent.'],
+ ['magnetar','cel',6,2200,1800,['pulsar','#ff9be0'],'neutron','', '마그네타','등장하면 자기장 폭풍: 양쪽의 뒷면 법칙·사건 카드를 모두 파괴한다(내 것도). 상대 카드를 1장 지울 때마다 상대에게 300 피해.','Magnetar','When it appears, a magnetic storm destroys every face-down Law/Event card on both sides (yours too). Deal 300 damage to your opponent for each of theirs.'],
+ ['blackhole','cel',8,2800,2800,['bh','#ffad5a'],'neutron','', '블랙홀','등장하면 필드의 다른 개체를 모두 빨아들여 파괴한다(내 것도). 빨아들인 1장마다 이 카드의 공격력이 영구히 200 오른다.','Black Hole','When it appears: destroy every other entity on the field (yours too). It permanently gains 200 ATK for each one it swallows.'],
+ ['quasar','cel',9,3200,2000,['quasar','#ffc46a'],'blackhole','evo', '퀘이사','블랙홀에서만 진화한다. 진화하면 상대에게 1000 피해, 그리고 양쪽의 법칙·사건 카드를 모두 날려 버린다(앞면 상수 포함, 내 것도).','Quasar','Can only appear by Evolution from a Black Hole. On Evolution: deal 1000 damage to your opponent and blow away every Law/Event card on both sides (face-up Constants and your own included).'],
  ['galaxy','cel',7,2600,2400,['galaxy','#ffe1a8'],null,'', '나선 은하','내 다른 천체 개체 모두 공격력 +300.','Spiral Galaxy','All your other Celestial entities gain 300 ATK.'],
- ['comet','cel',2,1000,300,['comet','#aef0ff'],null,'', '혜성','상대 개체가 있어도 직접 공격할 수 있다 (피해는 절반).','Comet','Can attack directly even if your opponent has entities (damage halved).'],
+ ['comet','cel',2,1000,300,['comet','#aef0ff'],null,'', '혜성','상대 개체가 있어도 직접 공격할 수 있다 (피해는 절반). 등장하면 양쪽 개체 중 무작위 1장의 공격력·수비력이 영구히 500 내려간다 (충돌).','Comet','Can attack directly even if your opponent has entities (damage halved). When it appears: a random entity on either side permanently loses 500 ATK and DEF (impact).'],
  ['rogue','cel',3,1300,900,['planet','#5a6b8a','#2a3348',0],null,'', '떠돌이 행성','상대 필드에 앞면 별이 없으면 공격력 +700 (별빛 없는 어둠의 사냥꾼).','Rogue Planet','Gains 700 ATK while your opponent controls no face-up star (a hunter in starless dark).'],
  ['gasgiant','cel',4,1300,1900,['planet','#e8b878','#b0703f',1],null,'', '가스 거인','앞면으로 있는 동안, 상대는 이 카드만 공격할 수 있다 (중력 방패).','Gas Giant','While face-up, your opponent can only attack this card (gravity shield).'],
  ['rocky','cel',3,600,1600,['planet','#4f9be0','#3f8f5a',2],null,'', '암석 행성','내가 생명 개체를 일반 소환할 때마다 LP 300 회복.','Rocky Planet','Each time you Normal Summon a Life entity: gain 300 LP.'],
- ['whitehole','cel',7,2500,2500,['whitehole','#eaf4ff'],null,'', '화이트홀','등장하면 내 버림 더미에서 레벨 4 이하 천체 1장(공격력 최고)을 불러낸다.','White Hole','When it appears: summon the highest-ATK Level 4 or lower Celestial from your discard pile.'],
+ ['whitehole','cel',7,2500,2500,['whitehole','#eaf4ff'],null,'', '화이트홀','등장하면 내 버림 더미에서 레벨 4 이하 천체를 2장까지(공격력 높은 순) 불러낸다. 상대도 자기 버림 더미에서 레벨 4 이하 천체 1장을 불러낸다 (화이트홀은 가리지 않고 내뿜는다).','White Hole','When it appears: summon up to 2 Level 4 or lower Celestials from your discard pile (highest ATK first). Your opponent also summons 1 Level 4 or lower Celestial from their discard pile (a white hole spews in every direction).'],
  ['wormhole','cel',4,0,2000,['wormhole','#b7a2ff'],null,'', '웜홀','내 개체는 상대 개체를 건너뛰고 직접 공격할 수 있다 (피해는 절반).','Wormhole','Your entities can skip past enemy entities and attack directly (damage halved).'],
  ['binary','cel',4,1500,1500,['binary','#ffe08a'],null,'star', '쌍성계','[시너지] 등장할 때 내 필드에 다른 앞면 별이 있으면, 덱에서 레벨 3 이하 별 1장(공격력 최고)을 불러낸다.','Binary Star','[Synergy] When it appears, if you control another face-up star: summon the highest-ATK Level 3 or lower star from your deck.'],
  ['pnebula','cel',2,400,1200,['cloud','#5fe0d0','#ff7ab0'],null,'', '행성상 성운','[시너지] 앞면으로 있는 동안 내 적색 거성 공격력 +500, 백색왜성 공격력 +1000.','Planetary Nebula','[Synergy] While face-up: your Red Giants gain 500 ATK and your White Dwarfs gain 1000 ATK.'],
@@ -367,13 +356,13 @@ const RAW = [
  // 생명
  ['soup','life',1,0,1000,['soup','#5fd6a0'],null,'', '원시 수프','[시너지] 등장하면 덱에서 원핵세포 1장을 손에 넣는다. 응축 재료로 쓰이면 1장 뽑는다.','Primordial Soup','[Synergy] When it appears: add a Prokaryote from your deck to your hand. When used as Collapse material: draw 1 card.'],
  ['prok','life',1,700,500,['prok','#7be08a'],null,'', '원핵세포','파괴되면 덱에서 원핵세포 1장을 불러낸다 (분열).','Prokaryote','When destroyed: summon a Prokaryote from your deck (cell division).'],
- ['cyano','life',2,500,900,['cyano','#3fbf7a'],null,'', '남세균','등장하면 상대 생명·문명 개체 모두 공격력이 영구히 300 내려간다 (대산소 사건).','Cyanobacteria','When it appears: all your opponent\'s Life and Civilization entities permanently lose 300 ATK (Great Oxidation).'],
+ ['cyano','life',2,500,900,['cyano','#3fbf7a'],null,'', '남세균','등장하면 대산소 사건: 양쪽의 다른 생명·문명 개체 모두 공격력이 영구히 300 내려간다(내 것도).','Cyanobacteria','When it appears, the Great Oxidation: every other Life and Civilization entity on both sides permanently loses 300 ATK (yours too).'],
  ['euk','life',2,1300,900,['euk','#8be0b0'],'prok','', '진핵세포','[시너지] 진화로 등장하면 덱에서 레벨 2 이하 생명 1장(공격력 최고)을 불러낸다 (품어 들인 세포가 다시 나뉜다).','Eukaryote','[Synergy] When it appears by Evolution: summon the highest-ATK Level 2 or lower Life entity from your deck (the cell it took in divides again).'],
  ['jelly','life',3,1100,700,['jelly','#ff9ad5'],null,'', '해파리','이 카드와 전투한 상대 개체는 공격력이 영구히 500 내려간다 (독침).','Jellyfish','An enemy entity that battles this card permanently loses 500 ATK (sting).'],
  ['trilo','life',3,1100,1400,['trilo','#c8a070'],null,'', '삼엽충','[시너지] 등장하면 덱에서 원시 어류 1장을 손에 넣는다 (캄브리아기의 바다).','Trilobite','[Synergy] When it appears: add an Early Fish from your deck to your hand (the Cambrian sea).'],
  ['fish','life',4,1900,1100,['fish','#6fc3ff'],'euk','', '원시 어류','[시너지] 진화로 등장하면 이번 턴 소환을 1번 더 할 수 있다 (바다가 붐빈다).','Early Fish','[Synergy] When it appears by Evolution: you can Normal Summon one more time this turn (the sea gets crowded).'],
  ['amph','life',4,2100,1200,['amph','#8bd66a'],'fish','', '양서류','[시너지] 진화로 등장하면 덱에서 원시 포유류 1장을 손에 넣는다.','Amphibian','[Synergy] When it appears by Evolution: add an Early Mammal from your deck to your hand.'],
- ['reptile','life',6,2500,1700,['reptile','#9fbf5a'],'amph','', '거대 파충류','전투로 상대 개체를 파괴하면, 턴마다 한 번 다시 공격할 수 있다 (포식).','Giant Reptile','Once per turn, when it destroys an enemy entity by battle, it can attack again (predation).'],
+ ['reptile','life',6,2500,1700,['reptile','#9fbf5a'],'amph','', '거대 파충류','전투로 상대 개체를 파괴하면, 턴마다 한 번 다시 공격할 수 있다 (포식). 등장하면 양쪽 필드의 레벨 2 이하 생명 개체를 모두 짓밟아 파괴한다(내 것도).','Giant Reptile','Once per turn, when it destroys an enemy entity by battle, it can attack again (predation). When it appears: it tramples and destroys every Level 2 or lower Life entity on both fields (yours too).'],
  ['whale','life',5,1700,2600,['whale','#5f9fd6'],null,'', '고래','수비 표시로 공격받으면 LP 300 회복.','Whale','When attacked while in Defense position: gain 300 LP.'],
  ['mammal','life',3,1500,1100,['mammal','#d6a46a'],'amph','', '원시 포유류','대멸종으로 파괴되지 않는다.','Early Mammal','Cannot be destroyed by Mass Extinction.'],
  ['primate','life',4,2000,1300,['primate','#c08a5a'],'mammal','', '영장류','[시너지] 진화로 등장하면 손에서 레벨 4 이하 생명 1장(공격력 최고)을 불러낸다 (무리를 이룬다).','Primate','[Synergy] When it appears by Evolution: summon the highest-ATK Level 4 or lower Life entity from your hand (the troop gathers).'],
@@ -381,20 +370,20 @@ const RAW = [
  ['tardi','life',2,600,2000,['tardi','#d8c8a8'],null,'', '물곰','전투가 아닌 방법(법칙·사건·효과)으로는 파괴되지 않는다.','Tardigrade','Cannot be destroyed except by battle (Laws, Events and effects cannot destroy it).'],
  ['myco','life',2,300,1600,['myco','#e8d8b0'],null,'', '균사 네트워크','내 다른 개체가 파괴될 때마다 LP 300 회복.','Mycelial Network','Each time another of your entities is destroyed: gain 300 LP.'],
  ['coral','life',3,200,1800,['coral','#ff8a7a'],null,'', '산호초','내 생명 개체 모두 수비력 +300.','Coral Reef','All your Life entities gain 300 DEF.'],
- ['apex','life',3,1200,800,['reptile','#d0644a'],null,'', '최상위 포식자','[시너지] 내 다른 앞면 생명 개체 1장마다 공격력 +300 (먹이 사슬).','Apex Predator','[Synergy] Gains 300 ATK for each other face-up Life entity you control (food chain).'],
+ ['apex','life',3,1200,800,['reptile','#d0644a'],null,'', '최상위 포식자','[시너지] 내 다른 앞면 생명 개체 1장마다 공격력 +300 (먹이 사슬). 등장하면 내 다른 생명 개체 중 공격력이 가장 낮은 1장을 잡아먹어 파괴하고, 그 공격력만큼 이 카드의 공격력이 영구히 오른다.','Apex Predator','[Synergy] Gains 300 ATK for each other face-up Life entity you control (food chain). When it appears: it devours and destroys your other Life entity with the lowest ATK, and permanently gains that much ATK.'],
  ['pollin','life',2,700,500,['insect','#ffcf5a'],null,'', '꽃가루 매개 곤충','[시너지] 등장하면 덱에서 꽃 피는 식물 1장을 불러낸다.','Pollinator','[Synergy] When it appears: summon a Flowering Plant from your deck.'],
  ['flower','life',2,300,1300,['flower','#ff8ac8'],null,'', '꽃 피는 식물','[시너지] 내 턴이 끝날 때 LP 200 회복. 내 필드에 꽃가루 매개 곤충이 있으면 대신 600 회복.','Flowering Plant','[Synergy] At the end of your turn: gain 200 LP, or 600 if you control a Pollinator.'],
  ['virus','life',1,300,300,['prok','#c86aff'],null,'', '바이러스','전투로 파괴되면, 공격한 개체가 생명·문명이면 그 개체도 파괴한다 (감염).','Virus','When destroyed by battle: if the attacker is Life or Civilization, destroy it too (infection).'],
  // 문명
  ['agri','civ',6,2600,2200,['agri','#e8c860'],'sapiens','', '농경 문명','내 턴이 끝날 때 손패가 3장 이하면 1장 뽑는다 (남는 식량).','Agrarian Civilization','At the end of your turn, if you hold 3 or fewer cards: draw 1 card (food surplus).'],
- ['indus','civ',7,2900,2000,['indus','#d0d0d0'],'agri','', '산업 문명','진화로 등장하면 상대에게 500 피해. 내 턴이 끝날 때 LP 100을 잃는다 (오염).','Industrial Civilization','When it appears by Evolution: deal 500 damage to your opponent. At the end of your turn: lose 100 LP (pollution).'],
+ ['indus','civ',7,2900,2000,['indus','#d0d0d0'],'agri','', '산업 문명','진화로 등장하면 상대에게 500 피해, 그리고 양쪽 생명 개체 모두 공격력이 영구히 400 내려간다(내 것도, 오염). 내 턴이 끝날 때 LP 100을 잃는다.','Industrial Civilization','When it appears by Evolution: deal 500 damage to your opponent, and every Life entity on both sides permanently loses 400 ATK (yours too, pollution). At the end of your turn: lose 100 LP.'],
  ['space','civ',8,3200,2600,['space','#9fd8ff'],'indus','', '우주 문명','한 턴에 두 번 공격할 수 있다.','Spacefaring Civilization','Can attack twice per turn.'],
  ['ftl','civ',10,3800,3000,['ftl','#7fe8ff'],'space','evo', '초광속 문명','우주 문명에서만 진화한다. 상대 개체가 있어도 직접 공격할 수 있다.','FTL Civilization','Can only appear by Evolution from a Spacefaring Civilization. Can attack directly even if your opponent has entities.'],
  ['time','civ',10,3400,3400,['time','#ffd27a'],'space','evo', '타임머신 문명','우주 문명에서만 진화한다. 진화하면 상대 개체를 모두 손으로 되돌린다 (아래 깔린 카드는 버림 더미로).','Time-Machine Civilization','Can only appear by Evolution from a Spacefaring Civilization. On Evolution: return all enemy entities to the hand (cards beneath them go to the discard pile).'],
  ['truman','civ',10,3000,3200,['truman','#9fe0ff'],'space','evo', '트루먼 쇼 문명','우주 문명에서만 진화한다. 진화하면 상대 개체 중 공격력이 가장 높은 1장을 내 필드로 빼앗는다 (빈칸이 없으면 파괴).','Truman Show Civilization','Can only appear by Evolution from a Spacefaring Civilization. On Evolution: take control of your opponent\'s highest-ATK entity (destroy it if you have no free zone).'],
- ['dyson','civ',8,2200,3500,['dyson','#ffcf6a'],null,'', '다이슨 구','응축 재료 2장 중 별이 1장 이상 있어야 한다. 내 턴이 끝날 때 상대에게 400 피해 (모은 별빛을 쏜다).','Dyson Sphere','Its 2 Collapse materials must include at least 1 star. At the end of your turn: deal 400 damage to your opponent (it fires the starlight it gathers).'],
+ ['dyson','civ',8,2200,3500,['dyson','#ffcf6a'],null,'', '다이슨 구','응축 재료 2장 중 별이 1장 이상 있어야 한다. 내 턴이 끝날 때 상대에게 400 피해 (모은 별빛을 쏜다). 소환되면 필드의 다른 별을 모두 감싸 파괴하고(내 것도), 1장마다 상대에게 500 피해.','Dyson Sphere','Its 2 Collapse materials must include at least 1 star. At the end of your turn: deal 400 damage to your opponent (it fires the starlight it gathers). When summoned: it encloses and destroys every other star on the field (yours too) and deals 500 damage for each.'],
  ['elevator','civ',4,1000,1800,['elevator','#bfe0ff'],null,'', '우주 엘리베이터','[시너지] 등장하면 덱에서 우주 문명 1장을 손에 넣는다.','Space Elevator','[Synergy] When it appears: add a Spacefaring Civilization from your deck to your hand.'],
- ['empire','civ',10,4200,3600,['empire','#9fd8ff'],null,'', '은하 제국','[결합] 내 문명 개체 2장을 응축 재료로 해야만 소환할 수 있다. 내 다른 문명 개체 모두 공격력 +500.','Galactic Empire','[Fusion] Can only be summoned using 2 of your Civilization entities as Collapse material. Your other Civilization entities gain 500 ATK.'],
+ ['empire','civ',10,4200,3600,['empire','#9fd8ff'],null,'', '은하 제국','[결합] 내 문명 개체 2장을 응축 재료로 해야만 소환할 수 있다. 소환되면 은하 통일: 필드의 다른 개체를 모두 파괴하고(내 것도), 파괴한 상대 개체 1장마다 상대에게 500 피해. 내 다른 문명 개체 모두 공격력 +500.','Galactic Empire','[Fusion] Can only be summoned by using 2 of your Civilization entities as Collapse material. When summoned, galactic unification: destroy every other entity on the field (yours too) and deal 500 damage for each enemy one. All your other Civilization entities gain 500 ATK.'],
  ['aiciv','civ',7,2600,2300,['space','#b0a0ff'],null,'', '인공지능 문명','등장하면 카드 2장을 뽑는다. 앞면으로 있는 동안 내 법칙은 결어긋남으로 무효가 되지 않는다.','AI Civilization','When it appears: draw 2 cards. While face-up, your Laws cannot be negated by Decoherence.'],
  // 법칙
  ['gravity','law',0,0,0,['eq','F = G·m₁m₂/r²','field'],null,'', '만유인력','내 천체 개체 1장, 이번 턴 공격력 +800.','Universal Gravitation','1 of your Celestial entities gains 800 ATK this turn.'],
@@ -409,7 +398,7 @@ const RAW = [
  ['tunnel','law',0,0,0,['eq','T ≈ e^(−2κa)','wave'],null,'', '양자 터널링','내 공격 표시 개체 1장은 이번 턴 직접 공격할 수 있다.','Quantum Tunneling','1 of your Attack-position entities can attack directly this turn.'],
  ['dark','law',0,0,0,['eq','Ω_dm ≈ 0.27','web'],null,'const', '암흑 물질','[상수] 놓여 있는 동안 내 개체 모두 공격력·수비력 +300.','Dark Matter','[Constant] While on the field: all your entities gain 300 ATK and 300 DEF.'],
  ['observe','law',0,0,0,['eq','Δx·Δp ≥ ħ/2','eye'],null,'', '관측','상대의 뒷면 카드 1장을 파괴한다 (측정하는 순간 상태가 붕괴한다).','Observation','Destroy 1 face-down card of your opponent (measurement collapses the state).'],
- ['vacuum','law',0,0,0,['eq','V(φ) ↘','bubble'],null,'', '진공 붕괴','LP 1000을 내고, 상대의 법칙·사건 카드를 모두 파괴한다.','Vacuum Decay','Pay 1000 LP: destroy all of your opponent\'s Law and Event cards.'],
+ ['vacuum','law',0,0,0,['eq','V(φ) ↘','bubble'],null,'', '진공 붕괴','LP 1000을 내고, 양쪽 필드의 개체·법칙·사건 카드를 모두 파괴한다(내 것도). 그 뒤 서로 2장씩 뽑는다.','Vacuum Decay','Pay 1000 LP: destroy every entity, Law and Event card on both sides (yours too). Then each player draws 2 cards.'],
  ['coevo','law',0,0,0,['eq','A ⇄ B','helix'],null,'', '공진화','내 생명 개체 수만큼 카드를 뽑는다 (최소 1, 최대 3).','Coevolution','Draw 1 card for each Life entity you control (at least 1, at most 3).'],
  ['gwave','law',0,0,0,['eq','h ≈ 10⁻²¹','rings'],null,'', '중력파','[시너지] 내 필드의 앞면 밀집 천체(중성자별·펄서·마그네타·블랙홀·퀘이사)가 1장이면 상대 개체 1장(공격력 최고)을, 2장 이상이면 상대 개체를 모두 파괴한다.','Gravitational Waves','[Synergy] If you control 1 face-up compact object (Neutron Star, Pulsar, Magnetar, Black Hole, Quasar): destroy your opponent\'s highest-ATK entity. With 2 or more: destroy all their entities.'],
  ['kilonova','law',0,0,0,['eq','n + n → Au','burst'],null,'', '킬로노바','[결합] 내 앞면 중성자별·펄서·마그네타 2장을 버림 더미로 보내고, 손이나 덱에서 블랙홀 1장을 불러낸다. 그 뒤 상대에게 1000 피해.','Kilonova','[Fusion] Send 2 of your face-up Neutron Stars, Pulsars or Magnetars to the discard pile, summon a Black Hole from your hand or deck, then deal 1000 damage to your opponent.'],
@@ -1454,6 +1443,18 @@ async function callOut(p, src, ok, by) {
   log(`${by}: ${src === 'hand' ? '손' : '덱'}에서 ${NM(c.id)}을(를) 불러냈습니다.`, `${by}: summoned ${NM(c.id)} from the ${src === 'hand' ? 'hand' : 'deck'}.`);
   render(); floatIn(p, fz); await wait(300); await enter(p, fz, 'special');
 }
+// 양쪽 필드에서 조건에 맞는 개체를 모두 파괴한다(내 것도). 파괴한 수를 돌려준다
+async function wipe(f, by, each) {
+  const xs = [0, 1].flatMap(q => bodiesOf(q).filter(f).map(x => [q, x])); if (!xs.length) return 0;
+  log(`${by}: 양쪽 필드의 개체 ${xs.length}장을 휩쓸었습니다.`, `${by}: swept ${xs.length} entities from both fields.`);
+  let n = 0; for (const [q, x] of xs) { if (P(q).B[x.z] !== x.b) continue; if (await destroy(q, x.z, 'effect')) { n++; if (each) each(q); } if (G.over) break; }
+  return n;
+}
+// 버림 더미에서 레벨 4 이하 천체를 n장까지 불러낸다 (공격력 높은 순)
+async function revive(q, n, by) {
+  for (let k = 0; k < n; k++) { const gy = P(q).gy, fz = freeB(q); if (fz < 0) return; let bi = -1; gy.forEach((c, i) => { if (D(c.id).t === 'cel' && D(c.id).lv <= 4 && !evoOnly(c.id) && (bi < 0 || D(c.id).a > D(gy[bi].id).a)) bi = i; }); if (bi < 0) return;
+    const c = gy.splice(bi, 1)[0]; place(q, fz, c); log(`${by}: ${P(q).name}의 ${NM(c.id)}이(가) 다시 나왔습니다.`, `${by}: ${P(q).name}'s ${NM(c.id)} re-emerged.`); render(); floatIn(q, fz); await wait(300); await enter(q, fz, 'special'); }
+}
 async function enter(p, z, how) {
   // 등장 효과 (앞면으로 나왔을 때)
   const b = P(p).B[z]; if (!b || b.down || G.over) return;
@@ -1462,6 +1463,11 @@ async function enter(p, z, how) {
     case 'hcloud': fetchTo(p, 'protostar'); break;
     case 'moon': { const t = faceUp(p).filter(x => x.b !== b).sort((x, y) => atkOf(p, y.b) - atkOf(p, x.b))[0]; if (t) { t.b.bd += 600; floatAt(slotEl(p, 'B', t.z), tt('수비 +600', 'DEF +600'), 'heal'); log(`위성이 ${NM(t.b.id)}을(를) 조석으로 붙잡았습니다.`, `The Moon tidally locked ${NM(t.b.id)}.`); } break; }
     case 'aiciv': draw(p, 2); break;
+    case 'empire': { let k = 0; const n = await wipe(x => x.b !== b, NM('empire'), (q) => { if (q === o) k++; }); if (k) hurt(o, 500 * k, ['은하 통일', 'galactic unification']); break; }
+    case 'dyson': { const n = await wipe(x => x.b !== b && !x.b.down && isStar(x.b.id), NM('dyson')); if (n) hurt(o, 500 * n, ['다이슨 구', 'Dyson Sphere']); break; }
+    case 'reptile': await wipe(x => x.b !== b && D(x.b.id).t === 'life' && D(x.b.id).lv <= 2, NM('reptile')); break;
+    case 'apex': { const t = faceUp(p).filter(x => x.b !== b && D(x.b.id).t === 'life').sort((x, y) => atkOf(p, x.b) - atkOf(p, y.b))[0]; if (t) { const v = atkOf(p, t.b); log(`최상위 포식자가 ${NM(t.b.id)}을(를) 잡아먹었습니다.`, `The Apex Predator devoured ${NM(t.b.id)}.`); if (await destroy(p, t.z, 'effect') && P(p).B[z] === b && v) { b.ba += v; floatAt(slotEl(p, 'B', z), '+' + v, 'heal'); } } break; }
+    case 'comet': { const xs = [0, 1].flatMap(q => bodiesOf(q).filter(x => x.b !== b).map(x => [q, x])); if (xs.length) { const [q, x] = xs[Math.floor(RND() * xs.length)]; x.b.ba -= 500; x.b.bd -= 500; floatAt(slotEl(q, 'B', x.z), '−500', 'dmg'); log(`혜성이 ${x.b.down ? tt('뒷면 개체', 'a face-down entity') : NM(x.b.id)}에 부딪혔습니다.`, `The Comet struck ${x.b.down ? 'a face-down entity' : NM(x.b.id)}.`); } break; }
     case 'soup': fetchTo(p, 'prok'); break;
     case 'trilo': fetchTo(p, 'fish'); break;
     case 'amph': if (E) fetchTo(p, 'mammal'); break;
@@ -1469,18 +1475,18 @@ async function enter(p, z, how) {
     case 'protostar': await callOut(p, 'hand', id => isStar(id) && D(id).lv <= 3, NM('protostar')); break;
     case 'euk': if (E) await callOut(p, 'deck', id => D(id).t === 'life' && D(id).lv <= 2, NM('euk')); break;
     case 'primate': if (E) await callOut(p, 'hand', id => D(id).t === 'life' && D(id).lv <= 4, NM('primate')); break;
-    case 'redgiant': if (E) { const t = faceUp(o).filter(x => D(x.b.id).lv <= 3).sort((x, y) => atkOf(o, y.b) - atkOf(o, x.b))[0]; if (t) { log(`적색 거성이 ${NM(t.b.id)}을(를) 삼켰습니다.`, `The Red Giant engulfed ${NM(t.b.id)}.`); await destroy(o, t.z, 'effect'); } } break;
+    case 'redgiant': if (E) { const n = await wipe(x => x.b !== b && D(x.b.id).lv <= 3, NM('redgiant')); if (n && P(p).B[z] === b) { b.ba += 400 * n; floatAt(slotEl(p, 'B', z), '+' + 400 * n, 'heal'); } } break;
     case 'whitedwarf': if (E) heal(p, 800); break;
-    case 'magnetar': { const t = P(o).S.map((s, i) => ({ s, i })).filter(x => x.s && x.s.down); if (t.length) { const x = t[Math.floor(RND() * t.length)]; log(`마그네타가 ${P(o).name}의 뒷면 카드를 지웠습니다.`, `The Magnetar wiped a face-down card of ${P(o).name}.`); boomAt(slotEl(o, 'S', x.i)); P(o).gy.push({ u: x.s.u, id: x.s.id }); P(o).S[x.i] = null; } break; }
-    case 'blackhole': { const t = bodiesOf(o).sort((x, y) => (y.b.down ? 1500 : atkOf(o, y.b)) - (x.b.down ? 1500 : atkOf(o, x.b)))[0]; if (t) { log(`블랙홀이 ${t.b.down ? tt('뒷면 카드', 'a face-down card') : NM(t.b.id)}을(를) 빨아들였습니다.`, `The Black Hole swallowed ${t.b.down ? 'a face-down card' : NM(t.b.id)}.`); await destroy(o, t.z, 'effect'); } break; }
-    case 'quasar': if (E) hurt(o, 1000, ['퀘이사', 'Quasar']); break;
-    case 'whitehole': { const gy = P(p).gy; let bi = -1; gy.forEach((c, i) => { if (D(c.id).t === 'cel' && D(c.id).lv <= 4 && !evoOnly(c.id) && (bi < 0 || D(c.id).a > D(gy[bi].id).a)) bi = i; }); const fz = freeB(p); if (bi >= 0 && fz >= 0) { const c = gy.splice(bi, 1)[0]; place(p, fz, c); log(`화이트홀에서 ${NM(c.id)}이(가) 다시 나왔습니다.`, `${NM(c.id)} re-emerged from the White Hole.`); render(); floatIn(p, fz); await wait(350); await enter(p, fz, 'special'); } break; }
+    case 'magnetar': { let n = 0; for (const q of [0, 1]) P(q).S.forEach((s2, i) => { if (s2 && s2.down) { boomAt(slotEl(q, 'S', i)); P(q).gy.push({ u: s2.u, id: s2.id }); P(q).S[i] = null; if (q === o) n++; } }); log('자기장 폭풍이 양쪽의 뒷면 카드를 모두 지웠습니다.', 'A magnetic storm wiped every face-down card.'); if (n) hurt(o, 300 * n, ['자기장 폭풍', 'magnetic storm']); break; }
+    case 'blackhole': { const n = await wipe(x => x.b !== b, NM('blackhole')); if (n && P(p).B[z] === b) { b.ba += 200 * n; floatAt(slotEl(p, 'B', z), '+' + 200 * n, 'heal'); } break; }
+    case 'quasar': if (E) { hurt(o, 1000, ['퀘이사', 'Quasar']); for (const q of [0, 1]) P(q).S.forEach((s2, i) => { if (s2) { boomAt(slotEl(q, 'S', i)); P(q).gy.push({ u: s2.u, id: s2.id }); P(q).S[i] = null; } }); log('퀘이사 제트가 양쪽의 법칙·사건 카드를 모두 날려 버렸습니다.', 'The quasar jet blew away every Law/Event card.'); } break;
+    case 'whitehole': { await revive(p, 2, NM('whitehole')); await revive(o, 1, NM('whitehole')); break; }
     case 'binary': if (faceUp(p).some(x => x.b !== b && isStar(x.b.id))) { const d = P(p).deck; let bi = -1; d.forEach((c, i) => { if (isStar(c.id) && D(c.id).lv <= 3 && (bi < 0 || D(c.id).a > D(d[bi].id).a)) bi = i; }); const fz = freeB(p); if (bi >= 0 && fz >= 0) { const c = d.splice(bi, 1)[0]; place(p, fz, c); log(`쌍성계: ${NM(c.id)}이(가) 짝별로 나타났습니다.`, `Binary Star: ${NM(c.id)} appeared as its companion.`); render(); floatIn(p, fz); await wait(300); await enter(p, fz, 'special'); } } break;
     case 'pollin': { const i = P(p).deck.findIndex(c => c.id === 'flower'), fz = freeB(p); if (i >= 0 && fz >= 0) { const c = P(p).deck.splice(i, 1)[0]; place(p, fz, c); log('꽃가루 매개 곤충이 꽃 피는 식물을 불러왔습니다.', 'The Pollinator brought a Flowering Plant.'); render(); floatIn(p, fz); await wait(300); } break; }
     case 'elevator': { const i = P(p).deck.findIndex(c => c.id === 'space'); if (i >= 0) { P(p).hand.push(P(p).deck.splice(i, 1)[0]); shuffle(P(p).deck); log(`${P(p).name}: 우주 엘리베이터로 우주 문명을 손에 넣었습니다.`, `${P(p).name} added a Spacefaring Civilization to the hand with the Space Elevator.`); } break; }
-    case 'cyano': faceUp(o).forEach(x => { if (['life', 'civ'].includes(D(x.b.id).t)) { x.b.ba -= 300; floatAt(slotEl(o, 'B', x.z), '−300', 'dmg'); } }); break;
+    case 'cyano': for (const q of [0, 1]) faceUp(q).forEach(x => { if (x.b !== b && ['life', 'civ'].includes(D(x.b.id).t)) { x.b.ba -= 300; floatAt(slotEl(q, 'B', x.z), '−300', 'dmg'); } }); break;
     case 'sapiens': if (E) draw(p, 1); break;
-    case 'indus': if (E) hurt(o, 500, ['산업 문명', 'Industrial Civilization']); break;
+    case 'indus': if (E) { hurt(o, 500, ['산업 문명', 'Industrial Civilization']); for (const q of [0, 1]) faceUp(q).forEach(x => { if (D(x.b.id).t === 'life') { x.b.ba -= 400; floatAt(slotEl(q, 'B', x.z), '−400', 'dmg'); } }); } break;
     case 'time': if (E) { for (const x of bodiesOf(o)) { P(o).hand.push({ u: x.b.u, id: x.b.id }); x.b.under.forEach(c => P(o).gy.push(c)); P(o).B[x.z] = null; } log('타임머신이 상대의 역사를 되감았습니다.', 'The Time Machine rewound the opponent\'s history.'); } break;
     case 'truman': if (E) { const t = bodiesOf(o).sort((x, y) => valueOf(o, y.b) - valueOf(o, x.b))[0]; if (t) { const fz = freeB(p); if (fz >= 0) { const nb = P(o).B[t.z]; P(o).B[t.z] = null; nb.down = false; nb.tin = G.turn; nb.att = 1; P(p).B[fz] = nb; log(`트루먼 쇼 문명이 ${NM(nb.id)}을(를) 무대로 데려왔습니다.`, `The Truman Show Civilization brought ${NM(nb.id)} onto its stage.`); } else await destroy(o, t.z, 'effect'); } } break;
   }
@@ -1496,7 +1502,7 @@ async function destroy(p, z, cause) {
   render(); await wait(280);
   if (G.over) return true;
   if (!b.down) {
-    if (b.id === 'bluegiant') hurt(opp(p), 500, ['청색 거성 초신성', 'Blue Giant supernova']);
+    if (b.id === 'bluegiant') { hurt(opp(p), 500, ['청색 거성 초신성', 'Blue Giant supernova']); if (!G.over) await wipe(x => D(x.b.id).lv <= 3, NM('bluegiant')); }
     if (b.id === 'prok') { const i = P(p).deck.findIndex(c => c.id === 'prok'); const fz = freeB(p); if (i >= 0 && fz >= 0) { const c = P(p).deck.splice(i, 1)[0]; place(p, fz, c); log('원핵세포가 분열했습니다.', 'The Prokaryote divided.'); render(); floatIn(p, fz); await wait(250); } }
   }
   const myc = countUp(p, 'myco'); if (myc) heal(p, 300 * myc);
@@ -1510,24 +1516,7 @@ function floatIn(p, z) {
   if (f && f.p === p && !FAST) { flyIn(c, f); return; }
   c.classList.add('pop');
 }
-/* ───────── 내 손 ─────────
-   내 패 양끝에 손이 하나씩 있다. 카드를 내면 오른손이 필드 쪽으로 카드를 놓아 주고,
-   턴을 끝내면 오른손이 상대 쪽으로 손가락을 튕긴다(딱). 상대 패는 그대로 둔다. */
-function HAND_SVG(side) {
-  const g = 'hg' + side;
-  return `<div class="hhand ${side}" aria-hidden="true"><svg viewBox="0 0 80 124"${side === 'L' ? ' style="transform:scaleX(-1)"' : ''}><defs><linearGradient id="${g}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#3a4870"/><stop offset=".45" stop-color="#1a2238"/><stop offset="1" stop-color="#0c1020"/></linearGradient></defs>
-<g fill="url(#${g})" stroke="#9fc4ff" stroke-width="1.1" stroke-opacity=".7" stroke-linejoin="round">
-<rect x="25" y="92" width="32" height="40" rx="9"/>
-<g class="fg th"><rect x="9" y="62" width="11" height="34" rx="5.5" transform="rotate(-32 15 94)"/></g>
-<g class="fg f1"><rect x="20" y="22" width="10.5" height="44" rx="5.2"/></g>
-<g class="fg f2"><rect x="31.5" y="14" width="10.5" height="52" rx="5.2"/></g>
-<g class="fg f3"><rect x="43" y="19" width="10.5" height="47" rx="5.2"/></g>
-<g class="fg f4"><rect x="54.5" y="31" width="9.5" height="35" rx="4.7"/></g>
-<rect x="18" y="52" width="47" height="50" rx="15"/>
-<path d="M27 60 Q41 56 56 60" fill="none" stroke-opacity=".35"/></g>
-<g class="snapfx" stroke="#ffe8b0" stroke-width="1.6" stroke-linecap="round" opacity="0"><path d="M30 6 L27 -2 M38 4 L39 -5 M46 7 L51 0 M22 12 L15 7"/></g></svg></div>`;
-}
-const handR = () => document.querySelector('#handWrap .hhand.R');
+/* 손에서 필드로: 낸 카드가 손패 자리에서 칸으로 날아가 놓인다 */
 // 손에서 필드 칸으로 카드가 날아가 놓인다. 세트는 뒷면인 채로 눕는다
 function flyIn(c, f) {
   const r = c.getBoundingClientRect(), base = getComputedStyle(c).transform, B = base === 'none' ? '' : base;
@@ -1535,7 +1524,6 @@ function flyIn(c, f) {
   c.style.zIndex = 8; c.style.position = 'relative';
   const a = anim(c, [{ transform: `translate(${dx}px,${dy}px) scale(${k})`, offset: 0 }, { transform: `translate(${dx * .45}px,${dy * .45 - 40}px) scale(${(k + 1.1) / 2}) ${f.down ? 'rotate(45deg)' : ''}`, offset: .5 }, { transform: `${B} translateY(-6px)`, offset: .82 }, { transform: B || 'none', offset: 1 }], { duration: 520, easing: 'cubic-bezier(.3,.7,.3,1)' });
   if (a) a.onfinish = () => { c.style.zIndex = ''; };
-  const h = handR(); if (h) { const hr = h.getBoundingClientRect(); anim(h, [{ transform: 'none' }, { transform: `translate(${(r.left + r.width / 2 - hr.left - hr.width / 2) * .45}px,${(r.top + r.height / 2 - hr.top) * .45}px) rotate(-14deg)`, offset: .45 }, { transform: 'none' }], { duration: 620, easing: 'ease-in-out' }); }
 }
 // 딱 소리: 짧은 잡음을 대역 필터로 걸러 손가락이 부딪히는 소리를 만든다
 let AC = null;
@@ -1553,21 +1541,8 @@ function snapSound() {
     og.gain.setValueAtTime(.35, t); og.gain.exponentialRampToValueAtTime(.001, t + .035); o.connect(og).connect(AC.destination); o.start(t); o.stop(t + .04);
   } catch (e) {}
 }
-// 턴 종료: 오른손이 상대 쪽으로 뻗어 손가락을 튕긴다
-async function fingerSnap() {
-  const h = handR(); if (!h || FAST) { snapSound(); return; }
-  const svg = h.querySelector('svg'), hr = h.getBoundingClientRect(), top = $('sTop').getBoundingClientRect();
-  const dx = (top.left + top.width / 2) - (hr.left + hr.width / 2), dy = (top.top + top.height * .75) - (hr.top + hr.height / 2);
-  svg.classList.add('pinch'); h.style.zIndex = 30;
-  const reach = `translate(${dx * .3}px,${dy * .32}px) rotate(-22deg) scale(1.25)`;
-  const a = anim(h, [{ transform: 'none' }, { transform: reach }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
-  await wait(a ? 270 : 0);
-  svg.classList.add('snap'); snapSound();
-  await wait(260);
-  const b = anim(h, [{ transform: reach }, { transform: 'none' }], { duration: 300, easing: 'ease-in-out' });
-  if (a) a.cancel();
-  await wait(b ? 300 : 0); svg.classList.remove('pinch', 'snap'); h.style.zIndex = '';
-}
+// 턴 종료: '딱' 소리만 낸다
+async function fingerSnap() { snapSound(); if (!FAST) await wait(120); }
 
 /* ───────── 사건 (상대 턴에 발동) ───────── */
 const EV = {
@@ -1694,7 +1669,7 @@ const LAW = {
   tunnel: { tg: p => faceUp(p).filter(x => x.b.pos === 'atk').map(x => [p, 'B', x.z]), run: async (p, t) => { P(p).B[t[2]].dir = true; floatAt(slotEl(p, 'B', t[2]), tt('터널링', 'Tunnel'), 'info'); } },
   observe: { tg: p => { const o = opp(p), r = []; P(o).B.forEach((b, z) => { if (b && b.down) r.push([o, 'B', z]); }); P(o).S.forEach((s, z) => { if (s && s.down) r.push([o, 'S', z]); }); return r; },
     run: async (p, t) => { if (t[1] === 'B') await destroy(t[0], t[2], 'effect'); else { const s = P(t[0]).S[t[2]]; boomAt(slotEl(t[0], 'S', t[2])); P(t[0]).gy.push({ u: s.u, id: s.id }); P(t[0]).S[t[2]] = null; log(`관측으로 ${NM(s.id)}이(가) 드러나 사라졌습니다.`, `Observation revealed and collapsed ${NM(s.id)}.`); } } },
-  vacuum: { ok: p => P(p).lp > 1000 && P(opp(p)).S.some(s => s), run: async p => { hurt(p, 1000); const o = opp(p); P(o).S.forEach((s, i) => { if (s) { boomAt(slotEl(o, 'S', i)); P(o).gy.push({ u: s.u, id: s.id }); P(o).S[i] = null; } }); } },
+  vacuum: { ok: p => P(p).lp > 1000 && (bodiesOf(0).length + bodiesOf(1).length > 0 || P(opp(p)).S.some(s => s)), run: async p => { P(p).lp -= 1000; floatAt(lpEl(p), '−1000', 'dmg'); for (const q of [0, 1]) P(q).S.forEach((s2, i) => { if (s2) { boomAt(slotEl(q, 'S', i)); P(q).gy.push({ u: s2.u, id: s2.id }); P(q).S[i] = null; } }); await wipe(() => true, NM('vacuum')); if (!G.over) { draw(p, 2); draw(opp(p), 2); } } },
   gwave: { ok: p => faceUp(p).some(x => COMPACT.includes(x.b.id)) && bodiesOf(opp(p)).length > 0,
     run: async p => { const o = opp(p), n = faceUp(p).filter(x => COMPACT.includes(x.b.id)).length; const ts = bodiesOf(o).sort((x, y) => (y.b.down ? 1500 : atkOf(o, y.b)) - (x.b.down ? 1500 : atkOf(o, x.b))); for (const x of (n >= 2 ? ts : ts.slice(0, 1))) if (P(o).B[x.z] === x.b) await destroy(o, x.z, 'effect'); } },
   kilonova: { ok: p => faceUp(p).filter(x => ['neutron', 'pulsar', 'magnetar'].includes(x.b.id)).length >= 2 && (P(p).deck.some(c => c.id === 'blackhole') || P(p).hand.some(c => c.id === 'blackhole')),
@@ -1884,6 +1859,18 @@ const COMBO_START = {
   hcloud: p => P(p).deck.some(c => c.id === 'protostar'), soup: p => P(p).deck.some(c => c.id === 'prok'), trilo: p => P(p).deck.some(c => c.id === 'fish'),
   protostar: p => P(p).hand.filter(c => isStar(c.id) && D(c.id).lv <= 3 && !evoOnly(c.id)).length >= 2,
 };
+// 양쪽을 쓸어버리는 카드: (상대가 잃는 값 − 내가 잃는 값). 응축 재료로 쓸 칸(skip)은 어차피 사라지므로 뺀다
+const sideVal = (q, f, skip = []) => bodiesOf(q).filter(x => !skip.includes(x.z) && f(x)).reduce((s, x) => s + valueOf(q, x.b), 0);
+const WIPE = {
+  blackhole: (p, sk) => sideVal(opp(p), () => true) - sideVal(p, () => true, sk),
+  empire: (p, sk) => sideVal(opp(p), () => true) - sideVal(p, () => true, sk),
+  dyson: (p, sk) => { const f = x => !x.b.down && isStar(x.b.id); return sideVal(opp(p), f) - sideVal(p, f, sk); },
+  reptile: (p, sk) => { const f = x => D(x.b.id).t === 'life' && D(x.b.id).lv <= 2; return sideVal(opp(p), f) - sideVal(p, f, sk); },
+  redgiant: (p, sk) => { const f = x => D(x.b.id).lv <= 3; return sideVal(opp(p), f) - sideVal(p, f, sk); },
+  bluegiant: () => 0,
+  cyano: p => (faceUp(opp(p)).filter(x => ['life', 'civ'].includes(D(x.b.id).t)).length - faceUp(p).filter(x => ['life', 'civ'].includes(D(x.b.id).t)).length) * 300,
+  indus: p => (faceUp(opp(p)).filter(x => D(x.b.id).t === 'life').length - faceUp(p).filter(x => D(x.b.id).t === 'life').length) * 400 + 500,
+};
 async function aiTurn(p) {
   const o = opp(p), me = P(p), step = () => wait(520);
   const handIdx = id => me.hand.findIndex(c => c.id === id);
@@ -1896,14 +1883,14 @@ async function aiTurn(p) {
   for (const id of ['kilonova', 'gwave', 'nucleo', 'symb']) { const i = handIdx(id); if (i >= 0 && lawPlayable(p, id) && !G.over && !slip() && (id !== 'gwave' || bodiesOf(o).some(x => x.b.down || atkOf(o, x.b) >= 1500))) { await playLaw(p, i); await step(); } }
   { const i = handIdx('photo'); if (i >= 0 && me.lp <= me.lp0 - 1000) { await playLaw(p, i); await step(); } }
   { const i = handIdx('observe'); if (i >= 0 && lawPlayable(p, 'observe')) { const t = LAW.observe.tg(p); const pick = t.find(x => x[1] === 'S') || t[0]; await playLaw(p, i, pick); await step(); } }
-  { const i = handIdx('vacuum'); if (i >= 0 && lawPlayable(p, 'vacuum') && P(o).S.filter(s => s && s.down).length >= 2 && me.lp > 2500) { await playLaw(p, i); await step(); } }
+  { const i = handIdx('vacuum'); if (i >= 0 && lawPlayable(p, 'vacuum') && me.lp > 2500 && sideVal(o, () => true) + P(o).S.filter(Boolean).length * 800 > sideVal(p, () => true) + P(p).S.filter(Boolean).length * 800 + 2000) { await playLaw(p, i); await step(); } }
   { const i = handIdx('bigbang'); if (i >= 0 && lawPlayable(p, 'bigbang')) { const v = q => bodiesOf(q).reduce((s, x) => s + valueOf(q, x.b), 0); if (v(o) > v(p) + 2500) { await playLaw(p, i); await step(); } } }
   if (G.over) return;
   // 2) 진화 (손패에서, 가장 높은 레벨부터)
   const evoPhase = async () => { for (let guard = 0; guard < 4; guard++) {
     const opts = [];
     me.hand.forEach((c, hi) => { if (isBody(c.id)) evoTargets(p, hi).forEach(z => opts.push({ hi, z, lv: D(c.id).lv })); });
-    const o1 = best(opts, x => x.lv); if (!o1 || G.over || slip()) break;
+    const o1 = best(opts.filter(x => !WIPE[me.hand[x.hi].id] || WIPE[me.hand[x.hi].id](p, [x.z]) > -400), x => x.lv); if (!o1 || G.over || slip()) break;
     await doEvolve(p, 'hand', o1.hi, o1.z); await step();
   } };
   await evoPhase();
@@ -1927,7 +1914,8 @@ async function aiTurn(p) {
         if (d.a + d.d * .4 + d.lv * 120 < lost + 900) return;
       }
       const combo = COMBO_START[c.id] && COMBO_START[c.id](p) ? 700 : 0;
-      cands.push({ hi, trib: trib.map(x => x.z), v: d.a + d.d * .4 + d.lv * 120 + (cs.need ? 400 : 0) + combo, combo });
+      const wv = WIPE[c.id] ? WIPE[c.id](p, trib.map(x => x.z)) : 0; if (wv < -400) return;
+      cands.push({ hi, trib: trib.map(x => x.z), v: d.a + d.d * .4 + d.lv * 120 + (cs.need ? 400 : 0) + combo + wv * .5, combo });
     });
     const c = easy ? (cands.length && Math.random() < .75 ? cands[Math.floor(Math.random() * cands.length)] : null) : best(cands, x => x.v);
     if (!c) break;
@@ -2028,7 +2016,7 @@ function sideHTML(p, top) {
   if (top) return info + `<div class="ohand">${me.hand.map((_, i) => i >= f0 ? `<i class="drawn" style="animation-delay:${(i - f0) * 90}ms"></i>` : '<i></i>').join('')}</div>` + srow + brow;
   const myTurn = G.cur === p && !G.busy && !G.over && !ctrl(p);
   const hand = `<div id="hand">${hide ? '' : me.hand.map((c, i) => cardHTML(c.id, { attr: `data-h="${i}" role="button" tabindex="0"${i >= f0 ? ` style="animation-delay:${(i - f0) * 110}ms"` : ''}`, cls: (myTurn && handActions(p, i).some(x => !x.dis) ? 'can' : '') + (i >= f0 ? ' drawn' : '') })).join('')}</div>`;
-  return brow + srow + info + (hide ? hand : `<div id="handWrap">${HAND_SVG('L')}${hand}${HAND_SVG('R')}</div>`);
+  return brow + srow + info + hand;
 }
 function bodyHTML(p, b, z, mine) {
   if (b.down) return cardHTML(b.id, { back: true, cls: 'def', attr: '' });
@@ -2245,6 +2233,7 @@ function rulesHTML() {
   <li>An Event that stops an attack (Supernova, Solar Flare, Tidal Locking …) cancels the battle entirely.</li></ul>
   <h3>Numbers that change</h3><p>The ATK/DEF on a field card already include every bonus. Green numbers are higher than printed, red ones lower. Bonuses come from the era, other cards (Main-sequence Star, Spiral Galaxy, Coral Reef), Constants, and lasting effects (Entropy, Jellyfish, Cyanobacteria). Tap the card to see its current values.</p>
   <h3>Combos (playing many cards in one turn)</h3><p>There is no counter to fill up. Instead, many cards <b>fetch or bring out the next card</b> when they appear, the way a real sequence unfolds: Hydrogen Cloud fetches a Protostar, a Protostar calls a small star from your hand, Primordial Soup fetches a Prokaryote, a Eukaryote calls a small cell from your deck, Early Fish gives one more summon, and so on. Evolution can also happen on the turn the source entered. So a strong hand lets one turn run long, but every extension is printed on a card your opponent can read, and Events can still stop it.</p>
+  <h3>Board-wiping cards</h3><p>Some big cards <b>sweep both fields, your own included</b>. A Black Hole swallows every other entity the moment it appears, the Galactic Empire unifies the field, and Vacuum Decay erases every entity, Law and Event. A Blue Giant blows away the small entities on both sides when it is destroyed, and a Giant Reptile tramples small life on both sides. Timing matters: played from a weak board it turns the game around, played from a strong one it costs you more than your opponent.</p>
   <h3>Cosmic eras</h3><p>Every game strings together 5 eras chosen at random, one from each stage below (both players' turns count). The last stage always drains both players, so the game always ends. Tap the era button during a game to see this game's order.</p><table>${eraRows}</table>
   <h3>Chance</h3><ul><li><b>Cosmic variables</b>: from turn 3, each turn has a 25% chance of one of these, drawn from the same list whoever is ahead:<ul>${fluxRows}</ul></li><li><b>Critical hits</b>: battle damage to a player's LP has a 10% chance to be ×1.5.</li></ul>
   <h3>Difficulty and handicap</h3><p>On the start screen choose the computer's skill (Easy, Normal, Hard) and each side's starting LP and opening hand. Online duels always use the standard 16000 LP and 5 cards.</p>
@@ -2293,6 +2282,7 @@ function rulesHTML() {
   <li>공격을 막는 사건(초신성 폭발·태양 플레어·조석 고정 등)이 발동하면 그 전투는 일어나지 않습니다.</li></ul>
   <h3>바뀌는 숫자</h3><p>필드 카드의 공격력·수비력은 모든 보너스를 이미 더한 값입니다. 초록색은 원래보다 높고, 빨간색은 낮다는 뜻입니다. 보너스는 시대, 다른 카드(주계열성·나선 은하·산호초), [상수] 법칙, 오래 남는 효과(엔트로피 증가·해파리·남세균)에서 옵니다. 카드를 누르면 지금 값을 볼 수 있습니다.</p>
   <h3>이어 내기 (한 턴에 여러 장 쓰기)</h3><p>채워야 하는 계수기는 없습니다. 대신 많은 카드가 등장할 때 <b>다음 카드를 찾아오거나 불러냅니다</b>. 실제 우주와 생명의 순서처럼 이어집니다: 수소 구름은 원시별을 찾아오고, 원시별은 손의 작은 별을 불러내고, 원시 수프는 원핵세포를 찾아오고, 진핵세포는 덱의 작은 세포를 불러내고, 원시 어류는 소환을 1번 더 주는 식입니다. 진화도 원본이 나온 그 턴에 바로 할 수 있습니다. 손패가 좋으면 한 턴이 길게 이어지지만, 모든 연장은 상대가 읽을 수 있는 카드 문구에 적혀 있고 사건으로 끊을 수도 있습니다.</p>
+  <h3>판을 뒤엎는 카드</h3><p>몇몇 큰 카드는 <b>내 것까지 포함해 양쪽 필드를 휩쓸어</b> 버립니다. 블랙홀은 나오는 순간 다른 개체를 모두 빨아들이고, 은하 제국은 필드를 통일하고, 진공 붕괴는 개체·법칙·사건을 모두 지웁니다. 청색 거성은 파괴되면 양쪽의 작은 개체를 날려 버리고, 거대 파충류는 양쪽의 작은 생물을 짓밟습니다. 그래서 언제 내느냐가 중요합니다. 내 필드가 약할 때 내면 역전의 한 수가 되고, 내 필드가 강할 때 내면 내 손해가 더 큽니다.</p>
   <h3>우주의 시대</h3><p>판마다 아래 다섯 단계에서 하나씩 무작위로 골라 시대를 잇습니다(두 사람의 턴 모두 셈). 마지막 단계는 언제나 두 사람의 LP를 깎아서 게임이 반드시 끝납니다. 대전 중에 시대 버튼을 누르면 이번 판의 시대 순서를 볼 수 있습니다.</p><table>${eraRows}</table>
   <h3>확률</h3><ul><li><b>우주 변수</b>: 3턴부터 턴마다 25% 확률로 다음 중 하나가 일어납니다. 누가 앞서든 같은 목록에서 뽑습니다.<ul>${fluxRows}</ul></li><li><b>치명타</b>: 상대 LP에 들어가는 전투 피해는 10% 확률로 1.5배가 됩니다.</li></ul>
   <h3>난이도와 핸디캡</h3><p>시작 화면에서 컴퓨터 실력(쉬움·보통·어려움)과 양쪽의 시작 LP·시작 손패를 고를 수 있습니다. 온라인 대전은 늘 기본값(LP 16000, 손패 5장)입니다.</p>
@@ -2587,7 +2577,7 @@ if (FAST) {
       try { await startTurn(); } catch (e) { res.errors.push(String(e.stack || e)); }
       let guard = 0; while (!G.over && guard++ < 200) await new Promise(r => setTimeout(r, 5));
       closeDlg();
-      res.kw = res.kw || {}; G.log.forEach(m => { const k = (m.ko.match(/손에 넣었습니다|에서 [^ ]* 불러냈습니다|불러냈습니다|원시 어류 —|우주 변수|치명타|운석 충돌|진공 붕괴|결합으로|쌍성계|킬로노바|중력파|결어긋남|연쇄 초신성|중력 렌즈|꽃가루|우주 엘리베이터|은하 제국|무효|핵합성|세포 내 공생|전 지구 통신망|최상위 포식자|행성상 성운/) || [])[0]; if (k) res.kw[k] = (res.kw[k] || 0) + 1; });
+      res.kw = res.kw || {}; G.log.forEach(m => { const k = (m.ko.match(/휩쓸었습니다|자기장 폭풍이|퀘이사 제트가|잡아먹었습니다|혜성이|손에 넣었습니다|에서 [^ ]* 불러냈습니다|불러냈습니다|원시 어류 —|우주 변수|치명타|운석 충돌|진공 붕괴|결합으로|쌍성계|킬로노바|중력파|결어긋남|연쇄 초신성|중력 렌즈|꽃가루|우주 엘리베이터|은하 제국|무효|핵합성|세포 내 공생|전 지구 통신망|최상위 포식자|행성상 성운/) || [])[0]; if (k) res.kw[k] = (res.kw[k] || 0) + 1; });
       res.games++; if (G.winner != null) res.wins[G.winner]++; res.turns.push(G.turn);
       const k = a.id + '>' + b.id; res.byDeck[k] = res.byDeck[k] || [0, 0]; if (G.winner != null) res.byDeck[k][G.winner]++;
       if (G.turn > 60) res.errors.push('long game ' + G.turn);
