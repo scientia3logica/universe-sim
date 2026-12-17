@@ -157,7 +157,10 @@ a{color:var(--cool)}
 .sb[aria-pressed=true]{border-color:var(--sc,var(--accent));background:rgba(255,255,255,.08);box-shadow:0 0 0 1px var(--sc,var(--accent)) inset}
 .scid{border:1px solid var(--line);border-left:3px solid var(--sc,#888);border-radius:10px;padding:10px 12px;margin-top:8px;background:rgba(255,255,255,.03);font-size:13.5px;line-height:1.5}
 .scid .scn{font-weight:700;font-size:15.5px;color:var(--sc,var(--text))}.scid .scs{color:var(--muted);font-size:12px;margin-bottom:4px}.scid p{margin:6px 0 0}.scid .cdt{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
-.sci{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);white-space:nowrap;max-width:9.5em;min-height:26px}
+.sci{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);white-space:nowrap;max-width:11em;min-height:34px;cursor:pointer}
+.sci i{font-size:12px;min-width:1.4em;height:1.4em;line-height:1.4em;text-align:center;border-radius:999px;background:rgba(255,255,255,.1)}
+.recs{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto}.rec{display:flex;gap:10px;align-items:center;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.04);color:var(--text);font:inherit;font-size:13px;cursor:pointer}.rec b{font-size:15px;min-width:1.6em;text-align:center}.rec small{display:block;color:var(--muted);font-family:var(--mono);font-size:11px}
+.dkc{position:relative}.dkc>b{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.75);color:#fff;font-family:var(--mono);font-size:12px;padding:1px 6px;border-radius:6px}
 .sci span{overflow:hidden;text-overflow:ellipsis}.sci i{font-style:normal;font-family:var(--mono);color:var(--muted)}
 .sci.rdy{border-color:var(--accent);box-shadow:0 0 10px rgba(255,191,94,.45)}.sci.rdy i{color:var(--accent)}
 .mode{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -192,7 +195,7 @@ a{color:var(--cool)}
 .rules ul,.rules ol{margin:4px 0;padding-left:20px}.rules li{margin:3px 0}.rules p{font-size:14.5px}.rules{font-size:14.5px;line-height:1.6;word-break:keep-all}.rules td:first-child{white-space:nowrap}.rules .tt td:nth-child(2){white-space:nowrap}
 .rules table{border-collapse:collapse;font-size:13.5px;width:100%}
 .rules td{border-top:1px solid var(--line);padding:5px 6px;vertical-align:top}
-@media(max-width:520px){#top h1 span{display:none}.info{font-size:11.5px;gap:5px}.cnt{font-size:10px}.sci{max-width:6.2em;padding:2px 6px;font-size:11px}}
+@media(max-width:520px){#top h1 span{display:none}.info{font-size:11.5px;gap:5px}.cnt{font-size:10px}.sci{max-width:8.6em;padding:4px 9px;font-size:12.5px;min-height:32px;flex-shrink:0}}
 /* 카드 그림 움직임 */
 .card svg .tw{animation:tw 2.8s ease-in-out infinite}
 .card svg .tw2{animation:tw 3.4s ease-in-out infinite}
@@ -309,6 +312,7 @@ a{color:var(--cool)}
         <div class="mode">
           <button class="btn" id="tRules"></button>
           <button class="btn" id="tGal"></button>
+          <button class="btn" id="tRec"></button>
         </div>
       </div>
     </div>
@@ -459,7 +463,108 @@ const deckPow = l => Math.round(Object.entries(l).reduce((a, [id, n]) => a + PW(
 const LINK = { crab: ['bluegiant', 'pulsar', 'neutron'], trappist: ['rocky'], rocky: ['soup', 'trappist'], mito: ['prok', 'euk', 'fish', 'amph', 'mammal', 'primate'], ant: ['ant'], probe: ['elevator'], tribe: ['agri'], agri: ['tribe'], squid: ['whale', 'jelly'], gasgiant: ['moon'], moon: ['rogue', 'gasgiant', 'rocky'], hcloud: ['protostar', 'dust'], dust: ['hcloud'], redgiant: ['whitedwarf', 'pnebula'], mammoth: ['mammal'], oort: ['comet'], binary: ['protostar', 'reddwarf', 'sun'], pnebula: ['redgiant', 'whitedwarf'], apex: ['prok', 'fish', 'mammal'], pollin: ['flower'], flower: ['pollin'], elevator: ['space'], empire: ['agri', 'indus', 'space', 'network'], gwave: ['neutron', 'pulsar', 'magnetar', 'blackhole'], kilonova: ['neutron', 'pulsar', 'magnetar', 'blackhole'], nucleo: ['sun', 'bluegiant', 'galaxy', 'blackhole', 'whitehole'], symb: ['prok', 'euk', 'reptile', 'whale'], network: ['agri', 'indus', 'space', 'empire'], chainnova: ['bluegiant', 'roche'], neutron: ['gwave', 'kilonova'], blackhole: ['kilonova', 'gwave'], space: ['elevator'] };
 const COMPACT = ['neutron', 'pulsar', 'magnetar', 'blackhole', 'quasar'];
 const NM = id => D(id)[L][0];
-const FXT = id => D(id)[L][1];
+// 효과 기술 이름: 카드 id → ①②③ 순서대로 [한국어, English]. 번호가 없는 카드는 효과 전체에 이름 하나.
+const FXN = {
+  hcloud: [['진스 불안정', 'Jeans Instability'], ['분자 구름 응축', 'Cloud Condensation'], ['광증발', 'Photoevaporation']],
+  dust: [['소광', 'Extinction Veil'], ['먼지 고치', 'Dust Cocoon']],
+  protostar: [['성단 형성', 'Cluster Formation'], ['강착 원반', 'Accretion Disk']],
+  browndwarf: [['전자 축퇴압', 'Electron Degeneracy'], ['중수소 반동', 'Deuterium Recoil']],
+  reddwarf: [['완전 대류', 'Full Convection'], ['조력 공명', 'Tidal Resonance']],
+  sun: [['생명 가능 지대', 'Habitable Zone'], ['태양풍', 'Solar Wind']],
+  redgiant: [['외피 팽창', 'Envelope Expansion'], ['헬륨 섬광', 'Helium Flash']],
+  whitedwarf: [['행성상 성운 방출', 'Nebular Ejection'], ['축퇴압', 'Degeneracy Pressure']],
+  bluegiant: [['핵붕괴 초신성', 'Core-Collapse Supernova']],
+  neutron: [['중성자 축퇴', 'Neutron Degeneracy'], ['중력 압착', 'Gravitational Crush']],
+  pulsar: [['등대 효과', 'Lighthouse Beam'], ['글리치', 'Pulsar Glitch']],
+  magnetar: [['자기장 폭풍', 'Magnetic Storm']],
+  blackhole: [['사건의 지평선', 'Event Horizon'], ['호킹 복사', 'Hawking Radiation']],
+  quasar: [['상대론적 제트', 'Relativistic Jet']],
+  galaxy: [['밀도파', 'Density Wave'], ['별 탄생 영역', 'Starburst Region']],
+  comet: [['쌍곡선 궤도', 'Hyperbolic Orbit']],
+  rogue: [['성간 표류', 'Interstellar Drift'], ['궤도 섭동', 'Orbital Perturbation']],
+  gasgiant: [['중력 방패', 'Gravity Shield'], ['라그랑주점', 'Lagrange Point']],
+  rocky: [['판 구조 운동', 'Plate Tectonics'], ['원시 대기', 'Primordial Atmosphere']],
+  whitehole: [['시간 역전 분출', 'Time-Reversed Outflow']],
+  wormhole: [['아인슈타인-로젠 다리', 'Einstein–Rosen Bridge'], ['시공간 교환', 'Spacetime Swap']],
+  binary: [['로슈 엽 물질 전달', 'Roche-Lobe Overflow']],
+  pnebula: [['이온화 껍질', 'Ionized Shell'], ['외피 회수', 'Envelope Recovery']],
+  moon: [['조석 고정', 'Tidal Locking'], ['조석 가열', 'Tidal Heating']],
+  oort: [['혜성 저장고', 'Cometary Reservoir']],
+  crab: [['잔해 회수', 'Remnant Recovery'], ['펄서 바람 성운', 'Pulsar Wind Nebula']],
+  trappist: [['궤도 공명 사슬', 'Resonant Chain'], ['근접 궤도', 'Close-In Orbit']],
+  soup: [['밀러-유리 합성', 'Miller–Urey Synthesis']],
+  prok: [['이분법', 'Binary Fission']],
+  cyano: [['대산소 사건', 'Great Oxidation'], ['산소 광합성', 'Oxygenic Photosynthesis']],
+  euk: [['세포 내 공생설', 'Endosymbiosis']],
+  jelly: [['자포 독침', 'Nematocyst Sting'], ['신경독 마비', 'Neurotoxic Paralysis']],
+  trilo: [['캄브리아기 방산', 'Cambrian Radiation'], ['화석화', 'Fossilization']],
+  fish: [['적응 방산', 'Adaptive Radiation']],
+  amph: [['상륙', 'Terrestrialization'], ['양서 호흡', 'Dual Respiration']],
+  reptile: [['정점 포식', 'Apex Predation']],
+  whale: [['포유류 잠수 반사', 'Diving Reflex'], ['고래 낙하', 'Whale Fall']],
+  mammal: [['굴 속 생존', 'Burrow Survival'], ['K-Pg 생존자', 'K–Pg Survivors']],
+  primate: [['사회적 뇌', 'Social Brain']],
+  sapiens: [['인지 혁명', 'Cognitive Revolution'], ['과학적 방법', 'Scientific Method']],
+  tardi: [['휴면 상태', 'Cryptobiosis'], ['극한 내성', 'Extremotolerance']],
+  myco: [['우드 와이드 웹', 'Wood Wide Web'], ['포자 확산', 'Spore Dispersal']],
+  coral: [['석회화', 'Calcification'], ['공생 조류', 'Symbiotic Algae']],
+  apex: [['영양 단계', 'Trophic Cascade']],
+  pollin: [['수분', 'Pollination']],
+  flower: [['상리 공생', 'Mutualism']],
+  virus: [['수평 감염', 'Horizontal Transmission']],
+  mito: [['산화적 인산화', 'Oxidative Phosphorylation'], ['세포 내 공생', 'Organelle Fusion']],
+  ant: [['페로몬 길', 'Pheromone Trail'], ['초개체', 'Superorganism']],
+  mammoth: [['털 코끼리 돌진', 'Woolly Charge'], ['한랭 적응', 'Cold Adaptation'], ['빙하기 피난처', 'Glacial Refugium']],
+  squid: [['먹물 분사', 'Ink Cloud'], ['심해 거대증', 'Deep-Sea Gigantism']],
+  agri: [['잉여 생산', 'Food Surplus'], ['가축화', 'Domestication']],
+  indus: [['증기 기관', 'Steam Power']],
+  space: [['궤도 역학', 'Orbital Mechanics'], ['궤도 정찰', 'Orbital Reconnaissance']],
+  ftl: [['알큐비에르 항법', 'Alcubierre Drive'], ['워프 탐사', 'Warp Survey']],
+  time: [['닫힌 시간꼴 곡선', 'Closed Timelike Curve']],
+  truman: [['동물원 가설', 'Zoo Hypothesis']],
+  dyson: [['항성 에너지 수확', 'Stellar Harvest']],
+  elevator: [['궤도 탑', 'Orbital Tether'], ['평형추 회수', 'Counterweight Return']],
+  empire: [['카르다쇼프 3형', 'Kardashev Type III']],
+  aiciv: [['특이점', 'Singularity'], ['오류 정정 부호', 'Error Correction'], ['자기 개선', 'Recursive Self-Improvement']],
+  tribe: [['불의 사용', 'Control of Fire']],
+  probe: [['근접 비행', 'Flyby'], ['원격 측정', 'Telemetry']],
+  gravity: [['중력 우물', 'Gravity Well']],
+  emc2: [['질량 결손', 'Mass Defect']],
+  entropy: [['열역학 제2법칙', 'Second Law of Thermodynamics']],
+  selection: [['적자생존', 'Survival of the Fittest']],
+  mutation: [['점 돌연변이', 'Point Mutation']],
+  bigbang: [['우주 재시작', 'Cosmic Rebirth']],
+  hubble: [['적색 편이', 'Redshift']],
+  strong: [['글루온 결속', 'Gluon Binding']],
+  photo: [['캘빈 회로', 'Calvin Cycle']],
+  tunnel: [['장벽 투과', 'Barrier Penetration']],
+  dark: [['보이지 않는 헤일로', 'Dark Halo']],
+  observe: [['파동 함수 붕괴', 'Wavefunction Collapse']],
+  vacuum: [['거짓 진공 붕괴', 'False Vacuum Decay']],
+  coevo: [['붉은 여왕 가설', 'Red Queen Hypothesis']],
+  gwave: [['시공간 잔물결', 'Spacetime Ripple']],
+  kilonova: [['r-과정', 'r-Process']],
+  nucleo: [['삼중 알파 과정', 'Triple-Alpha Process']],
+  symb: [['공생 융합', 'Symbiogenesis']],
+  network: [['멧칼프의 법칙', 'Metcalfe\'s Law']],
+  fusion: [['양성자-양성자 연쇄', 'Proton–Proton Chain']],
+  inflate: [['급팽창장', 'Inflaton Field']],
+  nova: [['충격파', 'Shock Wave']],
+  roche: [['조석 파쇄', 'Tidal Disruption']],
+  grb: [['감마선 섬광', 'Gamma-Ray Burst']],
+  extinct: [['K-Pg 경계', 'K–Pg Boundary']],
+  flare: [['자기 재결합', 'Magnetic Reconnection']],
+  tidal: [['동주기 자전', 'Synchronous Rotation']],
+  asteroid: [['충돌 겨울', 'Impact Winter']],
+  pansp: [['생명의 씨앗', 'Seeds of Life']],
+  lens: [['아인슈타인 고리', 'Einstein Ring']],
+  decoher: [['양자 결어긋남', 'Quantum Decoherence']],
+  cme: [['지자기 폭풍', 'Geomagnetic Storm']],
+  reversal: [['극 반전', 'Pole Flip']],
+};
+// ①②③ 뒤에 기술 이름을 붙인다. 번호가 없는 카드는 맨 앞에 붙인다.
+function fxNamed(id, lang) { const t = D(id)[lang][1], n = FXN[id], li = lang === 'en' ? 1 : 0; if (!n) return t; if (!/[①②③]/.test(t)) return `「${n[0][li]}」 ${t}`; return t.replace(/[①②③]/g, c => { const x = n['①②③'.indexOf(c)]; return x ? `${c}「${x[li]}」` : c; }); }
+const FXT = id => fxNamed(id, L);
 const isBody = id => ['cel', 'life', 'civ'].includes(D(id).t);
 const isStar = id => D(id).tag === 'star';
 const evoOnly = id => D(id).tag === 'evo';
@@ -1629,7 +1734,7 @@ async function enter(p, z, how, asId) {
   render();
 }
 // 효과 텍스트에서 ①, ② 부분만 잘라 온다
-function fxPart(id, n, lang) { const t = D(id)[lang][1], m = ['①', '②', '③'], i = t.indexOf(m[n - 1]); if (i < 0) return t; const j = t.indexOf(m[n], i + 1); return t.slice(i, j < 0 ? undefined : j).trim(); }
+function fxPart(id, n, lang) { const t = fxNamed(id, lang), m = ['①', '②', '③'], i = t.indexOf(m[n - 1]); if (i < 0) return t; const j = t.indexOf(m[n], i + 1); return t.slice(i, j < 0 ? undefined : j).trim(); }
 function chooseOpt(p, title, opts, aiPick) {
   if (P(p).ai) return Promise.resolve(aiPick());
   if (P(p).remote) return netRecv('ch').then(m => m ? +m.id : 0);
@@ -2065,7 +2170,7 @@ async function endTurn() {
 const cardWorth = id => isBody(id) ? D(id).a + D(id).lv * 80 : 1400;
 function endGame(w) {
   if (G.over) return; G.over = true; G.winner = w; G.busy = true;
-  if (!FAST) setTimeout(showOver, 900);
+  if (!FAST) { saveRec(); setTimeout(showOver, 900); }
 }
 
 /* ───────── 컴퓨터 상대 ───────── */
@@ -2323,7 +2428,7 @@ function sideHTML(p, top) {
   const sc = me.sci && SCI_BY[me.sci], rdy = mine && !hide && skillReady(p) && !G.busy && !ctrl(p);
   const sciB = sc ? `<button type="button" class="sci${rdy ? ' rdy' : ''}" data-sci="${p}" title="${esc(sc[L][0])} · ${esc(sc[L][4])}"><span>${esc(sc[L][6])}</span><i>${me.cd > 0 ? me.cd : '★'}</i></button>` : '';
   const info = `<div class="info"><span class="nm">${esc(me.name)}${G.cur === p ? ' ◀' : ''}</span>${sciB}<div class="lp" data-lp="${p}"><i style="width:${lpPct}%"></i><b>LP ${me.lp}</b></div>
-    <span class="cnt">${tt('덱', 'Deck')} ${me.deck.length} · ${tt('손', 'Hand')} ${me.hand.length} · <button type="button" data-gy="${p}">${tt('버림', 'Discard')} ${me.gy.length}</button></span></div>`;
+    <span class="cnt">${mine && !hide ? `<button type="button" data-deck="${p}" title="${tt('남은 덱 보기', 'See your remaining deck')}">${tt('덱', 'Deck')} ${me.deck.length}</button>` : `${tt('덱', 'Deck')} ${me.deck.length}`} · ${tt('손', 'Hand')} ${me.hand.length} · <button type="button" data-gy="${p}">${tt('버림', 'Discard')} ${me.gy.length}</button></span></div>`;
   const brow = `<div class="row brow">${me.B.map((b, z) => `<div class="slot" data-s="${p}" data-k="B" data-z="${z}">${b ? bodyHTML(p, b, z, mine) : ''}</div>`).join('')}</div>`;
   const srow = `<div class="row srow">${me.S.map((s, z) => `<div class="slot" data-s="${p}" data-k="S" data-z="${z}">${s ? (s.down ? cardHTML(s.id, { back: true, attr: 'title="' + tt('뒷면 카드', 'Face-down card') + '"' }) : cardHTML(s.id)) : ''}</div>`).join('')}</div>`;
   const fr = Math.min(me.fresh || 0, me.hand.length), f0 = me.hand.length - fr;
@@ -2490,9 +2595,57 @@ function showOver() {
   const sub = youWin === false ? tt('우주는 다른 길을 골랐습니다. 다시 도전해 보세요.', 'This universe took another path. Try again.') : tt('당신의 우주가 살아남았습니다.', 'Your universe endured.');
   openDlg(`<h2 style="font-size:28px;color:${youWin === false ? 'var(--bad)' : 'var(--accent)'}">${head}</h2><p>${G.mode === 'hot' ? '' : sub}</p>
     <p style="font-family:var(--mono);font-size:13px;color:var(--muted)">${tt('턴', 'Turns')} ${G.turn} · ${esc(P(0).name)} LP ${P(0).lp} · ${esc(P(1).name)} LP ${P(1).lp}</p>
+    <p style="font-size:12px;color:var(--muted)">${tt('이 경기는 기보로 저장됐습니다 (처음 화면 → 기보).', 'This game was saved to Game records (title screen → Game records).')}</p>
     <div class="acts">${G.mode === 'net' ? '' : `<button class="btn pri" data-again>${tt('같은 덱으로 다시', 'Rematch with the same decks')}</button>`}<button class="btn" data-menu>${tt('처음 화면으로', 'Back to the title')}</button></div>`, false);
   const ag = $('dlg').querySelector('[data-again]'); if (ag) ag.onclick = () => { closeDlg(); const e = G.mode === 'ai' ? pickAIDeck(G.decks[0]) : G.decks[1]; start(G.mode, G.decks[0], e, G.sci[0], G.mode === 'ai' ? sciFor(e.list, G.sci[0]) : G.sci[1]); };
   $('dlg').querySelector('[data-menu]').onclick = () => { closeDlg(); toTitle(); };
+}
+/* ───────── 기보: 끝난 경기의 기록을 이 브라우저에 20판까지 저장 ───────── */
+const REC_KEY = 'duel-records', REC_MAX = 20;
+function loadRecs() { try { const a = JSON.parse(localStorage.getItem(REC_KEY)); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function storeRecs(a) { for (;;) { try { localStorage.setItem(REC_KEY, JSON.stringify(a)); return; } catch (e) { if (a.length <= 1) return; a.pop(); } } }
+const deckNm = (d, lang) => !d ? '?' : d.ko ? (lang === 'en' ? d.en[0] : d.ko[0]) : (d.name || '?');
+function saveRec() {
+  if (!G || G.recSaved) return; G.recSaved = true;
+  const r = { at: Date.now(), mode: G.mode, me: G.mode === 'net' ? G.me : 0, names: [P(0).name, P(1).name], decks: [0, 1].map(q => ({ ko: deckNm(G.decks && G.decks[q], 'ko'), en: deckNm(G.decks && G.decks[q], 'en') })),
+    scis: [P(0).sci, P(1).sci], winner: G.winner, turns: G.turn, lp: [P(0).lp, P(1).lp], log: G.log.slice(-2000) };
+  const a = loadRecs(); a.unshift(r); while (a.length > REC_MAX) a.pop(); storeRecs(a);
+}
+const recWhen = r => { const d = new Date(r.at), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+const recSci = id => SCI_BY[id] ? SCI_BY[id][L][6] : '-';
+const recMode = r => ({ ai: tt('컴퓨터 대전', 'vs Computer'), hot: tt('2인 대전', '2 players'), net: tt('온라인', 'Online') })[r.mode] || r.mode;
+function recTitle(r) { return `${esc(r.names[0])} (${esc(r.decks[0][L])} · ${esc(recSci(r.scis[0]))}) vs ${esc(r.names[1])} (${esc(r.decks[1][L])} · ${esc(recSci(r.scis[1]))})`; }
+function recText(r) {
+  const h = [`${tt('코스믹 듀얼 기보', 'Cosmic Duel game record')} · ${recWhen(r)} · ${recMode(r)}`, `${r.names[0]} (${r.decks[0][L]} · ${recSci(r.scis[0])}) vs ${r.names[1]} (${r.decks[1][L]} · ${recSci(r.scis[1])})`,
+    `${tt('승자', 'Winner')}: ${r.names[r.winner] || '-'} · ${tt('턴', 'Turns')} ${r.turns} · LP ${r.lp[0]} / ${r.lp[1]}`, ''];
+  return h.concat(r.log.map(m => `T${m.t}  ${L === 'en' ? m.en : m.ko}`)).join('\n');
+}
+function showRecs() {
+  const a = loadRecs();
+  openDlg(`<h2>${tt('기보', 'Game records')}</h2><p style="color:var(--muted);font-size:13px">${tt(`끝난 경기는 이 브라우저에 최근 ${REC_MAX}판까지 자동으로 저장됩니다. 눌러서 처음부터 끝까지 다시 읽거나 글 파일로 내려받으세요.`, `Finished games are saved in this browser automatically (latest ${REC_MAX}). Open one to read it from start to finish or download it as a text file.`)}</p>
+    ${a.length ? `<div class="recs">${a.map((r, i) => `<button type="button" class="rec" data-r="${i}"><b>${r.winner === r.me ? tt('승', 'W') : tt('패', 'L')}</b><span><small>${recWhen(r)} · ${recMode(r)} · ${tt('턴', 'T')} ${r.turns}</small>${recTitle(r)}</span></button>`).join('')}</div>` : `<p>${tt('아직 저장된 기보가 없습니다. 한 판을 끝까지 두면 여기에 쌓입니다.', 'No records yet. Finish a game and it will appear here.')}</p>`}
+    <div class="acts">${a.length ? `<button class="btn" data-clr>${tt('모두 지우기', 'Delete all')}</button>` : ''}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
+  $('dlg').querySelectorAll('[data-r]').forEach(b => b.onclick = () => showRec(+b.dataset.r));
+  const c = $('dlg').querySelector('[data-clr]'); if (c) c.onclick = () => { if (c.dataset.sure) { storeRecs([]); renderTitle(); showRecs(); } else { c.dataset.sure = '1'; c.textContent = tt('한 번 더 누르면 모두 지웁니다', 'Press again to delete all'); } };
+}
+function showRec(i) {
+  const r = loadRecs()[i]; if (!r) return showRecs();
+  openDlg(`<h2>${tt('기보', 'Game record')} · ${recWhen(r)}</h2><p style="font-size:13px">${recTitle(r)}<br><span style="color:var(--muted)">${recMode(r)} · ${tt('승자', 'Winner')}: ${esc(r.names[r.winner] || '-')} · ${tt('턴', 'Turns')} ${r.turns} · LP ${r.lp[0]} / ${r.lp[1]}</span></p>
+    <ol>${r.log.map(m => `<li><span style="color:var(--muted);font-family:var(--mono);font-size:11px">T${m.t}</span> ${esc(L === 'en' ? m.en : m.ko)}</li>`).join('')}</ol>
+    <div class="acts"><button class="btn pri" data-dl>${tt('글 파일로 내려받기', 'Download as text')}</button><button class="btn" data-del>${tt('이 기보 지우기', 'Delete this record')}</button><button class="btn" data-back>${tt('목록으로', 'Back to list')}</button></div>`);
+  $('dlg').querySelector('[data-dl]').onclick = () => { const u = URL.createObjectURL(new Blob([recText(r)], { type: 'text/plain;charset=utf-8' })), a = document.createElement('a'); a.href = u; a.download = `cosmic-duel-${recWhen(r).replace(/[ :]/g, '-')}.txt`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+  $('dlg').querySelector('[data-del]').onclick = () => { const a = loadRecs(); a.splice(i, 1); storeRecs(a); renderTitle(); showRecs(); };
+  $('dlg').querySelector('[data-back]').onclick = showRecs;
+}
+/* ───────── 경기 중 내 덱 보기: 남은 카드를 종류별로 (순서는 숨김) ───────── */
+function showDeck(p) {
+  const me = P(p), cnt = {}; me.deck.forEach(c => { cnt[c.id] = (cnt[c.id] || 0) + 1; });
+  const ord = { cel: 0, life: 1, civ: 2, law: 3, evt: 4 }, ids = Object.keys(cnt).sort((a, b) => ord[D(a).t] - ord[D(b).t] || D(a).lv - D(b).lv || D(a).a - D(b).a);
+  const byT = t => me.deck.filter(c => D(c.id).t === t).length;
+  openDlg(`<h2>${tt('내 덱', 'My deck')} · ${tt('남은 카드', 'cards left')} ${me.deck.length}</h2><p style="color:var(--muted);font-size:13px">${['cel', 'life', 'civ', 'law', 'evt'].map(t => `${tyName(t)} ${byT(t)}`).join(' · ')}<br>${tt('뽑힐 순서는 보이지 않고, 남은 카드만 종류별로 보여 줍니다.', 'The draw order stays hidden: this only shows which cards are left.')}</p>
+    ${ids.length ? `<div class="ch">${ids.map(id => `<button type="button" data-v="${id}" class="dkc">${cardHTML(id)}<b>×${cnt[id]}</b></button>`).join('')}</div>` : `<p>${tt('덱이 비었습니다.', 'Your deck is empty.')}</p>`}
+    <div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
+  $('dlg').querySelectorAll('[data-v]').forEach(b => b.onclick = () => showDetail(b.dataset.v, [], ''));
 }
 function showLog() {
   openDlg(`<h2>${tt('기록', 'Log')}</h2><ol>${G.log.slice(-120).map(m => `<li><span style="color:var(--muted);font-family:var(--mono);font-size:11px">T${m.t}</span> ${esc(L === 'en' ? m.en : m.ko)}</li>`).join('')}</ol><div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
@@ -2716,6 +2869,7 @@ function renderTitle() {
   $('tHow').innerHTML = L === 'en' ? `<p style="margin:0 0 6px">Each turn: draw, Normal Summon once, then Evolve, play Laws, set Events and attack as much as you like. Many cards <b>fetch or call the next card</b> when they appear, so a good hand runs a long turn.</p><p style="margin:0 0 6px">Pick a <b>scientist</b> first: each has an always-on passive and a skill with a cooldown.</p><p style="margin:0 0 6px">Big stars need <b>Collapse</b> material. Cells become civilizations by <b>Evolution</b>, even on the turn they arrive.</p><p style="margin:0">Every game strings 5 random cosmic <b>eras</b> out of 15 (Cosmic Inflation, Cambrian Explosion, Galaxy Collision, Big Crunch…), and random <b>cosmic variables</b> and critical hits can swing a turn for either player.</p>`
     : `<p style="margin:0 0 6px">매 턴: 뽑기 → 일반 소환 1번 → 진화·법칙·사건 세트·공격은 원하는 만큼. 많은 카드가 등장할 때 <b>다음 카드를 찾아오거나 불러내서</b>, 손패가 좋으면 한 턴이 길게 이어집니다.</p><p style="margin:0 0 6px">먼저 <b>과학자</b>를 고르세요. 늘 켜진 패시브 하나와 쿨타임이 있는 스킬 하나를 가집니다.</p><p style="margin:0 0 6px">큰 별은 <b>응축</b> 재료가 필요하고, 세포는 <b>진화</b>를 거쳐 문명이 됩니다. 진화는 나온 그 턴에도 됩니다.</p><p style="margin:0">판마다 15가지 우주의 <b>시대</b>(급팽창·캄브리아 대폭발·은하 충돌·빅 크런치…) 중 5개가 무작위로 이어지고, 확률로 <b>우주 변수</b>와 치명타가 누구에게나 터집니다.</p>`;
   $('tRules').textContent = tt('자세한 규칙', 'Full rules');
+  $('tRec').textContent = tt(`기보 (${loadRecs().length})`, `Game records (${loadRecs().length})`);
   $('tGal').textContent = tt(`카드 도감 · 덱 만들기 (${RAW.length}종, 덱 ${saved.length}/10)`, `Card gallery · Deck builder (${RAW.length} cards, ${saved.length}/10 decks)`);
   $('tFoot').textContent = tt('평행우주 시뮬레이션과 생명 진화 시뮬레이션의 천체·법칙·생물·문명을 카드로 옮긴 독자적인 게임입니다.', 'An original game that turns the stars, laws, species and civilizations of the parallel-universe and life-evolution simulations into cards.');
   $('simLinks').innerHTML = ONSITE ? `<a class="btn sm" href="../">${tt('← 우주 시뮬', '← Universe sim')}</a><a class="btn sm" href="../life/">${tt('← 생명 시뮬', '← Life sim')}</a>` : '';
@@ -2886,6 +3040,7 @@ $('tRules').onclick = () => openDlg(rulesHTML() + `<div class="acts"><button cla
 $('bRules').onclick = $('tRules').onclick;
 $('tGal').onclick = openGallery;
 $('bLog').onclick = () => G && showLog();
+$('tRec').onclick = () => showRecs();
 $('bQuit').onclick = () => { openDlg(`<h2>${tt('대전을 끝낼까요?', 'Leave this duel?')}</h2><div class="acts"><button class="btn bad" data-q>${tt('나가기', 'Leave')}</button><button class="btn" data-x>${tt('계속하기', 'Keep playing')}</button></div>`); $('dlg').querySelector('[data-q]').onclick = () => { closeDlg(); toTitle(); }; };
 $('bEnd').onclick = async () => { if (G && !G.busy && !ctrl(G.cur) && !G.over) { G.busy = true; render(); await fingerSnap(); if (G.over) return; if (G.mode === 'net') netSend({ t: 'op', d: ['end'] }); endTurn(); } };
 $('era').onclick = () => { const E = eraAt(G.turn); openDlg(`<h2>${esc(E[L][0])}</h2><p>${esc(E[L][1])}</p><h3>${tt('이번 판의 시대 순서', 'Eras in this game')}</h3><table>${G.eras.map((k, i) => `<tr${eraOf(Math.max(1, G.turn)) === i ? ' style="background:rgba(255,191,94,.12)"' : ''}><td>${ERA_TURNS[i]}</td><td><b>${esc(ERA_POOL[k][L][0])}</b></td><td>${esc(ERA_POOL[k][L][1])}</td></tr>`).join('')}</table><h3>${tt('다음 턴 예보', 'Next turn forecast')}</h3><p>${esc(fcText(G.fc))}. ${tt('운석·진공 붕괴·우주 변수는 한 턴 먼저 정해져 여기 보입니다. 미리 수비로 돌리거나, 아끼거나, 몰아치는 식으로 대비하세요.', 'Meteors, vacuum bubbles and cosmic variables are decided one turn early and shown here, so you can prepare: switch to Defense, hold cards back, or go all in.')}</p><p>${tt(`남은 소환: ${P(G.cur).sumLeft}회`, `Summons left: ${P(G.cur).sumLeft}`)}</p><div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`); };
@@ -2895,6 +3050,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('ov
 $('board').addEventListener('click', e => {
   if (!G) return;
   const gy = e.target.closest('[data-gy]'); if (gy) return showGy(+gy.dataset.gy);
+  const dk = e.target.closest('[data-deck]'); if (dk) return showDeck(+dk.dataset.deck);
   const sb = e.target.closest('[data-sci]'); if (sb) { if (G.pick) return; return showSci(+sb.dataset.sci); }
   const h = e.target.closest('[data-h]');
   if (h) { if (G.pick) return; const p = viewMe(), i = +h.dataset.h; return showDetail(P(p).hand[i].id, handActions(p, i), ''); }
