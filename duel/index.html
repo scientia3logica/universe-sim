@@ -1525,21 +1525,27 @@ function flyIn(c, f) {
   const a = anim(c, [{ transform: `translate(${dx}px,${dy}px) scale(${k})`, offset: 0 }, { transform: `translate(${dx * .45}px,${dy * .45 - 40}px) scale(${(k + 1.1) / 2}) ${f.down ? 'rotate(45deg)' : ''}`, offset: .5 }, { transform: `${B} translateY(-6px)`, offset: .82 }, { transform: B || 'none', offset: 1 }], { duration: 520, easing: 'cubic-bezier(.3,.7,.3,1)' });
   if (a) a.onfinish = () => { c.style.zIndex = ''; };
 }
-// 딱 소리: 짧은 잡음을 대역 필터로 걸러 손가락이 부딪히는 소리를 만든다
+// 딱 소리: 실제 핑거스냅처럼 세 부분을 겹친다.
+// ① 가운뎃손가락이 손바닥을 때리는 1밀리초 남짓의 날카로운 '탁'(넓은 대역 잡음, 2 kHz 위만 남김)
+// ② 손가락 사이 공기가 울리는 짧은 공명(2.3 kHz·3.6 kHz 대역, 10밀리초 안에 사라짐)
+// ③ 손바닥 살이 내는 낮은 '툭'(350 Hz 아래). 그리고 방 울림을 아주 조금 섞는다.
 let AC = null;
+function snapVoice(ctx, dest, t) {
+  const sr = ctx.sampleRate;
+  const noise = (dur, tau, atk) => { const n = Math.ceil(sr * dur), b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0); for (let i = 0; i < n; i++) { const x = i / sr; d[i] = (Math.random() * 2 - 1) * Math.min(1, x / atk) * Math.exp(-x / tau); } const s = ctx.createBufferSource(); s.buffer = b; return s; };
+  const filt = (type, f, q) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; if (q) x.Q.value = q; return x; };
+  const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 6; comp.attack.value = .001; comp.release.value = .05; comp.connect(dest);
+  const room = ctx.createConvolver(), rn = Math.ceil(sr * .14), rb = ctx.createBuffer(2, rn, sr); for (let c = 0; c < 2; c++) { const d = rb.getChannelData(c); for (let i = 0; i < rn; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * .028)); } room.buffer = rb;
+  const wet = gain(.12); room.connect(wet).connect(comp);
+  const bus = gain(1); bus.connect(comp); bus.connect(room);
+  const crack = noise(.008, .0011, .0002); crack.connect(filt('highpass', 1800, .7)).connect(filt('lowpass', 7000, .7)).connect(gain(1.3)).connect(bus);
+  const body = noise(.05, .0075, .0004); const b1 = filt('bandpass', 2300, 3.5), b2 = filt('bandpass', 3600, 2.5); body.connect(b1).connect(gain(3.2)).connect(bus); body.connect(b2).connect(gain(1.8)).connect(bus);
+  const thump = noise(.05, .01, .001); thump.connect(filt('lowpass', 350, .9)).connect(gain(1.1)).connect(bus);
+  [crack, body, thump].forEach(x => x.start(t));
+}
 function snapSound() {
-  try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
-    const t = AC.currentTime, n = Math.floor(AC.sampleRate * .09), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (AC.sampleRate * .012));
-    const src = AC.createBufferSource(); src.buffer = buf;
-    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 1.2;
-    const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1200;
-    const gn = AC.createGain(); gn.gain.setValueAtTime(1.4, t); gn.gain.exponentialRampToValueAtTime(.001, t + .09);
-    src.connect(bp).connect(hp).connect(gn).connect(AC.destination); src.start(t);
-    const o = AC.createOscillator(), og = AC.createGain(); o.frequency.setValueAtTime(1900, t); o.frequency.exponentialRampToValueAtTime(900, t + .03);
-    og.gain.setValueAtTime(.35, t); og.gain.exponentialRampToValueAtTime(.001, t + .035); o.connect(og).connect(AC.destination); o.start(t); o.stop(t + .04);
-  } catch (e) {}
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); snapVoice(AC, AC.destination, AC.currentTime + .01); } catch (e) {}
 }
 // 턴 종료: '딱' 소리만 낸다
 async function fingerSnap() { snapSound(); if (!FAST) await wait(120); }
