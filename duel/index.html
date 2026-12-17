@@ -394,7 +394,7 @@ const RAW = [
  ['mammoth','life',5,2300,2000,['mammal','#a08060'],null,'', '매머드','① 수비 표시 개체를 공격하면 수비력을 넘는 만큼 상대에게 피해 (관통). ② 눈덩이 지구·열적 죽음 시대에는 공격력 +800 (추위에 강하다). ③ 상대 턴에 파괴되면 덱에서 원시 포유류 1장을 불러낸다.','Mammoth','① When it attacks a Defense-position entity: deal the damage that exceeds its DEF (piercing). ② Gains 800 ATK during Snowball Earth and Heat Death (built for the cold). ③ When destroyed during your opponent\'s turn: summon an Early Mammal from your deck.'],
  ['squid','life',4,1800,1200,['jelly','#ff7a7a'],null,'', '대왕오징어','① 등장하면 상대 공격 표시 개체 중 공격력 최고 1장의 공격력이 이번 턴 1000 내려간다. ② 내 필드에 고래나 해파리가 있으면 대신 영구히 내려간다 (심해의 싸움).','Giant Squid','① When it appears: your opponent\'s highest-ATK Attack-position entity loses 1000 ATK this turn. ② If you control a Whale or a Jellyfish, it loses it permanently instead (a deep-sea fight).'],
  // 문명
- ['agri','civ',6,2500,2200,['agri','#e8c860'],'sapiens','', '농경 문명','① 내 턴이 끝날 때 손패가 3장 이하면 1장 뽑는다 (남는 식량). ② 진화로 등장하면 내 버림 더미에서 생명 카드 1장(공격력 최고)을 손에 넣는다 (가축화).','Agrarian Civilization','① At the end of your turn, if you hold 3 or fewer cards: draw 1 card (food surplus). ② When it appears by Evolution: add the highest-ATK Life card from your discard pile to your hand (domestication).'],
+ ['agri','civ',6,2500,2200,['agri','#e8c860'],'sapiens','', '농경 문명','지적 생명이나 원시 문명에서 진화한다. ① 내 턴이 끝날 때 손패가 3장 이하면 1장 뽑는다 (남는 식량). ② 진화로 등장하면 내 버림 더미에서 생명 카드 1장(공격력 최고)을 손에 넣는다 (가축화).','Agrarian Civilization','Evolves from a Sapient Species or a Primitive Civilization. ① At the end of your turn, if you hold 3 or fewer cards: draw 1 card (food surplus). ② When it appears by Evolution: add the highest-ATK Life card from your discard pile to your hand (domestication).'],
  ['indus','civ',7,2900,2000,['indus','#d0d0d0'],'agri','', '산업 문명','진화로 등장하면 상대에게 500 피해, 그리고 양쪽 생명 개체 모두 공격력이 영구히 400 내려간다(내 것도, 오염). 내 턴이 끝날 때 LP 100을 잃는다.','Industrial Civilization','When it appears by Evolution: deal 500 damage to your opponent, and every Life entity on both sides permanently loses 400 ATK (yours too, pollution). At the end of your turn: lose 100 LP.'],
  ['space','civ',8,3200,2600,['space','#9fd8ff'],'indus','', '우주 문명','① 한 턴에 두 번 공격할 수 있다. ② 진화로 등장하면 상대의 뒷면 법칙·사건 카드 1장(무작위)을 파괴한다 (궤도 정찰).','Spacefaring Civilization','① Can attack twice per turn. ② When it appears by Evolution: destroy 1 random face-down Law/Event card of your opponent (orbital reconnaissance).'],
  ['ftl','civ',10,3800,3000,['ftl','#7fe8ff'],'space','evo', '초광속 문명','우주 문명에서만 진화한다. ① 상대 개체가 있어도 직접 공격할 수 있다. ② 직접 공격으로 피해를 주면 카드 1장을 뽑는다.','FTL Civilization','Can only appear by Evolution from a Spacefaring Civilization. ① Can attack directly even if your opponent has entities. ② When it deals damage with a direct attack: draw 1 card.'],
@@ -404,6 +404,7 @@ const RAW = [
  ['elevator','civ',4,1200,2000,['elevator','#bfe0ff'],null,'', '우주 엘리베이터','[시너지] ① 등장하면 덱에서 우주 문명 1장을 손에 넣는다. ② 응축 재료로 쓰이면 카드 1장을 뽑는다.','Space Elevator','[Synergy] ① When it appears: add a Spacefaring Civilization from your deck to your hand. ② When used as Collapse material: draw 1 card.'],
  ['empire','civ',10,4200,3600,['empire','#9fd8ff'],null,'', '은하 제국','[결합] 내 문명 개체 2장을 응축 재료로 해야만 소환할 수 있다. 소환되면 은하 통일: 필드의 다른 개체를 모두 파괴하고(내 것도), 파괴한 상대 개체 1장마다 상대에게 500 피해. 내 다른 문명 개체 모두 공격력 +500.','Galactic Empire','[Fusion] Can only be summoned by using 2 of your Civilization entities as Collapse material. When summoned, galactic unification: destroy every other entity on the field (yours too) and deal 500 damage for each enemy one. All your other Civilization entities gain 500 ATK.'],
  ['aiciv','civ',7,2600,2300,['space','#b0a0ff'],null,'', '인공지능 문명','① 등장하면 카드 2장을 뽑는다. ② 앞면으로 있는 동안 내 법칙은 결어긋남으로 무효가 되지 않는다. ③ 내 턴이 끝날 때 내 손패가 상대보다 적으면 1장 뽑는다.','AI Civilization','① When it appears: draw 2 cards. ② While face-up, your Laws cannot be negated by Decoherence. ③ At the end of your turn, if you hold fewer cards than your opponent: draw 1 card.'],
+ ['tribe','civ',3,1300,1100,['agri','#d08850'],null,'', '원시 문명','[시너지] 진화 없이 바로 소환할 수 있는 첫 문명. 농경 문명은 지적 생명 대신 이 카드에서도 진화한다. ① 등장하면 덱에서 농경 문명 1장을 손에 넣는다 (불과 정착). ② 파괴되면 카드 1장을 뽑는다 (구전 지식).','Primitive Civilization','[Synergy] The first civilization, summoned without Evolution. Agrarian Civilization can also evolve from this card instead of a Sapient Species. ① When it appears: add an Agrarian Civilization from your deck to your hand (fire and settlement). ② When destroyed: draw 1 card (oral tradition).'],
  ['probe','civ',2,700,900,['space','#c0c8d8'],null,'', '탐사선','① 등장하면 상대의 뒷면 법칙·사건 카드 1장(무작위)을 파괴한다. 없으면 카드 1장을 뽑는다. ② 응축 재료로 쓰이면 덱에서 우주 엘리베이터 1장을 손에 넣는다.','Space Probe','① When it appears: destroy 1 random face-down Law/Event card of your opponent. If there is none, draw 1 card. ② When used as Collapse material: add a Space Elevator from your deck to your hand.'],
  // 법칙
  ['gravity','law',0,0,0,['eq','F = G·m₁m₂/r²','field'],null,'', '만유인력','내 천체 개체 1장, 이번 턴 공격력 +800. 그 뒤 상대 공격 표시 개체 중 공격력이 가장 낮은 1장을 수비 표시로 바꾼다 (끌려 내려온다).','Universal Gravitation','1 of your Celestial entities gains 800 ATK this turn. Then switch your opponent\'s lowest-ATK Attack-position entity to Defense position (it gets pulled down).'],
@@ -442,21 +443,23 @@ const RAW = [
  ['reversal','evt',0,0,0,['tidal','#7aa8ff'],null,'attack', '지자기 역전','상대 개체가 공격할 때: 공격을 무효로 하고, 양쪽 필드의 앞면 개체 표시를 모두 뒤집는다 (공격 ↔ 수비).','Geomagnetic Reversal','When an enemy entity attacks: negate the attack and flip the position of every face-up entity on both fields (Attack ↔ Defense).'],
 ];
 const CARDS = {};
+const ALTFROM = { agri: ['tribe'] };
 RAW.forEach(r => { CARDS[r[0]] = { id: r[0], t: r[1], lv: r[2], a: r[3], d: r[4], art: r[5], from: r[6], tag: r[7], ko: [r[8], r[9]], en: [r[10], r[11]] }; });
 const D = id => CARDS[id];
 /* 카드 파워(n.x): 카드의 힘이 아니라 판에 미치는 영향력. 소환 조건(응축·진화 전용·결합 재료)이나 발동 조건이 까다로울수록 같은 힘이라도 낮게 매긴다. 덱은 파워 합계로 제한한다. */
-const POW = {hcloud: 1.5, dust: 0.8, protostar: 1.4, browndwarf: 1.1, reddwarf: 1.3, sun: 2.0, redgiant: 2.0, whitedwarf: 1.4, bluegiant: 2.1, neutron: 2.0, pulsar: 1.8, magnetar: 2.3, blackhole: 3.0, quasar: 2.2, galaxy: 2.4, comet: 1.6, rogue: 1.0, gasgiant: 1.7, rocky: 1.0, whitehole: 2.4, wormhole: 2.0, binary: 1.8, pnebula: 1.0, soup: 1.4, prok: 1.2, cyano: 1.5, euk: 1.4, jelly: 1.3, trilo: 1.4, fish: 1.6, amph: 1.6, reptile: 2.0, whale: 1.6, mammal: 1.1, primate: 1.7, sapiens: 1.6, tardi: 1.5, myco: 1.0, coral: 1.2, apex: 1.5, pollin: 1.4, flower: 0.9, agri: 1.6, indus: 1.9, space: 2.4, ftl: 2.6, time: 2.8, truman: 2.7, dyson: 2.0, elevator: 1.5, empire: 2.5, gravity: 1.2, emc2: 1.8, entropy: 1.4, selection: 1.5, mutation: 1.7, bigbang: 2.2, hubble: 1.8, strong: 1.4, photo: 1.0, tunnel: 1.4, dark: 2.0, observe: 1.5, vacuum: 1.8, coevo: 1.3, gwave: 2.3, kilonova: 2.0, nucleo: 2.0, symb: 1.6, network: 1.5, nova: 2.4, roche: 1.6, grb: 1.8, extinct: 1.6, flare: 1.7, tidal: 1.6, asteroid: 1.7, pansp: 1.2, chainnova: 2.5, lens: 2.0, decoher: 1.8, moon: 1.0, oort: 1.1, virus: 1.0, aiciv: 2.4, fusion: 1.4, cme: 1.5, crab: 1.6, trappist: 1.5, mito: 1.5, ant: 1.4, mammoth: 1.7, squid: 1.4, probe: 1.4, inflate: 1.8, reversal: 1.5};
+const POW = {hcloud: 1.5, dust: 0.8, protostar: 1.4, browndwarf: 1.1, reddwarf: 1.3, sun: 2.0, redgiant: 2.0, whitedwarf: 1.4, bluegiant: 2.1, neutron: 2.0, pulsar: 1.8, magnetar: 2.3, blackhole: 3.0, quasar: 2.2, galaxy: 2.4, comet: 1.6, rogue: 1.0, gasgiant: 1.7, rocky: 1.0, whitehole: 2.4, wormhole: 2.0, binary: 1.8, pnebula: 1.0, soup: 1.4, prok: 1.2, cyano: 1.5, euk: 1.4, jelly: 1.3, trilo: 1.4, fish: 1.6, amph: 1.6, reptile: 2.0, whale: 1.6, mammal: 1.1, primate: 1.7, sapiens: 1.6, tardi: 1.5, myco: 1.0, coral: 1.2, apex: 1.5, pollin: 1.4, flower: 0.9, agri: 1.6, indus: 1.9, space: 2.4, ftl: 2.6, time: 2.8, truman: 2.7, dyson: 2.0, elevator: 1.5, empire: 2.5, gravity: 1.2, emc2: 1.8, entropy: 1.4, selection: 1.5, mutation: 1.7, bigbang: 2.2, hubble: 1.8, strong: 1.4, photo: 1.0, tunnel: 1.4, dark: 2.0, observe: 1.5, vacuum: 1.8, coevo: 1.3, gwave: 2.3, kilonova: 2.0, nucleo: 2.0, symb: 1.6, network: 1.5, nova: 2.4, roche: 1.6, grb: 1.8, extinct: 1.6, flare: 1.7, tidal: 1.6, asteroid: 1.7, pansp: 1.2, chainnova: 2.5, lens: 2.0, decoher: 1.8, moon: 1.0, oort: 1.1, virus: 1.0, aiciv: 2.4, fusion: 1.4, cme: 1.5, crab: 1.6, trappist: 1.5, mito: 1.5, ant: 1.4, mammoth: 1.7, squid: 1.4, probe: 1.4, tribe: 1.3, inflate: 1.8, reversal: 1.5};
 const PW = id => POW[id] || 1;
 const DECK_CAP = 55, DECK_MIN = 20, DECK_MAX = 40, DECK_SLOTS = 10;
 const deckPow = l => Math.round(Object.entries(l).reduce((a, [id, n]) => a + PW(id) * n, 0) * 10) / 10;
-const LINK = { crab: ['bluegiant', 'pulsar', 'neutron'], trappist: ['rocky'], rocky: ['soup', 'trappist'], mito: ['prok', 'euk', 'fish', 'amph', 'mammal', 'primate'], ant: ['ant'], probe: ['elevator'], squid: ['whale', 'jelly'], gasgiant: ['moon'], moon: ['rogue', 'gasgiant', 'rocky'], hcloud: ['protostar', 'dust'], dust: ['hcloud'], redgiant: ['whitedwarf', 'pnebula'], mammoth: ['mammal'], oort: ['comet'], binary: ['protostar', 'reddwarf', 'sun'], pnebula: ['redgiant', 'whitedwarf'], apex: ['prok', 'fish', 'mammal'], pollin: ['flower'], flower: ['pollin'], elevator: ['space'], empire: ['agri', 'indus', 'space', 'network'], gwave: ['neutron', 'pulsar', 'magnetar', 'blackhole'], kilonova: ['neutron', 'pulsar', 'magnetar', 'blackhole'], nucleo: ['sun', 'bluegiant', 'galaxy', 'blackhole', 'whitehole'], symb: ['prok', 'euk', 'reptile', 'whale'], network: ['agri', 'indus', 'space', 'empire'], chainnova: ['bluegiant', 'roche'], neutron: ['gwave', 'kilonova'], blackhole: ['kilonova', 'gwave'], space: ['elevator'] };
+const LINK = { crab: ['bluegiant', 'pulsar', 'neutron'], trappist: ['rocky'], rocky: ['soup', 'trappist'], mito: ['prok', 'euk', 'fish', 'amph', 'mammal', 'primate'], ant: ['ant'], probe: ['elevator'], tribe: ['agri'], agri: ['tribe'], squid: ['whale', 'jelly'], gasgiant: ['moon'], moon: ['rogue', 'gasgiant', 'rocky'], hcloud: ['protostar', 'dust'], dust: ['hcloud'], redgiant: ['whitedwarf', 'pnebula'], mammoth: ['mammal'], oort: ['comet'], binary: ['protostar', 'reddwarf', 'sun'], pnebula: ['redgiant', 'whitedwarf'], apex: ['prok', 'fish', 'mammal'], pollin: ['flower'], flower: ['pollin'], elevator: ['space'], empire: ['agri', 'indus', 'space', 'network'], gwave: ['neutron', 'pulsar', 'magnetar', 'blackhole'], kilonova: ['neutron', 'pulsar', 'magnetar', 'blackhole'], nucleo: ['sun', 'bluegiant', 'galaxy', 'blackhole', 'whitehole'], symb: ['prok', 'euk', 'reptile', 'whale'], network: ['agri', 'indus', 'space', 'empire'], chainnova: ['bluegiant', 'roche'], neutron: ['gwave', 'kilonova'], blackhole: ['kilonova', 'gwave'], space: ['elevator'] };
 const COMPACT = ['neutron', 'pulsar', 'magnetar', 'blackhole', 'quasar'];
 const NM = id => D(id)[L][0];
 const FXT = id => D(id)[L][1];
 const isBody = id => ['cel', 'life', 'civ'].includes(D(id).t);
 const isStar = id => D(id).tag === 'star';
 const evoOnly = id => D(id).tag === 'evo';
-const nextForms = id => RAW.filter(r => r[6] === id).map(r => r[0]);
+const fromsOf = id => [D(id).from, ...(ALTFROM[id] || [])].filter(Boolean);
+const nextForms = id => RAW.filter(r => fromsOf(r[0]).includes(id)).map(r => r[0]);
 const tribNeed = id => { const lv = D(id).lv; return lv <= 4 ? 0 : lv <= 6 ? 1 : 2; };
 const TYPE = { cel: ['천체', 'Celestial'], life: ['생명', 'Life'], civ: ['문명', 'Civilization'], law: ['법칙', 'Law'], evt: ['사건', 'Event'] };
 const tyName = t => TYPE[t][L === 'en' ? 1 : 0];
@@ -466,15 +469,15 @@ const PRESETS = [
  { id: 'stellar', col: '#ffbf5e', ko: ['항성 용광로', '가스 구름을 응축해 별을 만들고, 거성과 블랙홀로 키운다. 물리 법칙으로 밀어붙이는 덱.'], en: ['Stellar Forge', 'Collapse gas clouds into stars and grow them into giants and black holes. Pushes hard with the laws of physics.'],
    list: { hcloud: 2, rogue: 1, protostar: 3, binary: 1, browndwarf: 1, reddwarf: 1, sun: 2, redgiant: 2, pnebula: 1, whitedwarf: 1, bluegiant: 1, comet: 1, neutron: 1, dust: 1, blackhole: 1, quasar: 1, pulsar: 1, gravity: 1, emc2: 1, photo: 1, kilonova: 1, nucleo: 1, observe: 1, chainnova: 1, roche: 1 } },
  { id: 'life', col: '#63d98f', ko: ['생명의 나무', '세포에서 어류, 포유류, 지적 생명을 거쳐 초광속 문명까지 진화시키는 덱.'], en: ['Tree of Life', 'Evolve cells into fish, mammals and sapient life, all the way to an FTL civilization.'],
-   list: { prok: 3, euk: 2, mito: 1, pollin: 1, flower: 1, apex: 1, trilo: 1, fish: 2, amph: 2, mammal: 2, primate: 2, sapiens: 2, agri: 1, indus: 1, space: 1, ftl: 1, time: 1, tardi: 1, emc2: 1, mutation: 1, symb: 1, coevo: 1, photo: 1, pansp: 1, extinct: 1, flare: 1, decoher: 1 } },
+   list: { prok: 3, euk: 2, mito: 1, pollin: 1, flower: 1, trilo: 1, fish: 2, amph: 2, mammal: 1, primate: 2, sapiens: 1, tribe: 2, agri: 2, indus: 1, space: 1, ftl: 1, time: 1, tardi: 1, emc2: 1, mutation: 1, symb: 1, coevo: 1, photo: 1, extinct: 1, flare: 1, decoher: 1 } },
  { id: 'cosmos', col: '#4fd6d0', ko: ['혼돈 우주', '행성·은하·웜홀과 문명이 뒤섞인 덱. 사건 카드로 상대의 수를 받아친다.'], en: ['Chaotic Cosmos', 'Planets, galaxies, wormholes and civilizations mixed together. Counters your opponent with Events.'],
-   list: { moon: 1, rocky: 1, sun: 2, comet: 1, gasgiant: 1, magnetar: 1, wormhole: 1, galaxy: 2, whale: 1, soup: 1, elevator: 1, mammal: 1, primate: 1, sapiens: 1, agri: 1, indus: 1, space: 1, truman: 1, empire: 1, dyson: 1, dark: 1, network: 1, reversal: 1, nova: 1, vacuum: 1, grb: 1, lens: 1, tidal: 1 } },
+   list: { moon: 1, rocky: 1, sun: 2, comet: 1, gasgiant: 1, magnetar: 1, wormhole: 1, galaxy: 2, whale: 1, soup: 1, elevator: 1, tribe: 1, agri: 1, indus: 1, space: 1, truman: 1, empire: 1, dyson: 1, dark: 1, network: 1, reversal: 1, nova: 1, vacuum: 1, grb: 1, lens: 1, tidal: 1 } },
  { id: 'void', col: '#b48cff', ko: ['사건의 지평선', '별을 일부러 무너뜨려 중성자별과 블랙홀을 만들고, 판 전체를 빨아들인 뒤 혼자 살아남는 덱.'], en: ['Event Horizon', 'Crush your own stars into neutron stars and black holes, swallow the whole board, and be the one left standing.'],
    list: { hcloud: 2, dust: 1, protostar: 2, reddwarf: 1, sun: 1, bluegiant: 2, crab: 1, neutron: 2, pulsar: 1, magnetar: 1, blackhole: 2, quasar: 1, gravity: 1, gwave: 1, kilonova: 1, observe: 1, vacuum: 1, inflate: 1, emc2: 1, browndwarf: 1, nova: 1, tidal: 1, reversal: 1, asteroid: 1 } },
  { id: 'ocean', col: '#5fb8ff', ko: ['군체와 바다', '세포·개미·바다 생물이 떼로 밀려든다. 미토콘드리아로 진화를 앞당기고, 고래와 산호로 버틴다.'], en: ['Swarm & Sea', 'Cells, ants and sea creatures arrive in swarms. Mitochondria speed up evolution; whales and reefs hold the line.'],
    list: { soup: 2, prok: 3, mito: 2, euk: 2, ant: 3, jelly: 2, trilo: 1, fish: 2, amph: 1, squid: 2, whale: 2, coral: 1, virus: 1, apex: 1, tardi: 1, symb: 1, mutation: 1, coevo: 1, photo: 1, selection: 1, pansp: 1, tidal: 1, reversal: 1, extinct: 1, nova: 1 } },
  { id: 'explore', col: '#c8a8ff', ko: ['탐사 문명', '탐사선으로 상대의 함정을 걷어 내고, 붉은 왜성의 행성에서 시작한 생명을 초광속 문명까지 키운다.'], en: ['Explorers', 'Clear your opponent\'s traps with probes, and raise life from a red dwarf\'s planets all the way to an FTL civilization.'],
-   list: { probe: 3, trappist: 1, rocky: 2, moon: 1, soup: 1, prok: 2, euk: 2, fish: 2, amph: 1, mammal: 1, primate: 2, sapiens: 2, agri: 1, indus: 1, space: 1, ftl: 1, time: 1, elevator: 1, aiciv: 1, emc2: 1, network: 1, dark: 1, nova: 1, mammoth: 1, lens: 1 } },
+   list: { probe: 3, trappist: 1, rocky: 2, moon: 1, soup: 1, prok: 2, euk: 2, fish: 2, amph: 1, mammal: 1, tribe: 3, agri: 2, indus: 1, space: 1, ftl: 1, time: 1, elevator: 1, aiciv: 1, emc2: 1, network: 1, dark: 1, nova: 1, mammoth: 1, lens: 1 } },
 ];
 const deckCount = l => Object.values(l).reduce((a, b) => a + b, 0);
 // 저장한 덱(최대 10개): [{id, name, list}]. 예전 한 개짜리 'duel-deck'은 '내 덱'으로 옮긴다.
@@ -1576,6 +1579,7 @@ async function enter(p, z, how) {
     case 'comet': { const xs = [0, 1].flatMap(q => bodiesOf(q).filter(x => x.b !== b).map(x => [q, x])); if (xs.length) { const [q, x] = xs[Math.floor(RND() * xs.length)]; x.b.ba -= 500; x.b.bd -= 500; floatAt(slotEl(q, 'B', x.z), '−500', 'dmg'); log(`혜성이 ${x.b.down ? tt('뒷면 개체', 'a face-down entity') : NM(x.b.id)}에 부딪혔습니다.`, `The Comet struck ${x.b.down ? 'a face-down entity' : NM(x.b.id)}.`); } break; }
     case 'soup': fetchTo(p, 'prok'); break;
     case 'trilo': fetchTo(p, 'fish'); break;
+    case 'tribe': fetchTo(p, 'agri'); break;
     case 'amph': if (E) fetchTo(p, 'mammal'); break;
     case 'fish': if (E) { P(p).sumLeft++; floatAt(slotEl(p, 'B', z), tt('소환 +1', '+1 summon'), 'info'); log(`${P(p).name}: 원시 어류 — 이번 턴 소환 1회 추가`, `${P(p).name}: Early Fish — one more summon this turn`); } break;
     case 'protostar': await callOut(p, 'hand', id => isStar(id) && D(id).lv <= 3, NM('protostar')); break;
@@ -1620,7 +1624,7 @@ async function destroy(p, z, cause) {
     if (b.id === 'gasgiant') await callOut(p, 'deck', id => id === 'moon', NM('gasgiant'));
     if (b.id === 'blackhole') { log('호킹 복사: 양쪽 모두 1000 피해', 'Hawking radiation: both players take 1000 damage'); hurt(opp(p), 1000); hurt(p, 1000); }
     if (b.id === 'pulsar') zapSet(opp(p), NM('pulsar'));
-    if (b.id === 'trilo') draw(p, 1);
+    if (b.id === 'trilo' || b.id === 'tribe') draw(p, 1);
     if (b.id === 'myco') takeBest(p, 'gy', id => D(id).t === 'life' && D(id).lv <= 3 && id !== 'myco', NM('myco'));
     if ((b.id === 'mammal' || b.id === 'mammoth') && G.cur !== p && !G.over) await callOut(p, 'deck', id => id === 'mammal', NM(b.id), b.id === 'mammal' ? 'def' : 'atk');
     if (isStar(b.id) && P(p).sci === 'chandra') hurt(opp(p), 500, ['찬드라세카르 한계', 'Chandrasekhar limit']);
@@ -1780,9 +1784,9 @@ function canSummon(p, hi) {
   return { need };
 }
 function evoTargets(p, hi, ignoreTurn) {
-  const id = (typeof hi === 'string') ? hi : P(p).hand[hi].id, from = D(id).from;
-  if (!from) return [];
-  return bodiesOf(p).filter(x => x.b.id === from && !x.b.down && (ignoreTurn || !x.b.evo)).map(x => x.z);
+  const id = (typeof hi === 'string') ? hi : P(p).hand[hi].id, from = fromsOf(id);
+  if (!from.length) return [];
+  return bodiesOf(p).filter(x => from.includes(x.b.id) && !x.b.down && (ignoreTurn || !x.b.evo)).map(x => x.z);
 }
 
 /* ───────── 법칙 ───────── */
@@ -2286,7 +2290,7 @@ function handActions(p, hi) {
         tx: tt(`응축 재료로 쓸 내 개체 ${cs.need}장을 고르세요`, `Choose ${cs.need} of your entities as Collapse material`), need: cs.need,
         valid: (s, k, z) => s === p && k === 'B' && P(p).B[z] && (id !== 'empire' || (!P(p).B[z].down && D(P(p).B[z].id).t === 'civ')), done: zs => { if (id === 'dyson' && !zs.some(z => !P(p).B[z].down && isStar(P(p).B[z].id))) { log('다이슨 구에는 별이 1장 이상 필요합니다.', 'The Dyson Sphere needs at least one star.'); return; } act(['sum', p, hi, false, zs]); } }) });
     }
-    if (evoOnly(id) && !evoTargets(p, hi).length) A.push({ l: tt(`${NM(c.from)}이(가) 앞면으로 있어야 진화할 수 있습니다`, `Needs a face-up ${NM(c.from)} on your field`), dis: 1 });
+    if (evoOnly(id) && !evoTargets(p, hi).length) A.push({ l: tt(`${fromsOf(id).map(NM).join(' 또는 ')}이(가) 앞면으로 있어야 진화할 수 있습니다`, `Needs a face-up ${fromsOf(id).map(NM).join(' or ')} on your field`), dis: 1 });
     else if (!A.length && P(p).sumLeft <= 0) A.push({ l: tt('이번 턴 소환 횟수를 다 썼습니다', 'No summons left this turn'), dis: 1 });
     else if (!A.length && cs === null && tribNeed(id) > bodiesOf(p).length) A.push({ l: tt(`응축 재료가 ${tribNeed(id)}장 필요합니다`, `Needs ${tribNeed(id)} Collapse material${tribNeed(id) > 1 ? 's' : ''}`), dis: 1 });
   } else if (c.t === 'law') {
@@ -2375,7 +2379,7 @@ function showDetail(id, acts, extra) {
   if (!id) { openDlg(`<p>${extra}</p><div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`); return; }
   const c = D(id);
   const meta = isBody(id) ? `${tyName(c.t)} · ${tt('레벨', 'Level')} ${c.lv} · ${tt('공격', 'ATK')} ${c.a} / ${tt('수비', 'DEF')} ${c.d}${tribNeed(id) && !evoOnly(id) ? ' · ' + tt(`응축 ${tribNeed(id)}장`, `Collapse ×${tribNeed(id)}`) : ''}` : tyName(c.t) + (c.tag === 'const' ? tt(' · 상수', ' · Constant') : '');
-  const chain = isBody(id) ? [c.from ? tt(`진화 원본: ${NM(c.from)}`, `Evolves from: ${NM(c.from)}`) : '', nextForms(id).length ? tt(`다음 진화: ${nextForms(id).map(NM).join(', ')}`, `Evolves into: ${nextForms(id).map(NM).join(', ')}`) : ''].filter(Boolean).join(' · ') : '';
+  const chain = isBody(id) ? [c.from ? tt(`진화 원본: ${fromsOf(id).map(NM).join(', ')}`, `Evolves from: ${fromsOf(id).map(NM).join(', ')}`) : '', nextForms(id).length ? tt(`다음 진화: ${nextForms(id).map(NM).join(', ')}`, `Evolves into: ${nextForms(id).map(NM).join(', ')}`) : ''].filter(Boolean).join(' · ') : '';
   const pwl = `<div class="chain">⚡ ${tt('파워', 'Power')} ${PW(id).toFixed(1)}</div>`;
   const link = LINK[id] ? `<div class="chain" style="color:var(--accent)">${tt('시너지 카드', 'Works with')}: ${LINK[id].map(x => esc(NM(x))).join(', ')}</div>` : '';
   openDlg(`<div class="det"><div class="big">${cardHTML(id)}</div><div class="txt"><h3>${esc(NM(id))}</h3><div class="meta">${meta}</div><div class="fx">${esc(FXT(id))}</div>${chain ? `<div class="chain">${esc(chain)}</div>` : ''}${link}${pwl}${extra || ''}
