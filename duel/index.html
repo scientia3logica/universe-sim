@@ -2602,6 +2602,7 @@ function showOver() {
 }
 /* ───────── 기보: 끝난 경기의 기록을 이 브라우저에 20판까지 저장 ───────── */
 const REC_KEY = 'duel-records', REC_MAX = 20;
+let DLP = null; setTimeout(() => { try { if (window.claude && typeof window.claude.use === 'function') DLP = window.claude.use('downloads').catch(() => null); } catch (e) {} }, 0);
 function loadRecs() { try { const a = JSON.parse(localStorage.getItem(REC_KEY)); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function storeRecs(a) { for (;;) { try { localStorage.setItem(REC_KEY, JSON.stringify(a)); return; } catch (e) { if (a.length <= 1) return; a.pop(); } } }
 const deckNm = (d, lang) => !d ? '?' : d.ko ? (lang === 'en' ? d.en[0] : d.ko[0]) : (d.name || '?');
@@ -2633,7 +2634,11 @@ function showRec(i) {
   openDlg(`<h2>${tt('기보', 'Game record')} · ${recWhen(r)}</h2><p style="font-size:13px">${recTitle(r)}<br><span style="color:var(--muted)">${recMode(r)} · ${tt('승자', 'Winner')}: ${esc(r.names[r.winner] || '-')} · ${tt('턴', 'Turns')} ${r.turns} · LP ${r.lp[0]} / ${r.lp[1]}</span></p>
     <ol>${r.log.map(m => `<li><span style="color:var(--muted);font-family:var(--mono);font-size:11px">T${m.t}</span> ${esc(L === 'en' ? m.en : m.ko)}</li>`).join('')}</ol>
     <div class="acts"><button class="btn pri" data-dl>${tt('글 파일로 내려받기', 'Download as text')}</button><button class="btn" data-del>${tt('이 기보 지우기', 'Delete this record')}</button><button class="btn" data-back>${tt('목록으로', 'Back to list')}</button></div>`);
-  $('dlg').querySelector('[data-dl]').onclick = () => { const u = URL.createObjectURL(new Blob([recText(r)], { type: 'text/plain;charset=utf-8' })), a = document.createElement('a'); a.href = u; a.download = `cosmic-duel-${recWhen(r).replace(/[ :]/g, '-')}.txt`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+  $('dlg').querySelector('[data-dl]').onclick = async e => { const fn = `cosmic-duel-${recWhen(r).replace(/[ :]/g, '-')}.txt`, txt = recText(r), btn = e.currentTarget;
+    // Claude 아티팩트 안에서는 일반 다운로드 링크가 막혀 있어 downloads 기능으로 저장한다
+    try { if (!DLP && window.claude && typeof window.claude.use === 'function') DLP = window.claude.use('downloads').catch(() => null); } catch (err) {}
+    if (DLP) { const dl = await DLP; if (dl) { try { await dl.save({ filename: fn, data: txt }); } catch (err) { if (err && err.code !== 'declined') btn.textContent = tt('이 화면에서는 내려받을 수 없습니다', 'Downloads are not available here'); } return; } }
+    const u = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })), a = document.createElement('a'); a.href = u; a.download = fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
   $('dlg').querySelector('[data-del]').onclick = () => { const a = loadRecs(); a.splice(i, 1); storeRecs(a); renderTitle(); showRecs(); };
   $('dlg').querySelector('[data-back]').onclick = showRecs;
 }
