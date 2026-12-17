@@ -450,9 +450,6 @@ const PW = id => POW[id] || 1;
 const DECK_CAP = 55, DECK_MIN = 20, DECK_MAX = 40, DECK_SLOTS = 10;
 const deckPow = l => Math.round(Object.entries(l).reduce((a, [id, n]) => a + PW(id) * n, 0) * 10) / 10;
 const LINK = { crab: ['bluegiant', 'pulsar', 'neutron'], trappist: ['rocky'], rocky: ['soup', 'trappist'], mito: ['prok', 'euk', 'fish', 'amph', 'mammal', 'primate'], ant: ['ant'], probe: ['elevator'], squid: ['whale', 'jelly'], gasgiant: ['moon'], moon: ['rogue', 'gasgiant', 'rocky'], hcloud: ['protostar', 'dust'], dust: ['hcloud'], redgiant: ['whitedwarf', 'pnebula'], mammoth: ['mammal'], oort: ['comet'], binary: ['protostar', 'reddwarf', 'sun'], pnebula: ['redgiant', 'whitedwarf'], apex: ['prok', 'fish', 'mammal'], pollin: ['flower'], flower: ['pollin'], elevator: ['space'], empire: ['agri', 'indus', 'space', 'network'], gwave: ['neutron', 'pulsar', 'magnetar', 'blackhole'], kilonova: ['neutron', 'pulsar', 'magnetar', 'blackhole'], nucleo: ['sun', 'bluegiant', 'galaxy', 'blackhole', 'whitehole'], symb: ['prok', 'euk', 'reptile', 'whale'], network: ['agri', 'indus', 'space', 'empire'], chainnova: ['bluegiant', 'roche'], neutron: ['gwave', 'kilonova'], blackhole: ['kilonova', 'gwave'], space: ['elevator'] };
-// 상성: 천체는 생명에(+200), 생명은 문명에(+400), 문명은 천체에(+600) 강하다. 생명 위주 덱이 많고 문명은 후반에 나오므로 크기를 다르게 해 균형을 맞춘다
-const BEATS = { cel: 'life', life: 'civ', civ: 'cel' }, ADVS = { cel: 100, life: 500, civ: 800 };
-const adv = (x, y) => BEATS[D(x).t] === D(y).t ? ADVS[D(x).t] : 0;
 const COMPACT = ['neutron', 'pulsar', 'magnetar', 'blackhole', 'quasar'];
 const NM = id => D(id)[L][0];
 const FXT = id => D(id)[L][1];
@@ -1698,7 +1695,7 @@ function lethal(c) { // 막지 않으면 이번 공격으로 지는가
   const o = opp(c.p), A = atkOf(c.p, c.a);
   if (c.tz < 0) return A * (c.half ? .5 : 1) >= P(o).lp - 200;
   const t = P(o).B[c.tz]; if (!t) return false;
-  if (t.pos === 'atk' && !t.down) return A + adv(c.a.id, t.id) - atkOf(o, t) - adv(t.id, c.a.id) >= P(o).lp;
+  if (t.pos === 'atk' && !t.down) return A - atkOf(o, t) >= P(o).lp;
   return false;
 }
 async function offerEvents(o, when, ctx) {
@@ -1899,21 +1896,17 @@ async function attack(p, z, tz) {
   if (t.down) { t.down = false; render(); floatAt(slotEl(o, 'B', tz), tt('공개', 'Flip'), 'info'); await wait(450); }
   const pierce = a.id === 'neutron' || a.id === 'mammoth', newton = P(p).sci === 'newton';
   let killA = false, killT = false;
-  // 상성: 천체 > 생명 > 문명 > 천체. 유리한 쪽이 이 전투에서만 +200/+400/+600
-  const ua = adv(a.id, t.id), ut = adv(t.id, a.id);
-  if (ua || ut) { floatAt(ua ? el : slotEl(o, 'B', tz), tt(`상성 +${ua || ut}`, `Type edge +${ua || ut}`), 'info'); log(`상성: ${tyName(D(ua ? a.id : t.id).t)}이(가) ${tyName(D(ua ? t.id : a.id).t)}에 강함 (+${ua || ut})`, `Type edge: ${tyName(D(ua ? a.id : t.id).t)} beats ${tyName(D(ua ? t.id : a.id).t)} (+${ua || ut})`); }
-  { const A = atkOf(p, a) + ua;
   if (t.pos === 'atk') {
-    const B = atkOf(o, t) + ut;
+    const B = atkOf(o, t);
     if (A > B) { killT = true; crit(A - B, ['전투', 'battle']); }
     else if (A < B) { killA = true; hurt(p, B - A, ['전투', 'battle']); }
     else if (A > 0) { killA = killT = true; }
   } else {
-    const Df = defOf(o, t) + ut;
+    const Df = defOf(o, t);
     if (t.id === 'whale') heal(o, 300);
     if (A > Df) { killT = true; if (pierce) crit(A - Df, ['관통', 'piercing']); else if (newton) crit(A - Df, ['작용 반작용', 'action and reaction']); }
     else if (A < Df && !newton) hurt(p, Df - A, ['반동', 'recoil']);
-  } }
+  }
   if (G.over) { render(); return; }
   if (t.id === 'jelly' && !killA) { a.ba -= 500; floatAt(el, '−500', 'dmg'); }
   if (killT && t.id === 'dust' && !killA) { a.ba -= 300; }
@@ -2124,17 +2117,15 @@ async function aiTurn(p) {
       const gi = handIdx('gravity');
       const tz = attackTargets(p);
       let plan = null;
-      const A0 = A;
       for (const t of tz) {
         const tb = P(o).B[t]; const gain = valueOf(o, tb);
-        if (tb.down) { if (A0 > 1500) plan = plan && plan.g >= gain ? plan : { t, g: gain * .8 }; continue; }
-        const A = A0 + adv(b.id, tb.id), E2 = adv(tb.id, b.id);
-        if (tb.pos === 'atk') { const B = atkOf(o, tb) + E2; if (A > B && (!plan || gain + (A - B) > plan.g)) plan = { t, g: gain + (A - B) }; else if (A === B && valueOf(o, tb) > valueOf(p, b) && !plan) plan = { t, g: 1 }; }
-        else { const Df = defOf(o, tb) + E2; if (A > Df && (!plan || gain > plan.g)) plan = { t, g: gain }; }
+        if (tb.down) { if (A > 1500) plan = plan && plan.g >= gain ? plan : { t, g: gain * .8 }; continue; }
+        if (tb.pos === 'atk') { const B = atkOf(o, tb); if (A > B && (!plan || gain + (A - B) > plan.g)) plan = { t, g: gain + (A - B) }; else if (A === B && valueOf(o, tb) > valueOf(p, b) && !plan) plan = { t, g: 1 }; }
+        else { const Df = defOf(o, tb); if (A > Df && (!plan || gain > plan.g)) plan = { t, g: gain }; }
       }
       const dm = directMode(p, z);
       if (!plan && gi >= 0 && D(b.id).t === 'cel' && b.ta === 0) {
-        for (const t of tz) { const tb = P(o).B[t]; if (tb.down) continue; const need = (tb.pos === 'atk' ? atkOf(o, tb) : defOf(o, tb)) + adv(tb.id, b.id) - adv(b.id, tb.id); if (A + 800 > need && A <= need) { await playLaw(p, gi, [p, 'B', z]); A += 800; plan = { t, g: 1 }; break; } }
+        for (const t of tz) { const tb = P(o).B[t]; if (tb.down) continue; const need = tb.pos === 'atk' ? atkOf(o, tb) : defOf(o, tb); if (A + 800 > need && A <= need) { await playLaw(p, gi, [p, 'B', z]); A += 800; plan = { t, g: 1 }; break; } }
       }
       if (b.id === 'pulsar' && !plan && dm === 0) { await pulse(p, z); did = true; await step(); continue; }
       if (dm > 0 && (!plan || (dm === 1 && A >= P(o).lp))) { await attack(p, z, -1); did = true; await step(); continue; }
@@ -2385,7 +2376,7 @@ function showDetail(id, acts, extra) {
   const c = D(id);
   const meta = isBody(id) ? `${tyName(c.t)} · ${tt('레벨', 'Level')} ${c.lv} · ${tt('공격', 'ATK')} ${c.a} / ${tt('수비', 'DEF')} ${c.d}${tribNeed(id) && !evoOnly(id) ? ' · ' + tt(`응축 ${tribNeed(id)}장`, `Collapse ×${tribNeed(id)}`) : ''}` : tyName(c.t) + (c.tag === 'const' ? tt(' · 상수', ' · Constant') : '');
   const chain = isBody(id) ? [c.from ? tt(`진화 원본: ${NM(c.from)}`, `Evolves from: ${NM(c.from)}`) : '', nextForms(id).length ? tt(`다음 진화: ${nextForms(id).map(NM).join(', ')}`, `Evolves into: ${nextForms(id).map(NM).join(', ')}`) : ''].filter(Boolean).join(' · ') : '';
-  const pwl = `<div class="chain">⚡ ${tt('파워', 'Power')} ${PW(id).toFixed(1)}</div>` + (isBody(id) ? `<div class="chain">${tt('상성', 'Type edge')}: ${tt(`${tyName(BEATS[c.t])}에 강함 · ${tyName(Object.keys(BEATS).find(k => BEATS[k] === c.t))}에 약함 (전투 때 유리한 쪽 +${ADVS[c.t]}/+${ADVS[Object.keys(BEATS).find(k => BEATS[k] === c.t)]})`, `strong vs ${tyName(BEATS[c.t])} · weak vs ${tyName(Object.keys(BEATS).find(k => BEATS[k] === c.t))} (the stronger side gets +${ADVS[c.t]} / +${ADVS[Object.keys(BEATS).find(k => BEATS[k] === c.t)]} in battle)`)}</div>` : '');
+  const pwl = `<div class="chain">⚡ ${tt('파워', 'Power')} ${PW(id).toFixed(1)}</div>`;
   const link = LINK[id] ? `<div class="chain" style="color:var(--accent)">${tt('시너지 카드', 'Works with')}: ${LINK[id].map(x => esc(NM(x))).join(', ')}</div>` : '';
   openDlg(`<div class="det"><div class="big">${cardHTML(id)}</div><div class="txt"><h3>${esc(NM(id))}</h3><div class="meta">${meta}</div><div class="fx">${esc(FXT(id))}</div>${chain ? `<div class="chain">${esc(chain)}</div>` : ''}${link}${pwl}${extra || ''}
     <div class="acts">${acts.map((a, i) => `<button class="btn${a.pri ? ' pri' : ''}" data-a="${i}"${a.dis ? ' disabled' : ''}>${esc(a.l)}</button>`).join('')}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div></div></div>`);
@@ -2490,7 +2481,6 @@ function rulesHTML() {
   <h3>Numbers that change</h3><p>The ATK/DEF on a field card already include every bonus. Green numbers are higher than printed, red ones lower. Bonuses come from the era, other cards (Main-sequence Star, Spiral Galaxy, Coral Reef), Constants, and lasting effects (Entropy, Jellyfish, Cyanobacteria). Tap the card to see its current values.</p>
   <h3>Combos (playing many cards in one turn)</h3><p>There is no counter to fill up. Instead, many cards <b>fetch or bring out the next card</b> when they appear, the way a real sequence unfolds: Hydrogen Cloud fetches a Protostar, a Protostar calls a small star from your hand, Primordial Soup fetches a Prokaryote, a Eukaryote calls a small cell from your deck, Early Fish gives one more summon, and so on. Evolution can also happen on the turn the source entered. So a strong hand lets one turn run long, but every extension is printed on a card your opponent can read, and Events can still stop it.</p>
   <h3>Board-wiping cards</h3><p>Some big cards <b>sweep both fields, your own included</b>. A Black Hole swallows every other entity the moment it appears, the Galactic Empire unifies the field, and Vacuum Decay erases every entity, Law and Event. A Blue Giant blows away the small entities on both sides when it is destroyed, and a Giant Reptile tramples small life on both sides. Timing matters: played from a weak board it turns the game around, played from a strong one it costs you more than your opponent.</p>
-  <h3>Type edge</h3><p><b>Celestial → Life → Civilization → Celestial</b>: each beats the next. Celestials beat Life (radiation, impacts), Life beats Civilizations (pandemics, ecological collapse), and Civilizations beat Celestials (they harvest the stars). When two entities battle, the side with the edge gets more ATK (or DEF in Defense position) <b>for that battle only</b>: Celestial vs Life <b>+${ADVS.cel}</b>, Life vs Civilization <b>+${ADVS.life}</b>, Civilization vs Celestial <b>+${ADVS.civ}</b>. The sizes differ because Life cards are far more common and Civilizations arrive late (with equal sizes, Celestial decks won up to 75% in tests). Direct attacks and effect damage are not affected.</p>
   <h3>Reading card effects</h3><p>Many cards have several numbered effects (①②③) that trigger at different moments: when it appears, when it is used as Collapse material, when it is destroyed, at the end of your turn, or while it stays face-up. Some effects help both sides or cost you your own card (Natural Selection weeds out your weakest Life entity; a Mitochondrion disappears into the cell it evolves; a Red Dwarf dies in place of another star). Effects resolve one at a time, in order, without a chain or stack.</p>
   <h3>Scientists</h3><p>Before the duel each player picks one of 10 historical scientists. A scientist has a <b>passive</b> that is always on and a <b>skill</b> that you use on your own turn by tapping the scientist's badge beside your name. After a skill is used it rests for its <b>cooldown</b> (the number on the badge counts the turns until it is ready; ★ means ready). The skill is first available on your 2nd turn . In 2-player mode Player 2 picks after Player 1; the computer picks a scientist that suits its deck.</p>
   <table class="tt">${SCI.map(h => `<tr><td><b>${esc(h.en[0])}</b><br><small>${esc(h.en[1])}</small></td><td><b>${esc(h.en[2])}</b>: ${esc(h.en[3])}<br><b>${esc(h.en[4])}</b> (cooldown ${h.cd}): ${esc(h.en[5])}</td></tr>`).join('')}</table>
@@ -2543,7 +2533,6 @@ function rulesHTML() {
   <h3>바뀌는 숫자</h3><p>필드 카드의 공격력·수비력은 모든 보너스를 이미 더한 값입니다. 초록색은 원래보다 높고, 빨간색은 낮다는 뜻입니다. 보너스는 시대, 다른 카드(주계열성·나선 은하·산호초), [상수] 법칙, 오래 남는 효과(엔트로피 증가·해파리·남세균)에서 옵니다. 카드를 누르면 지금 값을 볼 수 있습니다.</p>
   <h3>이어 내기 (한 턴에 여러 장 쓰기)</h3><p>채워야 하는 계수기는 없습니다. 대신 많은 카드가 등장할 때 <b>다음 카드를 찾아오거나 불러냅니다</b>. 실제 우주와 생명의 순서처럼 이어집니다: 수소 구름은 원시별을 찾아오고, 원시별은 손의 작은 별을 불러내고, 원시 수프는 원핵세포를 찾아오고, 진핵세포는 덱의 작은 세포를 불러내고, 원시 어류는 소환을 1번 더 주는 식입니다. 진화도 원본이 나온 그 턴에 바로 할 수 있습니다. 손패가 좋으면 한 턴이 길게 이어지지만, 모든 연장은 상대가 읽을 수 있는 카드 문구에 적혀 있고 사건으로 끊을 수도 있습니다.</p>
   <h3>판을 뒤엎는 카드</h3><p>몇몇 큰 카드는 <b>내 것까지 포함해 양쪽 필드를 휩쓸어</b> 버립니다. 블랙홀은 나오는 순간 다른 개체를 모두 빨아들이고, 은하 제국은 필드를 통일하고, 진공 붕괴는 개체·법칙·사건을 모두 지웁니다. 청색 거성은 파괴되면 양쪽의 작은 개체를 날려 버리고, 거대 파충류는 양쪽의 작은 생물을 짓밟습니다. 그래서 언제 내느냐가 중요합니다. 내 필드가 약할 때 내면 역전의 한 수가 되고, 내 필드가 강할 때 내면 내 손해가 더 큽니다.</p>
-  <h3>상성</h3><p><b>천체 → 생명 → 문명 → 천체</b> 순서로 앞쪽이 강합니다. 천체는 생명에(방사선·충돌), 생명은 문명에(전염병·생태계 붕괴), 문명은 천체에(별의 에너지를 거둬들임) 강해요. 개체끼리 전투할 때 상성이 유리한 쪽은 <b>그 전투에서만 공격력(수비 표시면 수비력)</b>이 오릅니다: 천체가 생명을 상대로 <b>+${ADVS.cel}</b>, 생명이 문명을 상대로 <b>+${ADVS.life}</b>, 문명이 천체를 상대로 <b>+${ADVS.civ}</b>. 크기가 다른 이유는, 생명 카드가 훨씬 흔하고 문명은 진화 끝에 늦게 나오기 때문입니다(같은 크기로 시험하면 천체 덱 승률이 75%까지 올라갔습니다). 직접 공격과 효과 피해에는 적용되지 않습니다.</p>
   <h3>카드 효과 읽는 법</h3><p>많은 카드가 번호 붙은 효과(①②③)를 여러 개 가지고, 서로 다른 순간에 발동합니다: 등장할 때, 응축 재료로 쓰일 때, 파괴될 때, 내 턴이 끝날 때, 앞면으로 있는 동안. 양쪽 모두에게 미치는 효과나 내 카드를 희생하는 효과도 있습니다(자연선택은 내 가장 약한 생명을 도태시키고, 미토콘드리아는 진화시킨 세포 속으로 사라지고, 적색왜성은 다른 별 대신 파괴됩니다). 효과는 체인이나 스택 없이 순서대로 하나씩 처리됩니다.</p>
   <h3>과학자</h3><p>대전 전에 두 사람은 역사 속 과학자 10명 중 1명을 고릅니다. 과학자는 늘 켜져 있는 <b>패시브</b>와, 내 턴에 내 이름 옆 과학자 배지를 눌러 쓰는 <b>스킬</b>을 하나씩 가집니다. 스킬을 쓰면 <b>쿨타임</b> 동안 쉽니다(배지의 숫자는 다시 쓸 수 있을 때까지 남은 내 턴 수, ★는 준비 완료). 스킬은 내 2번째 턴부터 쓸 수 있습니다. 2인 대전에서는 플레이어 1 다음에 플레이어 2가 고르고, 컴퓨터는 자기 덱에 어울리는 과학자를 고릅니다.</p>
   <table class="tt">${SCI.map(h => `<tr><td><b>${esc(h.ko[0])}</b><br><small>${esc(h.ko[1])}</small></td><td><b>${esc(h.ko[2])}</b>: ${esc(h.ko[3])}<br><b>${esc(h.ko[4])}</b> (쿨타임 ${h.cd}턴): ${esc(h.ko[5])}</td></tr>`).join('')}</table>
@@ -2655,8 +2644,8 @@ function renderTitle() {
     $('tOpts').innerHTML = `<div class="oh">${tt('난이도 · 핸디캡 (컴퓨터 대전·2인 대전)', 'Difficulty · Handicap (vs computer, 2 players)')}</div>` + sel('diff', [['easy', tt('쉬움: 실수가 잦고 사건을 잘 안 씀', 'Easy: makes mistakes, rarely uses Events')], ['normal', tt('보통', 'Normal')], ['hard', tt('어려움: 연계를 끝까지 잇고 결정타를 노림', 'Hard: chains everything and hunts for lethal')]], tt('컴퓨터 실력', 'Computer skill')) + sel('lp0', lps, tt('내 시작 LP (2인: 플레이어 1)', 'Your starting LP (P1)')) + sel('lp1', lps, tt('상대 시작 LP', 'Opponent starting LP')) + sel('h0', hs, tt('내 시작 손패', 'Your opening hand')) + sel('h1', hs, tt('상대 시작 손패', 'Opponent opening hand'));
     $('tOpts').querySelectorAll('select').forEach(x => x.onchange = () => { OPT[x.dataset.o] = x.dataset.o === 'diff' ? x.value : +x.value; saveOpt(); }); }
   $('tHowH').textContent = tt('한눈에 보는 규칙', 'Rules at a glance');
-  $('tHow').innerHTML = L === 'en' ? `<p style="margin:0 0 6px">Each turn: draw, Normal Summon once, then Evolve, play Laws, set Events and attack as much as you like. Many cards <b>fetch or call the next card</b> when they appear, so a good hand runs a long turn.</p><p style="margin:0 0 6px">Type edge: <b>Celestial &gt; Life &gt; Civilization &gt; Celestial</b> (+${ADVS.cel}/+${ADVS.life}/+${ADVS.civ} to the stronger side in battle).</p><p style="margin:0 0 6px">Pick a <b>scientist</b> first: each has an always-on passive and a skill with a cooldown.</p><p style="margin:0 0 6px">Big stars need <b>Collapse</b> material. Cells become civilizations by <b>Evolution</b>, even on the turn they arrive.</p><p style="margin:0">Every game strings 5 random cosmic <b>eras</b> out of 15 (Cosmic Inflation, Cambrian Explosion, Galaxy Collision, Big Crunch…), and random <b>cosmic variables</b> and critical hits can swing a turn for either player.</p>`
-    : `<p style="margin:0 0 6px">매 턴: 뽑기 → 일반 소환 1번 → 진화·법칙·사건 세트·공격은 원하는 만큼. 많은 카드가 등장할 때 <b>다음 카드를 찾아오거나 불러내서</b>, 손패가 좋으면 한 턴이 길게 이어집니다.</p><p style="margin:0 0 6px">상성: <b>천체 &gt; 생명 &gt; 문명 &gt; 천체</b> (전투 때 유리한 쪽이 +${ADVS.cel}/+${ADVS.life}/+${ADVS.civ}).</p><p style="margin:0 0 6px">먼저 <b>과학자</b>를 고르세요. 늘 켜진 패시브 하나와 쿨타임이 있는 스킬 하나를 가집니다.</p><p style="margin:0 0 6px">큰 별은 <b>응축</b> 재료가 필요하고, 세포는 <b>진화</b>를 거쳐 문명이 됩니다. 진화는 나온 그 턴에도 됩니다.</p><p style="margin:0">판마다 15가지 우주의 <b>시대</b>(급팽창·캄브리아 대폭발·은하 충돌·빅 크런치…) 중 5개가 무작위로 이어지고, 확률로 <b>우주 변수</b>와 치명타가 누구에게나 터집니다.</p>`;
+  $('tHow').innerHTML = L === 'en' ? `<p style="margin:0 0 6px">Each turn: draw, Normal Summon once, then Evolve, play Laws, set Events and attack as much as you like. Many cards <b>fetch or call the next card</b> when they appear, so a good hand runs a long turn.</p><p style="margin:0 0 6px">Pick a <b>scientist</b> first: each has an always-on passive and a skill with a cooldown.</p><p style="margin:0 0 6px">Big stars need <b>Collapse</b> material. Cells become civilizations by <b>Evolution</b>, even on the turn they arrive.</p><p style="margin:0">Every game strings 5 random cosmic <b>eras</b> out of 15 (Cosmic Inflation, Cambrian Explosion, Galaxy Collision, Big Crunch…), and random <b>cosmic variables</b> and critical hits can swing a turn for either player.</p>`
+    : `<p style="margin:0 0 6px">매 턴: 뽑기 → 일반 소환 1번 → 진화·법칙·사건 세트·공격은 원하는 만큼. 많은 카드가 등장할 때 <b>다음 카드를 찾아오거나 불러내서</b>, 손패가 좋으면 한 턴이 길게 이어집니다.</p><p style="margin:0 0 6px">먼저 <b>과학자</b>를 고르세요. 늘 켜진 패시브 하나와 쿨타임이 있는 스킬 하나를 가집니다.</p><p style="margin:0 0 6px">큰 별은 <b>응축</b> 재료가 필요하고, 세포는 <b>진화</b>를 거쳐 문명이 됩니다. 진화는 나온 그 턴에도 됩니다.</p><p style="margin:0">판마다 15가지 우주의 <b>시대</b>(급팽창·캄브리아 대폭발·은하 충돌·빅 크런치…) 중 5개가 무작위로 이어지고, 확률로 <b>우주 변수</b>와 치명타가 누구에게나 터집니다.</p>`;
   $('tRules').textContent = tt('자세한 규칙', 'Full rules');
   $('tGal').textContent = tt(`카드 도감 · 덱 만들기 (${RAW.length}종, 덱 ${saved.length}/10)`, `Card gallery · Deck builder (${RAW.length} cards, ${saved.length}/10 decks)`);
   $('tFoot').textContent = tt('평행우주 시뮬레이션과 생명 진화 시뮬레이션의 천체·법칙·생물·문명을 카드로 옮긴 독자적인 게임입니다.', 'An original game that turns the stars, laws, species and civilizations of the parallel-universe and life-evolution simulations into cards.');
