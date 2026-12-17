@@ -635,7 +635,7 @@ const SCI = [
   { id: 'einstein', cd: 4, col: '#e8e8ff', ko: ['알베르트 아인슈타인', '이론물리학자 · 1879–1955', '상대성 이론', '내가 법칙 카드를 쓸 때마다 상대에게 300 피해.', 'E = mc²', '내 앞면 개체 1장을 골라 파괴하고, 그 공격력만큼(최대 3000) 상대에게 피해를 준다 (질량이 에너지로).', '아인슈타인'], en: ['Albert Einstein', 'Theoretical physicist · 1879–1955', 'Theory of Relativity', 'Each time you play a Law card: deal 300 damage to your opponent.', 'E = mc²', 'Choose and destroy 1 of your face-up entities, then deal damage equal to its ATK (up to 3000) to your opponent (mass becomes energy).', 'Einstein'] },
   { id: 'harari', cd: 4, col: '#ffb86a', ko: ['유발 하라리', '역사학자 · 1976–', '공통의 허구', '내 문명 개체 공격력 +200 (같은 이야기를 믿는 무리는 크게 뭉친다).', '인지 혁명', '덱에서 원시 문명이나 지적 생명 1장을 불러낸다.', '하라리'], en: ['Yuval Noah Harari', 'Historian · 1976–', 'Shared Fictions', 'Your Civilization entities gain 200 ATK (groups that believe the same story can cooperate at scale).', 'Cognitive Revolution', 'Summon a Primitive Civilization or a Sapient Species from your deck.', 'Harari'] },
   { id: 'mead', cd: 3, col: '#ff9ab8', ko: ['마거릿 미드', '문화인류학자 · 1901–1978', '공동체', '내 턴이 끝날 때 내 앞면 개체가 3장 이상이면 LP 400 회복.', '아문 넓적다리뼈', '내 개체 모두 수비력이 영구히 400 오르고, LP 800 회복 (다친 이를 돌본 흔적이 문명의 첫 증거).', '미드'], en: ['Margaret Mead', 'Cultural anthropologist · 1901–1978', 'Community', 'At the end of your turn, if you control 3 or more face-up entities: gain 400 LP.', 'The Healed Femur', 'All your entities permanently gain 400 DEF, and you gain 800 LP (caring for the injured as the first sign of civilization).', 'Mead'] },
-  { id: 'leakey', cd: 4, col: '#d8b080', ko: ['루이스 리키', '고인류학자 · 1903–1972', '인류의 요람', '진화 단계가 깔린 내 생명·문명 개체 수비력 +400.', '올두바이 발굴', '내 버림 더미에서 레벨 4 이하 생명 개체 1장(공격력 최고)을 불러내고, 카드 1장을 뽑는다.', '리키'], en: ['Louis Leakey', 'Paleoanthropologist · 1903–1972', 'Cradle of Humankind', 'Your Life and Civilization entities with evolution stages beneath them gain 400 DEF.', 'Olduvai Dig', 'Summon the highest-ATK Level 4 or lower Life entity from your discard pile, then draw 1 card.', 'Leakey'] },
+  { id: 'leakey', cd: 4, col: '#d8b080', ko: ['루이스 리키', '고인류학자 · 1903–1972', '인류의 요람', '진화 단계가 깔린 내 생명·문명 개체 수비력 +400.', '화석층', '내 앞면 생명·문명 개체 1장을 고른다. 내 버림 더미의 생명 카드를 최대 2장(레벨 높은 순) 그 아래에 화석으로 깔아 진화 단계로 만들고, 깐 1장마다 그 개체 공격력이 영구히 300 오른다.', '리키'], en: ['Louis Leakey', 'Paleoanthropologist · 1903–1972', 'Cradle of Humankind', 'Your Life and Civilization entities with evolution stages beneath them gain 400 DEF.', 'Fossil Record', 'Choose a face-up Life or Civilization entity you control. Place up to 2 Life cards from your discard pile (highest Level first) beneath it as fossils, making them its evolution stages; it permanently gains 300 ATK for each.', 'Leakey'] },
   { id: 'sagan', cd: 4, col: '#7fb8ff', ko: ['칼 세이건', '천문학자·우주생물학자 · 1934–1996', '별의 물질', '내 필드에 앞면 천체와 앞면 생명 개체가 함께 있으면, 내 천체·생명 개체 공격력 +200 (우리 몸의 원소는 별 속에서 만들어졌다).', '창백한 푸른 점', '덱에서 레벨 4 이하 천체 1장과 레벨 4 이하 생명 1장을 골라 손에 넣는다.', '세이건'], en: ['Carl Sagan', 'Astronomer & astrobiologist · 1934–1996', 'Star-Stuff', 'While you control both a face-up Celestial and a face-up Life entity, your Celestial and Life entities gain 200 ATK (the atoms in our bodies were forged in stars).', 'Pale Blue Dot', 'Add a Level 4 or lower Celestial and a Level 4 or lower Life card from your deck to your hand.', 'Sagan'] },
 ];
 const SCI_BY = {}; SCI.forEach(h => { SCI_BY[h.id] = h; });
@@ -645,7 +645,7 @@ function sciFor(list, not) {
   const n = f => Object.entries(list).reduce((a, [id, k]) => a + (f(id) ? k : 0), 0), body = id => ['cel', 'life', 'civ'].includes(D(id).t);
   const sc = { galileo: n(id => D(id).t === 'cel'), kepler: n(id => D(id).t === 'cel') * .8 + 2, newton: n(body) * .45, hubble: 7, chandra: n(id => D(id).tag === 'star') * 1.6,
     rubin: n(body) * .45, hawking: n(id => COMPACT.includes(id)) * 2.2 + 2, darwin: n(id => !!D(id).from), mendel: Object.entries(list).filter(([id, k]) => body(id) && k >= 2 && D(id).lv <= 4).length * 2 + n(id => body(id) && D(id).lv <= 4) * .25,
-    carson: n(id => D(id).t === 'life') * .9, einstein: n(id => D(id).t === 'law') * 1.4 + 1, harari: n(id => D(id).t === 'civ') * 1.3 + n(id => id === 'tribe' || id === 'sapiens') * 2, mead: n(body) * .3 + 3, sagan: Math.min(n(id => D(id).t === 'cel'), n(id => D(id).t === 'life')) * 1.5 + 2, leakey: n(id => D(id).t === 'life' && D(id).lv <= 4) * .45 + n(id => !!D(id).from) * .3 };
+    carson: n(id => D(id).t === 'life') * .9, einstein: n(id => D(id).t === 'law') * 1.4 + 1, harari: n(id => D(id).t === 'civ') * 1.3 + n(id => id === 'tribe' || id === 'sapiens') * 2, mead: n(body) * .3 + 3, sagan: Math.min(n(id => D(id).t === 'cel'), n(id => D(id).t === 'life')) * 1.5 + 2, leakey: n(id => D(id).t === 'life') * .5 + n(id => !!D(id).from) * .3 };
   const top = SCI.filter(h => h.id !== not).sort((a, b) => sc[b.id] - sc[a.id]).slice(0, 3);
   return top[Math.floor(Math.random() * top.length)].id;
 }
@@ -2569,8 +2569,9 @@ const SKILL = {
     run: async p => { bodiesOf(p).forEach(x => { x.b.bd += 400; floatAt(slotEl(p, 'B', x.z), tt('수비 +400', 'DEF +400'), 'heal'); }); heal(p, 800); } },
   sagan: { ph: 'early', ok: p => P(p).deck.some(c => sagOk(c.id, 'cel') || sagOk(c.id, 'life')), ai: () => true,
     run: async p => { for (const t of ['cel', 'life']) { const ids = [...new Set(P(p).deck.filter(c => sagOk(c.id, t)).map(c => c.id))]; if (!ids.length) continue; const id = ids.length > 1 ? await choose(p, tt(t === 'cel' ? '손에 넣을 천체' : '손에 넣을 생명', t === 'cel' ? 'Celestial to add' : 'Life card to add'), ids) : ids[0]; fetchTo(p, id); } render(); } },
-  leakey: { ph: 'early', ok: p => freeB(p) >= 0 && P(p).gy.some(c => D(c.id).t === 'life' && D(c.id).lv <= 4 && !evoOnly(c.id)), ai: () => true,
-    run: async p => { await callOut(p, 'gy', id => D(id).t === 'life' && D(id).lv <= 4, tt('올두바이 발굴', 'Olduvai Dig')); if (!G.over) draw(p, 1); } },
+  leakey: { ph: 'early', tg: p => P(p).gy.some(c => D(c.id).t === 'life') ? faceUp(p).filter(x => ['life', 'civ'].includes(D(x.b.id).t)).map(x => [p, 'B', x.z]) : [],
+    ai: p => SKILL.leakey.tg(p).sort((a, b) => atkOf(p, P(p).B[b[2]]) - atkOf(p, P(p).B[a[2]]))[0] || null,
+    run: async (p, t) => { const me = P(p), b = me.B[t[2]], fs = me.gy.filter(c => D(c.id).t === 'life').sort((x, y) => D(y.id).lv - D(x.id).lv).slice(0, 2); if (!b || !fs.length) return; fs.forEach(c => me.gy.splice(me.gy.indexOf(c), 1)); b.under.unshift(...fs.reverse()); b.ba += 300 * fs.length; log(`화석층: ${fs.map(c => NM(c.id)).join(', ')}이(가) ${NM(b.id)} 아래 화석으로 묻혔습니다.`, `Fossil record: ${fs.map(c => NM(c.id)).join(', ')} laid beneath ${NM(b.id)} as fossils.`); floatAt(slotEl(p, 'B', t[2]), '+' + 300 * fs.length, 'heal'); render(); } },
 };
 function skillReady(p) {
   const me = P(p), S = me.sci && SKILL[me.sci];
@@ -3315,7 +3316,7 @@ $('board').addEventListener('click', e => {
 
 renderTitle();
 if (!FAST) warmPics();
-if (QS.has('debug')) window.__dbg = { get G() { return G; }, P, place, mkInst, render, LAW };
+if (QS.has('debug')) window.__dbg = { get G() { return G; }, P, place, mkInst, render, LAW, SKILL };
 
 /* 자동 시험: ?autotest=N 이면 컴퓨터끼리 N판을 빠르게 두고 결과를 남긴다 */
 if (FAST) {
