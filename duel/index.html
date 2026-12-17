@@ -359,14 +359,14 @@ const RAW = [
  ['dust','cel',1,200,700,['dust','#c9a77a'],null,'', '성간 먼지','① 전투로 파괴되면, 공격한 개체의 공격력이 영구히 300 내려간다. ② 앞면으로 있는 동안 내 수소 구름은 효과로 파괴되지 않는다 (먼지 고치).','Interstellar Dust','① If destroyed by battle, the attacking entity permanently loses 300 ATK. ② While face-up, your Hydrogen Clouds cannot be destroyed by effects (a dust cocoon).'],
  ['protostar','cel',2,800,600,['proto','#ffb36b'],null,'star', '원시별','[시너지] ① 등장하면 손에서 레벨 3 이하 별 1장(공격력 최고)을 불러낸다 (같은 구름에서 태어난 형제별). ② 응축 재료로 쓰이면, 그 응축으로 나온 개체의 공격력이 영구히 200 오른다 (원시별의 질량을 물려받는다).','Protostar','[Synergy] ① When it appears: summon the highest-ATK Level 3 or lower star from your hand (a sibling born from the same cloud). ② When used as Collapse material: the entity summoned with it permanently gains 200 ATK (it inherits the protostar\'s mass).'],
  ['browndwarf','cel',3,1000,1400,['star','#b4603a',9,0],null,'', '갈색왜성','① 한 번은 전투로 파괴되지 않는다 (핵융합에 이르지 못했지만 단단한 별). ② 그렇게 버틸 때, 상대에게 500 피해 (단단한 핵에 부딪힌 반동).','Brown Dwarf','① The first time it would be destroyed by battle, it survives (a failed star, but a sturdy one). ② When it survives this way: deal 500 damage to your opponent (recoil off a hard core).'],
- ['reddwarf','cel',3,900,1500,['star','#ff6a4a',8,1],null,'star', '적색왜성','① 내 턴이 끝날 때 LP 200 회복. ② 턴마다 한 번, 내 다른 별이 효과로 파괴될 때 대신 이 카드가 파괴된다 (수조 년을 사는 별의 희생).','Red Dwarf','① At the end of your turn: gain 200 LP. ② Once per turn, when another star of yours would be destroyed by an effect, this card is destroyed instead (a star that lives for trillions of years gives way).'],
- ['sun','cel',4,1600,1200,['star','#ffd56a',13,1],'protostar','star', '주계열성','① 내 생명 개체 모두 공격력 +300 (생명 가능 지대). ② 내 턴이 끝날 때 내 앞면 생명 개체가 3장 이상이면 카드 1장을 뽑는다.','Main-sequence Star','① All your Life entities gain 300 ATK (habitable zone). ② At the end of your turn, if you control 3 or more face-up Life entities: draw 1 card.'],
+ ['reddwarf','cel',3,900,1500,['reddwarf','#ff6a4a'],null,'star', '적색왜성','① 내 턴이 끝날 때 LP 200 회복. ② 턴마다 한 번, 내 다른 별이 효과로 파괴될 때 대신 이 카드가 파괴된다 (수조 년을 사는 별의 희생).','Red Dwarf','① At the end of your turn: gain 200 LP. ② Once per turn, when another star of yours would be destroyed by an effect, this card is destroyed instead (a star that lives for trillions of years gives way).'],
+ ['sun','cel',4,1600,1200,['sun','#ffd56a'],'protostar','star', '주계열성','① 내 생명 개체 모두 공격력 +300 (생명 가능 지대). ② 내 턴이 끝날 때 내 앞면 생명 개체가 3장 이상이면 카드 1장을 뽑는다.','Main-sequence Star','① All your Life entities gain 300 ATK (habitable zone). ② At the end of your turn, if you control 3 or more face-up Life entities: draw 1 card.'],
  ['redgiant','cel',5,2100,1800,['giant','#ff7a4a'],'sun','star', '적색 거성','① 진화로 등장하면 양쪽 필드의 레벨 3 이하 개체를 모두 삼켜 파괴한다(내 것도). 삼킨 1장마다 이 카드의 공격력이 영구히 300 오른다. ② 이 카드가 파괴되면 덱에서 백색왜성 1장을 손에 넣는다 (껍질이 날아가고 핵이 남는다).','Red Giant','① When it appears by Evolution: engulf and destroy every Level 3 or lower entity on both fields (yours too). It permanently gains 300 ATK for each one. ② When this card is destroyed: add a White Dwarf from your deck to your hand (the shell blows away and the core remains).'],
- ['whitedwarf','cel',4,1200,2300,['star','#e6f0ff',7,0,1],'redgiant','star', '백색왜성','① 진화로 등장하면 LP 800 회복 (행성상 성운이 흩어진다). ② 수비 표시인 이 카드를 공격한 개체는 전투 뒤 공격력이 영구히 500 내려간다 (축퇴압).','White Dwarf','① When it appears by Evolution: gain 800 LP (the planetary nebula drifts away). ② An entity that attacks this card while it is in Defense position permanently loses 500 ATK after the battle (degeneracy pressure).'],
- ['bluegiant','cel',6,2200,1500,['star','#8fc4ff',16,1],null,'star', '청색 거성','파괴되면 초신성: 양쪽 필드의 레벨 3 이하 개체를 모두 파괴하고(내 것도) 상대에게 500 피해.','Blue Giant','When destroyed, it goes supernova: destroy every Level 3 or lower entity on both fields (yours too) and deal 500 damage to your opponent.'],
+ ['whitedwarf','cel',4,1200,2300,['wdwarf','#e6f0ff'],'redgiant','star', '백색왜성','① 진화로 등장하면 LP 800 회복 (행성상 성운이 흩어진다). ② 수비 표시인 이 카드를 공격한 개체는 전투 뒤 공격력이 영구히 500 내려간다 (축퇴압).','White Dwarf','① When it appears by Evolution: gain 800 LP (the planetary nebula drifts away). ② An entity that attacks this card while it is in Defense position permanently loses 500 ATK after the battle (degeneracy pressure).'],
+ ['bluegiant','cel',6,2200,1500,['bgiant','#8fc4ff'],null,'star', '청색 거성','파괴되면 초신성: 양쪽 필드의 레벨 3 이하 개체를 모두 파괴하고(내 것도) 상대에게 500 피해.','Blue Giant','When destroyed, it goes supernova: destroy every Level 3 or lower entity on both fields (yours too) and deal 500 damage to your opponent.'],
  ['neutron','cel',6,2300,2600,['neutron','#bfe1ff'],'bluegiant','', '중성자별','① 수비 표시 개체를 공격하면, 수비력을 넘는 만큼 상대에게 피해 (관통). ② 등장하면 상대 공격 표시 개체 중 공격력이 가장 높은 1장을 수비 표시로 바꾼다 (중력 압착).','Neutron Star','① When it attacks a Defense-position entity: deal the damage that exceeds its DEF (piercing). ② When it appears: switch your opponent\'s highest-ATK Attack-position entity to Defense position (gravitational crush).'],
  ['pulsar','cel',5,1800,1100,['pulsar','#9fe8ff'],'neutron','', '펄서','① 공격 대신 턴마다 한 번, 상대에게 펄스 피해: 300 × 내 앞면 밀집 천체 수 (최대 900). ② 이 카드가 파괴되면 상대의 뒷면 법칙·사건 카드 1장(무작위)을 파괴한다.','Pulsar','① Once per turn, instead of attacking: pulse damage to your opponent equal to 300 × the face-up compact objects you control (max 900). ② When this card is destroyed: destroy 1 random face-down Law/Event card of your opponent.'],
- ['magnetar','cel',6,2200,1800,['pulsar','#ff9be0'],'neutron','', '마그네타','등장하면 자기장 폭풍: 양쪽의 뒷면 법칙·사건 카드를 모두 파괴한다(내 것도). 상대 카드를 1장 지울 때마다 상대에게 300 피해.','Magnetar','When it appears, a magnetic storm destroys every face-down Law/Event card on both sides (yours too). Deal 300 damage to your opponent for each of theirs.'],
+ ['magnetar','cel',6,2200,1800,['magnetar','#ff9be0'],'neutron','', '마그네타','등장하면 자기장 폭풍: 양쪽의 뒷면 법칙·사건 카드를 모두 파괴한다(내 것도). 상대 카드를 1장 지울 때마다 상대에게 300 피해.','Magnetar','When it appears, a magnetic storm destroys every face-down Law/Event card on both sides (yours too). Deal 300 damage to your opponent for each of theirs.'],
  ['blackhole','cel',8,2800,2800,['bh','#ffad5a'],'neutron','', '블랙홀','① 등장하면 필드의 다른 개체를 모두 빨아들여 파괴한다(내 것도). 빨아들인 1장마다 이 카드의 공격력이 영구히 200 오른다. ② 파괴되면 호킹 복사: 양쪽 모두 1000 피해.','Black Hole','① When it appears: destroy every other entity on the field (yours too). It permanently gains 200 ATK for each one it swallows. ② When destroyed, Hawking radiation: both players take 1000 damage.'],
  ['quasar','cel',9,3200,2000,['quasar','#ffc46a'],'blackhole','evo', '퀘이사','블랙홀에서만 진화한다. 진화하면 상대에게 1000 피해, 그리고 양쪽의 법칙·사건 카드를 모두 날려 버린다(앞면 상수 포함, 내 것도).','Quasar','Can only appear by Evolution from a Black Hole. On Evolution: deal 1000 damage to your opponent and blow away every Law/Event card on both sides (face-up Constants and your own included).'],
  ['galaxy','cel',7,2800,2400,['galaxy','#ffe1a8'],null,'', '나선 은하','① 내 다른 천체 개체 모두 공격력 +300. ② 등장하면 내 버림 더미에서 별 1장(공격력 최고)을 손에 넣는다 (별 탄생 영역).','Spiral Galaxy','① All your other Celestial entities gain 300 ATK. ② When it appears: add the highest-ATK star from your discard pile to your hand (a star-forming region).'],
@@ -378,10 +378,10 @@ const RAW = [
  ['wormhole','cel',4,0,2000,['wormhole','#b7a2ff'],null,'', '웜홀','① 내 개체는 상대 개체를 건너뛰고 직접 공격할 수 있다 (피해는 절반). ② 등장하면 내 다른 앞면 개체 중 공격력 최고 1장과 상대 앞면 개체 중 공격력 최고 1장이 서로 필드를 맞바꾼다 (넘어간 개체는 이번 턴 공격할 수 없다).','Wormhole','① Your entities can skip past enemy entities and attack directly (damage halved). ② When it appears: your highest-ATK other face-up entity and your opponent\'s highest-ATK face-up entity swap fields (neither can attack this turn).'],
  ['binary','cel',4,1500,1500,['binary','#ffe08a'],null,'star', '쌍성계','[시너지] 등장할 때 내 필드에 다른 앞면 별이 있으면, 덱에서 레벨 3 이하 별 1장(공격력 최고)을 불러낸다.','Binary Star','[Synergy] When it appears, if you control another face-up star: summon the highest-ATK Level 3 or lower star from your deck.'],
  ['pnebula','cel',2,400,1200,['cloud','#5fe0d0','#ff7ab0'],null,'', '행성상 성운','[시너지] ① 앞면으로 있는 동안 내 적색 거성 공격력 +500, 백색왜성 공격력 +1000. ② 등장하면 내 버림 더미에서 적색 거성 1장을 손에 넣는다.','Planetary Nebula','[Synergy] ① While face-up: your Red Giants gain 500 ATK and your White Dwarfs gain 1000 ATK. ② When it appears: add a Red Giant from your discard pile to your hand.'],
- ['moon','cel',2,500,1500,['planet','#c8c8c0','#7a7a78',0],null,'', '위성','① 등장하면 내 다른 앞면 개체 1장(공격력 최고)의 수비력이 영구히 600 오른다 (조석 고정). ② 내 행성(떠돌이 행성·가스 거인·암석 행성) 공격력 +400.','Moon','① When it appears: another face-up entity of yours (highest ATK) permanently gains 600 DEF (tidal locking). ② Your planets (Rogue Planet, Gas Giant, Rocky Planet) gain 400 ATK.'],
- ['oort','cel',2,0,1800,['dust','#a8c8e8'],null,'', '오르트 구름','[시너지] 내 턴이 끝날 때 30% 확률로 덱에서 혜성 1장을 손에 넣는다.','Oort Cloud','[Synergy] At the end of your turn, 30% chance: add a Comet from your deck to your hand.'],
- ['crab','cel',5,1900,1600,['cloud','#9fd0ff','#ffb06a'],null,'', '게 성운','[시너지] ① 등장하면 내 버림 더미에서 청색 거성 1장을 손에 넣는다. ② 내 펄서·중성자별 공격력 +600 (성운 한가운데의 펄서).','Crab Nebula','[Synergy] ① When it appears: add a Blue Giant from your discard pile to your hand. ② Your Pulsars and Neutron Stars gain 600 ATK (the pulsar at the nebula\'s heart).'],
- ['trappist','cel',3,900,1400,['star','#ff5a3a',8,1],null,'star', '적색왜성계','[시너지] ① 등장하면 덱에서 암석 행성 1장을 불러낸다. ② 앞면으로 있는 동안 내 암석 행성 공격력 +800 (가까이 도는 행성들).','Red-dwarf System','[Synergy] ① When it appears: summon a Rocky Planet from your deck. ② While face-up, your Rocky Planets gain 800 ATK (tightly packed worlds).'],
+ ['moon','cel',2,500,1500,['moon','#c8c8c0'],null,'', '위성','① 등장하면 내 다른 앞면 개체 1장(공격력 최고)의 수비력이 영구히 600 오른다 (조석 고정). ② 내 행성(떠돌이 행성·가스 거인·암석 행성) 공격력 +400.','Moon','① When it appears: another face-up entity of yours (highest ATK) permanently gains 600 DEF (tidal locking). ② Your planets (Rogue Planet, Gas Giant, Rocky Planet) gain 400 ATK.'],
+ ['oort','cel',2,0,1800,['oort','#a8c8e8'],null,'', '오르트 구름','[시너지] 내 턴이 끝날 때 30% 확률로 덱에서 혜성 1장을 손에 넣는다.','Oort Cloud','[Synergy] At the end of your turn, 30% chance: add a Comet from your deck to your hand.'],
+ ['crab','cel',5,1900,1600,['crab','#9fd0ff'],null,'', '게 성운','[시너지] ① 등장하면 내 버림 더미에서 청색 거성 1장을 손에 넣는다. ② 내 펄서·중성자별 공격력 +600 (성운 한가운데의 펄서).','Crab Nebula','[Synergy] ① When it appears: add a Blue Giant from your discard pile to your hand. ② Your Pulsars and Neutron Stars gain 600 ATK (the pulsar at the nebula\'s heart).'],
+ ['trappist','cel',3,900,1400,['trappist','#ff5a3a'],null,'star', '적색왜성계','[시너지] ① 등장하면 덱에서 암석 행성 1장을 불러낸다. ② 앞면으로 있는 동안 내 암석 행성 공격력 +800 (가까이 도는 행성들).','Red-dwarf System','[Synergy] ① When it appears: summon a Rocky Planet from your deck. ② While face-up, your Rocky Planets gain 800 ATK (tightly packed worlds).'],
  // 생명
  ['soup','life',1,0,1000,['soup','#5fd6a0'],null,'', '원시 수프','[시너지] 등장하면 덱에서 원핵세포 1장을 손에 넣는다. 응축 재료로 쓰이면 1장 뽑는다.','Primordial Soup','[Synergy] When it appears: add a Prokaryote from your deck to your hand. When used as Collapse material: draw 1 card.'],
  ['prok','life',1,700,500,['prok','#7be08a'],null,'', '원핵세포','파괴되면 덱에서 원핵세포 1장을 불러낸다 (분열).','Prokaryote','When destroyed: summon a Prokaryote from your deck (cell division).'],
@@ -402,11 +402,11 @@ const RAW = [
  ['apex','life',3,1200,800,['reptile','#d0644a'],null,'', '최상위 포식자','[시너지] 내 다른 앞면 생명 개체 1장마다 공격력 +300 (먹이 사슬). 등장하면 내 다른 생명 개체 중 공격력이 가장 낮은 1장을 잡아먹어 파괴하고, 그 공격력만큼 이 카드의 공격력이 영구히 오른다.','Apex Predator','[Synergy] Gains 300 ATK for each other face-up Life entity you control (food chain). When it appears: it devours and destroys your other Life entity with the lowest ATK, and permanently gains that much ATK.'],
  ['pollin','life',2,700,500,['insect','#ffcf5a'],null,'', '꽃가루 매개 곤충','[시너지] 등장하면 덱에서 꽃 피는 식물 1장을 불러낸다.','Pollinator','[Synergy] When it appears: summon a Flowering Plant from your deck.'],
  ['flower','life',2,300,1300,['flower','#ff8ac8'],null,'', '꽃 피는 식물','[시너지] 내 턴이 끝날 때 LP 200 회복. 내 필드에 꽃가루 매개 곤충이 있으면 대신 600 회복.','Flowering Plant','[Synergy] At the end of your turn: gain 200 LP, or 600 if you control a Pollinator.'],
- ['virus','life',1,300,300,['prok','#c86aff'],null,'', '바이러스','전투로 파괴되면, 공격한 개체가 생명·문명이면 그 개체도 파괴한다 (감염).','Virus','When destroyed by battle: if the attacker is Life or Civilization, destroy it too (infection).'],
- ['mito','life',2,900,700,['euk','#ff9a6a'],null,'', '미토콘드리아','① 등장하면 내 다른 앞면 생명 개체 1장(레벨 최고)을 덱에 있는 다음 단계로 진화시킨다. ② 그렇게 진화시켰다면, 이 카드를 파괴한다 (세포 속으로 들어가 하나가 된다).','Mitochondrion','① When it appears: evolve another face-up Life entity of yours (highest Level) into its next form from your deck. ② If it did, destroy this card (it moves inside the cell and becomes one with it).'],
- ['ant','life',3,1000,1000,['insect','#c86a3a'],null,'', '개미 군체','[시너지] ① 등장하면 덱에서 개미 군체 1장을 수비 표시로 불러낸다. ② 내 다른 앞면 개미 군체 1장마다 공격력 +400 (초개체).','Ant Colony','[Synergy] ① When it appears: summon an Ant Colony from your deck in Defense position. ② Gains 400 ATK for each other face-up Ant Colony you control (a superorganism).'],
- ['mammoth','life',5,2300,2000,['mammal','#a08060'],null,'', '매머드','① 수비 표시 개체를 공격하면 수비력을 넘는 만큼 상대에게 피해 (관통). ② 눈덩이 지구·열적 죽음 시대에는 공격력 +800 (추위에 강하다). ③ 상대 턴에 파괴되면 덱에서 원시 포유류 1장을 불러낸다.','Mammoth','① When it attacks a Defense-position entity: deal the damage that exceeds its DEF (piercing). ② Gains 800 ATK during Snowball Earth and Heat Death (built for the cold). ③ When destroyed during your opponent\'s turn: summon an Early Mammal from your deck.'],
- ['squid','life',4,1800,1200,['jelly','#ff7a7a'],null,'', '대왕오징어','① 등장하면 상대 공격 표시 개체 중 공격력 최고 1장의 공격력이 이번 턴 1000 내려간다. ② 내 필드에 고래나 해파리가 있으면 대신 영구히 내려간다 (심해의 싸움).','Giant Squid','① When it appears: your opponent\'s highest-ATK Attack-position entity loses 1000 ATK this turn. ② If you control a Whale or a Jellyfish, it loses it permanently instead (a deep-sea fight).'],
+ ['virus','life',1,300,300,['virus','#c86aff'],null,'', '바이러스','전투로 파괴되면, 공격한 개체가 생명·문명이면 그 개체도 파괴한다 (감염).','Virus','When destroyed by battle: if the attacker is Life or Civilization, destroy it too (infection).'],
+ ['mito','life',2,900,700,['mito','#ff9a6a'],null,'', '미토콘드리아','① 등장하면 내 다른 앞면 생명 개체 1장(레벨 최고)을 덱에 있는 다음 단계로 진화시킨다. ② 그렇게 진화시켰다면, 이 카드를 파괴한다 (세포 속으로 들어가 하나가 된다).','Mitochondrion','① When it appears: evolve another face-up Life entity of yours (highest Level) into its next form from your deck. ② If it did, destroy this card (it moves inside the cell and becomes one with it).'],
+ ['ant','life',3,1000,1000,['ant','#c86a3a'],null,'', '개미 군체','[시너지] ① 등장하면 덱에서 개미 군체 1장을 수비 표시로 불러낸다. ② 내 다른 앞면 개미 군체 1장마다 공격력 +400 (초개체).','Ant Colony','[Synergy] ① When it appears: summon an Ant Colony from your deck in Defense position. ② Gains 400 ATK for each other face-up Ant Colony you control (a superorganism).'],
+ ['mammoth','life',5,2300,2000,['mammoth','#a08060'],null,'', '매머드','① 수비 표시 개체를 공격하면 수비력을 넘는 만큼 상대에게 피해 (관통). ② 눈덩이 지구·열적 죽음 시대에는 공격력 +800 (추위에 강하다). ③ 상대 턴에 파괴되면 덱에서 원시 포유류 1장을 불러낸다.','Mammoth','① When it attacks a Defense-position entity: deal the damage that exceeds its DEF (piercing). ② Gains 800 ATK during Snowball Earth and Heat Death (built for the cold). ③ When destroyed during your opponent\'s turn: summon an Early Mammal from your deck.'],
+ ['squid','life',4,1800,1200,['squid','#ff7a7a'],null,'', '대왕오징어','① 등장하면 상대 공격 표시 개체 중 공격력 최고 1장의 공격력이 이번 턴 1000 내려간다. ② 내 필드에 고래나 해파리가 있으면 대신 영구히 내려간다 (심해의 싸움).','Giant Squid','① When it appears: your opponent\'s highest-ATK Attack-position entity loses 1000 ATK this turn. ② If you control a Whale or a Jellyfish, it loses it permanently instead (a deep-sea fight).'],
  // 문명
  ['agri','civ',6,2500,2200,['agri','#e8c860'],'sapiens','', '농경 문명','지적 생명이나 원시 문명에서 진화한다. ① 내 턴이 끝날 때 손패가 3장 이하면 1장 뽑는다 (남는 식량). ② 진화로 등장하면 내 버림 더미에서 생명 카드 1장(공격력 최고)을 손에 넣는다 (가축화).','Agrarian Civilization','Evolves from a Sapient Species or a Primitive Civilization. ① At the end of your turn, if you hold 3 or fewer cards: draw 1 card (food surplus). ② When it appears by Evolution: add the highest-ATK Life card from your discard pile to your hand (domestication).'],
  ['indus','civ',7,2900,2000,['indus','#d0d0d0'],'agri','', '산업 문명','진화로 등장하면 상대에게 500 피해, 그리고 양쪽 생명 개체 모두 공격력이 영구히 400 내려간다(내 것도, 오염). 내 턴이 끝날 때 LP 100을 잃는다.','Industrial Civilization','When it appears by Evolution: deal 500 damage to your opponent, and every Life entity on both sides permanently loses 400 ATK (yours too, pollution). At the end of your turn: lose 100 LP.'],
@@ -417,16 +417,16 @@ const RAW = [
  ['dyson','civ',8,2200,3500,['dyson','#ffcf6a'],null,'', '다이슨 구','응축 재료 2장 중 별이 1장 이상 있어야 한다. 내 턴이 끝날 때 상대에게 400 피해 (모은 별빛을 쏜다). 소환되면 필드의 다른 별을 모두 감싸 파괴하고(내 것도), 1장마다 상대에게 500 피해.','Dyson Sphere','Its 2 Collapse materials must include at least 1 star. At the end of your turn: deal 400 damage to your opponent (it fires the starlight it gathers). When summoned: it encloses and destroys every other star on the field (yours too) and deals 500 damage for each.'],
  ['elevator','civ',4,1200,2000,['elevator','#bfe0ff'],null,'', '우주 엘리베이터','[시너지] ① 등장하면 덱에서 우주 문명 1장을 손에 넣는다. ② 응축 재료로 쓰이면 카드 1장을 뽑는다.','Space Elevator','[Synergy] ① When it appears: add a Spacefaring Civilization from your deck to your hand. ② When used as Collapse material: draw 1 card.'],
  ['empire','civ',10,4200,3600,['empire','#9fd8ff'],null,'', '은하 제국','[결합] 내 문명 개체 2장을 응축 재료로 해야만 소환할 수 있다. 소환되면 은하 통일: 필드의 다른 개체를 모두 파괴하고(내 것도), 파괴한 상대 개체 1장마다 상대에게 500 피해. 내 다른 문명 개체 모두 공격력 +500.','Galactic Empire','[Fusion] Can only be summoned by using 2 of your Civilization entities as Collapse material. When summoned, galactic unification: destroy every other entity on the field (yours too) and deal 500 damage for each enemy one. All your other Civilization entities gain 500 ATK.'],
- ['aiciv','civ',7,2600,2300,['space','#b0a0ff'],null,'', '인공지능 문명','① 등장하면 카드 2장을 뽑는다. ② 앞면으로 있는 동안 내 법칙은 결어긋남으로 무효가 되지 않는다. ③ 내 턴이 끝날 때 내 손패가 상대보다 적으면 1장 뽑는다.','AI Civilization','① When it appears: draw 2 cards. ② While face-up, your Laws cannot be negated by Decoherence. ③ At the end of your turn, if you hold fewer cards than your opponent: draw 1 card.'],
+ ['aiciv','civ',7,2600,2300,['aiciv','#b0a0ff'],null,'', '인공지능 문명','① 등장하면 카드 2장을 뽑는다. ② 앞면으로 있는 동안 내 법칙은 결어긋남으로 무효가 되지 않는다. ③ 내 턴이 끝날 때 내 손패가 상대보다 적으면 1장 뽑는다.','AI Civilization','① When it appears: draw 2 cards. ② While face-up, your Laws cannot be negated by Decoherence. ③ At the end of your turn, if you hold fewer cards than your opponent: draw 1 card.'],
  ['tribe','civ',3,1000,800,['tribe','#d08850'],null,'', '원시 문명','[시너지] 진화 없이 바로 소환할 수 있는 첫 문명(수렵·채집 무리). 농경 문명은 지적 생명 대신 이 카드에서도 진화한다. 손에서 소환되면(효과로 불러낸 경우 제외) 덱에서 농경 문명 1장을 손에 넣는다 (불을 다루는 무리가 정착을 꿈꾼다).','Primitive Civilization','[Synergy] The first civilization you can summon without Evolution (a band of hunter-gatherers). Agrarian Civilization can also evolve from this card instead of a Sapient Species. When it is summoned from your hand (not when an effect calls it out): add an Agrarian Civilization from your deck to your hand (a fire-keeping band dreams of settling down).'],
- ['probe','civ',2,700,900,['space','#c0c8d8'],null,'', '탐사선','① 등장하면 상대의 뒷면 법칙·사건 카드 1장(무작위)을 파괴한다. 없으면 카드 1장을 뽑는다. ② 응축 재료로 쓰이면 덱에서 우주 엘리베이터 1장을 손에 넣는다.','Space Probe','① When it appears: destroy 1 random face-down Law/Event card of your opponent. If there is none, draw 1 card. ② When used as Collapse material: add a Space Elevator from your deck to your hand.'],
+ ['probe','civ',2,700,900,['probe','#c0c8d8'],null,'', '탐사선','① 등장하면 상대의 뒷면 법칙·사건 카드 1장(무작위)을 파괴한다. 없으면 카드 1장을 뽑는다. ② 응축 재료로 쓰이면 덱에서 우주 엘리베이터 1장을 손에 넣는다.','Space Probe','① When it appears: destroy 1 random face-down Law/Event card of your opponent. If there is none, draw 1 card. ② When used as Collapse material: add a Space Elevator from your deck to your hand.'],
  // 법칙
  ['gravity','law',0,0,0,['eq','F = G·m₁m₂/r²','field'],null,'', '만유인력','내 천체 개체 1장, 이번 턴 공격력 +800. 그 뒤 상대 공격 표시 개체 중 공격력이 가장 낮은 1장을 수비 표시로 바꾼다 (끌려 내려온다).','Universal Gravitation','1 of your Celestial entities gains 800 ATK this turn. Then switch your opponent\'s lowest-ATK Attack-position entity to Defense position (it gets pulled down).'],
  ['emc2','law',0,0,0,['eq','E = mc²','burst'],null,'', '질량-에너지 등가','카드 2장을 뽑는다. 그 뒤 손패에서 가장 약한 카드 1장을 버린다. 버린 카드가 개체면 상대에게 그 레벨 × 200 피해 (질량이 에너지로).','Mass–Energy Equivalence','Draw 2 cards. Then discard the weakest card in your hand. If it was an entity, deal its Level × 200 damage to your opponent (mass becomes energy).'],
  ['entropy','law',0,0,0,['eq','ΔS ≥ 0','noise'],null,'', '엔트로피 증가','상대 앞면 개체 1장의 공격력·수비력이 영구히 600 내려간다. 그 결과 공격력이 0이 되면 그 개체를 파괴한다.','Rising Entropy','1 face-up enemy entity permanently loses 600 ATK and 600 DEF. If its ATK becomes 0, destroy it.'],
  ['selection','law',0,0,0,['eq','Δp = s·p(1−p)','tree'],null,'', '자연선택','덱에서 생명 카드 1장을 골라 손에 넣는다. 그 뒤 내 필드에서 공격력이 가장 낮은 앞면 생명 개체 1장을 파괴한다 (도태).','Natural Selection','Choose a Life card from your deck and add it to your hand. Then destroy your lowest-ATK face-up Life entity (the unfit are weeded out).'],
  ['mutation','law',0,0,0,['eq','…ACGT→ACAT…','helix'],null,'', '돌연변이','내 개체 1장을 덱에 있는 다음 단계로 바로 진화시킨다 (이번 턴에 나온 개체도 가능).','Mutation','Immediately evolve 1 of your entities into its next form from your deck (even one that appeared this turn).'],
- ['bigbang','law',0,0,0,['eq','t = 0','burst'],null,'', '새 빅뱅','필드의 모든 개체를 주인의 덱으로 되돌려 섞는다. 그 뒤 서로 2장씩 뽑는다.','New Big Bang','Shuffle every entity on the field back into its owner\'s deck. Then each player draws 2 cards.'],
+ ['bigbang','law',0,0,0,['eq','t = 0','cone'],null,'', '새 빅뱅','필드의 모든 개체를 주인의 덱으로 되돌려 섞는다. 그 뒤 서로 2장씩 뽑는다.','New Big Bang','Shuffle every entity on the field back into its owner\'s deck. Then each player draws 2 cards.'],
  ['hubble','law',0,0,0,['eq','v = H₀d','rings'],null,'const', '허블 팽창','[상수] 놓여 있는 동안 상대 개체 모두 공격력 -300.','Hubble Expansion','[Constant] While on the field: all enemy entities lose 300 ATK.'],
  ['strong','law',0,0,0,['eq','αs ≈ 1','nucleus'],null,'const', '강한 핵력','[상수] 놓여 있는 동안 내 천체 개체 모두 공격력 +200, 수비력 +500.','Strong Force','[Constant] While on the field: your Celestial entities gain 200 ATK and 500 DEF.'],
  ['photo','law',0,0,0,['eq','hν → ATP','leaf'],null,'', '광합성','LP 500 회복. 내 필드에 앞면 별이 있으면 대신 1000 회복. 그 뒤 내 앞면 생명 개체 중 공격력 최고 1장의 공격력이 영구히 300 오른다.','Photosynthesis','Gain 500 LP, or 1000 if you control a face-up star. Then your highest-ATK face-up Life entity permanently gains 300 ATK.'],
@@ -434,14 +434,14 @@ const RAW = [
  ['dark','law',0,0,0,['eq','Ω_dm ≈ 0.27','web'],null,'const', '암흑 물질','[상수] 놓여 있는 동안 내 개체 모두 공격력·수비력 +300.','Dark Matter','[Constant] While on the field: all your entities gain 300 ATK and 300 DEF.'],
  ['observe','law',0,0,0,['eq','Δx·Δp ≥ ħ/2','eye'],null,'', '관측','상대의 뒷면 카드 1장을 파괴한다 (측정하는 순간 상태가 붕괴한다). 그것이 사건 카드였다면 카드 1장을 뽑는다.','Observation','Destroy 1 face-down card of your opponent (measurement collapses the state). If it was an Event card, draw 1 card.'],
  ['vacuum','law',0,0,0,['eq','V(φ) ↘','bubble'],null,'', '진공 붕괴','LP 1000을 내고, 양쪽 필드의 개체·법칙·사건 카드를 모두 파괴한다(내 것도). 그 뒤 서로 2장씩 뽑는다.','Vacuum Decay','Pay 1000 LP: destroy every entity, Law and Event card on both sides (yours too). Then each player draws 2 cards.'],
- ['coevo','law',0,0,0,['eq','A ⇄ B','helix'],null,'', '공진화','내 생명 개체 수만큼 카드를 뽑는다 (최소 1, 최대 3). 그 뒤 상대도 1장 뽑는다.','Coevolution','Draw 1 card for each Life entity you control (at least 1, at most 3). Then your opponent draws 1 card.'],
- ['gwave','law',0,0,0,['eq','h ≈ 10⁻²¹','rings'],null,'', '중력파','[시너지] 내 필드의 앞면 밀집 천체(중성자별·펄서·마그네타·블랙홀·퀘이사)가 1장이면 상대 개체 1장(공격력 최고)을, 2장 이상이면 상대 개체를 모두 파괴한다.','Gravitational Waves','[Synergy] If you control 1 face-up compact object (Neutron Star, Pulsar, Magnetar, Black Hole, Quasar): destroy your opponent\'s highest-ATK entity. With 2 or more: destroy all their entities.'],
- ['kilonova','law',0,0,0,['eq','n + n → Au','burst'],null,'', '킬로노바','[결합] 내 앞면 중성자별·펄서·마그네타 2장을 버림 더미로 보내고, 손이나 덱에서 블랙홀 1장을 불러낸다. 그 뒤 상대에게 1000 피해.','Kilonova','[Fusion] Send 2 of your face-up Neutron Stars, Pulsars or Magnetars to the discard pile, summon a Black Hole from your hand or deck, then deal 1000 damage to your opponent.'],
- ['nucleo','law',0,0,0,['eq','3 ⁴He → ¹²C','nucleus'],null,'', '항성 핵합성','[결합] 내 손이나 필드의 별 2장을 버림 더미로 보내고, 덱에서 레벨 7 이상 천체 1장을 골라 응축 없이 불러낸다.','Stellar Nucleosynthesis','[Fusion] Send 2 stars from your hand or field to the discard pile, then choose a Level 7+ Celestial from your deck and summon it without Collapse.'],
- ['symb','law',0,0,0,['eq','1 + 1 → 1','helix'],null,'', '세포 내 공생','[결합] 내 손이나 필드의 생명 카드 2장을 버림 더미로 보내고, 덱에서 레벨 5 이하 생명 개체 1장을 골라 불러낸다.','Endosymbiosis','[Fusion] Send 2 Life cards from your hand or field to the discard pile, then choose a Level 5 or lower Life entity from your deck and summon it.'],
- ['network','law',0,0,0,['eq','V ∝ n²','web'],null,'const', '전 지구 통신망','[상수][시너지] 내 문명 개체 모두 공격력 +500. 내 턴이 끝날 때 앞면 문명 개체가 2장 이상이면 1장 뽑는다.','Global Network','[Constant][Synergy] Your Civilization entities gain 500 ATK. At the end of your turn, if you control 2 or more face-up Civilizations: draw 1 card.'],
- ['fusion','law',0,0,0,['eq','4H → He','nucleus'],null,'', '핵융합','내 앞면 별 1장의 공격력이 영구히 700 오른다.','Nuclear Fusion','One face-up star of yours permanently gains 700 ATK.'],
- ['inflate','law',0,0,0,['eq','ä > 0','rings'],null,'', '급팽창','상대 개체를 모두 수비 표시로 바꾸고, 다음 상대 턴이 끝날 때까지 표시를 바꿀 수 없게 한다. 그 뒤 내 손패를 모두 덱에 섞고, 같은 수만큼 다시 뽑는다.','Inflation','Switch every enemy entity to Defense position; they cannot change position until the end of your opponent\'s next turn. Then shuffle your whole hand into your deck and draw the same number of cards.'],
+ ['coevo','law',0,0,0,['eq','A ⇄ B','cycles'],null,'', '공진화','내 생명 개체 수만큼 카드를 뽑는다 (최소 1, 최대 3). 그 뒤 상대도 1장 뽑는다.','Coevolution','Draw 1 card for each Life entity you control (at least 1, at most 3). Then your opponent draws 1 card.'],
+ ['gwave','law',0,0,0,['eq','h ≈ 10⁻²¹','ripple'],null,'', '중력파','[시너지] 내 필드의 앞면 밀집 천체(중성자별·펄서·마그네타·블랙홀·퀘이사)가 1장이면 상대 개체 1장(공격력 최고)을, 2장 이상이면 상대 개체를 모두 파괴한다.','Gravitational Waves','[Synergy] If you control 1 face-up compact object (Neutron Star, Pulsar, Magnetar, Black Hole, Quasar): destroy your opponent\'s highest-ATK entity. With 2 or more: destroy all their entities.'],
+ ['kilonova','law',0,0,0,['eq','n + n → Au','merge'],null,'', '킬로노바','[결합] 내 앞면 중성자별·펄서·마그네타 2장을 버림 더미로 보내고, 손이나 덱에서 블랙홀 1장을 불러낸다. 그 뒤 상대에게 1000 피해.','Kilonova','[Fusion] Send 2 of your face-up Neutron Stars, Pulsars or Magnetars to the discard pile, summon a Black Hole from your hand or deck, then deal 1000 damage to your opponent.'],
+ ['nucleo','law',0,0,0,['eq','3 ⁴He → ¹²C','alpha'],null,'', '항성 핵합성','[결합] 내 손이나 필드의 별 2장을 버림 더미로 보내고, 덱에서 레벨 7 이상 천체 1장을 골라 응축 없이 불러낸다.','Stellar Nucleosynthesis','[Fusion] Send 2 stars from your hand or field to the discard pile, then choose a Level 7+ Celestial from your deck and summon it without Collapse.'],
+ ['symb','law',0,0,0,['eq','1 + 1 → 1','cells'],null,'', '세포 내 공생','[결합] 내 손이나 필드의 생명 카드 2장을 버림 더미로 보내고, 덱에서 레벨 5 이하 생명 개체 1장을 골라 불러낸다.','Endosymbiosis','[Fusion] Send 2 Life cards from your hand or field to the discard pile, then choose a Level 5 or lower Life entity from your deck and summon it.'],
+ ['network','law',0,0,0,['eq','V ∝ n²','globe'],null,'const', '전 지구 통신망','[상수][시너지] 내 문명 개체 모두 공격력 +500. 내 턴이 끝날 때 앞면 문명 개체가 2장 이상이면 1장 뽑는다.','Global Network','[Constant][Synergy] Your Civilization entities gain 500 ATK. At the end of your turn, if you control 2 or more face-up Civilizations: draw 1 card.'],
+ ['fusion','law',0,0,0,['eq','4H → He','pp'],null,'', '핵융합','내 앞면 별 1장의 공격력이 영구히 700 오른다.','Nuclear Fusion','One face-up star of yours permanently gains 700 ATK.'],
+ ['inflate','law',0,0,0,['eq','ä > 0','grid'],null,'', '급팽창','상대 개체를 모두 수비 표시로 바꾸고, 다음 상대 턴이 끝날 때까지 표시를 바꿀 수 없게 한다. 그 뒤 내 손패를 모두 덱에 섞고, 같은 수만큼 다시 뽑는다.','Inflation','Switch every enemy entity to Defense position; they cannot change position until the end of your opponent\'s next turn. Then shuffle your whole hand into your deck and draw the same number of cards.'],
  // 사건
  ['nova','evt',0,0,0,['nova','#ffe08a'],null,'attack', '초신성 폭발','상대 개체가 공격할 때: 그 개체를 파괴하고, 주인에게 그 레벨 × 100 피해.','Supernova','When an enemy entity attacks: destroy it and deal its Level × 100 damage to its owner.'],
  ['roche','evt',0,0,0,['roche','#c8b0ff'],null,'attack', '로슈 한계','상대 천체 개체가 공격할 때: 그 개체를 부수고 주인에게 500 피해.','Roche Limit','When an enemy Celestial entity attacks: tear it apart and deal 500 damage to its owner.'],
@@ -452,9 +452,9 @@ const RAW = [
  ['asteroid','evt',0,0,0,['asteroid','#ffa060'],null,'summon', '소행성 충돌','상대가 레벨 5 이상 개체를 소환하거나 진화시킬 때: 그 개체를 파괴한다. 그 뒤 충돌 겨울: 양쪽 필드의 레벨 2 이하 개체도 모두 파괴한다.','Asteroid Impact','When your opponent summons or evolves an entity of Level 5 or higher: destroy it. Then, impact winter: destroy every Level 2 or lower entity on both fields.'],
  ['pansp','evt',0,0,0,['pansp','#9fffc0'],null,'destroyed', '범종설','상대 턴에 내 개체가 파괴될 때: 덱에서 레벨 3 이하 생명 개체 1장(공격력 최고)을 불러낸다.','Panspermia','When your entity is destroyed during your opponent\'s turn: summon the highest-ATK Level 3 or lower Life entity from your deck.'], ['chainnova','evt',0,0,0,['nova','#ff9a6a'],null,'attack', '연쇄 초신성','[시너지] 상대 개체가 공격할 때: 그 개체를 파괴한다. 그것이 천체였다면 상대의 다른 천체 1장(공격력 최고)도 파괴한다.','Chain Supernova','[Synergy] When an enemy entity attacks: destroy it. If it was Celestial, also destroy your opponent\'s highest-ATK other Celestial.'],
  ['lens','evt',0,0,0,['lens','#ffd27a'],null,'attack', '중력 렌즈','상대 개체가 공격할 때: 공격을 무효로 하고, 그 개체 공격력의 절반만큼 상대에게 피해를 되돌린다.','Gravitational Lens','When an enemy entity attacks: negate the attack and bend half of its ATK back at your opponent as damage.'],
- ['decoher','evt',0,0,0,['eq','|ψ⟩ → ρ','wave'],null,'law', '결어긋남','상대가 법칙 카드를 쓸 때: 그 법칙을 무효로 하고 버림 더미로 보낸다.','Decoherence','When your opponent plays a Law card: negate it and send it to the discard pile.'],
- ['cme','evt',0,0,0,['flare','#ff9a4a'],null,'summon', '코로나 질량 방출','상대가 문명 개체를 소환하거나 진화시킬 때: 그 개체의 공격력이 영구히 1000 내려가고 수비 표시가 된다 (전력망 붕괴).','Coronal Mass Ejection','When your opponent summons or evolves a Civilization entity: it permanently loses 1000 ATK and switches to Defense position (power grid collapse).'],
- ['reversal','evt',0,0,0,['tidal','#7aa8ff'],null,'attack', '지자기 역전','상대 개체가 공격할 때: 공격을 무효로 하고, 양쪽 필드의 앞면 개체 표시를 모두 뒤집는다 (공격 ↔ 수비).','Geomagnetic Reversal','When an enemy entity attacks: negate the attack and flip the position of every face-up entity on both fields (Attack ↔ Defense).'],
+ ['decoher','evt',0,0,0,['eq','|ψ⟩ → ρ','scatter'],null,'law', '결어긋남','상대가 법칙 카드를 쓸 때: 그 법칙을 무효로 하고 버림 더미로 보낸다.','Decoherence','When your opponent plays a Law card: negate it and send it to the discard pile.'],
+ ['cme','evt',0,0,0,['cme','#ff9a4a'],null,'summon', '코로나 질량 방출','상대가 문명 개체를 소환하거나 진화시킬 때: 그 개체의 공격력이 영구히 1000 내려가고 수비 표시가 된다 (전력망 붕괴).','Coronal Mass Ejection','When your opponent summons or evolves a Civilization entity: it permanently loses 1000 ATK and switches to Defense position (power grid collapse).'],
+ ['reversal','evt',0,0,0,['reversal','#7aa8ff'],null,'attack', '지자기 역전','상대 개체가 공격할 때: 공격을 무효로 하고, 양쪽 필드의 앞면 개체 표시를 모두 뒤집는다 (공격 ↔ 수비).','Geomagnetic Reversal','When an enemy entity attacks: negate the attack and flip the position of every face-up entity on both fields (Attack ↔ Defense).'],
 ];
 const CARDS = {};
 const ALTFROM = { agri: ['tribe'] };
@@ -636,6 +636,7 @@ const SCI = [
   { id: 'harari', cd: 4, col: '#ffb86a', ko: ['유발 하라리', '역사학자 · 1976–', '공통의 허구', '내 문명 개체 공격력 +200 (같은 이야기를 믿는 무리는 크게 뭉친다).', '인지 혁명', '덱에서 원시 문명이나 지적 생명 1장을 불러낸다.', '하라리'], en: ['Yuval Noah Harari', 'Historian · 1976–', 'Shared Fictions', 'Your Civilization entities gain 200 ATK (groups that believe the same story can cooperate at scale).', 'Cognitive Revolution', 'Summon a Primitive Civilization or a Sapient Species from your deck.', 'Harari'] },
   { id: 'mead', cd: 3, col: '#ff9ab8', ko: ['마거릿 미드', '문화인류학자 · 1901–1978', '공동체', '내 턴이 끝날 때 내 앞면 개체가 3장 이상이면 LP 400 회복.', '아문 넓적다리뼈', '내 개체 모두 수비력이 영구히 400 오르고, LP 800 회복 (다친 이를 돌본 흔적이 문명의 첫 증거).', '미드'], en: ['Margaret Mead', 'Cultural anthropologist · 1901–1978', 'Community', 'At the end of your turn, if you control 3 or more face-up entities: gain 400 LP.', 'The Healed Femur', 'All your entities permanently gain 400 DEF, and you gain 800 LP (caring for the injured as the first sign of civilization).', 'Mead'] },
   { id: 'leakey', cd: 4, col: '#d8b080', ko: ['루이스 리키', '고인류학자 · 1903–1972', '인류의 요람', '진화 단계가 깔린 내 생명·문명 개체 수비력 +400.', '올두바이 발굴', '내 버림 더미에서 레벨 4 이하 생명 개체 1장(공격력 최고)을 불러내고, 카드 1장을 뽑는다.', '리키'], en: ['Louis Leakey', 'Paleoanthropologist · 1903–1972', 'Cradle of Humankind', 'Your Life and Civilization entities with evolution stages beneath them gain 400 DEF.', 'Olduvai Dig', 'Summon the highest-ATK Level 4 or lower Life entity from your discard pile, then draw 1 card.', 'Leakey'] },
+  { id: 'sagan', cd: 4, col: '#7fb8ff', ko: ['칼 세이건', '천문학자·우주생물학자 · 1934–1996', '별의 물질', '내 필드에 앞면 천체와 앞면 생명 개체가 함께 있으면, 내 천체·생명 개체 공격력 +200 (우리 몸의 원소는 별 속에서 만들어졌다).', '창백한 푸른 점', '덱에서 레벨 4 이하 천체 1장과 레벨 4 이하 생명 1장을 골라 손에 넣는다.', '세이건'], en: ['Carl Sagan', 'Astronomer & astrobiologist · 1934–1996', 'Star-Stuff', 'While you control both a face-up Celestial and a face-up Life entity, your Celestial and Life entities gain 200 ATK (the atoms in our bodies were forged in stars).', 'Pale Blue Dot', 'Add a Level 4 or lower Celestial and a Level 4 or lower Life card from your deck to your hand.', 'Sagan'] },
 ];
 const SCI_BY = {}; SCI.forEach(h => { SCI_BY[h.id] = h; });
 const randSci = not => { const xs = SCI.filter(h => h.id !== not); return xs[Math.floor(Math.random() * xs.length)].id; };
@@ -644,7 +645,7 @@ function sciFor(list, not) {
   const n = f => Object.entries(list).reduce((a, [id, k]) => a + (f(id) ? k : 0), 0), body = id => ['cel', 'life', 'civ'].includes(D(id).t);
   const sc = { galileo: n(id => D(id).t === 'cel'), kepler: n(id => D(id).t === 'cel') * .8 + 2, newton: n(body) * .45, hubble: 7, chandra: n(id => D(id).tag === 'star') * 1.6,
     rubin: n(body) * .45, hawking: n(id => COMPACT.includes(id)) * 2.2 + 2, darwin: n(id => !!D(id).from), mendel: Object.entries(list).filter(([id, k]) => body(id) && k >= 2 && D(id).lv <= 4).length * 2 + n(id => body(id) && D(id).lv <= 4) * .25,
-    carson: n(id => D(id).t === 'life') * .9, einstein: n(id => D(id).t === 'law') * 1.4 + 1, harari: n(id => D(id).t === 'civ') * 1.3 + n(id => id === 'tribe' || id === 'sapiens') * 2, mead: n(body) * .3 + 3, leakey: n(id => D(id).t === 'life' && D(id).lv <= 4) * .45 + n(id => !!D(id).from) * .3 };
+    carson: n(id => D(id).t === 'life') * .9, einstein: n(id => D(id).t === 'law') * 1.4 + 1, harari: n(id => D(id).t === 'civ') * 1.3 + n(id => id === 'tribe' || id === 'sapiens') * 2, mead: n(body) * .3 + 3, sagan: Math.min(n(id => D(id).t === 'cel'), n(id => D(id).t === 'life')) * 1.5 + 2, leakey: n(id => D(id).t === 'life' && D(id).lv <= 4) * .45 + n(id => !!D(id).from) * .3 };
   const top = SCI.filter(h => h.id !== not).sort((a, b) => sc[b.id] - sc[a.id]).slice(0, 3);
   return top[Math.floor(Math.random() * top.length)].id;
 }
@@ -939,7 +940,16 @@ function paintArt(id) {
       p.glow(34, 40, 22, col, 1, 2); p.sphere(34, 40, 7, (lo, la) => mixc(col, [1, 1, .9], cl01(.3 + fbm(lo * 6, la * 6, 3))), { emis: true, bright: 1.3 });
       p.glow(68, 30, 15, [.6, .78, 1], 1.1, 2.2); p.glow(68, 30, 4, [1, 1, 1], 2.5, 1.6);
       break;
-    case 'nova':
+    case 'nova': if (id === 'chainnova') {
+      deep('#0a0206', '#1a0a14'); p.stars(150);
+      [[38, 44, 19, [1, .42, .2]], [66, 24, 12, [1, .7, .35]], [70, 58, 7, [1, .85, .6]]].forEach(([cx, cy, R0, c], k) => p.each((x, y, i) => {
+        const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy), n = fbm(x / 4 + k * 9, y / 4, 5), R = R0 + n * R0 * .3;
+        p.add(i, mixc([1, .95, .8], c, cl01(d / R0)), Math.exp(-(((d - R) / (R0 * .18)) ** 2)) * (.4 + Math.max(0, n) * 2.4) * 1.3);
+      }));
+      p.each((x, y, i) => { const t = cl01((x - 38) / 32); if (x > 38 && x < 70) { const yy = 44 - 20 * t + Math.sin(t * 9) * 2; p.add(i, [1, .6, .3], .7 * Math.exp(-(((y - yy) / 1.2) ** 2))); } });
+      p.glow(38, 44, 12, [1, .85, .6], 1.6, 2); p.glow(38, 44, 3, [1, 1, 1], 3, 1.5); p.spike(38, 44, [1, .9, .8], 1.2, 18);
+      p.glow(66, 24, 6, [1, .95, .8], 2, 1.8); p.glow(70, 58, 3, [1, 1, .9], 2, 1.6);
+      break; }
       deep(); p.stars(130);
       p.each((x, y, i) => {
         const dx = x - 50, dy = y - 36, d = Math.hypot(dx, dy), th = Math.atan2(dy, dx), n = fbm(x / 5, y / 5, 5), R = 24 + n * 8;
@@ -998,10 +1008,120 @@ function paintArt(id) {
       p.glow(50, 36, 30, [1, .8, .5], .35, 1.6);
       p.each((x, y, i) => { const dx = x - 50, dy = y - 36, d = Math.hypot(dx, dy), th = Math.atan2(dy, dx); const arc = Math.pow(Math.max(0, Math.cos(th * 2 + .6)), 3); p.add(i, [.55, .75, 1], 1.4 * arc * Math.exp(-(((d - 21) / 1.3) ** 2)) * (.6 + fbm(th * 4, 1, 3) * 1.2)); });
       break;
+    case 'crab':
+      space('#0a1028', '#140a20', .18, 150);
+      p.glow(50, 36, 30, [.4, .58, 1], .8, 1.5);
+      p.neb([.45, .65, 1], [.7, .8, 1], .9, 10, (x, y) => Math.exp(-(((x - 50) / 22) ** 2 + ((y - 36) / 16) ** 2)));
+      p.neb([1, .45, .2], [1, .82, .45], 2.4, 6, (x, y) => { const d = Math.hypot((x - 50) / 34, (y - 36) / 24); return d < 1 ? Math.pow(d, 1.5) * (1 - d * d) * 3 : 0; }, true);
+      p.glow(50, 36, 6, [.85, .92, 1], 2, 2); p.glow(50, 36, 1.6, [1, 1, 1], 4, 1.5); p.spike(50, 36, [.8, .9, 1], 1, 10);
+      break;
+    case 'oort': {
+      deep('#020308', '#050814'); p.stars(90, .5);
+      p.glow(50, 36, 5, [1, .92, .75], 1.6, 2); p.glow(50, 36, 1.2, [1, 1, .95], 3, 1.5);
+      p.each((x, y, i) => { const d = Math.hypot(x - 50, (y - 36) / .92); p.add(i, [.45, .62, .9], .22 * Math.exp(-(((d - 30) / 7) ** 2)) * (.6 + fbm(x / 9, y / 9, 3) * .8)); });
+      for (let s = 0; s < 700; s++) { const u = r() * 2 - 1, th = r() * 6.283, sq = Math.sqrt(1 - u * u), R = 26 + r() * 9, x = 50 + R * sq * Math.cos(th), y = 36 + R * .92 * u, b = (.25 + r() * .6) * (sq * Math.sin(th) > 0 ? 1 : .45);
+        p.box(x - .8, y - .8, x + .8, y + .8, (px, py, i) => p.add(i, [.75, .88, 1], b * Math.exp(-((px - x) ** 2 + (py - y) ** 2) / .06))); }
+      p.each((x, y, i) => { const vx = x - 20, vy = y - 16, t = vx * .8 + vy * .6, pp = -vx * .6 + vy * .8; if (t > 0) p.add(i, [.6, .85, 1], .8 * Math.exp(-((pp / (.4 + t * .05)) ** 2)) * Math.exp(-t / 16)); });
+      p.glow(20, 16, 2, [.85, 1, 1], 2, 1.6);
+      break; }
+    case 'reddwarf': {
+      space('#1a0606', '#0a0818', .22, 160);
+      p.glow(50, 38, 30, col, .9, 2.2);
+      p.sphere(50, 38, 11, (lo, la) => { const n = fbm(lo * 7, la * 7, 4), spot = fbm(lo * 2.2 + 7, la * 2.2, 3, N2); let c = mixc(scl(col, .75), [1, .7, .45], cl01(.45 + n * 1.2)); if (spot > .22) c = scl(c, .45); return c; }, { emis: true, limb: .7, bright: 1.15 });
+      p.each((x, y, i) => { const dx = x - 62, dy = y - 30, d = Math.hypot(dx / 1.1, dy); if (y < 31.5) p.add(i, [1, .55, .3], 1.1 * Math.exp(-(((d - 6) / .9) ** 2)) * (.6 + fbm(x / 2, y / 2, 3) * .8)); });
+      p.glow(64, 26, 7, [1, .75, .5], .9, 2);
+      p.sphere(72, 54, 4, (lo, la) => mixc([.4, .3, .25], [.7, .55, .45], cl01(.5 + fbm(lo * 4, la * 4, 3) * 1.4)), { L: [-.9, -.3, .3], amb: .03 });
+      break; }
+    case 'sun': {
+      deep('#06070f', '#0a0c18'); p.stars(60, .5);
+      p.glow(50, 44, 62, [1, .78, .4], .55, 1.4);
+      p.sphere(50, 44, 30, (lo, la) => { const gr = fbm(lo * 26, la * 26, 3), sp = fbm(lo * 3 + 4, la * 3, 3, N2); let c = mixc([1, .62, .2], [1, .93, .65], cl01(.5 + gr * 1.6)); if (sp > .3 && Math.abs(la) < .5) c = scl(c, .35); return c; }, { emis: true, limb: .6, bright: 1.2 });
+      p.each((x, y, i) => { const dx = x - 50, dy = y - 44, d = Math.hypot(dx, dy); if (d < 29.5) return; const th = Math.atan2(dy, dx), h = d - 30;
+        const pr = Math.pow(cl01(.5 + fbm(th * 9, 1.3, 3, N2) * 2.2), 8) * Math.exp(-h / 4.5), cor = Math.exp(-h / 9) * (.6 + .5 * fbm(th * 4, h / 6, 3));
+        p.add(i, [1, .45, .2], pr * 1.8); p.add(i, [1, .9, .7], cor * .35); });
+      break; }
+    case 'wdwarf': {
+      deep('#03050d', '#060a1a'); p.stars(200, .9);
+      p.each((x, y, i) => { const dx = x - 50, dy = (y - 36) / .28, rd = Math.hypot(dx, dy); if (rd < 6 || rd > 36) return; const n = fbm(dx / 4, dy / 4, 4);
+        p.add(i, mixc([.95, .75, .55], [.6, .75, 1], cl01(rd / 30)), .7 * Math.max(0, n + .25) * Math.exp(-(((rd - 18) / 9) ** 2)) * (y < 36 ? .55 : 1)); });
+      p.glow(50, 36, 22, [.75, .85, 1], .9, 2.6); p.glow(50, 36, 3, [1, 1, 1], 4, 1.4); p.spike(50, 36, [.9, .95, 1], 1.4, 22);
+      break; }
+    case 'bgiant': {
+      space('#06102a', '#0a0620', .3, 150);
+      p.each((x, y, i) => { const d = Math.hypot(x - 50, y - 36), n = fbm(x / 5, y / 5, 4); p.add(i, [.35, .55, 1], .9 * Math.exp(-(((d - 33 - n * 5) / 3.5) ** 2)) * (.5 + Math.max(0, n) * 2)); });
+      p.rays(50, 36, [.6, .75, 1], .9, 40, 11);
+      p.glow(50, 36, 42, col, 1, 1.8);
+      p.sphere(50, 36, 19, (lo, la) => mixc(col, [1, 1, 1], cl01(.45 + fbm(lo * 9, la * 9, 3) * 1.1)), { emis: true, limb: .45, bright: 1.35 });
+      p.spike(50, 36, [.85, .92, 1], 1.4, 40);
+      break; }
+    case 'trappist': {
+      deep('#08040a', '#0a0814'); p.stars(130, .7);
+      p.glow(24, 36, 34, col, 1.1, 1.8);
+      p.sphere(24, 36, 10, (lo, la) => mixc(scl(col, .7), [1, .65, .4], cl01(.45 + fbm(lo * 6, la * 6, 4) * 1.3)), { emis: true, limb: .7, bright: 1.1 });
+      const PL = [[38, 34, 1.9], [44, 39, 2], [50, 33, 1.4], [56, 40, 1.7], [63, 35, 1.9], [70, 40, 2], [77, 34, 1.6]];
+      PL.forEach(([x, y, R], j) => p.sphere(x, y, R, (lo, la) => mixc([.25, .22, .25], j === 3 || j === 4 ? [.4, .6, .85] : [.75, .55, .45], cl01(.5 + fbm(lo * 4 + j, la * 4, 3) * 1.4)), { L: [-1, -.05, .15], amb: .02, sun: 1.6, atmo: j === 3 || j === 4 ? [.5, .6, 1] : null, atmoW: .5, atmoK: .5 }));
+      break; }
+    case 'magnetar': {
+      deep('#05030c', '#0c0418'); p.stars(150);
+      p.rays(50, 36, [1, .45, .85], 1.1, 46, 13);
+      p.each((x, y, i) => { const dx = x - 50, dy = y - 36, rr = Math.hypot(dx, dy); if (rr < 4) return; const th = Math.atan2(dy, dx) + rr * .035, s = Math.abs(Math.cos(th)), Lv = rr / Math.max(.03, s * s), q = Math.log(Lv) * 2.6, f = 1 - Math.abs((((q % 1) + 1) % 1) * 2 - 1);
+        p.add(i, [1, .55, .9], .8 * Math.pow(f, 18) * Math.exp(-rr / 30)); });
+      p.glow(50, 36, 20, col, 1.3, 2.2);
+      p.sphere(50, 36, 4.5, (lo, la) => { const cr = 1 - Math.abs(fbm(lo * 6, la * 6, 3, N2)); return cr > .88 ? [1, .6, .95] : [.75, .78, .95]; }, { emis: true, bright: 1.4, limb: .3 });
+      p.spike(50, 36, [1, .8, .95], 1.3, 18);
+      break; }
+    case 'moon': {
+      deep(); p.stars(170);
+      p.sphere(70, 14, 7, earthTex(p), { L: [-.7, .3, .6], amb: .02, atmo: [.35, .62, 1], atmoW: .8 });
+      p.sphere(42, 46, 30, (lo, la) => { let v = .52 + fbm(lo * 2.4, la * 2.4, 4) * .45; const mare = fbm(lo * 1.3 + 3, la * 1.3, 3, N2); if (mare > .1) v *= .62;
+        const cr = N2(lo * 14, la * 14), rim = Math.abs(cr - .42); if (cr > .42) v *= .8; if (rim < .03) v *= 1.25; return [v * .98, v * .97, v * .94]; }, { L: [.75, -.45, .5], amb: .015, sun: 1.25 });
+      break; }
+    case 'virus': micro('#8a3ac8', '#2a1a6a'); break;
+    case 'mito': micro('#c8603a', '#6a2a2a'); break;
+    case 'squid':
+      p.sky([[0, '#06142a'], [.4, '#030818'], [1, '#010208']]); p.rays(50, -40, [.35, .5, .9], .25, 60); p.motes(160, [.6, .8, 1], .2, .2);
+      p.bokeh(14, [[1, .4, .4], [.4, .8, 1], [.5, 1, .8]], 1, 3, .4); p.glow(30, 26, 26, [.8, .25, .25], .25, 1.6);
+      break;
+    case 'mammoth':
+      p.sky([[0, '#5a6a80'], [.45, '#aab6c6'], [.6, '#d8dee6'], [1, '#e8ecf0']]); p.glow(78, 14, 18, [1, .95, .85], .5, 1.6);
+      p.hills(40, 6, 22, '#c8d0dc', '#e6eaf0', 3); p.hills(56, 3, 30, '#e8ecf2', '#f4f6fa', 7);
+      p.motes(240, [1, 1, 1], .5, .35);
+      break;
+    case 'ant':
+      p.sky([[0, '#5a7a3a'], [.16, '#3a5a22'], [.18, '#4a3420'], [1, '#22160c']]);
+      p.box(0, 13, 100, 72, (x, y, i) => { const n = fbm(x / 5, y / 5, 4); p.add(i, [.35, .25, .14], n * .25);
+        const tun = Math.abs(fbm(x / 22 + 3, y / 14, 3, N2)); if (tun < .045 && y > 16) p.mul(i, .25 + tun * 8);
+        [[28, 34, 6], [66, 46, 7], [40, 60, 5]].forEach(([cx, cy, R]) => { const d = Math.hypot((x - cx) / 1.6, y - cy); if (d < R) p.mul(i, .3 + d / R * .3); }); });
+      break;
+    case 'aiciv':
+      p.sky([[0, '#04061a'], [.6, '#0a0a2e'], [1, '#1a0c34']]); p.stars(60, .4);
+      p.glow(50, 80, 60, [.55, .35, 1], .7, 1.4); p.bokeh(30, [[.6, .5, 1], [.4, .9, 1], [1, .5, .9]], 1, 4, .35);
+      p.box(0, 54, 100, 72, (x, y, i) => { const h = 54 + (1 - fbm(Math.floor(x / 3) * 3 / 6, 1, 2)) * 10; if (y > h) { p.put(i, [.03, .03, .08]); if (N2(x * 1.3, y * 1.3) > .45) p.add(i, [.6, .7, 1], .9); } });
+      break;
+    case 'probe': {
+      deep(); p.neb(hex3('#101830'), hex3('#1a1028'), .2, 20); p.stars(200);
+      const ring = (front) => p.box(0, 42, 64, 80, (x, y, i) => { const dx = x - 22, dy = y - 66, X = dx * .97 + dy * .26, Y = -dx * .26 + dy * .97, rr = Math.hypot(X, Y / .25); if (rr < 25 || rr > 34 || (Y > 0) !== front) return; if (!front && Math.hypot(dx, dy) < 20) return; p.put(i, [.85, .78, .6], (.5 + .4 * Math.sin(rr * 3)) * .7); });
+      ring(false); p.sphere(22, 66, 20, (lo, la) => mixc([.75, .6, .4], [.95, .85, .65], .5 + .5 * Math.sin(la * 14 + fbm(lo * 3, la * 3, 3) * 2)), { L: [.6, -.6, .5], amb: .02 }); ring(true);
+      p.glow(92, 8, 10, [1, .95, .85], .9, 2);
+      break; }
+    case 'cme': {
+      deep('#05030a', '#0a0610'); p.stars(90, .6);
+      p.glow(50, 112, 80, [1, .6, .25], .8, 1.4);
+      p.sphere(50, 112, 52, (lo, la) => mixc([1, .5, .15], [1, .88, .55], cl01(.5 + fbm(lo * 22, la * 22, 3) * 1.6)), { emis: true, limb: .6, bright: 1.25 });
+      p.neb([1, .55, .25], [1, .85, .6], 2.3, 7, (x, y) => { const d = Math.hypot((x - 48) / 22, (y - 34) / 20); return Math.exp(-(((d - .9) / .25) ** 2)) * cl01((62 - y) / 10); }, true);
+      p.sphere(70, 9, 3.5, earthTex(p), { L: [-.3, 1, .3], amb: .02, atmo: [.4, 1, .6], atmoW: 1.2, atmoK: 1.4 });
+      break; }
+    case 'reversal':
+      deep(); p.stars(180);
+      p.glow(50, 36, 34, [.4, .6, 1], .35, 1.6);
+      p.sphere(50, 36, 17, earthTex(p), { L: [-.6, -.4, .7], amb: .02, atmo: [.35, .62, 1], atmoW: 1.6, night: cityLights(p) });
+      p.each((x, y, i) => { const dx = x - 50, dy = y - 36; [[-1], [1]].forEach(([sg]) => { const d = Math.hypot(dx / 9, (dy - sg * 16.5) / 2.2); p.add(i, sg < 0 ? [.4, 1, .55] : [1, .4, .55], .8 * Math.exp(-(((d - 1) / .35) ** 2))); }); });
+      break;
     case 'eq': {
-      const ev = c.t === 'evt';
-      p.sky([[0, ev ? '#26081a' : '#0a1438'], [1, '#04050d']]);
-      p.neb(ev ? [.9, .25, .4] : [.25, .38, .95], ev ? [.5, .2, .75] : [.55, .3, .9], .5, 19, (x, y) => .3 + .7 * cl01(Math.abs(y - 38) / 22 + Math.abs(x - 50) / 60));
+      const ev = c.t === 'evt', hu = (RAW.findIndex(q => q[0] === id) * .618) % 1, hc = h => [.5 + .5 * Math.cos(6.283 * h), .5 + .5 * Math.cos(6.283 * (h - .33)), .5 + .5 * Math.cos(6.283 * (h - .67))];
+      // 법칙마다 성운 색을 조금씩 다르게 (같은 배경이 겹치지 않게)
+      p.sky([[0, ev ? '#26081a' : scl(mixc(hc(hu), [.04, .08, .22], .75), 1)], [1, '#04050d']]);
+      p.neb(ev ? [.9, .25, .4] : mixc(hc(hu), [.25, .38, .95], .45), ev ? [.5, .2, .75] : mixc(hc(hu + .3), [.55, .3, .9], .5), .5, 19, (x, y) => .3 + .7 * cl01(Math.abs(y - 38) / 22 + Math.abs(x - 50) / 60));
       p.stars(110, .7);
       p.glow(50, 38, 30, ev ? [1, .5, .6] : [.55, .7, 1], .4, 1.8);
       break; }
@@ -1020,7 +1140,13 @@ function paintArt(id) {
     case 'whale': ocean('#1a4a7a', '#06203e', '#020812', .45); break;
     case 'coral': ocean('#3ab8d0', '#127090', '#06283c', .7); p.hills(62, 6, 20, '#a8946a', '#4a3a24', 5); break;
     case 'amph': p.sky([[0, '#1a2a22'], [.5, '#3a5a3a'], [.7, '#1a3020'], [1, '#08140c']]); p.glow(60, 40, 50, [.7, .85, .6], .35, 1.3); p.hills(40, 14, 14, '#0e1e12', '#122a18', 1); p.hills(53, 4, 30, '#1c3a22', '#0a1a10', 4); p.each((x, y, i) => { if (y > 60) p.add(i, [.5, .7, .5], .12 * (1 + Math.sin(y * 6 + fbm(x / 6, y, 2) * 6))); }); break;
-    case 'reptile': {
+    case 'reptile': if (id === 'apex') {
+      p.sky([[0, '#020a10'], [.45, '#0a2a2a'], [.7, '#1a4a34'], [1, '#04100a']]); p.stars(70, .5, false);
+      p.glow(28, 14, 20, [.75, .95, .9], .5, 1.8); p.sphere(28, 14, 5, (lo, la) => mixc([.75, .8, .78], [.95, 1, .97], cl01(.5 + fbm(lo * 4, la * 4, 3) * 2)), { L: [.3, -.2, .9], amb: .05 });
+      p.hills(34, 20, 6, '#061a14', '#04120c', 11); p.hills(46, 10, 9, '#0a241a', '#06160e', 5);
+      p.each((x, y, i) => { if (y > 40) p.add(i, [.5, .8, .7], .16 * cl01(1 - Math.abs(y - 52) / 10) * (.6 + fbm(x / 8, y / 3, 3))); });
+      p.hills(60, 4, 20, '#0e1e10', '#040a04', 9);
+      break; } {
       const apex = id === 'apex';
       p.sky([[0, apex ? '#2a0e18' : '#24183a'], [.4, apex ? '#902a1a' : '#8a3a2a'], [.65, apex ? '#ff6a2a' : '#f0943a'], [1, '#2a1408']]);
       p.glow(80, 14, 30, [1, .7, .35], 1, 1.6); p.glow(80, 14, 6, [1, .95, .8], 2.5, 1.5);
@@ -1138,6 +1264,16 @@ function layerSpec(id) {
       return { t: 'drift', s: 31, o: 0.43, col, sc: 2.4, y0: 0, y1: 72 };
     case 'prok': case 'cyano': case 'euk': case 'tardi': case 'myco': case 'soup': return { t: 'drift', s: 21, o: 0.74, col: k === 'soup' ? '#c8ffd8' : col, sc: 4, y0: 0, y1: 72, fine: 1 };
     case 'indus': case 'extinct': return { t: 'drift', s: 18, o: 0.68, col: '#b0a090', sc: 2.6, y0: 0, y1: 52, smoke: 1 };
+    case 'reddwarf': return { t: 'boil', cx: 50, cy: 38, R: 11, s: 31, o: 0.74, col };
+    case 'sun': return { t: 'boil', cx: 50, cy: 44, R: 30, s: 60, o: 0.7, col };
+    case 'bgiant': return { t: 'boil', cx: 50, cy: 36, R: 19, s: 40, o: 0.7, col };
+    case 'trappist': return { t: 'boil', cx: 24, cy: 36, R: 10, s: 30, o: 0.7, col };
+    case 'crab': case 'oort': case 'wdwarf': case 'magnetar': case 'moon': case 'probe': case 'cme': case 'reversal': return { t: 'drift', s: 31, o: 0.43, col, sc: 2.4, y0: 0, y1: 72 };
+    case 'virus': case 'mito': return { t: 'drift', s: 21, o: 0.74, col, sc: 4, y0: 0, y1: 72, fine: 1 };
+    case 'squid': return { t: 'caust', s: 9, o: .4, col: '#d8f4ff', top: 1 };
+    case 'mammoth': return { t: 'drift', s: 14, o: 0.8, col: '#ffffff', sc: 2, y0: 0, y1: 72 };
+    case 'ant': return { t: 'drift', s: 40, o: 0.3, col: '#c8a070', sc: 3, y0: 13, y1: 72, fine: 1 };
+    case 'aiciv': return { t: 'drift', s: 30, o: 0.4, col, sc: 2.4, y0: 0, y1: 72 };
     default: return { t: 'drift', s: 28, o: 0.54, col: '#ffffff', sc: 2.2, y0: 0, y1: 40 };
   }
 }
@@ -1222,6 +1358,16 @@ const TRIBE_SIL = `<path d="M27 63 L41 63 L39 65.5 L29 65.5Z M28 62 L40 64 M40 6
   + `<g fill="#1a120c" opacity=".8" transform="translate(-13 0)"><path d="M80 41 q3 -3.4 8 -2.4 q3 .6 3.6 3.4 l.4 3 h-1 l-.3 -2 l-.6 2 h-1 v-2.2 h-5.4 v2.2 h-1 l-.4 -2 l-.6 2 h-1 l.4 -3 q-2 1 -2 3.6 h-.8 q0 -3 1.6 -4.6Z"/><path d="M89.5 42.5 q2 -.3 2.6 .8" stroke="#1a120c" stroke-width=".5" fill="none"/></g>`
   + `<g transform="translate(57 0)"><path d="M15 66 q4 -6 8 0Z" fill="#3a2410"/><g fill="#c03a3a"><circle cx="17.5" cy="64.4" r=".9"/><circle cx="19.6" cy="64" r=".9"/><circle cx="21" cy="64.8" r=".8"/></g></g>`;
 const twk = (r, n) => { let s = ''; for (let i = 0; i < n; i++) s += `<circle class="tw" style="animation-delay:-${(r() * 3).toFixed(2)}s" cx="${(r() * 100).toFixed(1)}" cy="${(r() * 72).toFixed(1)}" r="${(r() * .4 + .35).toFixed(2)}" fill="#fff" opacity="${(r() * .5 + .4).toFixed(2)}"/>`; return s; };
+// 새 카드 그림용 실루엣 조각
+function AI_NET(r, col) { const L = [[18, [16, 32, 48, 64]], [40, [10, 24, 38, 52, 66]], [62, [16, 32, 48, 64]], [84, [26, 46]]]; let s = '';
+  for (let a = 0; a < L.length - 1; a++) for (const y1 of L[a][1]) for (const y2 of L[a + 1][1]) s += `<path d="M${L[a][0]} ${y1} L${L[a + 1][0]} ${y2}" stroke="${col}" stroke-width=".35" opacity="${(.15 + r() * .4).toFixed(2)}"/>`;
+  L.forEach(([x, ys], a) => ys.forEach((y, j) => { s += `<circle class="tw" style="animation-delay:-${(r() * 3).toFixed(1)}s" cx="${x}" cy="${y}" r="${a === 3 ? 3 : 2.2}" fill="#e8e4ff"/><circle cx="${x}" cy="${y}" r="${a === 3 ? 5 : 3.6}" fill="none" stroke="${col}" stroke-width=".5" opacity=".8"/>`; }));
+  return s; }
+const PROBE_SIL = `<g transform="translate(64 30) rotate(-14)"><path d="M-22 0 H22" stroke="#c8ccd6" stroke-width=".7"/><path d="M0 -2 V16" stroke="#c8ccd6" stroke-width=".6"/><circle cx="22" cy="0" r="1.6" fill="#8a8e98"/><rect x="-24" y="-1.6" width="5" height="3.2" fill="#6a6e78"/>`
+  + `<ellipse cx="0" cy="-6" rx="11" ry="4" fill="#e8ecf4" stroke="#8a90a0" stroke-width=".5"/><path d="M0 -6 L0 -12" stroke="#c8ccd6" stroke-width=".6"/><rect x="-4" y="-3" width="8" height="5" fill="#a0a4b0" stroke="#6a6e78" stroke-width=".4"/><circle cx="0" cy="16" r="1.2" fill="#ffcf80"/></g>`;
+const FIELD_FLIP = (() => { let s = ''; for (let i = 1; i <= 3; i++) for (const sx of [-1, 1]) { const rx = 10 + i * 8, ry = 9 + i * 7; s += `<ellipse cx="${50 + sx * rx}" cy="36" rx="${rx}" ry="${ry}" fill="none" stroke="#9fc8ff" stroke-width=".55" stroke-dasharray="2 2" opacity=".75"/>`;
+    s += `<path d="M${50 + sx * rx * 2 - 1.8} ${36 - 1.6} l1.8 ${3.2} l1.8 -3.2" fill="none" stroke="#ffd27a" stroke-width=".7"/>`; }
+  return s + `<text x="50" y="13" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="5" fill="#ff9ab0">S</text><text x="50" y="64" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="5" fill="#9fffb8">N</text>`; })();
 function art(id) {
   const c = D(id), a = c.art, k = a[0], r = rng(id), g = 'g' + id;
   let bg = `<rect width="100" height="72" fill="#05070f"/>`, s = '', defs = '';
@@ -1385,6 +1531,35 @@ function art(id) {
     case 'lens': s = stars(r, 30) + `<circle cx="50" cy="36" r="9" fill="#000" stroke="#ffd9a0" stroke-width="1"/><g class="spin" style="--sd:14s">`;
       for (let i = 0; i < 4; i++) s += `<path d="M${50 + Math.cos(i * 1.57 + .4) * 18} ${36 + Math.sin(i * 1.57 + .4) * 18} A18 18 0 0 1 ${50 + Math.cos(i * 1.57 + 1.1) * 18} ${36 + Math.sin(i * 1.57 + 1.1) * 18}" stroke="${col}" stroke-width="2.4" fill="none"/>`;
       s += `</g><circle class="spin rev" cx="50" cy="36" r="24" fill="none" stroke="${col}" stroke-width=".5" opacity=".5" stroke-dasharray="1 3"/>`; break;
+    case 'crab': defs = glow(g + 1, '#6f9cff', .8) + glow(g + 2, '#ff9a5a', .7); s = stars(r, 24); for (let i = 0; i < 7; i++) s += `<circle cx="${30 + r() * 40}" cy="${22 + r() * 28}" r="${8 + r() * 10}" fill="url(#${g}${i % 2 + 1})" opacity=".5"/>`; s += `<circle cx="50" cy="36" r="1.6" fill="#fff"/>`; break;
+    case 'oort': s = stars(r, 20) + `<circle cx="50" cy="36" r="1.8" fill="#ffe8c0"/>`; for (let i = 0; i < 160; i++) { const th = r() * 6.283, R = 26 + r() * 9; s += `<circle cx="${(50 + Math.cos(th) * R).toFixed(1)}" cy="${(36 + Math.sin(th) * R * .9).toFixed(1)}" r=".5" fill="${col}" opacity="${(r() * .6 + .2).toFixed(2)}"/>`; } break;
+    case 'reddwarf': case 'sun': case 'wdwarf': case 'bgiant': { const R = { reddwarf: 9, sun: 24, wdwarf: 3, bgiant: 17 }[k], cy = k === 'sun' ? 44 : 36; defs = glow(g, col); s = stars(r, 26) + `<circle class="pulse" cx="50" cy="${cy}" r="${R * 2.4}" fill="url(#${g})"/><circle cx="50" cy="${cy}" r="${R}" fill="${col}"/>`; break; }
+    case 'trappist': defs = glow(g, col); s = stars(r, 20) + `<circle cx="24" cy="36" r="28" fill="url(#${g})"/><circle cx="24" cy="36" r="10" fill="${col}"/>`; [[38, 34, 1.9], [44, 39, 2], [50, 33, 1.4], [56, 40, 1.7], [63, 35, 1.9], [70, 40, 2], [77, 34, 1.6]].forEach(([x, y, R]) => { s += `<circle cx="${x}" cy="${y}" r="${R}" fill="#8a6a5a"/>`; }); break;
+    case 'magnetar': defs = glow(g, col); s = stars(r, 24) + `<circle class="pulse" cx="50" cy="36" r="18" fill="url(#${g})"/>`; for (let i = 1; i <= 4; i++) s += `<ellipse cx="${50 - i * 6}" cy="36" rx="${i * 6}" ry="${i * 4}" fill="none" stroke="${col}" stroke-width=".6" opacity=".6"/><ellipse cx="${50 + i * 6}" cy="36" rx="${i * 6}" ry="${i * 4}" fill="none" stroke="${col}" stroke-width=".6" opacity=".6"/>`; s += `<circle cx="50" cy="36" r="4" fill="#fff"/>`; break;
+    case 'moon': s = stars(r, 26) + `<circle cx="70" cy="14" r="7" fill="#3a6ab0"/><circle cx="42" cy="46" r="30" fill="${col}"/>`; for (let i = 0; i < 9; i++) s += `<circle cx="${(30 + r() * 26).toFixed(1)}" cy="${(32 + r() * 28).toFixed(1)}" r="${(1.5 + r() * 4).toFixed(1)}" fill="#8a8a84" opacity=".6"/>`; break;
+    case 'virus': bg = `<rect width="100" height="72" fill="#0c0820"/>`; s = '';
+      [[30, 28, 11], [68, 44, 13], [74, 16, 7]].forEach(([x, y, R], j) => { let hx = ''; for (let q = 0; q < 6; q++) { const t = q / 6 * 6.283 + .52; hx += `${q ? 'L' : 'M'}${(x + Math.cos(t) * R).toFixed(1)} ${(y + Math.sin(t) * R).toFixed(1)}`; }
+        let sp = ''; for (let q = 0; q < 12; q++) { const t = q / 12 * 6.283, x1 = x + Math.cos(t) * R * .95, y1 = y + Math.sin(t) * R * .95, x2 = x + Math.cos(t) * R * 1.45, y2 = y + Math.sin(t) * R * 1.45; sp += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${col}" stroke-width=".7"/><circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="${(R * .09).toFixed(2)}" fill="${col}"/>`; }
+        s += `<g class="wob" style="animation-delay:-${j}s">${sp}<path d="${hx}Z" fill="${col}" opacity=".35" stroke="${col}" stroke-width="1"/><path d="${hx}Z" fill="none" stroke="#f0d8ff" stroke-width=".4" transform="translate(${x} ${y}) scale(.55) translate(${-x} ${-y})"/></g>`; }); break;
+    case 'mito': bg = `<rect width="100" height="72" fill="#1a0c08"/>`;
+      s = `<g class="breathe"><ellipse cx="50" cy="36" rx="38" ry="19" fill="${col}" opacity=".25" stroke="${col}" stroke-width="1.4" transform="rotate(-12 50 36)"/><ellipse cx="50" cy="36" rx="34" ry="15.5" fill="none" stroke="#ffd0b0" stroke-width=".6" transform="rotate(-12 50 36)"/>`;
+      { let d = ''; for (let i = 0; i < 9; i++) { const x = 22 + i * 7, up = i % 2 ? -1 : 1; d += `M${x} ${36 + up * 12 - (x - 50) * .21} Q${x + 3.5} ${36 - (x - 50) * .21} ${x} ${36 - up * 3 - (x - 50) * .21}`; } s += `<path d="${d}" stroke="#ffe0c8" stroke-width="1.3" fill="none" opacity=".85" transform="rotate(0 50 36)"/>`; }
+      for (let i = 0; i < 10; i++) s += `<circle cx="${(24 + r() * 52).toFixed(1)}" cy="${(28 + r() * 16).toFixed(1)}" r=".9" fill="#fff4c0" opacity=".8"/>`; s += '</g>'; break;
+    case 'squid': bg = `<rect width="100" height="72" fill="#030818"/>`;
+      s = `<g class="bob"><g transform="rotate(-38 56 30)"><path d="M56 2 L66 12 L56 10 L46 12Z" fill="${col}"/><path d="M50.5 10 C50 22 50 34 51 44 L61 44 C62 34 62 22 61.5 10 Q56 4 50.5 10Z" fill="${col}"/><path d="M50 44 C49 48 49 51 50 53 L62 53 C63 51 63 48 62 44Z" fill="${col}"/>`;
+      for (let i = 0; i < 8; i++) { const x = 51 + i * 1.5; s += `<path d="M${x} 52 q${(r() - .5) * 10} 10 ${(i - 3.5) * 2.4} 20 t${(r() - .5) * 6} 10" stroke="${col}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`; }
+      s += `<path d="M53 52 q-14 14 -26 30 M59 52 q12 16 8 34" stroke="${col}" stroke-width=".8" fill="none"/></g><circle cx="46" cy="40" r="2.6" fill="#ffe8a0"/><circle cx="46" cy="40" r="1.2" fill="#000"/></g>`; break;
+    case 'mammoth': bg = `<rect width="100" height="72" fill="#c8d0dc"/><path d="M0 56 Q50 50 100 56 V72 H0Z" fill="#eef2f6"/>`;
+      s = `<path d="M26 40 C25 30 30 22 38 20 C42 16 48 15 52 17 C58 17 66 20 72 25 C78 29 80 36 79 42 L78 50 L79 60 L73 60 L72 50 L70 46 C66 47 62 47 58 47 L57 52 L58 60 L52 60 L51 50 L48 46 C44 46 40 44 37 42 L36 50 L37 60 L31 60 L30 48 C27 50 24 54 22 59 C21 61 19 61 19 59 C20 54 22 48 26 40Z" fill="${col}"/>`
+        + `<path d="M31 44 C26 50 22 52 17 49 C14 47 15 44 17 45" stroke="#f2ead8" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M34 45 C31 51 27 54 22 53" stroke="#f2ead8" stroke-width="1.6" fill="none" stroke-linecap="round"/>`; break;
+    case 'ant': bg = `<rect width="100" height="72" fill="#22160c"/><rect width="100" height="13" fill="#3a5a22"/>`; s = '';
+      [[26, 34, -10, 1], [62, 46, 18, 1.15], [44, 62, 170, .9]].forEach(([x, y, rot, sc], j) => { s += `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${sc})"><g class="wob" style="animation-delay:-${j * .7}s">`;
+        for (const sx of [-1, 1]) for (let l = 0; l < 3; l++) s += `<path d="M${-1 + l * 2} 0 l${sx * 0} 0 q${(l - 1) * 2.4} ${sx * 3} ${(l - 1) * 4.6} ${sx * 6}" stroke="${col}" stroke-width=".7" fill="none"/>`;
+        s += `<ellipse cx="-6.5" cy="0" rx="4.2" ry="3" fill="${col}"/><ellipse cx="0" cy="0" rx="3" ry="1.6" fill="${col}"/><circle cx="5" cy="0" r="2.3" fill="${col}"/><path d="M6.6 -1 q3 -3 5 -2.6 M6.6 1 q3 3 5 2.6" stroke="${col}" stroke-width=".55" fill="none"/></g></g>`; }); break;
+    case 'aiciv': { defs = glow(g, col); bg = `<rect width="100" height="72" fill="#060820"/>`; s = AI_NET(r, col); break; }
+    case 'probe': s = stars(r, 26) + `<circle cx="22" cy="66" r="20" fill="#b89a6a"/>` + PROBE_SIL; break;
+    case 'cme': defs = glow(g, col); s = stars(r, 18) + `<circle cx="50" cy="112" r="52" fill="#ffb04a"/><ellipse cx="48" cy="34" rx="20" ry="18" fill="none" stroke="${col}" stroke-width="5" opacity=".45"/><circle cx="70" cy="9" r="3.5" fill="#3a6ab0"/>`; break;
+    case 'reversal': s = stars(r, 22) + `<circle cx="50" cy="36" r="17" fill="#2a5a9a"/>` + FIELD_FLIP; break;
     case 'eq': { const eq = a[1], motif = a[2]; defs = `<linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c1638"/><stop offset="1" stop-color="#05070f"/></linearGradient>`;
       bg = `<rect width="100" height="72" fill="url(#${g})"/>`; const lc = '#8cb4ff';
       if (motif === 'field') for (let i = 0; i < 7; i++) s += `<ellipse cx="50" cy="36" rx="${8 + i * 7}" ry="${5 + i * 4.4}" fill="none" stroke="${lc}" stroke-width=".5" opacity="${.5 - i * .05}"/>`;
@@ -1399,6 +1574,16 @@ function art(id) {
       else if (motif === 'web') for (let i = 0; i < 24; i++) { const x1 = r() * 100, y1 = r() * 72; s += `<path d="M${x1} ${y1} L${x1 + (r() - .5) * 40} ${y1 + (r() - .5) * 30}" stroke="${lc}" stroke-width=".5" opacity=".35"/><circle cx="${x1}" cy="${y1}" r="1.2" fill="${lc}" opacity=".5"/>`; }
       else if (motif === 'eye') s += `<path d="M14 36 Q50 6 86 36 Q50 66 14 36Z" fill="none" stroke="${lc}" stroke-width=".7" opacity=".5"/><circle cx="50" cy="36" r="11" fill="none" stroke="${lc}" stroke-width=".7" opacity=".5"/>`;
       else if (motif === 'bubble') s += `<circle cx="64" cy="40" r="26" fill="#8cb4ff" opacity=".08" stroke="${lc}" stroke-width=".8"/><circle cx="64" cy="40" r="16" fill="#8cb4ff" opacity=".1"/>`;
+      else if (motif === 'cone') { for (let i = 0; i < 9; i++) { const x = 10 + i * 10, h = 3 + Math.pow(i / 8, 1.6) * 30; s += `<ellipse cx="${x}" cy="36" rx="${(1 + i * .5).toFixed(1)}" ry="${h.toFixed(1)}" fill="none" stroke="${lc}" stroke-width=".5" opacity="${(.2 + i * .05).toFixed(2)}"/>`; } s += `<path d="M6 36 Q40 30 96 2 M6 36 Q40 42 96 70" stroke="${lc}" stroke-width=".6" fill="none" opacity=".5"/><circle cx="6" cy="36" r="2" fill="#fff" opacity=".8"/>`; }
+      else if (motif === 'merge') { let d1 = '', d2 = ''; for (let t = 0; t < 60; t++) { const a = t * .32, R = 30 * Math.exp(-t / 22); d1 += `${t ? 'L' : 'M'}${(50 + Math.cos(a) * R).toFixed(1)} ${(36 + Math.sin(a) * R * .6).toFixed(1)}`; d2 += `${t ? 'L' : 'M'}${(50 - Math.cos(a) * R).toFixed(1)} ${(36 - Math.sin(a) * R * .6).toFixed(1)}`; } s += `<path d="${d1}" stroke="${lc}" stroke-width=".6" fill="none" opacity=".55"/><path d="${d2}" stroke="#ffd27a" stroke-width=".6" fill="none" opacity=".55"/><circle cx="50" cy="36" r="3" fill="#ffd27a" opacity=".6"/>`; }
+      else if (motif === 'cycles') { let d1 = 'M0 36', d2 = 'M0 36'; for (let x = 0; x <= 100; x += 2) { d1 += ` L${x} ${(36 - Math.sin(x / 9) * 16).toFixed(1)}`; d2 += ` L${x} ${(36 - Math.sin(x / 9 - 1.3) * 12).toFixed(1)}`; } s += `<path d="${d1}" stroke="#63d98f" stroke-width=".8" fill="none" opacity=".55"/><path d="${d2}" stroke="#ff8a6a" stroke-width=".8" fill="none" opacity=".55"/>`; }
+      else if (motif === 'cells') s += `<ellipse cx="50" cy="36" rx="34" ry="24" fill="#63d98f" opacity=".07" stroke="${lc}" stroke-width=".7" opacity=".5"/><circle cx="42" cy="32" r="8" fill="none" stroke="${lc}" stroke-width=".6" opacity=".5"/><ellipse cx="64" cy="42" rx="8" ry="4" fill="#ff9a6a" opacity=".25" stroke="#ff9a6a" stroke-width=".5"/><ellipse cx="30" cy="46" rx="6" ry="3" fill="#ff9a6a" opacity=".2" stroke="#ff9a6a" stroke-width=".5"/>`;
+      else if (motif === 'ripple') { for (let j = 0; j < 9; j++) { let d = ''; for (let x = 0; x <= 100; x += 2) { const dd = Math.hypot(x - 50, (j * 9 - 36)), y = j * 9 + Math.sin(dd / 4) * 2.4 * Math.exp(-dd / 40); d += `${x ? 'L' : 'M'}${x} ${y.toFixed(1)}`; } s += `<path d="${d}" stroke="${lc}" stroke-width=".4" fill="none" opacity=".4"/>`; } for (let i = 0; i < 12; i++) { let d = ''; for (let y = 0; y <= 72; y += 2) { const x0 = i * 9, dd = Math.hypot(x0 - 50, y - 36), x = x0 + Math.sin(dd / 4) * 2.4 * Math.exp(-dd / 40); d += `${y ? 'L' : 'M'}${x.toFixed(1)} ${y}`; } s += `<path d="${d}" stroke="${lc}" stroke-width=".4" fill="none" opacity=".4"/>`; } }
+      else if (motif === 'grid') for (let i = 0; i < 6; i++) { const w = 6 * Math.pow(1.55, i); s += `<rect x="${(50 - w / 2).toFixed(1)}" y="${(36 - w * .36).toFixed(1)}" width="${w.toFixed(1)}" height="${(w * .72).toFixed(1)}" fill="none" stroke="${lc}" stroke-width=".5" opacity="${(.55 - i * .07).toFixed(2)}"/>`; }
+      else if (motif === 'alpha') { [[20, 26], [20, 48], [36, 37]].forEach(([x, y]) => { s += `<circle cx="${x - 2}" cy="${y - 2}" r="2.6" fill="#ff8a6a" opacity=".55"/><circle cx="${x + 2}" cy="${y - 2}" r="2.6" fill="${lc}" opacity=".55"/><circle cx="${x - 2}" cy="${y + 2}" r="2.6" fill="${lc}" opacity=".55"/><circle cx="${x + 2}" cy="${y + 2}" r="2.6" fill="#ff8a6a" opacity=".55"/>`; }); s += `<path d="M46 37 H60" stroke="${lc}" stroke-width=".7" opacity=".6"/><path d="M57 34 L60 37 L57 40" fill="none" stroke="${lc}" stroke-width=".7" opacity=".6"/>`; for (let i = 0; i < 12; i++) s += `<circle cx="${(76 + (r() - .5) * 12).toFixed(1)}" cy="${(37 + (r() - .5) * 12).toFixed(1)}" r="2.4" fill="${i % 2 ? '#ff8a6a' : lc}" opacity=".5"/>`; }
+      else if (motif === 'pp') s += `<circle cx="22" cy="36" r="5" fill="#ff8a6a" opacity=".5"/><circle cx="78" cy="36" r="5" fill="#ff8a6a" opacity=".5"/><path d="M28 36 H44 M72 36 H56" stroke="${lc}" stroke-width=".7" opacity=".6"/><circle cx="50" cy="36" r="10" fill="#ffd27a" opacity=".18"/><circle cx="50" cy="36" r="4" fill="#ffd27a" opacity=".5"/><path d="M50 26 L50 14 M58 30 L66 22 M42 30 L34 22" stroke="#ffd27a" stroke-width=".6" opacity=".5"/>`;
+      else if (motif === 'scatter') { let d = 'M0 36'; for (let x = 0; x <= 46; x += 1.5) d += ` L${x} ${(36 + Math.sin(x / 2.2) * 10 * Math.exp(-(((x - 26) / 14) ** 2))).toFixed(1)}`; s += `<path d="${d}" stroke="${lc}" stroke-width=".8" fill="none" opacity=".6"/>`; for (let i = 0; i < 40; i++) { const x = 50 + r() * 48, y = 36 + (r() - .5) * (x - 44) * 1.1; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(.4 + r() * .8).toFixed(2)}" fill="${lc}" opacity="${(.2 + r() * .5).toFixed(2)}"/>`; } }
+      else if (motif === 'globe') { s += `<circle cx="50" cy="36" r="24" fill="none" stroke="${lc}" stroke-width=".6" opacity=".5"/>`; for (let i = 1; i < 4; i++) s += `<ellipse cx="50" cy="36" rx="${i * 6}" ry="24" fill="none" stroke="${lc}" stroke-width=".4" opacity=".35"/><ellipse cx="50" cy="${36 - 18 + i * 9}" rx="${(24 * Math.sqrt(1 - ((i * 9 - 18) / 24) ** 2)).toFixed(1)}" ry="2" fill="none" stroke="${lc}" stroke-width=".4" opacity=".35"/>`; for (let i = 0; i < 6; i++) { const a1 = r() * 6.28, a2 = r() * 6.28, x1 = 50 + Math.cos(a1) * 18, y1 = 36 + Math.sin(a1) * 16, x2 = 50 + Math.cos(a2) * 18, y2 = 36 + Math.sin(a2) * 16; s += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} Q50 ${(Math.min(y1, y2) - 20).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#ffd27a" stroke-width=".5" fill="none" opacity=".55"/>`; } }
       s = `<g class="spinv" style="--sd:90s">${s}</g>`;
       s += `<text class="glowt" x="50" y="40" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="${Math.min(14, 95 / eq.length).toFixed(1)}" font-weight="600" fill="#e8f0ff">${esc(eq)}</text>`; break; }
   }
@@ -1428,7 +1613,8 @@ function art(id) {
       case 'whitehole': s = twk(r, 4) + gp(50, 36, 16, '#ffffff', .55); break;
       case 'wormhole': s = twk(r, 8) + gp(52, 36, 25, C, .2); break;
       case 'binary': s = twk(r, 8) + gp(34, 40, 10, C, .45) + gp(68, 30, 7, '#cfe4ff', .5); break;
-      case 'nova': s = twk(r, 6) + `<circle class="ring" cx="50" cy="36" r="30" fill="none" stroke="#ffb08a" stroke-width=".4" opacity=".35"/>` + gp(50, 36, 12, '#fff4e0', .55); break;
+      case 'nova': if (id === 'chainnova') { s = twk(r, 6) + `<circle class="ring" cx="38" cy="44" r="22" fill="none" stroke="#ff9a6a" stroke-width=".4" opacity=".4"/><circle class="ring" style="animation-delay:-1s" cx="66" cy="24" r="14" fill="none" stroke="#ffc08a" stroke-width=".4" opacity=".4"/>` + gp(38, 44, 9, '#fff4e0', .5) + gp(66, 24, 5, '#fff4e0', .5); break; }
+        s = twk(r, 6) + `<circle class="ring" cx="50" cy="36" r="30" fill="none" stroke="#ffb08a" stroke-width=".4" opacity=".35"/>` + gp(50, 36, 12, '#fff4e0', .55); break;
       case 'roche': cut(/<ellipse cx="50" cy="36" rx="44"[^>]*\/>/); defs += `<radialGradient id="${g}d" cx=".72" cy=".4"><stop offset="0" stop-color="#ffe0b0"/><stop offset=".45" stop-color="#7a5a3e"/><stop offset="1" stop-color="#140e08"/></radialGradient>`; s = twk(r, 6) + s.replace(/<circle class="tw"[^>]*\/>/g, '').split('fill="#a88060"').join(`fill="url(#${g}d)"`).split('<circle cx="88" cy="36" r="22" fill="url(#' + g + 's)"/><circle cx="40" cy="36" r="13" fill="url(#' + g + ')"/>').join('') + gp(92, 36, 14, '#fff0d0', .35); break;
       case 'grb': cut('<circle cx="84" cy="56" r="5" fill="#4a7ab0"/>', `<circle cx="50" cy="36" r="12" fill="url(#${g}c)"/>`); s = s.replace('<g class="flick"', '<g class="flick" style="mix-blend-mode:screen" opacity=".7"') + gp(50, 36, 8, '#ffffff', .6); break;
       case 'extinct': s = gp(58, 50, 6, '#fff4d0', .6) + gp(64, 58, 30, '#ff7a2a', .2); break;
@@ -1448,14 +1634,26 @@ function art(id) {
       case 'time': s = twk(r, 6) + gp(50, 36, 12, '#ffe8b0', .5); break;
       case 'truman': s = `<g opacity=".35">${s.replace('<path d="M0 60 Q50 50 100 60 V72 H0Z" fill="#0a2a1a"/>', '')}</g>`; break;
       case 'dyson': s = s.replace(`<circle class="pulse" cx="50" cy="36" r="26" fill="url(#${g})"/>`, '').split('stroke="#b8c8e0" stroke-width=".8"').join('stroke="#b8c8e0" stroke-width=".35" opacity=".7"') + gp(50, 36, 12, '#fff0c0', .4); break;
+      case 'crab': s = twk(r, 8) + gp(50, 36, 7, '#e8f0ff', .55); break;
+      case 'oort': s = twk(r, 10) + gp(50, 36, 4, '#fff0d0', .6); break;
+      case 'reddwarf': s = twk(r, 8) + gp(50, 38, 22, C, .35); break;
+      case 'sun': s = gp(50, 44, 46, '#ffd080', .22); break;
+      case 'wdwarf': s = twk(r, 10) + gp(50, 36, 8, '#ffffff', .6); break;
+      case 'bgiant': s = twk(r, 6) + gp(50, 36, 30, C, .3); break;
+      case 'trappist': s = twk(r, 8) + gp(24, 36, 16, C, .35); break;
+      case 'magnetar': s = twk(r, 8) + `<circle class="ring" cx="50" cy="36" r="22" fill="none" stroke="${C}" stroke-width=".5" opacity=".45"/>` + gp(50, 36, 10, C, .55); break;
+      case 'moon': s = twk(r, 10); break;
+      case 'probe': s = twk(r, 6) + PROBE_SIL + gp(92, 8, 6, '#fff4e0', .5); break;
+      case 'cme': s = twk(r, 5) + gp(50, 70, 40, '#ffb060', .25) + gp(70, 9, 5, '#9fffc0', .45); break;
+      case 'reversal': s = twk(r, 8) + FIELD_FLIP; break;
       case 'mammal': cut('<circle cx="82" cy="12" r="4" fill="#e8e0c8" opacity=".6"/>'); break;
     }
   }
   // 생물: 큰 동물은 배경 빛을 등진 실루엣(가장자리만 빛남)으로, 작은 생물·식물은 입체 그라데이션으로
   if ((c.t === 'life' || c.t === 'civ') && typeof col === 'string' && col[0] === '#') {
     const C3 = hex3(col), h2 = v => '#' + v.map(x => Math.round(cl01(x) * 255).toString(16).padStart(2, '0')).join('');
-    const SIL = { fish: '#a8dcff', whale: '#8cc4ff', amph: '#d8f0a8', reptile: id === 'apex' ? '#ff9a60' : '#ffb878', mammal: '#c8d4ff', primate: '#ffc890', sapiens: '#a8c0ff', insect: '#fff2c8' };
-    const MIC = { prok: 1, cyano: 1, euk: 1, tardi: 1, myco: 1, jelly: 1 };
+    const SIL = { squid: '#ff9a9a', mammoth: '#5a6a80', ant: '#ffcf9a', fish: '#a8dcff', whale: '#8cc4ff', amph: '#d8f0a8', reptile: id === 'apex' ? '#ff9a60' : '#ffb878', mammal: '#c8d4ff', primate: '#ffc890', sapiens: '#a8c0ff', insect: '#fff2c8' };
+    const MIC = { prok: 1, cyano: 1, euk: 1, tardi: 1, myco: 1, jelly: 1, virus: 1, mito: 1 };
     if (!FAST && MIC[k] && pic !== null) {
       defs += `<radialGradient id="${g}F" cx=".4" cy=".35"><stop offset="0" stop-color="${h2(mixc(C3, [1, 1, 1], .5))}" stop-opacity=".55"/><stop offset=".7" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${h2(mixc(C3, [1, 1, 1], .3))}" stop-opacity=".7"/></radialGradient>`;
       s = s.replace(/<circle [^>]*r="1(\.\d)?" fill="#(000|222)"\/>/g, '').split(`fill="${col}"`).join(`fill="url(#${g}F)" stroke="${h2(mixc(C3, [1, 1, 1], .55))}" stroke-width=".5" stroke-opacity=".8"`);
@@ -1592,7 +1790,7 @@ function atkOf(p, b) {
   if (b.id === 'pulsar' || b.id === 'neutron') v += 600 * countUp(p, 'crab');
   if (b.id === 'mammoth' && G.eras && ['snowball', 'heat'].includes(G.eras[eraOf(Math.max(1, G.turn))])) v += 800;
   if (b.su >= G.turn) v += b.sa || 0;
-  { const h = P(p).sci; if (h === 'galileo' && c.t === 'cel') v += 100; else if (h === 'hawking' && COMPACT.includes(b.id)) v += 200; else if (h === 'darwin' && b.under && b.under.length) v += 300; else if (h === 'harari' && c.t === 'civ') v += 200; else if (h === 'mendel') v += (c.lv <= 4 ? 200 : 0) + (countUp(p, b.id) >= 2 ? 300 : 0); else if (h === 'carson' && c.t === 'life') v += 200; else if (h === 'newton' && b.pos === 'atk') v += 100; }
+  { const h = P(p).sci; if (h === 'galileo' && c.t === 'cel') v += 100; else if (h === 'hawking' && COMPACT.includes(b.id)) v += 200; else if (h === 'darwin' && b.under && b.under.length) v += 300; else if (h === 'harari' && c.t === 'civ') v += 200; else if (h === 'mendel') v += (c.lv <= 4 ? 200 : 0) + (countUp(p, b.id) >= 2 ? 300 : 0); else if (h === 'carson' && c.t === 'life') v += 200; else if (h === 'sagan' && (c.t === 'cel' || c.t === 'life') && sagUp(p)) v += 200; else if (h === 'newton' && b.pos === 'atk') v += 100; }
   if (lawUp(opp(p), 'hubble')) v -= 300;
   return Math.max(0, v);
 }
@@ -1652,6 +1850,8 @@ function place(p, z, inst, o = {}) {
   return P(p).B[z];
 }
 // 이어 내기: 덱에서 지정한 카드 1장을 손에 넣는다
+const sagOk = (id, t) => D(id).t === t && D(id).lv <= 4;
+const sagUp = p => { const xs = faceUp(p); return xs.some(x => D(x.b.id).t === 'cel') && xs.some(x => D(x.b.id).t === 'life'); };
 function fetchTo(p, id) { const d = P(p).deck, i = d.findIndex(c => c.id === id); if (i < 0) return; P(p).hand.push(d.splice(i, 1)[0]); shuffle(d); log(`${P(p).name}: 덱에서 ${NM(id)}을(를) 손에 넣었습니다.`, `${P(p).name} added ${NM(id)} from the deck to the hand.`); }
 // 이어 내기: 손이나 덱에서 조건에 맞는 개체 중 공격력이 가장 높은 1장을 불러낸다 (자동 선택이라 온라인에서도 같은 결과)
 async function callOut(p, src, ok, by, pos = 'atk') {
@@ -2367,6 +2567,8 @@ const SKILL = {
     run: async p => { await callOut(p, 'deck', id => id === 'tribe' || id === 'sapiens', tt('인지 혁명', 'Cognitive Revolution')); } },
   mead: { ph: 'early', ok: p => bodiesOf(p).length > 0, ai: p => P(p).lp <= 9000 || bodiesOf(p).length >= 3 ? true : null,
     run: async p => { bodiesOf(p).forEach(x => { x.b.bd += 400; floatAt(slotEl(p, 'B', x.z), tt('수비 +400', 'DEF +400'), 'heal'); }); heal(p, 800); } },
+  sagan: { ph: 'early', ok: p => P(p).deck.some(c => sagOk(c.id, 'cel') || sagOk(c.id, 'life')), ai: () => true,
+    run: async p => { for (const t of ['cel', 'life']) { const ids = [...new Set(P(p).deck.filter(c => sagOk(c.id, t)).map(c => c.id))]; if (!ids.length) continue; const id = ids.length > 1 ? await choose(p, tt(t === 'cel' ? '손에 넣을 천체' : '손에 넣을 생명', t === 'cel' ? 'Celestial to add' : 'Life card to add'), ids) : ids[0]; fetchTo(p, id); } render(); } },
   leakey: { ph: 'early', ok: p => freeB(p) >= 0 && P(p).gy.some(c => D(c.id).t === 'life' && D(c.id).lv <= 4 && !evoOnly(c.id)), ai: () => true,
     run: async p => { await callOut(p, 'gy', id => D(id).t === 'life' && D(id).lv <= 4, tt('올두바이 발굴', 'Olduvai Dig')); if (!G.over) draw(p, 1); } },
 };
