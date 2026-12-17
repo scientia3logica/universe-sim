@@ -256,7 +256,7 @@ a{color:var(--cool)}
 @keyframes holo{from{background-position:120% 120%}to{background-position:-60% -60%}}
 .card .art::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;opacity:var(--sh,0);background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.35),transparent 45%);mix-blend-mode:overlay;transition:opacity .2s}
 .det .big .card,.hero .card{transition:transform .12s ease-out}
-.glist .card:not(:hover)::after,.glist .card:not(:hover) .art::after,.glist .card:not(:hover) .nm::after,#hand .card:not(:hover) .nm::after{animation-play-state:paused!important}
+.card.off svg *,.card.off .art::after,.glist .card:not(:hover)::after,.glist .card:not(:hover) .art::after,.glist .card:not(:hover) .nm::after,#hand .card:not(:hover) .nm::after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
 </style>
 </head>
@@ -1010,7 +1010,7 @@ function paintLayer(id) {
 function layerSVG(id, g) {
   if (FAST) return { s: '', d: '' };
   const L = layerSpec(id), h = layCache[id] || BLANK, im = (x, y, w, hh, more = '') => `<image data-pl="${id}" href="${h}" x="${x}" y="${y}" width="${w}" height="${hh}" preserveAspectRatio="none"${more}/>`;
-  const blend = `style="mix-blend-mode:screen" opacity="${L.o}"`;
+  const blend = `opacity="${(L.o * .85).toFixed(2)}"`;
   if (L.t === 'swirl') {
     const R = L.R, inner = `<g transform="translate(${L.cx} ${L.cy}) scale(1 ${L.k})"><g class="spinv0${L.rev ? ' rev' : ''}" style="--sd:${L.s}s">${im(-R, -R, 2 * R, 2 * R)}</g></g>`;
     if (!L.hole) return { s: `<g ${blend}>${inner}</g>`, d: '' };
@@ -2306,6 +2306,9 @@ function rulesHTML() {
 
 /* ───────── 도감·덱 만들기 ───────── */
 let galF = 'all', work = null, editId = null, editName = '';
+// 화면 밖 카드의 그림 움직임은 멈춘다(도감처럼 카드가 많을 때 휴대폰이 버벅이며 깜빡이지 않게)
+const visIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), { rootMargin: '60px' }) : null;
+function watchCards(root) { if (!visIO) return; root.querySelectorAll('.card:not([data-io])').forEach(c => { c.dataset.io = 1; c.classList.add('off'); visIO.observe(c); }); }
 function openGallery() {
   const cur = saved.find(d => d.id === myDeckId) || saved[0];
   if (cur) { editId = cur.id; editName = cur.name; work = { ...cur.list }; } else { editId = null; editName = tt('새 덱', 'New deck'); work = { ...PRESETS[0].list }; }
@@ -2342,6 +2345,7 @@ function renderGal() {
     oldList.querySelectorAll('.gi').forEach(gi => { const id = gi.querySelector('[data-p]').dataset.p; gi.querySelector('.ctl b').textContent = `${work[id] || 0}/3`; gi.querySelector('[data-p]').disabled = (work[id] || 0) >= 3 || n >= DECK_MAX || pw + PW(id) > DECK_CAP + 1e-9; });
   }
   g.querySelectorAll('.glist,.gdeck').forEach((e, i) => { if (sc[i] != null) e.scrollTop = sc[i]; });
+  watchCards(g.querySelector('.glist'));
   g.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { g.hidden = true; renderTitle(); });
   g.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { galF = b.dataset.f; renderGal(); });
   g.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const id = b.dataset.p; if ((work[id] || 0) < 3 && deckCount(work) < DECK_MAX && deckPow(work) + PW(id) <= DECK_CAP + 1e-9) { work[id] = (work[id] || 0) + 1; renderGal(); } });
