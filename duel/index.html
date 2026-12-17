@@ -2672,7 +2672,26 @@ function start(mode, dA, dB, sA, sB) {
    방을 만든 쪽이 플레이어 1(먼저 시작), 참가한 쪽이 플레이어 2. */
 const PEER_LIB = ['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
 const PEER_PREFIX = 'cosmicduel-v1-';
-const PEER_OPT = { debug: 1, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] } };
+// 중계(TURN) 서버: 모바일 데이터처럼 직접 연결이 막힌 곳에서는 공개 중계 서버(Open Relay)를 거친다. 비밀값으로 하루짜리 임시 계정을 만든다(TURN REST 방식)
+const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }];
+const iceP = (async () => {
+  try {
+    const host = 'staticauth.openrelay.metered.ca', user = (Math.floor(Date.now() / 1000) + 86400) + ':duel', enc = new TextEncoder();
+    const k = await crypto.subtle.importKey('raw', enc.encode('openrelayprojectsecret'), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+    const sig = await crypto.subtle.sign('HMAC', k, enc.encode(user));
+    ICE.push({ urls: [`turn:${host}:80`, `turn:${host}:80?transport=tcp`, `turn:${host}:443`, `turns:${host}:443?transport=tcp`], username: user, credential: btoa(String.fromCharCode(...new Uint8Array(sig))) });
+  } catch (e) {}
+})();
+const PEER_OPT = { debug: 1, config: { iceServers: ICE } };
+// ?icetest: 이 기기에서 어떤 연결 경로(직접·STUN·중계)를 쓸 수 있는지 화면에 보여 준다
+if (QS.has('icetest')) (async () => {
+  await iceP; const pc = new RTCPeerConnection({ iceServers: ICE }), seen = {}, out = document.createElement('pre');
+  out.id = 'iceOut'; out.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;background:#000c;color:#9f9;padding:8px;font:12px monospace;white-space:pre-wrap;max-width:95vw';
+  document.body.appendChild(out); const show = s => { out.textContent = `ICE servers: ${ICE.length}\ncandidates: ${JSON.stringify(seen)}\n${s}`; };
+  pc.onicecandidate = e => { if (e.candidate) { const t = (e.candidate.candidate.match(/ typ (\w+)/) || [])[1]; seen[t] = (seen[t] || 0) + 1; show('gathering…'); } else show('done'); };
+  pc.onicecandidateerror = e => { seen['err' + e.errorCode] = (seen['err' + e.errorCode] || 0) + 1; show('gathering…'); };
+  pc.createDataChannel('t'); await pc.setLocalDescription(await pc.createOffer()); show('gathering…');
+})();
 const NET = { peer: null, conn: null, q: [], wait: null, closing: false };
 function loadPeer() {
   if (window.Peer) return Promise.resolve();
@@ -2734,7 +2753,7 @@ function openNet() {
 function netWaitDlg(html) { openDlg(html + `<div class="acts"><button class="btn" data-cancel>${tt('취소', 'Cancel')}</button></div>`, false); $('dlg').querySelector('[data-cancel]').onclick = () => { netClose(); closeDlg(); }; }
 async function netHost(d, tries = 0) {
   netWaitDlg(`<h2>${tt('방 만드는 중…', 'Creating a room…')}</h2>`);
-  try { await loadPeer(); } catch (e) { return netFail({ type: 'library' }); }
+  try { await loadPeer(); await iceP; } catch (e) { return netFail({ type: 'library' }); }
   const code = mkCode();
   let peer; try { peer = new window.Peer(PEER_PREFIX + code, PEER_OPT); } catch (e) { return netFail(e); }
   NET.peer = peer;
@@ -2755,10 +2774,10 @@ async function netHost(d, tries = 0) {
 async function netJoin(d, code) {
   if (!/^[A-Z0-9]{5}$/.test(code)) { $('netCode').focus(); return; }
   netWaitDlg(`<h2>${tt('참가하는 중…', 'Joining…')}</h2><p style="font:600 22px var(--mono);letter-spacing:.18em">${esc(code)}</p>`);
-  try { await loadPeer(); } catch (e) { return netFail({ type: 'library' }); }
+  try { await loadPeer(); await iceP; } catch (e) { return netFail({ type: 'library' }); }
   let peer; try { peer = new window.Peer(PEER_OPT); } catch (e) { return netFail(e); }
   NET.peer = peer;
-  const to = setTimeout(() => { if (!G || G.mode !== 'net') netFail({ type: 'timeout' }); }, 20000);
+  const to = setTimeout(() => { if (!G || G.mode !== 'net') netFail({ type: 'timeout' }); }, 30000);
   peer.on('error', err => { clearTimeout(to); if (!G || G.mode !== 'net') netFail(err); });
   peer.on('open', () => {
     const conn = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });

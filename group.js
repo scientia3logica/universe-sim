@@ -229,10 +229,22 @@
       };
       tryNext();
     });
-    return peerLibP;
+    return peerLibP.then(function () { return iceP; });
   }
+  /* 중계(TURN) 서버: 모바일 데이터·회사망처럼 직접 연결이 막힌 곳에서는 두 기기가 서로를 찾아도 데이터를 주고받지 못한다.
+     그때는 공개 중계 서버(Open Relay, staticauth.openrelay.metered.ca)를 거친다. 비밀값으로 하루짜리 임시 계정을 만든다(TURN REST 방식). */
+  var ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }];
+  var iceP = (function () {
+    try {
+      var host = 'staticauth.openrelay.metered.ca', user = (Math.floor(Date.now() / 1000) + 86400) + ':sim', enc = new TextEncoder();
+      return crypto.subtle.importKey('raw', enc.encode('openrelayprojectsecret'), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign'])
+        .then(function (k) { return crypto.subtle.sign('HMAC', k, enc.encode(user)); })
+        .then(function (sig) { ICE.push({ urls: ['turn:' + host + ':80', 'turn:' + host + ':80?transport=tcp', 'turn:' + host + ':443', 'turns:' + host + ':443?transport=tcp'], username: user, credential: btoa(String.fromCharCode.apply(null, new Uint8Array(sig))) }); })
+        .catch(function () {});
+    } catch (e) { return Promise.resolve(); }
+  })();
   function peerOpts() {
-    var o = { debug: 1, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] } };
+    var o = { debug: 1, config: { iceServers: ICE } };
     if (Q.get('grpHost')) { o.host = Q.get('grpHost'); o.port = +(Q.get('grpPort') || 9000); o.path = Q.get('grpPath') || '/'; o.secure = Q.get('grpSecure') === '1'; }
     return o;
   }
@@ -886,7 +898,7 @@
     var fail = function (e) { openJoin(typeof e === 'string' ? e : netErr(e), code, nick); };
     loadPeer().then(function () {
       var peer = new window.Peer(peerOpts()), done = false;
-      var to = setTimeout(function () { if (!done) { done = true; try { peer.destroy(); } catch (e) {} fail(L('연결 시간이 초과됐어요. 코드를 확인하고 다시 시도해 주세요.', 'Connection timed out. Check the code and try again.')); } }, 20000);
+      var to = setTimeout(function () { if (!done) { done = true; try { peer.destroy(); } catch (e) {} fail(L('연결 시간이 초과됐어요. 코드를 확인하고 다시 시도해 주세요.', 'Connection timed out. Check the code and try again.')); } }, 30000);
       peer.on('error', function (err) { if (done) { if (M) console.warn('[group] peer error', err.type); return; } done = true; clearTimeout(to); try { peer.destroy(); } catch (e) {} fail(err); });
       peer.on('open', function () {
         var conn = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'raw' });
