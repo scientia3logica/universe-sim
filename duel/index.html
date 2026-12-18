@@ -1878,7 +1878,7 @@ function hurt(p, n, why) {
   n = Math.round(n); P(p).lp = Math.max(0, P(p).lp - n); G.stats.dmg[opp(p)] += n;
   floatAt(lpEl(p), '−' + n, 'dmg');
   if (why) log(`${P(p).name}: ${n} 피해 (${why[0]})`, `${P(p).name}: ${n} damage (${why[1]})`);
-  if (P(p).lp <= 0) { const f = G.src; if (f && !FAST) { const el = f.el || (f.z != null ? slotEl(f.p, 'B', f.z) : null); G.fin = { ...f, r: el && el.isConnected ? el.getBoundingClientRect() : null }; } endGame(opp(p)); }
+  if (P(p).lp <= 0) { const f = G.hit; if (f && !FAST) { const el = f.el || (f.z != null ? slotEl(f.p, 'B', f.z) : null); G.fin = { ...f, r: el && el.isConnected ? el.getBoundingClientRect() : null }; } endGame(opp(p)); }
 }
 function heal(p, n) { if (G.over || n <= 0) return; P(p).lp += n; floatAt(lpEl(p), '+' + n, 'heal'); }
 function draw(p, n = 1) {
@@ -2135,7 +2135,7 @@ async function offerEvents(o, when, ctx) {
   if (P(o).ai) { const x = list.find(x => EV[x.s.id].ai(o, ctx)); if (x && !(P(o).diff === 'easy' && RND() < .55)) pickI = x.i; }
   else pickI = await promptEvents(o, list, when, ctx);
   if (pickI < 0) return;
-  const s = P(o).S[pickI]; s.down = false; render(); G.src = { p: o, id: s.id, el: slotEl(o, 'S', pickI) };
+  const s = P(o).S[pickI]; s.down = false; render(); G.hit = { p: o, id: s.id, el: slotEl(o, 'S', pickI) };
   banner(NM(s.id), FXT(s.id), s.id);
   log(`${P(o).name}: 사건 「${NM(s.id)}」 발동!`, `${P(o).name}: Event "${NM(s.id)}" activated!`);
   await wait(900);
@@ -2167,7 +2167,7 @@ function promptEvents(o, list, when, ctx) {
 /* ───────── 소환·진화 ───────── */
 async function afterSummon(p, z, how) {
   const b = P(p).B[z]; if (!b) return;
-  render(); floatIn(p, z); if (!b.down) G.src = { p, id: b.id, z }; await wait(420);
+  render(); floatIn(p, z); if (!b.down) G.hit = { p, id: b.id, z }; await wait(420);
   if (!b.down) {
     const ctx = { p, z, b };
     await offerEvents(opp(p), 'summon', ctx);
@@ -2273,7 +2273,7 @@ function lawPlayable(p, id) {
   return true;
 }
 async function playLaw(p, hi, target) {
-  const me = P(p), inst = me.hand.splice(hi, 1)[0], id = inst.id; G.src = { p, id };
+  const me = P(p), inst = me.hand.splice(hi, 1)[0], id = inst.id; G.hit = { p, id };
   log(`${me.name}: 법칙 「${NM(id)}」`, `${me.name}: Law "${NM(id)}"`);
   banner(NM(id), FXT(id), id);
   { const ctx = { p, id }; await wait(500); await offerEvents(opp(p), 'law', ctx); if (ctx.neg) { log(`「${NM(id)}」이(가) 무효가 됐습니다.`, `"${NM(id)}" was negated.`); me.gy.push(inst); render(); return; } if (G.over) return; }
@@ -2307,7 +2307,7 @@ function directMode(p, z) { // 0 불가, 1 전부, .5 절반
 async function attack(p, z, tz) {
   const o = opp(p), a = P(p).B[z]; if (!a) return;
   const half = tz < 0 && directMode(p, z) === .5;
-  a.att++; G.src = { p, id: a.id, el: slotEl(p, 'B', z) };
+  a.att++; G.hit = { p, id: a.id, el: slotEl(p, 'B', z) };
   log(tz < 0 ? `${NM(a.id)}의 직접 공격!` : `${NM(a.id)} → ${P(o).B[tz].down ? tt('뒷면 개체', 'face-down entity') : NM(P(o).B[tz].id)} 공격!`,
       tz < 0 ? `${NM(a.id)} attacks directly!` : `${NM(a.id)} attacks ${P(o).B[tz].down ? 'a face-down entity' : NM(P(o).B[tz].id)}!`);
   const el = slotEl(p, 'B', z), c = el && el.firstElementChild;
@@ -2633,7 +2633,7 @@ function skillReady(p) {
 }
 async function useSkill(p, t) {
   const me = P(p), h = SCI_BY[me.sci];
-  me.cd = h.cd; G.src = { p, id: null };
+  me.cd = h.cd; G.hit = { p, id: null };
   log(`${me.name}: ${h.ko[0]}의 스킬 「${h.ko[4]}」`, `${me.name}: ${h.en[0]}'s skill "${h.en[4]}"`);
   banner(h[L][4], h[L][0]); render();
   await wait(700);
@@ -2862,7 +2862,8 @@ function showGy(p) {
   openDlg(`<h2>${esc(P(p).name)} · ${tt('버림 더미', 'Discard pile')} (${gy.length})</h2>${gy.length ? `<div class="ch">${gy.slice().reverse().map(c => `<button type="button" data-v="${c.id}">${cardHTML(c.id)}</button>`).join('')}</div>` : `<p>${tt('비어 있습니다.', 'Empty.')}</p>`}<div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
   $('dlg').querySelectorAll('[data-v]').forEach(b => b.onclick = () => showDetail(b.dataset.v, [], ''));
 }
-const winView = w => G.mode === 'ai' ? w === 0 : G.mode === 'net' ? w === G.me : null;
+// 내 관점의 승패: 컴퓨터 대전·온라인은 내 자리, 리플레이는 사람 쪽 자리(한쪽만 컴퓨터일 때) 기준. 2인 대전·관전은 null
+const winView = w => G.mode === 'ai' ? w === 0 : G.mode === 'net' || (G.mode === 'replay' && G.src === 'net') ? w === G.me : !!P(0).ai !== !!P(1).ai ? !P(w).ai : null;
 // 엔딩: 막타를 친 카드가 트럼프 카드처럼 회전하며 날아가고, 이긴 쪽 과학자의 명언이 떠오른다
 function finale() {
   const w = G.winner, yw = winView(w), win = yw !== false, g = G;
