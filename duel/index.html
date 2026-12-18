@@ -99,7 +99,7 @@ a{color:var(--cool)}
 #hand .card{transition:transform .18s ease,box-shadow .18s ease}
 #hand .card.can:hover{transform:translateY(-6px);box-shadow:0 10px 24px rgba(0,0,0,.6),0 0 16px rgba(255,191,94,.45)}
 .fl.chain{color:#9fe8ff;font-size:15px;font-family:var(--sans);font-weight:700}
-#era .sumb.fcb{max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;color:#cfe0ff;border-color:rgba(140,200,255,.4)}
+#era .sumb.fcb{font:inherit;font-size:11.5px;cursor:pointer;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;color:#cfe0ff;border-color:rgba(140,200,255,.4)}
 #era .sumb{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;font-size:11.5px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--muted)}
 #era .nx{font-style:normal}
 @media (max-width:720px){#era .nx,#era .left{display:none}#era .sumb{margin-left:5px;padding:1px 5px}#era .sumb.fcb{max-width:34vw}#era{padding:5px 8px}}
@@ -1846,7 +1846,7 @@ const lawUp = (p, id) => P(p).S.some(s => s && !s.down && s.id === id);
 const countUp = (p, id) => P(p).B.filter(b => b && !b.down && b.id === id).length;
 
 function atkOf(p, b) {
-  const c = D(b.id); let v = c.a + (b.ba || 0) + (b.ta || 0) - 500 * (b.rush || 0);
+  const c = D(b.id); let v = Math.max(c.a, b.fa || 0) + (b.ba || 0) + (b.ta || 0) - 500 * (b.rush || 0);
   const E = curEra(); if (E && E.atk) v += E.atk(c);
   if (c.t === 'life') v += 300 * countUp(p, 'sun');
   if (c.t === 'cel') v += 300 * P(p).B.filter(x => x && x !== b && !x.down && x.id === 'galaxy').length;
@@ -1868,7 +1868,7 @@ function atkOf(p, b) {
   return Math.max(0, v);
 }
 function defOf(p, b) {
-  const c = D(b.id); let v = c.d + (b.bd || 0) - 300 * (b.rush || 0);
+  const c = D(b.id); let v = Math.max(c.d, b.fd || 0) + (b.bd || 0) - 300 * (b.rush || 0);
   { const E = curEra(); if (E && E.def) v += E.def(c); }
   if (c.t === 'life') v += 300 * countUp(p, 'coral');
   if (lawUp(p, 'dark')) v += 300;
@@ -2230,6 +2230,8 @@ async function doEvolve(p, src, srcI, z) {
   nb.tin = base.tin; nb.att = base.att; nb.evo = true; nb.pc = true;
   // 급격한 진화: 같은 턴에 두 번째 이후로 진화하면 공격력 −500, 수비력 −300이 쌓인다 (이 개체가 남아 있는 동안 계속)
   nb.rush = (base.rush || 0) + (base.evo ? 1 : 0);
+  // 진화 보정: 진화한 모습의 기본 공격력·수비력은 진화 원본보다 낮아지지 않는다 (진화하면 적어도 손해는 없다)
+  nb.fa = Math.max(base.fa || 0, D(base.id).a); nb.fd = Math.max(base.fd || 0, D(base.id).d);
   log(`${me.name}: ${NM(base.id)} → ${NM(inst.id)} 진화!`, `${me.name}: ${NM(base.id)} evolved into ${NM(inst.id)}!`);
   if (base.evo) { floatAt(slotEl(p, 'B', z), tt('급격한 진화', 'Rapid evolution'), 'dmg'); log(`급격한 진화: ${NM(inst.id)} 공격력 −500, 수비력 −300 (누적 ${nb.rush})`, `Rapid evolution: ${NM(inst.id)} −500 ATK, −300 DEF (stack ${nb.rush})`); }
   banner(NM(inst.id), tt('진화', 'Evolution'), inst.id);
@@ -2407,6 +2409,17 @@ function fcText(fc) {
   if (fc.flux >= 0) { const f = FLUX[fc.flux], who = fc.t === G.turn + 1 ? P(opp(G.cur)).name : ''; xs.push(`${f[L][0]}${who ? ` → ${who}` : ''}`); }
   return xs.length ? xs.join(' · ') : tt('잠잠함', 'calm');
 }
+// 예보 설명: 다음 턴 시작에 무엇이 누구에게 어떻게 일어나는지
+function fcDetail(fc) {
+  if (!fc) return '';
+  const who = fc.t === G.turn + 1 ? P(opp(G.cur)).name : fc.t === G.turn ? P(G.cur).name : '';
+  const xs = [];
+  if (fc.meteor) xs.push(`<li><b>🌠 ${tt('운석 충돌', 'Meteor impact')}</b>: ${tt('다음 턴이 시작될 때 양쪽 필드의 개체 중 무작위 1장(뒷면 포함)이 공격력·수비력 −500을 영구히 받습니다. 누구 것이 맞을지는 모릅니다.', 'When the next turn starts, one random entity on either field (face-down included) permanently loses 500 ATK and 500 DEF. Either side may be hit.')}</li>`);
+  if (fc.decay) xs.push(`<li><b>🫧 ${tt('진공 붕괴 거품', 'Vacuum bubble')}</b>: ${tt('다음 턴이 시작될 때 양쪽 앞면 개체 중 공격력이 가장 높은 1장이 지워집니다(효과 파괴). 가장 센 개체를 뒷면으로 두거나, 다른 개체를 더 세게 만들면 피할 수 있습니다.', 'When the next turn starts, the face-up entity with the highest ATK on either field is erased (destroyed by effect). Keep your strongest face-down, or make another entity stronger, to dodge it.')}</li>`);
+  if (fc.flux >= 0) { const f = FLUX[fc.flux]; xs.push(`<li><b>${f.good ? '✨' : '⚠'} ${tt('우주 변수', 'Cosmic variable')} · ${esc(f[L][0])}</b>: ${esc(f[L][1])}${who ? ` <span style="color:var(--muted)">(${tt(`${esc(who)}의 턴 시작에 적용`, `applies as ${esc(who)}'s turn starts`)}${f.good ? tt(', 그 사람에게 이로움', ', good for them') : ''})</span>` : ''}</li>`); }
+  return xs.length ? `<ul>${xs.join('')}</ul>` : `<p>${tt('잠잠함: 다음 턴에는 운석도, 진공 붕괴도, 우주 변수도 없습니다.', 'Calm: no meteor, vacuum bubble or cosmic variable next turn.')}</p>`;
+}
+function showForecast() { if (!G || !G.fc) return; openDlg(`<h2>🔭 ${tt('다음 턴 예보', 'Next turn forecast')}</h2>${fcDetail(G.fc)}<p style="color:var(--muted);font-size:13px">${tt('예보는 한 턴 먼저 정해집니다. 미리 수비로 돌리거나, 카드를 아끼거나, 몰아치는 식으로 대비하세요.', 'The forecast is decided one turn early, so you can prepare: switch to Defense, hold cards back, or go all in.')}</p><div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`); }
 async function startTurn() {
   if (G.over) return;
   G.turn++; G.cur = opp(G.cur); G.noBattle = false;
@@ -2715,7 +2728,7 @@ function render() {
   if (!G.handoff) { P(0).fresh = 0; P(1).fresh = 0; }
   const e = eraOf(Math.max(1, G.turn)), E = eraAt(G.turn);
   const left = eraEnd(e) - G.turn;
-  $('era').innerHTML = `<b>${esc(E[L][0])}</b> · ${tt('턴', 'Turn')} ${G.turn}${isFinite(left) ? ` <span class="left" style="color:var(--muted)">(${tt(`${left + 1}턴 남음`, `${left + 1} left`)})</span>` : ''}<span class="sumb">${tt('소환', 'Summons')} ${P(G.cur).sumLeft}</span>${G.fc && G.fc.t > G.turn ? `<span class="sumb fcb" title="${tt('다음 턴 예보', 'Next turn forecast')}">${tt('예보', 'Next')}: ${esc(fcText(G.fc))}</span>` : ''}`;
+  $('era').innerHTML = `<b>${esc(E[L][0])}</b> · ${tt('턴', 'Turn')} ${G.turn}${isFinite(left) ? ` <span class="left" style="color:var(--muted)">(${tt(`${left + 1}턴 남음`, `${left + 1} left`)})</span>` : ''}<span class="sumb">${tt('소환', 'Summons')} ${P(G.cur).sumLeft}</span>${G.fc && G.fc.t > G.turn ? `<button type="button" class="sumb fcb" data-fc title="${tt('눌러서 예보 설명 보기', 'Tap for what the forecast does')}">🔭 ${tt('예보', 'Next')}: ${esc(fcText(G.fc))} ›</button>` : ''}`;
   $('era').title = E[L][1];
   const myTurn = !ctrl(G.cur) && !G.over;
   $('bEnd').textContent = tt('턴 종료', 'End turn');
@@ -3097,7 +3110,7 @@ function rulesHTML() {
   <tr><td><b>Normal Summon</b></td><td>Once per turn by default (some eras, card effects such as Early Fish, and cosmic variables add more). Level 1–4 entities go straight onto an empty zone in Attack position.</td></tr>
   <tr><td><b>Set</b></td><td>Instead of a Normal Summon, place a Level 1–4 entity face-down in Defense position. Your opponent cannot see it. From your next turn you can flip it face-up into Attack position.</td></tr>
   <tr><td><b>Collapse Summon</b></td><td>Also uses your Normal Summon. Level 5–6 needs 1 of your entities as material, Level 7+ needs 2. The materials go to your discard pile, like a gas cloud collapsing into a star. Hydrogen Cloud and Primordial Soup draw you a card when used as material. The Dyson Sphere needs a star among its materials.</td></tr>
-  <tr><td><b>Evolution</b></td><td>Place a card from your hand on top of the entity it evolves from (written on the card). The base must be face-up (it may have arrived this turn). An entity may evolve again in the same turn, but each extra Evolution that turn adds <b>Rapid Evolution</b>: −500 ATK and −300 DEF, which stays while the entity is on the field. Evolution does <b>not</b> use your Normal Summon, needs no materials, and keeps the cards beneath (shown as +1, +2 …). The new form can still attack if the base had not attacked yet. Quasar, FTL, Time-Machine and Truman Show can only appear by Evolution.</td></tr><tr><td><b>Inheritance</b></td><td>A card with no effect of its own on Evolution (Sun, Pulsar, Early Mammal, FTL Civilization) <b>inherits</b> instead: it picks 1 effect of the card it evolved from. An effect that triggers on appearing resolves right away; any other effect stays with the card while it is on the field. FTL Civilization can only take Orbital Reconnaissance, because two attacks that ignore blockers would end the game too fast.</td></tr>
+  <tr><td><b>Evolution</b></td><td>Place a card from your hand on top of the entity it evolves from (written on the card). The base must be face-up (it may have arrived this turn). An entity may evolve again in the same turn, but each extra Evolution that turn adds <b>Rapid Evolution</b>: −500 ATK and −300 DEF, which stays while the entity is on the field. <b>Evolution floor</b>: an evolved form's base ATK and DEF never drop below its base's (e.g. Red Giant 2100/1800 → White Dwarf 1200/2300 becomes 2100/2300), so evolving never costs stats and always adds the new card's effects. Evolution does <b>not</b> use your Normal Summon, needs no materials, and keeps the cards beneath (shown as +1, +2 …). The new form can still attack if the base had not attacked yet. Quasar, FTL, Time-Machine and Truman Show can only appear by Evolution.</td></tr><tr><td><b>Inheritance</b></td><td>A card with no effect of its own on Evolution (Sun, Pulsar, Early Mammal, FTL Civilization) <b>inherits</b> instead: it picks 1 effect of the card it evolved from. An effect that triggers on appearing resolves right away; any other effect stays with the card while it is on the field. FTL Civilization can only take Orbital Reconnaissance, because two attacks that ignore blockers would end the game too fast.</td></tr>
   <tr><td><b>Fusion</b></td><td>Cards marked [Fusion] combine two of your cards into a stronger one. Stellar Nucleosynthesis fuses 2 stars into a Level 7+ Celestial from your deck, Endosymbiosis fuses 2 Life cards into a Level 5 or lower Life entity, Kilonova merges 2 neutron stars into a Black Hole. The Galactic Empire can only be Collapse-summoned from 2 Civilizations. Materials are taken from your hand first, then your weakest face-up entities.</td></tr>
   <tr><td><b>Special summon</b></td><td>Some effects bring entities out of the deck or discard pile (White Hole, Prokaryote, Panspermia). These are free and do not count as your Normal Summon.</td></tr></table>
   <h3>Positions</h3><ul><li><b>Attack position</b> (upright): can attack, and battles with its ATK.</li>
@@ -3149,7 +3162,7 @@ function rulesHTML() {
   <tr><td><b>일반 소환</b></td><td>기본 턴마다 1번(일부 시대·원시 어류 같은 카드 효과·우주 변수로 늘어남). 레벨 1–4 개체를 빈칸에 공격 표시로 냅니다.</td></tr>
   <tr><td><b>세트</b></td><td>일반 소환 대신 레벨 1–4 개체를 뒷면 수비 표시로 놓습니다. 상대는 무엇인지 모릅니다. 다음 턴부터 앞면으로 뒤집어 공격 표시로 바꿀 수 있습니다.</td></tr>
   <tr><td><b>응축 소환</b></td><td>이것도 일반 소환 1번을 씁니다. 레벨 5–6은 내 개체 1장, 레벨 7 이상은 2장을 재료로 버림 더미에 보내고 냅니다. 가스 구름이 뭉쳐 별이 되는 것과 같습니다. 수소 구름과 원시 수프는 재료로 쓰이면 카드 1장을 뽑게 해 줍니다. 다이슨 구는 재료 중에 별이 있어야 합니다.</td></tr>
-  <tr><td><b>진화</b></td><td>손의 카드를 그 진화 원본(카드에 적혀 있음) 위에 올립니다. 원본은 앞면이어야 합니다(나온 그 턴에도 됨). 한 개체가 같은 턴에 여러 번 진화할 수도 있지만, 두 번째부터는 진화할 때마다 <b>급격한 진화</b> 페널티(공격력 −500, 수비력 −300)가 쌓이고 그 개체가 필드에 있는 동안 계속됩니다. 진화는 일반 소환 횟수를 쓰지 <b>않고</b> 재료도 필요 없으며, 아래 깔린 카드는 그대로 남습니다(+1, +2 …로 표시). 원본이 아직 공격하지 않았다면 진화한 뒤에도 공격할 수 있습니다. 퀘이사·초광속·타임머신·트루먼 쇼 문명은 진화로만 나옵니다.</td></tr><tr><td><b>계승</b></td><td>진화로 등장할 때 따로 발동하는 효과가 없는 카드(태양·펄서·원시 포유류·초광속 문명)는 대신 <b>계승</b>합니다. 바로 전 단계 카드의 효과 1개를 골라 물려받아요. 등장할 때 발동하는 효과면 지금 바로 한 번 발동하고, 그 밖의 효과는 필드에 있는 동안 계속 가집니다. 초광속 문명은 궤도 정찰만 물려받을 수 있습니다(막는 개체를 무시하는 공격을 두 번 하면 판이 너무 빨리 끝나서).</td></tr>
+  <tr><td><b>진화</b></td><td>손의 카드를 그 진화 원본(카드에 적혀 있음) 위에 올립니다. 원본은 앞면이어야 합니다(나온 그 턴에도 됨). 한 개체가 같은 턴에 여러 번 진화할 수도 있지만, 두 번째부터는 진화할 때마다 <b>급격한 진화</b> 페널티(공격력 −500, 수비력 −300)가 쌓이고 그 개체가 필드에 있는 동안 계속됩니다. <b>진화 보정</b>: 진화한 모습의 기본 공격력·수비력은 진화 원본보다 낮아지지 않습니다(예: 적색 거성 2100/1800 → 백색왜성 1200/2300은 2100/2300으로). 그래서 진화는 수치로 손해가 없고, 새 효과를 얻는 만큼 이득입니다. 진화는 일반 소환 횟수를 쓰지 <b>않고</b> 재료도 필요 없으며, 아래 깔린 카드는 그대로 남습니다(+1, +2 …로 표시). 원본이 아직 공격하지 않았다면 진화한 뒤에도 공격할 수 있습니다. 퀘이사·초광속·타임머신·트루먼 쇼 문명은 진화로만 나옵니다.</td></tr><tr><td><b>계승</b></td><td>진화로 등장할 때 따로 발동하는 효과가 없는 카드(태양·펄서·원시 포유류·초광속 문명)는 대신 <b>계승</b>합니다. 바로 전 단계 카드의 효과 1개를 골라 물려받아요. 등장할 때 발동하는 효과면 지금 바로 한 번 발동하고, 그 밖의 효과는 필드에 있는 동안 계속 가집니다. 초광속 문명은 궤도 정찰만 물려받을 수 있습니다(막는 개체를 무시하는 공격을 두 번 하면 판이 너무 빨리 끝나서).</td></tr>
   <tr><td><b>결합</b></td><td>[결합]이 붙은 카드는 내 카드 2장을 합쳐 더 강한 카드를 냅니다. 항성 핵합성은 별 2장으로 덱의 레벨 7 이상 천체를, 세포 내 공생은 생명 카드 2장으로 덱의 레벨 5 이하 생명을, 킬로노바는 중성자별 2장으로 블랙홀을 불러냅니다. 은하 제국은 문명 2장을 응축 재료로 해야만 나옵니다. 재료는 손패에서 먼저, 그다음 필드의 약한 앞면 개체에서 씁니다.</td></tr>
   <tr><td><b>특수 소환</b></td><td>화이트홀·원핵세포·범종설 같은 효과는 덱이나 버림 더미에서 개체를 불러냅니다. 일반 소환 횟수를 쓰지 않습니다.</td></tr></table>
   <h3>표시 형식</h3><ul><li><b>공격 표시</b>(세로): 공격할 수 있고, 공격력으로 싸웁니다.</li>
@@ -3468,7 +3481,7 @@ $('bSpd').onclick = () => { RSPD = RSPD >= 4 ? 1 : RSPD * 2; render(); };
 $('tRec').onclick = () => showRecs();
 $('bQuit').onclick = () => { openDlg(`<h2>${tt('대전을 끝낼까요?', 'Leave this duel?')}</h2><div class="acts"><button class="btn bad" data-q>${tt('나가기', 'Leave')}</button><button class="btn" data-x>${tt('계속하기', 'Keep playing')}</button></div>`); $('dlg').querySelector('[data-q]').onclick = () => { closeDlg(); toTitle(); }; };
 $('bEnd').onclick = async () => { if (G && !G.busy && !ctrl(G.cur) && !G.over) { G.busy = true; render(); await fingerSnap(); if (G.over) return; recIn({ t: 'op', d: ['end'] }); if (G.mode === 'net') netSend({ t: 'op', d: ['end'] }); endTurn(); } };
-$('era').onclick = () => { const E = eraAt(G.turn); openDlg(`<h2>${esc(E[L][0])}</h2><p>${esc(E[L][1])}</p><h3>${tt('이번 판의 시대 순서', 'Eras in this game')}</h3><table>${G.eras.map((k, i) => `<tr${eraOf(Math.max(1, G.turn)) === i ? ' style="background:rgba(255,191,94,.12)"' : ''}><td>${ERA_TURNS[i]}</td><td><b>${esc(ERA_POOL[k][L][0])}</b></td><td>${esc(ERA_POOL[k][L][1])}</td></tr>`).join('')}</table><h3>${tt('다음 턴 예보', 'Next turn forecast')}</h3><p>${esc(fcText(G.fc))}. ${tt('운석·진공 붕괴·우주 변수는 한 턴 먼저 정해져 여기 보입니다. 미리 수비로 돌리거나, 아끼거나, 몰아치는 식으로 대비하세요.', 'Meteors, vacuum bubbles and cosmic variables are decided one turn early and shown here, so you can prepare: switch to Defense, hold cards back, or go all in.')}</p><p>${tt(`남은 소환: ${P(G.cur).sumLeft}회`, `Summons left: ${P(G.cur).sumLeft}`)}</p><div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`); };
+$('era').onclick = e => { if (e.target.closest('[data-fc]')) { showForecast(); return; } const E = eraAt(G.turn); openDlg(`<h2>${esc(E[L][0])}</h2><p>${esc(E[L][1])}</p><h3>${tt('이번 판의 시대 순서', 'Eras in this game')}</h3><table>${G.eras.map((k, i) => `<tr${eraOf(Math.max(1, G.turn)) === i ? ' style="background:rgba(255,191,94,.12)"' : ''}><td>${ERA_TURNS[i]}</td><td><b>${esc(ERA_POOL[k][L][0])}</b></td><td>${esc(ERA_POOL[k][L][1])}</td></tr>`).join('')}</table><h3>${tt('다음 턴 예보', 'Next turn forecast')}</h3>${fcDetail(G.fc)}<p>${tt(`남은 소환: ${P(G.cur).sumLeft}회`, `Summons left: ${P(G.cur).sumLeft}`)}</p><div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`); };
 $('pickNo').onclick = () => { G.pick = null; $('pick').hidden = true; render(); document.querySelectorAll('.slot').forEach(e => e.classList.remove('ok', 'chosen')); };
 $('ov').onclick = e => { if (e.target === $('ov') && $('ov').dataset.cl) closeDlg(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('ov').hidden && $('ov').dataset.cl) closeDlg(); else if (G && G.pick) $('pickNo').onclick(); else if (!$('gal').hidden) { $('gal').hidden = true; renderTitle(); } } if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.h != null) { e.preventDefault(); e.target.click(); } });
