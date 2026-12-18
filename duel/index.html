@@ -154,9 +154,10 @@ a{color:var(--cool)}
 .dk[aria-pressed=true]{border-color:var(--accent);background:rgba(255,191,94,.1)}
 .dk .sw{width:14px;height:14px;border-radius:50%;flex:none}
 .dk small{display:block;color:var(--muted);font-size:12.5px}
-.scis{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.sb{text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line);border-left:3px solid var(--sc,#888);background:rgba(255,255,255,.03);min-height:48px;color:var(--text)}
-.sb b{display:block;font-size:13.5px}.sb small{display:block;color:var(--muted);font-size:11.5px;line-height:1.35;margin-top:2px}
+.scis{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.sb{text-align:left;padding:6px 8px;border-radius:8px;border:1px solid var(--line);border-left:3px solid var(--sc,#888);background:rgba(255,255,255,.03);min-height:38px;color:var(--text)}
+.sb b{display:flex;align-items:center;gap:6px;font-size:11px}.sb small{display:block;color:var(--muted);font-size:9.5px;line-height:1.35;margin-top:2px}
+.sbio{margin-left:auto;flex:none;font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px;border:1px solid var(--sc,#888);color:var(--sc,#ccc);background:rgba(0,0,0,.25);cursor:pointer}
 .sb[aria-pressed=true]{border-color:var(--sc,var(--accent));background:rgba(255,255,255,.08);box-shadow:0 0 0 1px var(--sc,var(--accent)) inset}
 .scid{border:1px solid var(--line);border-left:3px solid var(--sc,#888);border-radius:10px;padding:10px 12px;margin-top:8px;background:rgba(255,255,255,.03);font-size:13.5px;line-height:1.5}
 .scid .scn{font-weight:700;font-size:15.5px;color:var(--sc,var(--text))}.scid .scs{color:var(--muted);font-size:12px;margin-bottom:4px}.scid p{margin:6px 0 0}.scid .cdt{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
@@ -702,6 +703,28 @@ const QUOTE = {
   leakey: ['인류의 이야기는 땅속에 묻혀 있다. 우리는 그것을 파낼 뿐이다.', 'The human story lies buried in the ground. We only dig it out.', 1],
   sagan: ['우리는 우주가 스스로를 알아가는 하나의 방식이다.', 'We are a way for the cosmos to know itself.'],
 };
+// 과학자 소개 (과학자 고르기의 '소개' 버튼)
+const BIO = {
+  galileo: ['직접 만든 망원경으로 목성의 위성 4개, 금성의 위상 변화, 달의 산을 처음 관측했다. 지동설을 지지하다 종교 재판을 받았고, 실험과 수학으로 자연을 읽는 근대 과학의 문을 열었다.', 'With telescopes he built himself he first saw Jupiter\'s four large moons, the phases of Venus and the mountains of the Moon. He defended a Sun-centred cosmos, was tried by the Inquisition, and opened the way to science built on experiment and mathematics.'],
+  kepler: ['티코 브라헤의 관측 기록을 분석해 행성 운동의 세 법칙을 찾았다. 행성 궤도가 원이 아니라 타원이라는 사실을 밝혀 뉴턴의 중력 이론으로 가는 길을 놓았다.', 'Working from Tycho Brahe\'s observations he found the three laws of planetary motion, showing that orbits are ellipses rather than circles and laying the road to Newton\'s gravity.'],
+  newton: ['『프린키피아』에서 운동 법칙과 만유인력을 세워, 사과의 낙하와 달의 공전을 같은 법칙으로 설명했다. 미적분을 만들고 빛이 여러 색으로 나뉜다는 것도 보였다.', 'In the Principia he set out the laws of motion and universal gravitation, explaining a falling apple and the orbiting Moon with one law. He also developed calculus and showed that white light splits into colours.'],
+  hubble: ['안드로메다가 우리 은하 밖의 다른 은하임을 보였고, 멀리 있는 은하일수록 빨리 멀어진다는 관계(허블 법칙)를 찾아 팽창하는 우주의 증거를 내놓았다.', 'He showed that Andromeda lies outside our galaxy, and found that more distant galaxies recede faster (Hubble\'s law), the key evidence that the universe is expanding.'],
+  chandra: ['백색왜성이 버틸 수 있는 최대 질량(태양의 약 1.4배, 찬드라세카르 한계)을 계산해, 그보다 무거운 별은 더 붕괴한다는 것을 보였다. 1983년 노벨 물리학상.', 'He calculated the largest mass a white dwarf can hold up (about 1.4 Suns, the Chandrasekhar limit), showing that heavier stellar cores must collapse further. Nobel Prize in Physics, 1983.'],
+};
+Object.assign(BIO, {
+  rubin: ['은하 바깥쪽 별들이 예상보다 훨씬 빨리 도는 것을 측정해, 보이지 않는 질량인 암흑 물질의 존재를 강하게 뒷받침했다. 여성 천문학자의 길을 넓히는 데도 힘썼다.', 'She measured that stars in the outskirts of galaxies orbit far faster than visible matter allows, strong evidence for unseen dark matter. She also worked to open astronomy to women.'],
+  hawking: ['블랙홀도 양자 효과로 빛을 내며 서서히 증발한다는 호킹 복사를 예측했다. 근위축성 측삭 경화증(ALS)과 싸우면서도 연구를 이어 갔고, 『시간의 역사』로 우주론을 대중에게 알렸다.', 'He predicted that black holes slowly glow and evaporate through quantum effects (Hawking radiation). Living with ALS, he kept working and brought cosmology to millions with A Brief History of Time.'],
+  darwin: ['비글호 항해에서 모은 관찰을 바탕으로 『종의 기원』(1859)에서 자연선택에 의한 진화를 제시했다. 모든 생물이 공통 조상에서 갈라져 나왔다는 생각을 과학의 중심에 세웠다.', 'Drawing on observations from the voyage of the Beagle, he set out evolution by natural selection in On the Origin of Species (1859), putting the common descent of all life at the heart of biology.'],
+  mendel: ['수도원 정원에서 완두콩 수천 그루를 교배해 형질이 일정한 비율로 유전된다는 법칙을 찾았다. 생전에는 주목받지 못했지만 1900년에 재발견되어 유전학의 아버지가 되었다.', 'Crossing thousands of pea plants in his monastery garden, he found that traits are inherited in fixed ratios. Ignored in his lifetime, his work was rediscovered in 1900 and made him the father of genetics.'],
+  carson: ['해양생물학자이자 작가. 『침묵의 봄』(1962)에서 DDT 같은 살충제가 생태계를 망가뜨린다고 알려, 현대 환경 운동과 살충제 규제의 계기를 만들었다.', 'Marine biologist and writer. Her Silent Spring (1962) showed how pesticides such as DDT harm whole ecosystems, sparking the modern environmental movement and pesticide regulation.'],
+});
+Object.assign(BIO, {
+  einstein: ['특수·일반 상대성 이론으로 시간과 공간, 중력을 새로 정의했고 E = mc²를 남겼다. 빛이 알갱이(광자)처럼 행동한다는 광전 효과 설명으로 1921년 노벨 물리학상을 받았다.', 'His special and general relativity redefined space, time and gravity and gave us E = mc². He won the 1921 Nobel Prize in Physics for explaining the photoelectric effect with particles of light.'],
+  harari: ['이스라엘의 역사학자. 『사피엔스』에서 인지·농업·과학 혁명을 거친 인류사를 그렸고, 사람이 국가·돈·신화 같은 "공통의 허구"를 함께 믿어서 대규모로 협력한다고 설명했다.', 'Israeli historian. In Sapiens he traced humankind through the cognitive, agricultural and scientific revolutions, arguing that we cooperate at scale by sharing fictions such as nations, money and myths.'],
+  mead: ['사모아와 뉴기니 등에서 현지 조사를 하며, 성장과 성 역할이 문화에 따라 크게 다르다는 것을 보였다. 『사모아의 사춘기』로 인류학을 대중에게 널리 알렸다.', 'Through fieldwork in Samoa and New Guinea she showed how growing up and gender roles vary between cultures. Coming of Age in Samoa made anthropology widely read.'],
+  leakey: ['동아프리카 올두바이 협곡 등을 발굴하며 인류의 기원이 아프리카에 있음을 밝히는 데 앞장섰다. 호모 하빌리스 발견에 참여했고, 구달·포시·갈디카스의 유인원 연구를 이끌었다.', 'Excavating sites such as Olduvai Gorge in East Africa, he led the case that humankind began in Africa. He helped describe Homo habilis and launched the ape studies of Goodall, Fossey and Galdikas.'],
+  sagan: ['행성과학자이자 우주생물학자. 보이저 골든 레코드를 만들고, 「창백한 푸른 점」 사진을 제안했다. 다큐멘터리 『코스모스』로 수억 명에게 과학의 경이를 전했다.', 'Planetary scientist and astrobiologist. He shaped the Voyager Golden Record, proposed the Pale Blue Dot photograph, and shared the wonder of science with hundreds of millions through Cosmos.'],
+});
 // 명언 1: 천문학자들
 Object.assign(QW, {
   galileo: [['자연이라는 책은 수학의 언어로 쓰여 있다.', 'The book of nature is written in the language of mathematics.']],
@@ -764,6 +787,7 @@ addQ(QL, {
 });
 const randSci = not => { const xs = SCI.filter(h => h.id !== not); return xs[Math.floor(Math.random() * xs.length)].id; };
 // 컴퓨터는 자기 덱에 어울리는 과학자 상위 3명 중 1명을 고른다
+function showBio(id) { const h = SCI_BY[id]; if (!h) return; const x = h[L]; openDlg(`<h2 style="color:${h.col}">${esc(x[0])}</h2><p style="color:var(--muted);font-size:13px;margin-top:-4px">${esc(x[1])}</p><p style="line-height:1.65">${esc((BIO[id] || [])[L === 'en' ? 1 : 0] || '')}</p><p style="font-size:13px;color:var(--muted)">${tt('게임 속 능력', 'In this game')}: <b style="color:var(--text)">${esc(x[2])}</b> · <b style="color:var(--text)">${esc(x[4])}</b></p><div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`); }
 function sciFor(list, not) {
   const n = f => Object.entries(list).reduce((a, [id, k]) => a + (f(id) ? k : 0), 0), body = id => ['cel', 'life', 'civ'].includes(D(id).t);
   const sc = { galileo: n(id => D(id).t === 'cel'), kepler: n(id => D(id).t === 'cel') * .8 + 2, newton: n(body) * .45, hubble: 7, chandra: n(id => D(id).tag === 'star') * 1.6,
@@ -3352,8 +3376,9 @@ function renderTitle() {
   $('deckList').innerHTML = decks.map(d => `<button type="button" class="dk" data-d="${d.id}" aria-pressed="${d.id === myDeckId}"><span class="sw" style="background:${d.col}"></span><span><b>${esc(d[L][0])}</b><small>${esc(d[L][1])}</small></span></button>`).join('');
   $('deckList').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { myDeckId = b.dataset.d; try { localStorage.setItem('duel-pick', myDeckId); } catch (e) {} renderTitle(); });
   $('tSciH').textContent = tt('내 과학자 고르기', 'Choose your scientist');
-  $('sciList').innerHTML = SCI.map(h => `<button type="button" class="sb" data-sc="${h.id}" aria-pressed="${h.id === mySci}" style="--sc:${h.col}"><b>${esc(h[L][0])}</b><small>${esc(h[L][2])} · ${esc(h[L][4])}</small></button>`).join('');
+  $('sciList').innerHTML = SCI.map(h => `<button type="button" class="sb" data-sc="${h.id}" aria-pressed="${h.id === mySci}" style="--sc:${h.col}"><b>${esc(h[L][0])}<span class="sbio" role="button" tabindex="0" data-bio="${h.id}">${tt('소개', 'About')}</span></b><small>${esc(h[L][2])} · ${esc(h[L][4])}</small></button>`).join('');
   $('sciInfo').innerHTML = sciInfoHTML(mySci);
+  $('sciList').querySelectorAll('[data-bio]').forEach(x => { const go = e => { e.stopPropagation(); e.preventDefault(); showBio(x.dataset.bio); }; x.onclick = go; x.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') go(e); }; });
   $('sciList').querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { mySci = b.dataset.sc; try { localStorage.setItem('duel-sci', mySci); } catch (e) {} $('sciList').querySelectorAll('[data-sc]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sc === mySci)); $('sciInfo').innerHTML = sciInfoHTML(mySci); });
   $('tAI').textContent = tt('컴퓨터와 대전', 'Play vs computer');
   $('tHot').textContent = tt('2인 대전 (한 기기)', '2 players (one device)');
