@@ -288,6 +288,15 @@ a{color:var(--cool)}
 #fin.lose .fq{background-image:linear-gradient(180deg,#ffffff,#c4c9d2 55%,#8a909c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(200,205,220,.3))}
 #fin.lose .fw{color:#b8bec8}
 .rname{display:flex;gap:8px;margin:4px 0 10px}.rname input{flex:1;min-width:0;min-height:40px;border-radius:8px;background:#121a2c;color:var(--text);border:1px solid var(--line);padding:4px 10px;font:inherit;font-size:16px}.rec .rn{display:block;color:var(--accent);font-size:14px}
+.rsplit{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;grid-column:1/-1;align-self:stretch}.rsplit .btn{width:100%}
+.rush{position:absolute;top:-4px;left:-4px;font:700 9.5px/1 var(--mono);background:#3a1010;border:1px solid var(--bad);color:#ffb0a0;border-radius:999px;padding:2px 4px;z-index:2}
+.tree{font-size:13.5px}.tree h3{margin:14px 0 4px}.tree ul{list-style:none;margin:0;padding:0 0 0 16px}.tree>ul{padding-left:0}
+.tree li{position:relative;padding:3px 0 3px 16px}.tree>ul>li{padding-left:0}
+.tree li::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:1.5px solid #3a4866}.tree li:last-child::before{bottom:auto;height:17px}
+.tree li::after{content:"";position:absolute;left:0;top:17px;width:13px;border-top:1.5px solid #3a4866}.tree>ul>li::before,.tree>ul>li::after{display:none}
+.tn{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 10px;border-radius:999px;background:#101828;border:1.5px solid var(--tc);color:var(--text);font:inherit;font-size:13.5px;cursor:pointer}
+.tn small{color:var(--muted);font-family:var(--mono);font-size:11px}.tn i{font-style:normal;color:var(--tc);font-size:11px}.tn.fork{box-shadow:0 0 0 3px color-mix(in srgb,var(--tc) 22%,transparent)}
+.tree .join{color:var(--muted);font-size:12px;margin-left:2px}.tree .seg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px}.tree .ar{color:var(--muted);font-size:12px;padding:0 2px}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
 </style>
 </head>
@@ -344,7 +353,7 @@ a{color:var(--cool)}
         <h3 id="tHowH"></h3>
         <div id="tHow" style="font-size:14.5px;color:#cfd6e6"></div>
         <div class="mode">
-          <button class="btn" id="tRules"></button>
+          <div class="rsplit"><button class="btn" id="tRules"></button><button class="btn" id="tTree"></button></div>
           <button class="btn" id="tGal"></button>
           <button class="btn" id="tRec"></button>
         </div>
@@ -1837,7 +1846,7 @@ const lawUp = (p, id) => P(p).S.some(s => s && !s.down && s.id === id);
 const countUp = (p, id) => P(p).B.filter(b => b && !b.down && b.id === id).length;
 
 function atkOf(p, b) {
-  const c = D(b.id); let v = c.a + (b.ba || 0) + (b.ta || 0);
+  const c = D(b.id); let v = c.a + (b.ba || 0) + (b.ta || 0) - 500 * (b.rush || 0);
   const E = curEra(); if (E && E.atk) v += E.atk(c);
   if (c.t === 'life') v += 300 * countUp(p, 'sun');
   if (c.t === 'cel') v += 300 * P(p).B.filter(x => x && x !== b && !x.down && x.id === 'galaxy').length;
@@ -1859,7 +1868,7 @@ function atkOf(p, b) {
   return Math.max(0, v);
 }
 function defOf(p, b) {
-  const c = D(b.id); let v = c.d + (b.bd || 0);
+  const c = D(b.id); let v = c.d + (b.bd || 0) - 300 * (b.rush || 0);
   { const E = curEra(); if (E && E.def) v += E.def(c); }
   if (c.t === 'life') v += 300 * countUp(p, 'coral');
   if (lawUp(p, 'dark')) v += 300;
@@ -2219,7 +2228,10 @@ async function doEvolve(p, src, srcI, z) {
   const me = P(p), base = me.B[z], inst = src === 'hand' ? me.hand.splice(srcI, 1)[0] : me.deck.splice(srcI, 1)[0];
   const nb = place(p, z, inst, { under: [...base.under, { u: base.u, id: base.id }] });
   nb.tin = base.tin; nb.att = base.att; nb.evo = true; nb.pc = true;
+  // 급격한 진화: 같은 턴에 두 번째 이후로 진화하면 공격력 −500, 수비력 −300이 쌓인다 (이 개체가 남아 있는 동안 계속)
+  nb.rush = (base.rush || 0) + (base.evo ? 1 : 0);
   log(`${me.name}: ${NM(base.id)} → ${NM(inst.id)} 진화!`, `${me.name}: ${NM(base.id)} evolved into ${NM(inst.id)}!`);
+  if (base.evo) { floatAt(slotEl(p, 'B', z), tt('급격한 진화', 'Rapid evolution'), 'dmg'); log(`급격한 진화: ${NM(inst.id)} 공격력 −500, 수비력 −300 (누적 ${nb.rush})`, `Rapid evolution: ${NM(inst.id)} −500 ATK, −300 DEF (stack ${nb.rush})`); }
   banner(NM(inst.id), tt('진화', 'Evolution'), inst.id);
   await afterSummon(p, z, 'evolve');
   if (src === 'deck') shuffle(me.deck);
@@ -2237,7 +2249,7 @@ function canSummon(p, hi) {
 function evoTargets(p, hi, ignoreTurn) {
   const id = (typeof hi === 'string') ? hi : P(p).hand[hi].id, from = fromsOf(id);
   if (!from.length) return [];
-  return bodiesOf(p).filter(x => from.includes(x.b.id) && !x.b.down && (ignoreTurn || !x.b.evo)).map(x => x.z);
+  return bodiesOf(p).filter(x => from.includes(x.b.id) && !x.b.down).map(x => x.z);
 }
 
 /* ───────── 법칙 ───────── */
@@ -2513,7 +2525,7 @@ async function aiTurn(p) {
   const evoPhase = async () => { for (let guard = 0; guard < 4; guard++) {
     const opts = [];
     me.hand.forEach((c, hi) => { if (isBody(c.id)) evoTargets(p, hi).forEach(z => opts.push({ hi, z, lv: D(c.id).lv })); });
-    const o1 = best(opts.filter(x => !WIPE[me.hand[x.hi].id] || WIPE[me.hand[x.hi].id](p, [x.z]) > -400), x => x.lv); if (!o1 || G.over || slip()) break;
+    const o1 = best(opts.filter(x => (!WIPE[me.hand[x.hi].id] || WIPE[me.hand[x.hi].id](p, [x.z]) > -400) && (!me.B[x.z].evo || D(me.hand[x.hi].id).a - 500 * ((me.B[x.z].rush || 0) + 1) > atkOf(p, me.B[x.z]) + 300)), x => x.lv); if (!o1 || G.over || slip()) break;
     await doEvolve(p, 'hand', o1.hi, o1.z); await step();
   } };
   await evoPhase();
@@ -2742,7 +2754,7 @@ function bodyHTML(p, b, z, mine) {
   if (b.down) return cardHTML(b.id, { back: true, cls: 'def', attr: '' });
   const ready = mine && G.cur === p && !G.busy && !ctrl(p) && canAttack(p, z);
   const spent = G.cur === p && b.att >= maxAtt(b) && b.pos === 'atk';
-  return cardHTML(b.id, { atk: atkOf(p, b), def: defOf(p, b), cls: (b.pos === 'def' ? 'def' : '') + (ready ? ' ready' : '') + (spent ? ' spent' : '') }) + (b.under.length ? `<span class="under" title="${tt('진화 단계', 'Evolution stages')}">+${b.under.length}</span>` : '');
+  return cardHTML(b.id, { atk: atkOf(p, b), def: defOf(p, b), cls: (b.pos === 'def' ? 'def' : '') + (ready ? ' ready' : '') + (spent ? ' spent' : '') }) + (b.under.length ? `<span class="under" title="${tt('진화 단계', 'Evolution stages')}">+${b.under.length}</span>` : '') + (b.rush ? `<span class="rush" title="${tt('급격한 진화', 'Rapid Evolution')}">${tt('급', 'R')}×${b.rush}</span>` : '');
 }
 
 /* ───────── 사람의 행동 ───────── */
@@ -2841,7 +2853,7 @@ function onSlot(s, k, z) {
   if (k === 'B') {
     const b = item;
     extra = `<div class="mods">${tt('현재', 'Now')}: ${tt('공격', 'ATK')} ${atkOf(s, b)} · ${tt('수비', 'DEF')} ${defOf(s, b)} · ${b.pos === 'atk' ? tt('공격 표시', 'Attack position') : tt('수비 표시', 'Defense position')}${b.down ? tt(' · 뒷면', ' · face-down') : ''}</div>` +
-      (b.under.length ? `<div class="chain">${tt('진화 단계', 'Evolution')}: ${b.under.map(c => esc(NM(c.id))).join(' → ')} → ${esc(NM(b.id))}</div>` : '') + (b.inh ? `<div class="chain" style="color:var(--accent)">${tt('계승', 'Inherited')} (${esc(NM(b.inh))}): ${esc(fxPart(b.inh, b.inhN, L))}</div>` : '');
+      (b.under.length ? `<div class="chain">${tt('진화 단계', 'Evolution')}: ${b.under.map(c => esc(NM(c.id))).join(' → ')} → ${esc(NM(b.id))}</div>` : '') + (b.rush ? `<div class="chain" style="color:var(--bad)">${tt(`급격한 진화 ×${b.rush}: 공격력 −${500 * b.rush}, 수비력 −${300 * b.rush}`, `Rapid Evolution ×${b.rush}: −${500 * b.rush} ATK, −${300 * b.rush} DEF`)}</div>` : '') + (b.inh ? `<div class="chain" style="color:var(--accent)">${tt('계승', 'Inherited')} (${esc(NM(b.inh))}): ${esc(fxPart(b.inh, b.inhN, L))}</div>` : '');
   } else if (item.down && mine) extra = `<div class="mods">${item.tin < G.turn ? tt('상대 턴에 조건이 맞으면 발동할지 묻습니다.', 'You will be asked to activate it when its condition is met on your opponent\'s turn.') : tt('다음 상대 턴부터 발동할 수 있습니다.', 'Usable from your opponent\'s next turn.')}</div>`;
   showDetail(item.id, acts, extra);
 }
@@ -3040,6 +3052,26 @@ function showLog() {
   const ol = $('dlg').querySelector('ol'); ol.scrollTop = ol.scrollHeight;
 }
 
+/* ───────── 계통도: 진화 경로를 생물 계통수처럼 (위에서 아래로, 갈래가 나뉘는 곳이 분기점) ───────── */
+function showTree() {
+  const kids = {}; RAW.forEach(r => fromsOf(r[0]).forEach(f => (kids[f] = kids[f] || []).push(r[0])));
+  const roots = Object.keys(kids).filter(id => !fromsOf(id).length).sort((a, b) => ({ cel: 0, life: 1, civ: 2 })[D(a).t] - ({ cel: 0, life: 1, civ: 2 })[D(b).t] || D(a).lv - D(b).lv);
+  const seen = new Set();
+  // 갈래 없이 한 줄로 이어지는 구간은 화살표로 한 줄에 잇고, 갈래가 나뉘는 곳에서만 들여 써서 좁은 화면에서도 넘치지 않게 한다
+  const chip = id => { const c = D(id), ks = kids[id] || []; return `<button type="button" class="tn${ks.length > 1 ? ' fork' : ''}" style="--tc:var(--${c.t})" data-v="${id}">${esc(NM(id))} <small>Lv${c.lv}</small>${evoOnly(id) ? `<i>◆</i>` : ''}</button>`; };
+  const node = id => { const seg = []; let cur = id, joined = false;
+    for (;;) { if (seen.has(cur) && (kids[cur] || []).length) { seg.push(chip(cur)); joined = true; break; } seen.add(cur); seg.push(chip(cur)); const ks = kids[cur] || []; if (ks.length !== 1) break; cur = ks[0]; }
+    const ks = joined ? [] : kids[cur] || [];
+    return `<li><div class="seg">${seg.join('<span class="ar">→</span>')}${joined ? `<span class="join">${tt('↑ 위 계통과 합류', '↑ joins the lineage above')}</span>` : ''}</div>${ks.length > 1 ? `<ul>${ks.map(node).join('')}</ul>` : ''}</li>`; };
+  // 생명 → 문명으로 이어지는 큰 줄기를 먼저 그려, 원시 문명 쪽은 "합류"로 표시되게 한다
+  const order = [...roots.filter(r => D(r).t !== 'civ'), ...roots.filter(r => D(r).t === 'civ')];
+  const sec = (t, title, list) => list.length ? `<h3 style="color:var(--${t})">${title}</h3><ul>${list.map(node).join('')}</ul>` : '';
+  openDlg(`<h2>🌳 ${tt('계통도 · 진화 경로', 'Lineage · Evolution paths')}</h2>
+    <p style="color:var(--muted);font-size:13px">${tt('화살표(→)와 가지를 따라갈수록 진화한 모습입니다. 갈래가 나뉘는 카드(테두리가 번진 칩)는 그중 한 모습으로 진화합니다. ◆는 진화로만 나올 수 있는 카드, 칩을 누르면 카드 설명이 열립니다. 한 개체가 같은 턴에 두 번 이상 진화하면 급격한 진화(공격력 −500, 수비력 −300)가 쌓입니다.', 'Follow the arrows (→) and branches to see later forms. Where a line splits (chips with a halo), the card evolves into one of those forms. ◆ marks cards that only appear by Evolution; tap a chip to read the card. Evolving the same entity more than once in a turn stacks Rapid Evolution (−500 ATK, −300 DEF).')}</p>
+    <div class="tree">${sec('cel', tt('천체', 'Celestial'), order.filter(r => D(r).t === 'cel'))}${sec('life', tt('생명 → 문명', 'Life → Civilization'), order.filter(r => D(r).t === 'life'))}${sec('civ', tt('문명', 'Civilization'), order.filter(r => D(r).t === 'civ'))}</div>
+    <div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
+  $('dlg').querySelectorAll('[data-v]').forEach(b => b.onclick = () => showDetail(b.dataset.v, [{ l: '← ' + tt('계통도', 'Lineage'), pri: 1, f: showTree }], ''));
+}
 /* ───────── 규칙 ───────── */
 function rulesHTML() {
   const eraRows = ERA_STAGE.map((st, i) => `<tr><td>${ERA_TURNS[i]}</td><td>${[...new Set(st)].map(k => `<b>${esc(ERA_POOL[k][L][0])}</b>: ${esc(ERA_POOL[k][L][1])}`).join('<br>')}</td></tr>`).join('');
@@ -3065,7 +3097,7 @@ function rulesHTML() {
   <tr><td><b>Normal Summon</b></td><td>Once per turn by default (some eras, card effects such as Early Fish, and cosmic variables add more). Level 1–4 entities go straight onto an empty zone in Attack position.</td></tr>
   <tr><td><b>Set</b></td><td>Instead of a Normal Summon, place a Level 1–4 entity face-down in Defense position. Your opponent cannot see it. From your next turn you can flip it face-up into Attack position.</td></tr>
   <tr><td><b>Collapse Summon</b></td><td>Also uses your Normal Summon. Level 5–6 needs 1 of your entities as material, Level 7+ needs 2. The materials go to your discard pile, like a gas cloud collapsing into a star. Hydrogen Cloud and Primordial Soup draw you a card when used as material. The Dyson Sphere needs a star among its materials.</td></tr>
-  <tr><td><b>Evolution</b></td><td>Place a card from your hand on top of the entity it evolves from (written on the card). The base must be face-up (it may have arrived this turn), and each entity evolves at most once per turn. Evolution does <b>not</b> use your Normal Summon, needs no materials, and keeps the cards beneath (shown as +1, +2 …). The new form can still attack if the base had not attacked yet. Quasar, FTL, Time-Machine and Truman Show can only appear by Evolution.</td></tr><tr><td><b>Inheritance</b></td><td>A card with no effect of its own on Evolution (Sun, Pulsar, Early Mammal, FTL Civilization) <b>inherits</b> instead: it picks 1 effect of the card it evolved from. An effect that triggers on appearing resolves right away; any other effect stays with the card while it is on the field. FTL Civilization can only take Orbital Reconnaissance, because two attacks that ignore blockers would end the game too fast.</td></tr>
+  <tr><td><b>Evolution</b></td><td>Place a card from your hand on top of the entity it evolves from (written on the card). The base must be face-up (it may have arrived this turn). An entity may evolve again in the same turn, but each extra Evolution that turn adds <b>Rapid Evolution</b>: −500 ATK and −300 DEF, which stays while the entity is on the field. Evolution does <b>not</b> use your Normal Summon, needs no materials, and keeps the cards beneath (shown as +1, +2 …). The new form can still attack if the base had not attacked yet. Quasar, FTL, Time-Machine and Truman Show can only appear by Evolution.</td></tr><tr><td><b>Inheritance</b></td><td>A card with no effect of its own on Evolution (Sun, Pulsar, Early Mammal, FTL Civilization) <b>inherits</b> instead: it picks 1 effect of the card it evolved from. An effect that triggers on appearing resolves right away; any other effect stays with the card while it is on the field. FTL Civilization can only take Orbital Reconnaissance, because two attacks that ignore blockers would end the game too fast.</td></tr>
   <tr><td><b>Fusion</b></td><td>Cards marked [Fusion] combine two of your cards into a stronger one. Stellar Nucleosynthesis fuses 2 stars into a Level 7+ Celestial from your deck, Endosymbiosis fuses 2 Life cards into a Level 5 or lower Life entity, Kilonova merges 2 neutron stars into a Black Hole. The Galactic Empire can only be Collapse-summoned from 2 Civilizations. Materials are taken from your hand first, then your weakest face-up entities.</td></tr>
   <tr><td><b>Special summon</b></td><td>Some effects bring entities out of the deck or discard pile (White Hole, Prokaryote, Panspermia). These are free and do not count as your Normal Summon.</td></tr></table>
   <h3>Positions</h3><ul><li><b>Attack position</b> (upright): can attack, and battles with its ATK.</li>
@@ -3117,7 +3149,7 @@ function rulesHTML() {
   <tr><td><b>일반 소환</b></td><td>기본 턴마다 1번(일부 시대·원시 어류 같은 카드 효과·우주 변수로 늘어남). 레벨 1–4 개체를 빈칸에 공격 표시로 냅니다.</td></tr>
   <tr><td><b>세트</b></td><td>일반 소환 대신 레벨 1–4 개체를 뒷면 수비 표시로 놓습니다. 상대는 무엇인지 모릅니다. 다음 턴부터 앞면으로 뒤집어 공격 표시로 바꿀 수 있습니다.</td></tr>
   <tr><td><b>응축 소환</b></td><td>이것도 일반 소환 1번을 씁니다. 레벨 5–6은 내 개체 1장, 레벨 7 이상은 2장을 재료로 버림 더미에 보내고 냅니다. 가스 구름이 뭉쳐 별이 되는 것과 같습니다. 수소 구름과 원시 수프는 재료로 쓰이면 카드 1장을 뽑게 해 줍니다. 다이슨 구는 재료 중에 별이 있어야 합니다.</td></tr>
-  <tr><td><b>진화</b></td><td>손의 카드를 그 진화 원본(카드에 적혀 있음) 위에 올립니다. 원본은 앞면이어야 하고(나온 그 턴에도 됨), 개체마다 한 턴에 한 번만 진화합니다. 진화는 일반 소환 횟수를 쓰지 <b>않고</b> 재료도 필요 없으며, 아래 깔린 카드는 그대로 남습니다(+1, +2 …로 표시). 원본이 아직 공격하지 않았다면 진화한 뒤에도 공격할 수 있습니다. 퀘이사·초광속·타임머신·트루먼 쇼 문명은 진화로만 나옵니다.</td></tr><tr><td><b>계승</b></td><td>진화로 등장할 때 따로 발동하는 효과가 없는 카드(태양·펄서·원시 포유류·초광속 문명)는 대신 <b>계승</b>합니다. 바로 전 단계 카드의 효과 1개를 골라 물려받아요. 등장할 때 발동하는 효과면 지금 바로 한 번 발동하고, 그 밖의 효과는 필드에 있는 동안 계속 가집니다. 초광속 문명은 궤도 정찰만 물려받을 수 있습니다(막는 개체를 무시하는 공격을 두 번 하면 판이 너무 빨리 끝나서).</td></tr>
+  <tr><td><b>진화</b></td><td>손의 카드를 그 진화 원본(카드에 적혀 있음) 위에 올립니다. 원본은 앞면이어야 합니다(나온 그 턴에도 됨). 한 개체가 같은 턴에 여러 번 진화할 수도 있지만, 두 번째부터는 진화할 때마다 <b>급격한 진화</b> 페널티(공격력 −500, 수비력 −300)가 쌓이고 그 개체가 필드에 있는 동안 계속됩니다. 진화는 일반 소환 횟수를 쓰지 <b>않고</b> 재료도 필요 없으며, 아래 깔린 카드는 그대로 남습니다(+1, +2 …로 표시). 원본이 아직 공격하지 않았다면 진화한 뒤에도 공격할 수 있습니다. 퀘이사·초광속·타임머신·트루먼 쇼 문명은 진화로만 나옵니다.</td></tr><tr><td><b>계승</b></td><td>진화로 등장할 때 따로 발동하는 효과가 없는 카드(태양·펄서·원시 포유류·초광속 문명)는 대신 <b>계승</b>합니다. 바로 전 단계 카드의 효과 1개를 골라 물려받아요. 등장할 때 발동하는 효과면 지금 바로 한 번 발동하고, 그 밖의 효과는 필드에 있는 동안 계속 가집니다. 초광속 문명은 궤도 정찰만 물려받을 수 있습니다(막는 개체를 무시하는 공격을 두 번 하면 판이 너무 빨리 끝나서).</td></tr>
   <tr><td><b>결합</b></td><td>[결합]이 붙은 카드는 내 카드 2장을 합쳐 더 강한 카드를 냅니다. 항성 핵합성은 별 2장으로 덱의 레벨 7 이상 천체를, 세포 내 공생은 생명 카드 2장으로 덱의 레벨 5 이하 생명을, 킬로노바는 중성자별 2장으로 블랙홀을 불러냅니다. 은하 제국은 문명 2장을 응축 재료로 해야만 나옵니다. 재료는 손패에서 먼저, 그다음 필드의 약한 앞면 개체에서 씁니다.</td></tr>
   <tr><td><b>특수 소환</b></td><td>화이트홀·원핵세포·범종설 같은 효과는 덱이나 버림 더미에서 개체를 불러냅니다. 일반 소환 횟수를 쓰지 않습니다.</td></tr></table>
   <h3>표시 형식</h3><ul><li><b>공격 표시</b>(세로): 공격할 수 있고, 공격력으로 싸웁니다.</li>
@@ -3256,7 +3288,7 @@ function renderTitle() {
   $('tHowH').textContent = tt('한눈에 보는 규칙', 'Rules at a glance');
   $('tHow').innerHTML = L === 'en' ? `<p style="margin:0 0 6px">Each turn: draw, Normal Summon once, then Evolve, play Laws, set Events and attack as much as you like. Many cards <b>fetch or call the next card</b> when they appear, so a good hand runs a long turn.</p><p style="margin:0 0 6px">Pick a <b>scientist</b> first: each has an always-on passive and a skill with a cooldown.</p><p style="margin:0 0 6px">Big stars need <b>Collapse</b> material. Cells become civilizations by <b>Evolution</b>, even on the turn they arrive.</p><p style="margin:0">Every game strings 5 random cosmic <b>eras</b> out of 15 (Cosmic Inflation, Cambrian Explosion, Galaxy Collision, Big Crunch…), and random <b>cosmic variables</b> and critical hits can swing a turn for either player.</p>`
     : `<p style="margin:0 0 6px">매 턴: 뽑기 → 일반 소환 1번 → 진화·법칙·사건 세트·공격은 원하는 만큼. 많은 카드가 등장할 때 <b>다음 카드를 찾아오거나 불러내서</b>, 손패가 좋으면 한 턴이 길게 이어집니다.</p><p style="margin:0 0 6px">먼저 <b>과학자</b>를 고르세요. 늘 켜진 패시브 하나와 쿨타임이 있는 스킬 하나를 가집니다.</p><p style="margin:0 0 6px">큰 별은 <b>응축</b> 재료가 필요하고, 세포는 <b>진화</b>를 거쳐 문명이 됩니다. 진화는 나온 그 턴에도 됩니다.</p><p style="margin:0">판마다 15가지 우주의 <b>시대</b>(급팽창·캄브리아 대폭발·은하 충돌·빅 크런치…) 중 5개가 무작위로 이어지고, 확률로 <b>우주 변수</b>와 치명타가 누구에게나 터집니다.</p>`;
-  $('tRules').textContent = tt('자세한 규칙', 'Full rules');
+  $('tRules').textContent = tt('자세한 규칙', 'Full rules'); $('tTree').textContent = '🌳 ' + tt('계통', 'Lineage');
   $('tRec').textContent = tt(`기보 (${loadRecs().length})`, `Game records (${loadRecs().length})`);
   $('tGal').textContent = tt(`카드 도감 · 덱 만들기 (${RAW.length}종, 덱 ${saved.length}/10)`, `Card gallery · Deck builder (${RAW.length} cards, ${saved.length}/10 decks)`);
   $('tFoot').textContent = tt('평행우주 시뮬레이션과 생명 진화 시뮬레이션의 천체·법칙·생물·문명을 카드로 옮긴 독자적인 게임입니다.', 'An original game that turns the stars, laws, species and civilizations of the parallel-universe and life-evolution simulations into cards.');
@@ -3429,6 +3461,7 @@ $('tHot').onclick = () => {
 };
 $('tRules').onclick = () => openDlg(rulesHTML() + `<div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
 $('bRules').onclick = $('tRules').onclick;
+$('tTree').onclick = showTree;
 $('tGal').onclick = openGallery;
 $('bLog').onclick = () => G && showLog();
 $('bSpd').onclick = () => { RSPD = RSPD >= 4 ? 1 : RSPD * 2; render(); };
