@@ -426,6 +426,9 @@ const RAW = [
  ['trappist','cel',3,900,1400,['trappist','#ff5a3a'],null,'star', '적색왜성계','[시너지] ① 등장하면 덱에서 암석 행성 1장을 불러낸다. ② 앞면으로 있는 동안 내 암석 행성 공격력 +800 (가까이 도는 행성들).','Red-dwarf System','[Synergy] ① When it appears: summon a Rocky Planet from your deck. ② While face-up, your Rocky Planets gain 800 ATK (tightly packed worlds).'],
  // 생명
  ['globular','cel',5,1700,1900,['globular','#ffe2b0'],null,'', '구상 성단','앞면으로 있는 동안, 내 필드의 다른 앞면 천체 개체 1장마다 이 카드의 공격력이 300 오른다 (최대 +900). 우주에서 가장 오래된 별 수십만 개가 한 덩어리로 뭉쳐 있다.','Globular Cluster','While face-up, this card gains 300 ATK for each other face-up Celestial entity you control (up to +900). Hundreds of thousands of the oldest stars in the universe, packed into one ball.'],
+ ['cepheid','cel',4,1500,1300,['cepheid','#ffe08a'],null,'star', '세페이드 변광성','짝수 번째 턴에는 공격력이 600 오른다 (별이 부풀었다 줄어들며 며칠 주기로 밝기가 바뀐다).','Cepheid Variable','On even-numbered turns, this card gains 600 ATK (the star swells and shrinks, changing brightness every few days).'],
+ ['belt','cel',3,700,1800,['belt','#b8a088'],null,'', '소행성대','수비 표시인 동안 수비력이 600 오른다 (수많은 암석 조각이 겹겹이 막아선다).','Asteroid Belt','While in Defense position, this card gains 600 DEF (countless rocky fragments stand in the way).'],
+ ['hotjup','cel',4,1700,1000,['hotjup','#ff9a5a'],null,'', '뜨거운 목성','등장하면 상대에게 400 피해 (별 바로 곁까지 파고든 거대 가스 행성이 타오른다).','Hot Jupiter','When it appears: deal 400 damage to your opponent (a gas giant that migrated right next to its star, burning).'],
  ['soup','life',1,0,1000,['soup','#5fd6a0'],null,'', '원시 수프','[시너지] 등장하면 덱에서 원핵세포 1장을 손에 넣는다. 응축 재료로 쓰이면 1장 뽑는다.','Primordial Soup','[Synergy] When it appears: add a Prokaryote from your deck to your hand. When used as Collapse material: draw 1 card.'],
  ['prok','life',1,700,500,['prok','#7be08a'],null,'', '원핵세포','파괴되면 덱에서 원핵세포 1장을 불러낸다 (분열).','Prokaryote','When destroyed: summon a Prokaryote from your deck (cell division).'],
  ['cyano','life',2,500,900,['cyano','#3fbf7a'],null,'', '남세균','① 등장하면 대산소 사건: 양쪽의 다른 생명·문명 개체 모두 공격력이 영구히 300 내려간다(내 것도). ② 내 턴이 끝날 때 LP 200 회복 (산소 광합성).','Cyanobacteria','① When it appears, the Great Oxidation: every other Life and Civilization entity on both sides permanently loses 300 ATK (yours too). ② At the end of your turn: gain 200 LP (oxygenic photosynthesis).'],
@@ -441,6 +444,10 @@ const RAW = [
  ['sapiens','life',5,2300,1700,['sapiens','#ffd08a'],'primate','', '지적 생명','① 진화로 등장하면 카드 1장을 뽑는다. ② 앞면으로 있는 동안 내가 법칙 카드를 쓸 때마다 LP 300 회복 (과학의 발견).','Sapient Species','① When it appears by Evolution: draw 1 card. ② While face-up, each time you play a Law card: gain 300 LP (scientific discovery).'],
  ['tardi','life',2,600,2000,['tardi','#d8c8a8'],null,'', '물곰','① 전투가 아닌 방법(법칙·사건·효과)으로는 파괴되지 않는다. ② 수비 표시인 이 카드를 공격한 개체는 공격력이 영구히 300 내려간다.','Tardigrade','① Cannot be destroyed except by battle (Laws, Events and effects cannot destroy it). ② An entity that attacks this card while it is in Defense position permanently loses 300 ATK.'],
  ['lichen','life',2,500,1300,['lichen','#c8d860'],null,'', '지의류','① 내 턴이 끝날 때, 내 필드에 앞면 천체 개체가 있으면 LP 300 회복 (균류와 조류가 함께 살아 맨바위에서도 버틴다). ② 전투로 파괴되면 덱에서 레벨 2 이하 생명 카드 1장(공격력 최고)을 손에 넣는다.','Lichen','① At the end of your turn, if you control a face-up Celestial entity: gain 300 LP (a fungus and an alga living together survive even on bare rock). ② When destroyed by battle: add the highest-ATK Level 2 or lower Life card from your deck to your hand.'],
+ ['stromat','life',1,0,1500,['stromat','#7fc8a0'],null,'', '스트로마톨라이트','내 턴이 끝날 때 LP 200 회복. 내 필드에 앞면 남세균이 있으면 200 더 회복한다 (남세균이 쌓아 올린 돌, 지구 대기의 산소를 만들었다).','Stromatolite','At the end of your turn, gain 200 LP, or 400 LP if you control a face-up Cyanobacteria (stone built by cyanobacteria, which filled Earth\'s air with oxygen).'],
+ ['octopus','life',4,1600,1200,['octopus','#d86a5a'],null,'', '문어','한 번은 전투로 파괴되지 않고, 대신 수비 표시로 바뀐다 (피부색을 바꿔 감쪽같이 숨는다).','Octopus','Once, when it would be destroyed by battle, it is not destroyed and switches to Defense position instead (it changes skin color and vanishes into the background).'],
+ ['dino','life',7,2700,2000,['dino','#a07a5a'],'reptile','', '공룡','거대 파충류에서 진화한다. 전투로 상대 개체를 파괴하면 LP 400 회복 (중생대 1억 6천만 년의 지배자).','Dinosaur','Evolves from a Giant Reptile. When it destroys an enemy entity by battle: gain 400 LP (rulers of the Mesozoic for 160 million years).'],
+ ['bird','life',5,2000,1300,['bird','#8ac0e8'],'dino','', '조류','공룡에서 진화한다. 상대 개체가 있어도 직접 공격할 수 있다 (피해 절반). 새는 대멸종에서 살아남은 공룡이다.','Bird','Evolves from a Dinosaur. Can attack directly even if your opponent controls entities (half damage). Birds are the dinosaurs that survived the mass extinction.'],
  ['myco','life',2,300,1600,['myco','#e8d8b0'],null,'', '균사 네트워크','① 내 다른 개체가 파괴될 때마다 LP 300 회복. ② 이 카드가 파괴되면 내 버림 더미에서 레벨 3 이하 생명 1장(공격력 최고)을 손에 넣는다 (포자).','Mycelial Network','① Each time another of your entities is destroyed: gain 300 LP. ② When this card is destroyed: add the highest-ATK Level 3 or lower Life card from your discard pile to your hand (spores).'],
  ['coral','life',3,200,1800,['coral','#ff8a7a'],null,'', '산호초','① 내 생명 개체 모두 수비력 +300. ② 내 턴이 끝날 때 내 앞면 생명 개체가 3장 이상이면 LP 400 회복 (산호초 생태계).','Coral Reef','① All your Life entities gain 300 DEF. ② At the end of your turn, if you control 3 or more face-up Life entities: gain 400 LP (reef ecosystem).'],
  ['apex','life',3,1200,800,['reptile','#d0644a'],null,'', '최상위 포식자','[시너지] 내 다른 앞면 생명 개체 1장마다 공격력 +300 (먹이 사슬). 등장하면 내 다른 생명 개체 중 공격력이 가장 낮은 1장을 잡아먹어 파괴하고, 그 공격력만큼 이 카드의 공격력이 영구히 오른다.','Apex Predator','[Synergy] Gains 300 ATK for each other face-up Life entity you control (food chain). When it appears: it devours and destroys your other Life entity with the lowest ATK, and permanently gains that much ATK.'],
@@ -453,6 +460,7 @@ const RAW = [
  ['squid','life',4,1800,1200,['squid','#ff7a7a'],null,'', '대왕오징어','① 등장하면 상대 공격 표시 개체 중 공격력 최고 1장의 공격력이 이번 턴 1000 내려간다. ② 내 필드에 고래나 해파리가 있으면 대신 영구히 내려간다 (심해의 싸움).','Giant Squid','① When it appears: your opponent\'s highest-ATK Attack-position entity loses 1000 ATK this turn. ② If you control a Whale or a Jellyfish, it loses it permanently instead (a deep-sea fight).'],
  // 문명
  ['agri','civ',6,2500,2200,['agri','#e8c860'],'sapiens','', '농경 문명','지적 생명이나 원시 문명에서 진화한다. ① 내 턴이 끝날 때 손패가 3장 이하면 1장 뽑는다 (남는 식량). ② 진화로 등장하면 내 버림 더미에서 생명 카드 1장(공격력 최고)을 손에 넣는다 (가축화).','Agrarian Civilization','Evolves from a Sapient Species or a Primitive Civilization. ① At the end of your turn, if you hold 3 or fewer cards: draw 1 card (food surplus). ② When it appears by Evolution: add the highest-ATK Life card from your discard pile to your hand (domestication).'],
+ ['city','civ',7,2700,2300,['city','#e0b070'],'agri','', '도시 국가','농경 문명에서 진화한다. 등장하면 버림 더미의 법칙 카드 1장을 손에 넣는다 (문자의 발명으로 지식이 기록되어 남는다).','City-State','Evolves from an Agricultural Civilization. When it appears: add 1 Law card from your discard pile to your hand (writing is invented, and knowledge is kept).'],
  ['indus','civ',7,2900,2000,['indus','#d0d0d0'],'agri','', '산업 문명','진화로 등장하면 상대에게 500 피해, 그리고 양쪽 생명 개체 모두 공격력이 영구히 400 내려간다(내 것도, 오염). 내 턴이 끝날 때 LP 100을 잃는다.','Industrial Civilization','When it appears by Evolution: deal 500 damage to your opponent, and every Life entity on both sides permanently loses 400 ATK (yours too, pollution). At the end of your turn: lose 100 LP.'],
  ['space','civ',8,3200,2600,['space','#9fd8ff'],'indus','', '우주 문명','① 턴마다 한 번, 이 카드의 공격 대신 필드의 앞면 천체 개체 1장(어느 쪽이든)을 같은 레벨의 다른 천체로 바꾼다. 붙어 있던 강화·약화는 사라지고, 바뀐 천체의 등장 효과는 발동하지 않는다. ② 진화로 등장하면 상대의 뒷면 법칙·사건 카드 1장(무작위)을 파괴한다 (궤도 정찰).','Spacefaring Civilization','① Once per turn, instead of attacking with this card: turn 1 face-up Celestial entity on the field (either side) into a different Celestial of the same Level. Its boosts and penalties are lost, and the new Celestial\'s appear effect does not activate. ② When it appears by Evolution: destroy 1 random face-down Law/Event card of your opponent (orbital reconnaissance).'],
  ['ftl','civ',10,3800,3000,['ftl','#7fe8ff'],'space','evo', '초광속 문명','우주 문명에서만 진화한다. ① 상대 개체가 있어도 직접 공격할 수 있다. ② 직접 공격으로 피해를 주면 카드 1장을 뽑는다.','FTL Civilization','Can only appear by Evolution from a Spacefaring Civilization. ① Can attack directly even if your opponent has entities. ② When it deals damage with a direct attack: draw 1 card.'],
@@ -483,6 +491,8 @@ const RAW = [
  ['gwave','law',0,0,0,['eq','h ≈ 10⁻²¹','ripple'],null,'', '중력파','[시너지] 내 필드의 앞면 밀집 천체(중성자별·펄서·마그네타·블랙홀·퀘이사)가 1장이면 상대 개체 1장(공격력 최고)을, 2장 이상이면 상대 개체를 모두 파괴한다.','Gravitational Waves','[Synergy] If you control 1 face-up compact object (Neutron Star, Pulsar, Magnetar, Black Hole, Quasar): destroy your opponent\'s highest-ATK entity. With 2 or more: destroy all their entities.'],
  ['kilonova','law',0,0,0,['eq','n + n → Au','merge'],null,'', '킬로노바','[결합] 내 앞면 중성자별·펄서·마그네타 2장을 버림 더미로 보내고, 손이나 덱에서 블랙홀 1장을 불러낸다. 그 뒤 상대에게 1000 피해.','Kilonova','[Fusion] Send 2 of your face-up Neutron Stars, Pulsars or Magnetars to the discard pile, summon a Black Hole from your hand or deck, then deal 1000 damage to your opponent.'],
  ['nucleo','law',0,0,0,['eq','3 ⁴He → ¹²C','alpha'],null,'', '항성 핵합성','[결합] 내 손이나 필드의 별 2장을 버림 더미로 보내고, 덱에서 레벨 7 이상 천체 1장을 골라 응축 없이 불러낸다.','Stellar Nucleosynthesis','[Fusion] Send 2 stars from your hand or field to the discard pile, then choose a Level 7+ Celestial from your deck and summon it without Collapse.'],
+ ['doppler','law',0,0,0,['eq','Δλ/λ = v/c','doppler'],null,'', '도플러 효과','상대 앞면 개체 1장의 공격력이 영구히 500 내려간다. 그 개체가 수비 표시라면 공격 표시로 바꾼다 (다가오는 빛은 푸르게, 멀어지는 빛은 붉게).','Doppler Effect','Your opponent\'s face-up entity permanently loses 500 ATK. If it is in Defense position, switch it to Attack position (approaching light turns blue, receding light turns red).'],
+ ['gdrift','law',0,0,0,['eq','Δp ~ 1/√N','drift'],null,'', '유전적 부동','덱에서 레벨 3 이하 생명 카드 1장(공격력 최고)을 불러낸다 (작은 무리에서는 우연이 진화를 이끈다).','Genetic Drift','Summon the highest-ATK Level 3 or lower Life card from your deck (in small populations, chance drives evolution).'],
  ['symb','law',0,0,0,['eq','1 + 1 → 1','cells'],null,'', '세포 내 공생','[결합] 내 손이나 필드의 생명 카드 2장을 버림 더미로 보내고, 덱에서 레벨 5 이하 생명 개체 1장을 골라 불러낸다.','Endosymbiosis','[Fusion] Send 2 Life cards from your hand or field to the discard pile, then choose a Level 5 or lower Life entity from your deck and summon it.'],
  ['network','law',0,0,0,['eq','V ∝ n²','globe'],null,'const', '전 지구 통신망','[상수][시너지] 내 문명 개체 모두 공격력 +500. 내 턴이 끝날 때 앞면 문명 개체가 2장 이상이면 1장 뽑는다.','Global Network','[Constant][Synergy] Your Civilization entities gain 500 ATK. At the end of your turn, if you control 2 or more face-up Civilizations: draw 1 card.'],
  ['fusion','law',0,0,0,['eq','4H → He','pp'],null,'', '핵융합','내 앞면 별 1장의 공격력이 영구히 700 오른다.','Nuclear Fusion','One face-up star of yours permanently gains 700 ATK.'],
@@ -511,7 +521,7 @@ const hasFx = (b, id) => b.id === id || b.inh === id;
 RAW.forEach(r => { CARDS[r[0]] = { id: r[0], t: r[1], lv: r[2], a: r[3], d: r[4], art: r[5], from: r[6], tag: r[7], ko: [r[8], r[9]], en: [r[10], r[11]] }; });
 const D = id => CARDS[id];
 /* 카드 파워(n.x): 카드의 힘이 아니라 판에 미치는 영향력. 소환 조건(응축·진화 전용·결합 재료)이나 발동 조건이 까다로울수록 같은 힘이라도 낮게 매긴다. 덱은 파워 합계로 제한한다. */
-const POW = {globular: 1.6, lichen: 1.1, xciv: 2.2, hcloud: 1.5, dust: 0.8, protostar: 1.4, browndwarf: 1.1, reddwarf: 1.3, sun: 2.0, redgiant: 2.0, whitedwarf: 1.4, bluegiant: 2.1, neutron: 2.0, pulsar: 1.8, magnetar: 2.3, blackhole: 3.0, quasar: 2.2, galaxy: 2.4, comet: 1.6, rogue: 1.0, gasgiant: 1.7, rocky: 1.0, whitehole: 2.4, wormhole: 2.0, binary: 1.8, pnebula: 1.0, soup: 1.4, prok: 1.2, cyano: 1.5, euk: 1.4, jelly: 1.3, trilo: 1.4, fish: 1.6, amph: 1.6, reptile: 2.0, whale: 1.6, mammal: 1.1, primate: 1.7, sapiens: 1.6, tardi: 1.5, myco: 1.0, coral: 1.2, apex: 1.5, pollin: 1.4, flower: 0.9, agri: 1.6, indus: 1.9, space: 2.4, ftl: 2.6, time: 2.8, truman: 2.7, dyson: 2.0, elevator: 1.5, empire: 2.5, gravity: 1.2, emc2: 1.8, entropy: 1.4, selection: 1.5, mutation: 1.7, bigbang: 2.2, hubble: 1.8, strong: 1.4, photo: 1.0, tunnel: 1.4, dark: 2.0, observe: 1.5, vacuum: 1.8, coevo: 1.3, gwave: 2.3, kilonova: 2.0, nucleo: 2.0, symb: 1.6, network: 1.5, nova: 2.4, roche: 1.6, grb: 1.8, extinct: 1.6, flare: 1.7, tidal: 1.6, asteroid: 1.7, pansp: 1.2, chainnova: 2.5, lens: 2.0, decoher: 1.8, moon: 1.0, oort: 1.1, virus: 1.0, aiciv: 2.4, fusion: 1.4, cme: 1.5, crab: 1.6, trappist: 1.5, mito: 1.5, ant: 1.4, mammoth: 1.7, squid: 1.4, probe: 1.4, tribe: 1.1, inflate: 1.8, reversal: 1.5};
+const POW = {cepheid: 1.3, belt: 1.0, hotjup: 1.3, stromat: 1.0, octopus: 1.4, dino: 2.0, bird: 1.6, city: 1.8, doppler: 1.2, gdrift: 1.3, globular: 1.6, lichen: 1.1, xciv: 2.2, hcloud: 1.5, dust: 0.8, protostar: 1.4, browndwarf: 1.1, reddwarf: 1.3, sun: 2.0, redgiant: 2.0, whitedwarf: 1.4, bluegiant: 2.1, neutron: 2.0, pulsar: 1.8, magnetar: 2.3, blackhole: 3.0, quasar: 2.2, galaxy: 2.4, comet: 1.6, rogue: 1.0, gasgiant: 1.7, rocky: 1.0, whitehole: 2.4, wormhole: 2.0, binary: 1.8, pnebula: 1.0, soup: 1.4, prok: 1.2, cyano: 1.5, euk: 1.4, jelly: 1.3, trilo: 1.4, fish: 1.6, amph: 1.6, reptile: 2.0, whale: 1.6, mammal: 1.1, primate: 1.7, sapiens: 1.6, tardi: 1.5, myco: 1.0, coral: 1.2, apex: 1.5, pollin: 1.4, flower: 0.9, agri: 1.6, indus: 1.9, space: 2.4, ftl: 2.6, time: 2.8, truman: 2.7, dyson: 2.0, elevator: 1.5, empire: 2.5, gravity: 1.2, emc2: 1.8, entropy: 1.4, selection: 1.5, mutation: 1.7, bigbang: 2.2, hubble: 1.8, strong: 1.4, photo: 1.0, tunnel: 1.4, dark: 2.0, observe: 1.5, vacuum: 1.8, coevo: 1.3, gwave: 2.3, kilonova: 2.0, nucleo: 2.0, symb: 1.6, network: 1.5, nova: 2.4, roche: 1.6, grb: 1.8, extinct: 1.6, flare: 1.7, tidal: 1.6, asteroid: 1.7, pansp: 1.2, chainnova: 2.5, lens: 2.0, decoher: 1.8, moon: 1.0, oort: 1.1, virus: 1.0, aiciv: 2.4, fusion: 1.4, cme: 1.5, crab: 1.6, trappist: 1.5, mito: 1.5, ant: 1.4, mammoth: 1.7, squid: 1.4, probe: 1.4, tribe: 1.1, inflate: 1.8, reversal: 1.5};
 const PW = id => POW[id] || 1;
 const DECK_CAP = 55, DECK_MIN = 20, DECK_MAX = 40, DECK_SLOTS = 10;
 const deckPow = l => Math.round(Object.entries(l).reduce((a, [id, n]) => a + PW(id) * n, 0) * 10) / 10;
@@ -546,6 +556,16 @@ const FXN = {
   moon: [['조석 고정', 'Tidal Locking'], ['조석 가열', 'Tidal Heating']],
   oort: [['혜성 저장고', 'Cometary Reservoir']],
   globular: [['늙은 별 무리', 'Ancient Swarm']],
+  cepheid: [['맥동', 'Stellar Pulsation']],
+  belt: [['잔해 방벽', 'Debris Barrier']],
+  hotjup: [['궤도 이주', 'Planetary Migration']],
+  stromat: [['산소 축적', 'Oxygen Build-up']],
+  octopus: [['위장', 'Camouflage']],
+  dino: [['중생대의 지배', 'Mesozoic Reign']],
+  bird: [['비행', 'Flight']],
+  city: [['문자의 발명', 'Invention of Writing']],
+  doppler: [['적색 편이', 'Redshift']],
+  gdrift: [['병목 효과', 'Bottleneck Effect']],
   lichen: [['개척자 생물', 'Pioneer Species'], ['분아 산포', 'Soredia Dispersal']],
   crab: [['잔해 회수', 'Remnant Recovery'], ['펄서 바람 성운', 'Pulsar Wind Nebula']],
   trappist: [['궤도 공명 사슬', 'Resonant Chain'], ['근접 궤도', 'Close-In Orbit']],
@@ -627,6 +647,7 @@ function fxNamed(id, lang) { const t = D(id)[lang][1], n = FXN[id], li = lang ==
 const FXT = id => fxNamed(id, L);
 const isBody = id => ['cel', 'life', 'civ'].includes(D(id).t);
 const isStar = id => D(id).tag === 'star';
+const GOOD = ['mammal', 'primate', 'mammoth', 'whale', 'sapiens'];
 const evoOnly = id => D(id).tag === 'evo';
 const fromsOf = id => [D(id).from, ...(ALTFROM[id] || [])].filter(Boolean);
 const nextForms = id => RAW.filter(r => fromsOf(r[0]).includes(id)).map(r => r[0]);
@@ -690,7 +711,11 @@ const SCI = [
   { id: 'mead', cd: 3, col: '#ff9ab8', ko: ['마거릿 미드', '문화인류학자 · 1901–1978', '공동체', '내 턴이 끝날 때 내 앞면 개체가 3장 이상이면 LP 400 회복.', '아문 넓적다리뼈', '내 개체 모두 수비력이 영구히 400 오르고, LP 800 회복 (다친 이를 돌본 흔적이 문명의 첫 증거).', '미드'], en: ['Margaret Mead', 'Cultural anthropologist · 1901–1978', 'Community', 'At the end of your turn, if you control 3 or more face-up entities: gain 400 LP.', 'The Healed Femur', 'All your entities permanently gain 400 DEF, and you gain 800 LP (caring for the injured as the first sign of civilization).', 'Mead'] },
   { id: 'leakey', cd: 4, col: '#d8b080', ko: ['루이스 리키', '고인류학자 · 1903–1972', '인류의 요람', '진화 단계가 깔린 내 생명·문명 개체 수비력 +400.', '화석층', '내 앞면 생명·문명 개체 1장을 고른다. 내 버림 더미의 생명 카드를 최대 2장(레벨 높은 순) 그 아래에 화석으로 깔아 진화 단계로 만들고, 깐 1장마다 그 개체 공격력이 영구히 300 오른다.', '리키'], en: ['Louis Leakey', 'Paleoanthropologist · 1903–1972', 'Cradle of Humankind', 'Your Life and Civilization entities with evolution stages beneath them gain 400 DEF.', 'Fossil Record', 'Choose a face-up Life or Civilization entity you control. Place up to 2 Life cards from your discard pile (highest Level first) beneath it as fossils, making them its evolution stages; it permanently gains 300 ATK for each.', 'Leakey'] },
   { id: 'sagan', cd: 4, col: '#7fb8ff', ko: ['칼 세이건', '천문학자·우주생물학자 · 1934–1996', '별의 물질', '내 필드에 앞면 천체와 앞면 생명 개체가 함께 있으면, 내 천체·생명 개체 공격력 +200 (우리 몸의 원소는 별 속에서 만들어졌다).', '창백한 푸른 점', '덱에서 레벨 4 이하 천체 1장과 레벨 4 이하 생명 1장을 골라 손에 넣는다.', '세이건'], en: ['Carl Sagan', 'Astronomer & astrobiologist · 1934–1996', 'Star-Stuff', 'While you control both a face-up Celestial and a face-up Life entity, your Celestial and Life entities gain 200 ATK (the atoms in our bodies were forged in stars).', 'Pale Blue Dot', 'Add a Level 4 or lower Celestial and a Level 4 or lower Life card from your deck to your hand.', 'Sagan'] },
-  { id: 'curie', cd: 4, col: '#9fffd0', ko: ['마리 퀴리', '물리학자·화학자 · 1867–1934', '반감기', '내 턴이 끝날 때, 상대 앞면 개체 중 공격력이 가장 높은 1장의 공격력이 영구히 200 내려간다 (방사성 붕괴).', '라듐', '카드 2장을 뽑고, 상대 앞면 개체 모두의 공격력을 영구히 300 내린다. 대신 나도 방사선에 노출되어 500 피해를 받는다.', '퀴리'], en: ['Marie Curie', 'Physicist & chemist · 1867–1934', 'Half-Life', 'At the end of your turn, your opponent\'s highest-ATK face-up entity permanently loses 200 ATK (radioactive decay).', 'Radium', 'Draw 2 cards, and all your opponent\'s face-up entities permanently lose 300 ATK. You are exposed to radiation and take 500 damage.', 'Curie'] },
+  { id: 'payne', cd: 4, col: '#ffd0a0', ko: ['세실리아 페인가포슈킨', '천체물리학자 · 1900–1979', '별의 대기', '내 별 개체 공격력 +200 (별은 대부분 수소와 헬륨으로 이루어져 있다).', '분광 분석', '상대의 뒷면 개체를 모두 앞면으로 뒤집는다(효과는 발동하지 않음). 그다음 상대 앞면 개체 중 공격력이 가장 높은 1장의 공격력을 영구히 500 내린다.', '페인'], en: ['Cecilia Payne-Gaposchkin', 'Astrophysicist · 1900–1979', 'Stellar Atmospheres', 'Your star entities gain 200 ATK (stars are made mostly of hydrogen and helium).', 'Spectral Analysis', 'Flip all your opponent\'s face-down entities face-up (their effects do not activate). Then your opponent\'s highest-ATK face-up entity permanently loses 500 ATK.', 'Payne'] },
+  { id: 'leavitt', cd: 3, col: '#a8c8ff', ko: ['헨리에타 스완 리비트', '천문학자 · 1868–1921', '표준 촛불', '내 개체가 자기보다 레벨이 높은 상대 개체를 공격하면, 그 전투 동안 공격력 +500 (밝기로 거리를 잰다).', '주기-광도 관계', '내 앞면 천체 개체 1장을 고른다. 이번 턴 그 공격력이 레벨 × 250 오른다.', '리비트'], en: ['Henrietta Swan Leavitt', 'Astronomer · 1868–1921', 'Standard Candle', 'When your entity attacks an enemy entity of higher Level, it gains 500 ATK for that battle (measuring distance by brightness).', 'Period–Luminosity Relation', 'Choose 1 of your face-up Celestial entities. It gains ATK equal to its Level × 250 this turn.', 'Leavitt'] },
+  { id: 'margulis', cd: 3, col: '#7fe0b0', ko: ['린 마굴리스', '생물학자 · 1938–2011', '공생', '내 필드에 앞면 생명 개체가 2장 이상이면, 내 생명 개체 수비력 +300 (생명은 싸움이 아니라 협력으로 퍼졌다).', '세포 내 공생', '덱에서 레벨 3 이하 생명 카드 1장(공격력 최고)을 불러낸다.', '마굴리스'], en: ['Lynn Margulis', 'Biologist · 1938–2011', 'Symbiosis', 'While you control 2 or more face-up Life entities, your Life entities gain 300 DEF (life spread by cooperation, not combat).', 'Endosymbiosis', 'Summon the highest-ATK Level 3 or lower Life card from your deck.', 'Margulis'] },
+  { id: 'goodall', cd: 3, col: '#c8b088', ko: ['제인 구달', '영장류학자 · 1934–2025', '곰베의 기록', '내 포유류 계통 개체(원시 포유류·영장류·매머드·고래·지적 생명) 공격력 +400.', '침팬지의 도구', '덱에서 영장류나 지적 생명 1장을 손에 넣고, 내 생명 개체 모두 수비력이 영구히 300 오른다.', '구달'], en: ['Jane Goodall', 'Primatologist · 1934–2025', 'The Gombe Record', 'Your mammal-line entities (Primitive Mammal, Primate, Mammoth, Whale, Sapient Species) gain 400 ATK.', 'Chimpanzee Tools', 'Add a Primate or a Sapient Species from your deck to your hand, and all your Life entities permanently gain 300 DEF.', 'Goodall'] },
+  { id: 'diamond', cd: 3, col: '#e0a070', ko: ['재러드 다이아몬드', '지리학자·역사학자 · 1937–', '총, 균, 쇠', '내 문명 개체가 상대 생명 개체를 공격하면, 그 전투 동안 공격력 +600.', '문명의 붕괴', '상대 앞면 문명 개체 모두 공격력이 영구히 600 내려간다. 상대 필드에 앞면 문명 개체가 없으면 대신 상대에게 600 피해.', '다이아몬드'], en: ['Jared Diamond', 'Geographer & historian · 1937–', 'Guns, Germs, and Steel', 'When your Civilization entity attacks an enemy Life entity, it gains 600 ATK for that battle.', 'Collapse', 'All your opponent\'s face-up Civilization entities permanently lose 600 ATK. If your opponent controls no face-up Civilization entity, deal 600 damage instead.', 'Diamond'] },
 ];
 const SCI_BY = {}; SCI.forEach(h => { SCI_BY[h.id] = h; });
 // 승리한 쪽 과학자의 명언 (엔딩 연출)
@@ -712,7 +737,11 @@ const QUOTE = {
   harari: ['역사는 인간이 신을 발명했을 때 시작되었고, 인간이 신이 될 때 끝날 것이다.', 'History began when humans invented gods, and will end when humans become gods.'],
   mead: ['사려 깊고 헌신적인 소수의 시민이 세상을 바꿀 수 있음을 결코 의심하지 말라.', 'Never doubt that a small group of thoughtful, committed citizens can change the world.'],
   leakey: ['인류의 이야기는 땅속에 묻혀 있다. 우리는 그것을 파낼 뿐이다.', 'The human story lies buried in the ground. We only dig it out.', 1],
-  curie: ['삶에서 두려워할 것은 없다. 이해해야 할 것이 있을 뿐이다.', 'Nothing in life is to be feared, it is only to be understood.'],
+  payne: ['젊은 과학자가 받는 보상은, 세상의 역사에서 무언가를 처음으로 보거나 이해한 사람이 되는 짜릿함이다.', 'The reward of the young scientist is the emotional thrill of being the first person in the history of the world to see something or to understand something.'],
+  leavitt: ['깜빡임의 주기를 알면, 우주의 크기를 잴 수 있다.', 'Know the rhythm of the flicker, and you can measure the universe.', 1],
+  margulis: ['생명은 싸움이 아니라 연결로 지구를 차지했다.', 'Life did not take over the globe by combat, but by networking.'],
+  goodall: ['이해해야 관심을 갖고, 관심을 가져야 돕고, 도와야 모두가 구원받는다.', 'Only if we understand, will we care. Only if we care, will we help. Only if we help shall all be saved.'],
+  diamond: ['역사가 민족마다 다른 길을 걸은 것은 환경이 달랐기 때문이지, 사람 자체가 달랐기 때문이 아니다.', 'History followed different courses for different peoples because of differences among peoples\' environments, not because of biological differences among peoples themselves.'],
   sagan: ['우리는 우주가 스스로를 알아가는 하나의 방식이다.', 'We are a way for the cosmos to know itself.'],
 };
 // 과학자 소개 (과학자 고르기의 '소개' 버튼)
@@ -735,7 +764,11 @@ Object.assign(BIO, {
   harari: ['이스라엘의 역사학자. 『사피엔스』에서 인지·농업·과학 혁명을 거친 인류사를 그렸고, 사람이 국가·돈·신화 같은 "공통의 허구"를 함께 믿어서 대규모로 협력한다고 설명했다.', 'Israeli historian. In Sapiens he traced humankind through the cognitive, agricultural and scientific revolutions, arguing that we cooperate at scale by sharing fictions such as nations, money and myths.'],
   mead: ['사모아와 뉴기니 등에서 현지 조사를 하며, 성장과 성 역할이 문화에 따라 크게 다르다는 것을 보였다. 『사모아의 사춘기』로 인류학을 대중에게 널리 알렸다.', 'Through fieldwork in Samoa and New Guinea she showed how growing up and gender roles vary between cultures. Coming of Age in Samoa made anthropology widely read.'],
   leakey: ['동아프리카 올두바이 협곡 등을 발굴하며 인류의 기원이 아프리카에 있음을 밝히는 데 앞장섰다. 호모 하빌리스 발견에 참여했고, 구달·포시·갈디카스의 유인원 연구를 이끌었다.', 'Excavating sites such as Olduvai Gorge in East Africa, he led the case that humankind began in Africa. He helped describe Homo habilis and launched the ape studies of Goodall, Fossey and Galdikas.'],
-  curie: ['방사능을 연구해 폴로늄과 라듐을 발견했다. 여성 최초의 노벨상 수상자이고, 물리학상과 화학상을 모두 받아 서로 다른 두 과학 분야에서 노벨상을 받은 유일한 사람이다. 오랜 방사선 노출 끝에 세상을 떠났고, 그녀의 연구 노트는 지금도 방사능을 띠어 납 상자에 보관된다.', 'She studied radioactivity and discovered polonium and radium. The first woman to win a Nobel Prize, she remains the only person to win Nobel Prizes in two different sciences, physics and chemistry. She died after years of radiation exposure, and her notebooks are still radioactive, kept in lead-lined boxes.'],
+  payne: ['별이 대부분 수소와 헬륨으로 이루어졌다는 사실을 박사 논문에서 처음 밝혔다. 당시 학계는 믿지 않았지만 몇 년 뒤 옳았음이 확인되었다. 하버드 대학교에서 여성 최초로 정교수가 되고 학과장을 맡았다.', 'In her doctoral thesis she showed for the first time that stars are made mostly of hydrogen and helium. The establishment doubted her, but within a few years she was proved right. She became the first woman promoted to full professor at Harvard, and the first to chair a department there.'],
+  leavitt: ['하버드 천문대에서 사진 건판 속 별의 밝기를 재는 「컴퓨터」로 일했다. 세페이드 변광성은 밝기가 변하는 주기가 길수록 실제로 더 밝다는 주기-광도 관계를 발견해, 허블이 우주의 크기와 팽창을 잴 수 있는 잣대를 마련했다.', 'She worked as a "computer" at Harvard College Observatory, measuring star brightness on photographic plates. She discovered the period–luminosity relation of Cepheid variables (the longer the cycle, the brighter the star), the yardstick Hubble later used to measure the size and expansion of the universe.'],
+  margulis: ['진핵세포 속 미토콘드리아와 엽록체가 원래 따로 살던 세균이었다는 세포 내 공생설을 주장했다. 처음에는 여러 학술지에서 거절당했지만, 오늘날 생물학 교과서의 정설이 되었다.', 'She argued that the mitochondria and chloroplasts inside complex cells were once free-living bacteria (endosymbiotic theory). Her paper was rejected by many journals at first; today it is textbook biology.'],
+  goodall: ['1960년부터 탄자니아 곰베에서 야생 침팬지를 관찰해, 침팬지가 나뭇가지를 다듬어 흰개미를 낚는 도구를 만든다는 사실을 처음 보고했다. 「도구를 만드는 것은 인간뿐」이라는 생각을 바꾸었고, 평생 동물과 환경 보호에 힘썼다.', 'From 1960 she studied wild chimpanzees at Gombe, Tanzania, and was the first to report them shaping twigs into tools to fish for termites, overturning the idea that only humans make tools. She spent her life working to protect animals and the environment.'],
+  diamond: ['생리학자로 출발해 조류학, 지리학, 역사학으로 연구를 넓혔다. 『총, 균, 쇠』에서 대륙마다 문명의 발전 속도가 달랐던 이유를 사람이 아닌 환경(작물, 가축, 대륙의 방향)에서 찾아 퓰리처상을 받았다.', 'He began as a physiologist and expanded into ornithology, geography and history. In Guns, Germs, and Steel he traced why civilizations developed at different speeds on different continents to environment (crops, livestock, the axis of continents) rather than to people, and won the Pulitzer Prize.'],
   sagan: ['행성과학자이자 우주생물학자. 보이저 골든 레코드를 만들고, 「창백한 푸른 점」 사진을 제안했다. 다큐멘터리 『코스모스』로 수억 명에게 과학의 경이를 전했다.', 'Planetary scientist and astrobiologist. He shaped the Voyager Golden Record, proposed the Pale Blue Dot photograph, and shared the wonder of science with hundreds of millions through Cosmos.'],
 });
 // 명언 1: 천문학자들
@@ -798,11 +831,12 @@ addQ(QL, {
   chandra: [['별의 최후를 계산하는 데 걸린 시간보다, 그것을 믿게 하는 데 걸린 시간이 더 길었다.', 'Proving a star\'s fate took less time than getting it believed.', 1]],
   rubin: [['보이지 않는 것이 은하를 붙잡고 있다. 우리는 아직 그것이 무엇인지 모른다.', 'Something unseen holds the galaxies together, and we still do not know what it is.', 1]],
 });
-addQ(QW, {
-  curie: [['나는 과학에 위대한 아름다움이 있다고 믿는 사람 중 하나다.', 'I am among those who think that science has great beauty.']],
-});
 addQ(QL, {
-  curie: [['사람에 대한 호기심은 줄이고, 생각에 대한 호기심은 늘려라.', 'Be less curious about people and more curious about ideas.'], ['어둠 속에서 푸르게 빛나던 그 병은 아름다웠다. 그 빛이 나를 태우고 있다는 것을 알기 전까지는.', 'The vial glowing blue in the dark was beautiful, until I learned the glow was burning me.', 1]],
+  payne: [['답은 처음부터 스펙트럼 속에 있었다. 받아들여지기까지 오래 걸렸을 뿐이다.', 'The answer was in the spectrum all along. It just took a long time to be accepted.', 1]],
+  leavitt: [['나는 별을 셌지만, 내 이름을 세어 준 사람은 드물었다.', 'I counted the stars, but few counted my name.', 1]],
+  margulis: [['자연선택은 없애고 어쩌면 지키기도 하지만, 새로 만들어 내지는 않는다.', 'Natural selection eliminates and maybe maintains, but it doesn\'t create.']],
+  goodall: [['당신이 하는 일은 변화를 만든다. 어떤 변화를 만들지는 당신이 정해야 한다.', 'What you do makes a difference, and you have to decide what kind of difference you want to make.']],
+  diamond: [['문명은 적에게 무너지기 전에, 스스로의 선택으로 먼저 무너진다.', 'A civilization falls to its own choices before it falls to its enemies.', 1]],
 });
 const randSci = not => { const xs = SCI.filter(h => h.id !== not); return xs[Math.floor(Math.random() * xs.length)].id; };
 // 컴퓨터는 자기 덱에 어울리는 과학자 상위 3명 중 1명을 고른다
@@ -811,7 +845,8 @@ function sciFor(list, not) {
   const n = f => Object.entries(list).reduce((a, [id, k]) => a + (f(id) ? k : 0), 0), body = id => ['cel', 'life', 'civ'].includes(D(id).t);
   const sc = { galileo: n(id => D(id).t === 'cel'), kepler: n(id => D(id).t === 'cel') * .8 + 2, newton: n(body) * .45, hubble: 7, chandra: n(id => D(id).tag === 'star') * 1.6,
     rubin: n(body) * .45, hawking: n(id => COMPACT.includes(id)) * 1.6 + n(id => D(id).t === 'cel' && D(id).lv >= 5) * .8 + 1, darwin: n(id => !!D(id).from), mendel: Object.entries(list).filter(([id, k]) => body(id) && k >= 2 && D(id).lv <= 4).length * 2 + n(id => body(id) && D(id).lv <= 4) * .25,
-    curie: n(body) * .35 + 3, carson: n(id => D(id).t === 'life') * .9, einstein: n(id => D(id).t === 'law') * 1.4 + 1, harari: n(id => D(id).t === 'civ') * 1.3 + n(id => id === 'tribe' || id === 'sapiens') * 2, mead: n(body) * .3 + 3, sagan: Math.min(n(id => D(id).t === 'cel'), n(id => D(id).t === 'life')) * 1.5 + 2, leakey: n(id => D(id).t === 'life') * .5 + n(id => !!D(id).from) * .3 };
+    payne: n(id => isStar(id)) * 1.2 + 1, leavitt: n(id => D(id).t === 'cel') * .8 + 1, margulis: n(id => D(id).t === 'life' && D(id).lv <= 3) * 1.2 + 1, goodall: n(id => GOOD.includes(id)) * 2 + n(id => D(id).t === 'life') * .3, diamond: n(id => D(id).t === 'civ') * 1.2 + 2,
+    carson: n(id => D(id).t === 'life') * .9, einstein: n(id => D(id).t === 'law') * 1.4 + 1, harari: n(id => D(id).t === 'civ') * 1.3 + n(id => id === 'tribe' || id === 'sapiens') * 2, mead: n(body) * .3 + 3, sagan: Math.min(n(id => D(id).t === 'cel'), n(id => D(id).t === 'life')) * 1.5 + 2, leakey: n(id => D(id).t === 'life') * .5 + n(id => !!D(id).from) * .3 };
   const top = SCI.filter(h => h.id !== not).sort((a, b) => sc[b.id] - sc[a.id]).slice(0, 3);
   return top[Math.floor(Math.random() * top.length)].id;
 }
@@ -980,6 +1015,7 @@ function paintArt(id) {
   const deep = (t1 = '#03040b', t2 = '#070b1a') => p.sky([[0, t1], [1, t2]]);
   const space = (c1, c2, k = .45, ns = 150) => { deep(); p.neb(hex3(c1), hex3(c2), k, 20); p.stars(ns); };
   const ocean = (top, mid, bot, rk = .5) => { p.sky([[0, top], [.4, mid], [1, bot]]); p.caust(.55, 30); p.rays(62, -25, [.6, .85, 1], rk, 60, 9); p.motes(70, [.75, .9, 1], .18); };
+  const capD = (x, y, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = cl01(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)); return Math.hypot(x - ax - dx * t, y - ay - dy * t); };
   const micro = (c1, c2) => { p.sky([[0, '#030a0a'], [1, '#04100e']]); p.glow(50, 36, 70, hex3(c1), .35, 1.4); p.neb(scl(hex3(c1), .7), hex3(c2), .35, 11); p.bokeh(16, [hex3(c1), hex3(c2), [.9, 1, .9]], 3, 13, .1); };
   switch (kind) {
     case 'cloud':
@@ -1041,6 +1077,63 @@ function paintArt(id) {
       p.neb(col, [1, .55, .3], 1.3, 8, (x, y) => Math.exp(-(((x - 50) / 26) ** 2 + ((y - 36) / 20) ** 2)), true);
       p.glow(50, 36, 18, col, 1.2, 2.5); p.glow(50, 36, 4, [1, 1, 1], 3, 2);
       break;
+    case 'cepheid':
+      space('#1a1030', '#081a30', .3, 150);
+      p.each((x, y, i) => { const d = Math.hypot(x - 50, y - 36); p.add(i, col, .45 * Math.exp(-(((d - 13) / 1.1) ** 2)) + .3 * Math.exp(-(((d - 21) / 1.4) ** 2)) + .18 * Math.exp(-(((d - 29) / 1.8) ** 2)) + .1 * Math.exp(-(((d - 37) / 2.2) ** 2))); });
+      p.glow(50, 36, 22, col, 1.2, 2.2); p.glow(50, 36, 5, [1, 1, .95], 3, 2); p.spike(50, 36, [1, .95, .8], 1.3, 16);
+      p.box(0, 58, 100, 72, (x, y, i) => { const yy = 66 - 4 * (((x / 18) % 1) < .25 ? ((x / 18) % 1) / .25 : 1 - (((x / 18) % 1) - .25) / .75); p.add(i, col, .7 * Math.exp(-(((y - yy) / .35) ** 2))); });
+      break;
+    case 'belt': {
+      deep(); p.stars(140); p.glow(4, 30, 34, [1, .85, .55], 1.1, 1.8); p.glow(4, 30, 7, [1, .97, .9], 2.5, 2);
+      p.neb([.5, .42, .35], [.35, .3, .3], .35, 10, (x, y) => Math.exp(-(((y - 36 - (x - 50) * .18) / 9) ** 2)));
+      for (let k = 0; k < 520; k++) { const x = r() * 100, y = 36 + (x - 50) * .18 + (r() + r() + r() - 1.5) * 10, z = Math.pow(r(), 5), c = scl([.62, .54, .44], .55 + r() * .6); p.glow(x, y, .35 + z * 2.4, c, 1 + z, 1.3); if (z > .5) p.glow(x - .4 * z, y - .3 * z, .5 + z, [1, .9, .75], .5, 2); }
+      break; }
+    case 'hotjup': {
+      deep('#05030a', '#12060a'); p.stars(90);
+      p.glow(98, 36, 62, [1, .7, .35], .9, 1.4); p.glow(98, 36, 20, [1, .95, .8], 2.2, 2);
+      p.neb([.95, .55, .3], [.6, .3, .5], .55, 8, (x, y) => x < 42 ? Math.exp(-(((y - 38) / (5 + (42 - x) * .2)) ** 2)) * Math.exp(-(42 - x) / 26) : 0, true);
+      p.each((x, y, i) => { const dx = x - 42, dy = y - 38, d = Math.hypot(dx, dy), R0 = 19; if (d < R0) { const z = Math.sqrt(1 - (d / R0) ** 2), band = Math.sin(dy / R0 * 9 + fbm(x / 7, y / 2.5, 3) * 3.5), c = mixc([.5, .22, .12], [.92, .58, .3], .5 + .5 * band), lt = cl01((dx / R0) * .8 + z * .5 + .1); p.put(i, scl(c, .12 + lt * 1.25), 1); } p.add(i, [1, .55, .25], .8 * Math.exp(-(((d - R0) / 1.1) ** 2)) * cl01(dx / R0 + .3)); });
+      break; }
+    case 'stromat': {
+      p.sky([[0, '#8fd8d8'], [.45, '#2a8a9a'], [1, '#0c3a40']]); p.rays(60, -20, [.85, 1, .9], .5, 50); p.caust(.4, 30); p.motes(60, [.85, 1, .9], .2);
+      const DM = [[14, 11, 13], [34, 9, 18], [55, 13, 15], [76, 10, 20], [93, 8, 11], [46, 6, 9]];
+      p.each((x, y, i) => { for (const [cx, w, h] of DM) { const u = (x - cx) / w; if (Math.abs(u) < 1) { const top = 72 - h * Math.sqrt(1 - u * u) - fbm(x / 2, cx, 2) * 1.5; if (y > top) { const k = (72 - y) / h, st = .5 + .5 * Math.sin(k * 26 + fbm(x / 3, y / 3, 3) * 2), sh = .45 + .55 * cl01(1 - Math.abs(u)) * (1 - k * .3); p.put(i, scl(mixc([.42, .36, .26], [.3, .5, .32], st * (y - top < 1.5 ? 1 : .4)), sh), 1); } } } });
+      break; }
+    case 'octopus': {
+      ocean('#2a6a8a', '#0c3050', '#03101c', .45);
+      const red = [.78, .3, .24];
+      for (let a = 0; a < 8; a++) { const th0 = Math.PI * (.08 + a / 7 * .84), cw = a % 2 ? 1 : -1; for (let t = 0; t < 1; t += .012) { const ang = th0 + cw * t * t * 3.2, rr = 6 + t * 30, x = 50 + Math.cos(ang) * rr * (1 - .25 * t), y = 38 + Math.sin(ang) * rr * .9, w = 3.2 * (1 - t) + .4; p.box(x - w, y - w, x + w, y + w, (px, py, i) => { const d = Math.hypot(px - x, py - y) / w; if (d < 1) p.put(i, scl(red, .45 + .5 * (1 - d) + .1 * Math.sin(t * 40)), cl01((1 - d) * 4)); }); if (t > .15 && ((t * 60) | 0) % 5 === 0) p.glow(x, y + w * .45, w * .4, [1, .85, .75], .35, 2); } }
+      p.each((x, y, i) => { const dx = (x - 50) / 12, dy = (y - 24) / 14, d = dx * dx + dy * dy; if (d < 1) { const n = fbm(x / 2, y / 2, 3); p.put(i, scl(mixc(red, [.95, .5, .35], cl01(.5 - dx * .4 - dy * .5)), .55 + n * .5), cl01((1 - d) * 6)); } });
+      for (const ex of [44, 56]) { p.glow(ex, 32, 2.4, [1, .95, .7], 1.6, 2); p.glow(ex, 32, .9, [0, 0, 0], -2, 1); }
+      break; }
+    case 'dino': {
+      p.sky([[0, '#3a1a4a'], [.45, '#d86a3a'], [.72, '#f0b060'], [1, '#3a2a1a']]); p.glow(74, 50, 24, [1, .85, .55], 1.2, 1.5); p.glow(74, 50, 6, [1, .97, .9], 2.5, 2);
+      p.hills(56, 5, 16, '#6a3a3a', '#3a1a1a', 4);
+      const ink = [.07, .04, .05];
+      p.each((x, y, i) => { const body = ((x - 40) / 15) ** 2 + ((y - 50) / 7.5) ** 2 < 1, neck = capD(x, y, 50, 47, 62, 30) < 2.6 - (y < 40 ? .6 : 0) || capD(x, y, 62, 30, 68, 24) < 1.8, head = ((x - 70) / 3.4) ** 2 + ((y - 23.5) / 1.8) ** 2 < 1,
+        tail = capD(x, y, 28, 50, 14, 57) < 3 - (28 - x) * .12 || capD(x, y, 14, 57, 2, 58) < 1, legs = [32, 36, 44, 48].some(lx => capD(x, y, lx, 52, lx + (lx % 8 ? 1 : -1), 66) < 2.1);
+        if (body || neck || head || tail || legs || y > 66 + Math.sin(x / 7) * .8) p.put(i, ink, 1); });
+      for (const [tx, th] of [[86, 18], [94, 14], [12, 12]]) p.each((x, y, i) => { if (capD(x, y, tx, 66, tx, 66 - th) < .7 || (y < 66 - th + 6 && y > 66 - th - 2 && Math.abs(x - tx) < (66 - th + 6 - y) * .9 && Math.abs(x - tx) > 0)) p.put(i, ink, 1); });
+      break; }
+    case 'bird': {
+      p.sky([[0, '#1a3a6a'], [.55, '#7ab0d8'], [1, '#f4dcae']]); p.glow(22, 60, 26, [1, .9, .7], 1, 1.6); p.glow(22, 60, 6, [1, .98, .92], 2, 2);
+      p.neb([1, .95, .92], [.95, .82, .8], .45, 13, (x, y) => cl01((y - 28) / 30) * .9);
+      const ink = [.06, .07, .1], FL = [[64, 26, 9, -.3], [40, 18, 4, .2], [50, 30, 3.5, -.1], [78, 16, 3, .3], [30, 34, 2.6, 0], [86, 34, 2.4, .2], [58, 12, 2.2, -.2], [20, 22, 2, .1], [70, 44, 2.8, -.3]];
+      p.each((x, y, i) => { for (const [cx, cy, sz, fl] of FL) { const wy = cy - sz * (.5 + fl * .6), w = sz * .07 + .3; if (capD(x, y, cx, cy, cx - sz * .55, wy) < w || capD(x, y, cx - sz * .55, wy, cx - sz, cy - sz * .1) < w * .8 || capD(x, y, cx, cy, cx + sz * .55, wy) < w || capD(x, y, cx + sz * .55, wy, cx + sz, cy - sz * .1) < w * .8 || ((x - cx) / (sz * .16)) ** 2 + ((y - cy - sz * .05) / (sz * .1)) ** 2 < 1) { p.put(i, ink, 1); break; } } });
+      break; }
+    case 'city': {
+      p.sky([[0, '#0c1030'], [.45, '#4a3060'], [.7, '#c06a40'], [.86, '#f0a060'], [1, '#f0a060']]); p.stars(60, .6);
+      const ink = [.08, .06, .07];
+      const HS = []; for (let k = 0; k < 26; k++) HS.push([r() * 100, 3 + r() * 6, 3 + r() * 7]);
+      p.each((x, y, i) => { let on = false; for (let t = 0; t < 5; t++) { const w = 20 - t * 3.6, top = 60 - (t + 1) * 5.2; if (Math.abs(x - 50) < w && y > top) on = true; }
+        if (Math.abs(x - 50) < 1.6 && y > 28) on = true;
+        for (const [hx, hw, hh] of HS) if (Math.abs(x - hx) < hw / 2 && y > 61 - hh) on = true;
+        if (y > 61) { const m = 61 - (y - 61); p.mul(i, .4); p.add(i, [.9, .5, .3], .25 * (.5 + .5 * Math.sin(x * 1.3 + y * 4))); }
+        else if (on) p.put(i, ink, 1); });
+      for (const [hx, hw, hh] of HS) for (let k = 0; k < 2; k++) p.glow(hx + (r() - .5) * hw * .6, 61 - hh * (.3 + r() * .5), .5, [1, .8, .45], 1.4, 2);
+      for (let t = 0; t < 5; t++) for (let k = 0; k < 4; k++) p.glow(50 + (r() - .5) * (34 - t * 7), 58 - t * 5.2, .5, [1, .8, .45], 1.3, 2);
+      p.glow(50, 28, 3, [1, .8, .45], 1.6, 2);
+      break; }
     case 'globular': {
       deep('#020309', '#070a18'); p.neb(hex3('#1a1430'), hex3('#0a1428'), .18, 22); p.stars(150);
       p.glow(50, 36, 30, col, .5, 1.6); p.glow(50, 36, 14, [1, .92, .78], .7, 1.8);
@@ -1582,6 +1675,14 @@ function art(id) {
     case 'pulsar': defs = glow(g, col) + `<linearGradient id="${g}l" x1="0" x2="1"><stop offset="0" stop-color="${col}" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>`;
       s = stars(r, 30) + `<g class="spin" style="--sd:3.2s"><g transform="rotate(-28 50 36)"><path d="M50 36 L44 -10 L56 -10Z M50 36 L44 82 L56 82Z" fill="url(#${g}l)" opacity=".75"/></g></g><circle cx="50" cy="36" r="16" fill="url(#${g})"/><circle cx="50" cy="36" r="3" fill="#fff"/>`;
       for (let i = 1; i < 4; i++) s += `<circle cx="50" cy="36" r="${i * 9}" fill="none" stroke="${col}" stroke-width=".5" opacity=".4" stroke-dasharray="2 3"/>`; break;
+    case 'cepheid': defs = glow(g, col); s = stars(r, 30) + `<circle class="pulse" cx="50" cy="36" r="16" fill="url(#${g})"/><circle cx="50" cy="36" r="5" fill="#fff4d0"/>`; break;
+    case 'belt': s = stars(r, 20); for (let i = 0; i < 70; i++) { const x = r() * 100; s += `<circle cx="${x.toFixed(1)}" cy="${(36 + (x - 50) * .18 + (r() - .5) * 14).toFixed(1)}" r="${(.4 + r() * 1.2).toFixed(2)}" fill="#a89078"/>`; } break;
+    case 'hotjup': s = stars(r, 14) + `<circle cx="98" cy="36" r="20" fill="#ffd08a" opacity=".8"/><circle cx="42" cy="38" r="19" fill="#c06a3a"/>`; break;
+    case 'stromat': bg = `<rect width="100" height="72" fill="#1a6a7a"/>`; s = `<path d="M0 72 Q14 50 28 72 Q40 52 52 72 Q66 46 86 72 Q94 60 100 72Z" fill="#5a5a3a"/>`; break;
+    case 'octopus': bg = `<rect width="100" height="72" fill="#0c3050"/>`; s = `<ellipse cx="50" cy="24" rx="12" ry="14" fill="#c85a4a"/>`; break;
+    case 'dino': bg = `<rect width="100" height="72" fill="#d8803a"/>`; s = `<ellipse cx="40" cy="50" rx="15" ry="7.5" fill="#120a0a"/><path d="M50 47 L68 24" stroke="#120a0a" stroke-width="4"/>`; break;
+    case 'bird': bg = `<rect width="100" height="72" fill="#7ab0d8"/>`; s = `<path d="M55 26 L64 22 L73 26 M36 18 L40 16 L44 18" stroke="#10121a" stroke-width="1.2" fill="none"/>`; break;
+    case 'city': bg = `<rect width="100" height="72" fill="#4a3060"/>`; s = `<path d="M30 61 V56 H34 V51 H38 V46 H42 V41 H58 V46 H62 V51 H66 V56 H70 V61Z" fill="#140c10"/>`; break;
     case 'globular': defs = glow(g, col); s = stars(r, 30) + `<circle cx="50" cy="36" r="22" fill="url(#${g})" opacity=".8"/>`; for (let i = 0; i < 90; i++) { const rad = Math.abs(r() + r() + r() - 1.5) * 14, th = r() * 6.2832; s += `<circle cx="${(50 + Math.cos(th) * rad).toFixed(1)}" cy="${(36 + Math.sin(th) * rad).toFixed(1)}" r="${(.3 + r() * .7).toFixed(2)}" fill="#fff4e0"/>`; } break;
     case 'lichen': bg = `<rect width="100" height="72" fill="#24231d"/>`; for (let i = 0; i < 12; i++) s += `<circle cx="${(r() * 100).toFixed(1)}" cy="${(r() * 72).toFixed(1)}" r="${(4 + r() * 8).toFixed(1)}" fill="${['#e09a30', '#b8d048', '#8cbca0'][i % 3]}" opacity=".75"/>`; break;
     case 'xciv': defs = glow(g, col); s = stars(r, 40) + `<circle cx="50" cy="36" r="30" fill="url(#${g})" opacity=".5"/>` + [17, 23, 29].map((R, k) => `<circle class="flow thin" cx="50" cy="36" r="${R}" fill="none" stroke="${k % 2 ? '#c49cff' : '#8cd8ff'}" stroke-width="1.2" stroke-dasharray="${(R * 1.6).toFixed(1)} ${(R * .5).toFixed(1)}" opacity=".85"/>`).join('') + `<circle cx="50" cy="36" r="8" fill="#000" stroke="#e0d0ff" stroke-width="1"/>`; break;
@@ -1776,6 +1877,8 @@ function art(id) {
       else if (motif === 'alpha') { [[20, 26], [20, 48], [36, 37]].forEach(([x, y]) => { s += `<circle cx="${x - 2}" cy="${y - 2}" r="2.6" fill="#ff8a6a" opacity=".55"/><circle cx="${x + 2}" cy="${y - 2}" r="2.6" fill="${lc}" opacity=".55"/><circle cx="${x - 2}" cy="${y + 2}" r="2.6" fill="${lc}" opacity=".55"/><circle cx="${x + 2}" cy="${y + 2}" r="2.6" fill="#ff8a6a" opacity=".55"/>`; }); s += `<path d="M46 37 H60" stroke="${lc}" stroke-width=".7" opacity=".6"/><path d="M57 34 L60 37 L57 40" fill="none" stroke="${lc}" stroke-width=".7" opacity=".6"/>`; for (let i = 0; i < 12; i++) s += `<circle cx="${(76 + (r() - .5) * 12).toFixed(1)}" cy="${(37 + (r() - .5) * 12).toFixed(1)}" r="2.4" fill="${i % 2 ? '#ff8a6a' : lc}" opacity=".5"/>`; }
       else if (motif === 'pp') s += `<circle cx="22" cy="36" r="5" fill="#ff8a6a" opacity=".5"/><circle cx="78" cy="36" r="5" fill="#ff8a6a" opacity=".5"/><path d="M28 36 H44 M72 36 H56" stroke="${lc}" stroke-width=".7" opacity=".6"/><circle cx="50" cy="36" r="10" fill="#ffd27a" opacity=".18"/><circle cx="50" cy="36" r="4" fill="#ffd27a" opacity=".5"/><path d="M50 26 L50 14 M58 30 L66 22 M42 30 L34 22" stroke="#ffd27a" stroke-width=".6" opacity=".5"/>`;
       else if (motif === 'scatter') { let d = 'M0 36'; for (let x = 0; x <= 46; x += 1.5) d += ` L${x} ${(36 + Math.sin(x / 2.2) * 10 * Math.exp(-(((x - 26) / 14) ** 2))).toFixed(1)}`; s += `<path d="${d}" stroke="${lc}" stroke-width=".8" fill="none" opacity=".6"/>`; for (let i = 0; i < 40; i++) { const x = 50 + r() * 48, y = 36 + (r() - .5) * (x - 44) * 1.1; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(.4 + r() * .8).toFixed(2)}" fill="${lc}" opacity="${(.2 + r() * .5).toFixed(2)}"/>`; } }
+      else if (motif === 'doppler') for (let i = 0; i < 9; i++) { const R0 = 4 + i * 6; s += `<circle cx="${(50 + i * 2.6).toFixed(1)}" cy="36" r="${R0}" fill="none" stroke="${i < 5 ? '#7fa8ff' : '#ff8a7a'}" stroke-width=".5" opacity="${(.55 - i * .04).toFixed(2)}"/>`; }
+      else if (motif === 'drift') for (let j = 0; j < 4; j++) for (let i = 0; i < 18 - j * 4; i++) s += `<circle cx="${(10 + j * 24 + (r() - .5) * 14).toFixed(1)}" cy="${(36 + (r() - .5) * 40).toFixed(1)}" r="1.1" fill="${r() < .5 + j * .15 ? '#63d98f' : lc}" opacity=".55"/>`;
       else if (motif === 'globe') { s += `<circle cx="50" cy="36" r="24" fill="none" stroke="${lc}" stroke-width=".6" opacity=".5"/>`; for (let i = 1; i < 4; i++) s += `<ellipse cx="50" cy="36" rx="${i * 6}" ry="24" fill="none" stroke="${lc}" stroke-width=".4" opacity=".35"/><ellipse cx="50" cy="${36 - 18 + i * 9}" rx="${(24 * Math.sqrt(1 - ((i * 9 - 18) / 24) ** 2)).toFixed(1)}" ry="2" fill="none" stroke="${lc}" stroke-width=".4" opacity=".35"/>`; for (let i = 0; i < 6; i++) { const a1 = r() * 6.28, a2 = r() * 6.28, x1 = 50 + Math.cos(a1) * 18, y1 = 36 + Math.sin(a1) * 16, x2 = 50 + Math.cos(a2) * 18, y2 = 36 + Math.sin(a2) * 16; s += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} Q50 ${(Math.min(y1, y2) - 20).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#ffd27a" stroke-width=".5" fill="none" opacity=".55"/>`; } }
       s = `<g class="spinv" style="--sd:90s">${s}</g>`;
       s += `<text class="glowt" x="50" y="40" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="${Math.min(14, 95 / eq.length).toFixed(1)}" font-weight="600" fill="#e8f0ff">${esc(eq)}</text>`; break; }
@@ -1798,6 +1901,10 @@ function art(id) {
       case 'giant': s = twk(r, 6) + gp(64, 46, 54, C, .2) + gp(14, 18, 5, '#bcd4ff', .6); break;
       case 'neutron': s = twk(r, 8) + gp(50, 36, 10, C, .6); break;
       case 'pulsar': s = twk(r, 8) + `<g class="spin" style="--sd:3.2s;mix-blend-mode:screen"><g transform="rotate(-28 50 36)"><path d="M50 36 L46.5 -10 L53.5 -10Z M50 36 L46.5 82 L53.5 82Z" fill="url(#${g}l)" opacity=".45"/></g></g>` + gp(50, 36, 9, '#ffffff', .6); break;
+      case 'cepheid': s = twk(r, 8) + gp(50, 36, 14, '#fff0b0', .5); break;
+      case 'belt': s = twk(r, 6) + gp(4, 30, 12, '#fff0d0', .4); break;
+      case 'hotjup': s = twk(r, 4) + gp(98, 36, 22, '#ffd08a', .35); break;
+      case 'stromat': case 'octopus': case 'dino': case 'bird': case 'city': s = ''; break;
       case 'globular': s = twk(r, 10) + gp(50, 36, 12, '#fff0d8', .35); break;
       case 'lichen': s = ''; break;
       case 'xciv': s = twk(r, 8) + gp(50, 36, 10, '#d8c8ff', .3); break;
@@ -1985,6 +2092,7 @@ function atkOf(p, b) {
   if (b.id === 'whitedwarf') v += 1000 * countUp(p, 'pnebula');
   if (b.id === 'rogue' && !faceUp(opp(p)).some(x => isStar(x.b.id))) v += 700;
   if (c.t === 'civ') { v += 500 * P(p).B.filter(x => x && x !== b && !x.down && x.id === 'empire').length; if (lawUp(p, 'network')) v += 500; }
+  if (b.id === 'cepheid' && G.turn % 2 === 0) v += 600;
   if (b.id === 'globular') v += 300 * Math.min(3, P(p).B.filter(x => x && x !== b && !x.down && D(x.id).t === 'cel').length);
   if (b.id === 'ant') v += 400 * P(p).B.filter(x => x && x !== b && !x.down && x.id === 'ant').length;
   if (b.id === 'rocky' && hasUp(p, 'trappist')) v += 800;
@@ -1992,7 +2100,7 @@ function atkOf(p, b) {
   if (b.id === 'pulsar' || b.id === 'neutron') v += 600 * countUp(p, 'crab');
   if (b.id === 'mammoth' && G.eras && ['snowball', 'heat'].includes(G.eras[eraOf(Math.max(1, G.turn))])) v += 800;
   if (b.su >= G.turn) v += b.sa || 0;
-  { const h = P(p).sci; if (h === 'galileo' && c.t === 'cel') v += 100; else if (h === 'hawking' && COMPACT.includes(b.id)) v += 200; else if (h === 'darwin' && b.under && b.under.length) v += 300; else if (h === 'harari' && c.t === 'civ') v += 200; else if (h === 'mendel') v += (c.lv <= 4 ? 200 : 0) + (countUp(p, b.id) >= 2 ? 300 : 0); else if (h === 'carson' && c.t === 'life') v += 200; else if (h === 'sagan' && (c.t === 'cel' || c.t === 'life') && sagUp(p)) v += 200; else if (h === 'newton' && b.pos === 'atk') v += 100; }
+  { const h = P(p).sci; if (h === 'galileo' && c.t === 'cel') v += 100; else if (h === 'hawking' && COMPACT.includes(b.id)) v += 200; else if (h === 'darwin' && b.under && b.under.length) v += 300; else if (h === 'harari' && c.t === 'civ') v += 200; else if (h === 'mendel') v += (c.lv <= 4 ? 200 : 0) + (countUp(p, b.id) >= 2 ? 300 : 0); else if (h === 'carson' && c.t === 'life') v += 200; else if (h === 'sagan' && (c.t === 'cel' || c.t === 'life') && sagUp(p)) v += 200; else if (h === 'newton' && b.pos === 'atk') v += 100; else if (h === 'payne' && isStar(b.id)) v += 200; else if (h === 'goodall' && GOOD.includes(b.id)) v += 400; }
   if (lawUp(opp(p), 'hubble')) v -= 300;
   return Math.max(0, v);
 }
@@ -2000,9 +2108,10 @@ function defOf(p, b) {
   const c = D(b.id); let v = Math.max(c.d, b.fd || 0) + (b.bd || 0) - 300 * (b.rush || 0);
   { const E = curEra(); if (E && E.def) v += E.def(c); }
   if (c.t === 'life') v += 300 * countUp(p, 'coral');
+  if (b.id === 'belt' && b.pos === 'def') v += 600;
   if (lawUp(p, 'dark')) v += 300;
   if (c.t === 'cel' && lawUp(p, 'strong')) v += 500;
-  { const h = P(p).sci; if (h === 'kepler' && c.t === 'cel') v += 400; else if (h === 'rubin') v += 200; else if (h === 'leakey' && (c.t === 'life' || c.t === 'civ') && b.under && b.under.length) v += 400; }
+  { const h = P(p).sci; if (h === 'kepler' && c.t === 'cel') v += 400; else if (h === 'rubin') v += 200; else if (h === 'leakey' && (c.t === 'life' || c.t === 'civ') && b.under && b.under.length) v += 400; else if (h === 'margulis' && c.t === 'life' && faceUp(p).filter(x => D(x.b.id).t === 'life').length >= 2) v += 300; }
   return Math.max(0, v);
 }
 const valueOf = (p, b) => b.down ? 1500 : atkOf(p, b) + defOf(p, b) * .4 + D(b.id).lv * 120 + (b.under ? b.under.length * 250 : 0);
@@ -2126,6 +2235,8 @@ async function enter(p, z, how, asId) {
       if (a && t) { boomAt(slotEl(p, 'B', a.z)); boomAt(slotEl(o, 'B', t.z)); P(p).B[a.z] = t.b; P(o).B[t.z] = a.b; for (const x of [a.b, t.b]) { x.att = maxAtt(x); x.tin = G.turn; } log(`웜홀이 ${NM(a.b.id)}와(과) ${NM(t.b.id)}의 자리를 맞바꿨습니다.`, `The Wormhole swapped ${NM(a.b.id)} and ${NM(t.b.id)}.`); } break; }
     case 'moon': { const t = faceUp(p).filter(x => x.b !== b).sort((x, y) => atkOf(p, y.b) - atkOf(p, x.b))[0]; if (t) { t.b.bd += 600; floatAt(slotEl(p, 'B', t.z), tt('수비 +600', 'DEF +600'), 'heal'); log(`위성이 ${NM(t.b.id)}을(를) 조석으로 붙잡았습니다.`, `The Moon tidally locked ${NM(t.b.id)}.`); } break; }
     case 'aiciv': draw(p, 2); break;
+    case 'hotjup': hurt(o, 400, ['뜨거운 목성', 'Hot Jupiter']); break;
+    case 'city': if (!takeBest(p, 'gy', id => D(id).t === 'law', NM('city'))) log('도시 국가: 버림 더미에 법칙 카드가 없습니다.', 'City-State: no Law card in your discard pile.'); break;
     case 'xciv': if (E) draw(p, 1); break;
     case 'empire': { let k = 0; const n = await wipe(x => x.b !== b, NM('empire'), (q) => { if (q === o) k++; }); if (k) hurt(o, 500 * k, ['은하 통일', 'galactic unification']); break; }
     case 'dyson': { const n = await wipe(x => x.b !== b && !x.b.down && isStar(x.b.id), NM('dyson')); if (n) hurt(o, 500 * n, ['다이슨 구', 'Dyson Sphere']); break; }
@@ -2393,6 +2504,8 @@ const LAW = {
   mutation: { tg: p => faceUp(p).filter(x => nextForms(x.b.id).some(f => P(p).deck.some(c => c.id === f))).map(x => [p, 'B', x.z]),
     run: async (p, t) => { const b = P(p).B[t[2]]; const ids = nextForms(b.id).filter(f => P(p).deck.some(c => c.id === f)); const id = ids.length > 1 ? await choose(p, tt('진화할 모습', 'Form to evolve into'), ids) : ids[0]; await doEvolve(p, 'deck', P(p).deck.findIndex(c => c.id === id), t[2]); } },
   bigbang: { ok: () => bodiesOf(0).length + bodiesOf(1).length > 0, run: async () => { for (const q of [0, 1]) { for (const x of bodiesOf(q)) { boomAt(slotEl(q, 'B', x.z)); P(q).deck.push({ u: x.b.u, id: x.b.id }, ...x.b.under); P(q).B[x.z] = null; } shuffle(P(q).deck); } render(); await wait(500); draw(G.cur, 2); draw(opp(G.cur), 2); } },
+  doppler: { tg: p => faceUp(opp(p)).map(x => [opp(p), 'B', x.z]), run: async (p, t) => { const b = P(t[0]).B[t[2]]; if (!b) return; b.ba -= 500; floatAt(slotEl(t[0], 'B', t[2]), '−500', 'dmg'); if (b.pos === 'def') { b.pos = 'atk'; log(`도플러 효과: ${NM(b.id)}이(가) 공격 표시로 끌려 나왔습니다.`, `Doppler Effect: ${NM(b.id)} is pulled into Attack position.`); } render(); } },
+  gdrift: { ok: p => freeB(p) >= 0 && P(p).deck.some(c => D(c.id).t === 'life' && D(c.id).lv <= 3), run: async p => { await callOut(p, 'deck', id => D(id).t === 'life' && D(id).lv <= 3, NM('gdrift')); } },
   fusion: { tg: p => faceUp(p).filter(x => isStar(x.b.id)).map(x => [p, 'B', x.z]), run: async (p, t) => { P(p).B[t[2]].ba += 700; floatAt(slotEl(p, 'B', t[2]), '+700', 'heal'); } },
   hubble: { cont: 1 }, strong: { cont: 1 }, dark: { cont: 1 },
   photo: { run: async p => { heal(p, faceUp(p).some(x => isStar(x.b.id)) ? 1000 : 500); const t = faceUp(p).filter(x => D(x.b.id).t === 'life').sort((x, y) => atkOf(p, y.b) - atkOf(p, x.b))[0]; if (t) { t.b.ba += 300; floatAt(slotEl(p, 'B', t.z), '+300', 'heal'); } } },
@@ -2471,7 +2584,7 @@ function directMode(p, z) { // 0 불가, 1 전부, .5 절반
   const b = P(p).B[z], o = opp(p);
   if (!bodiesOf(o).length) return 1;
   if (b.id === 'ftl' || b.dir) return 1;
-  if (b.id === 'comet' || hasUp(p, 'wormhole')) return .5;
+  if (b.id === 'comet' || b.id === 'bird' || hasUp(p, 'wormhole')) return .5;
   return 0;
 }
 async function attack(p, z, tz) {
@@ -2487,7 +2600,8 @@ async function attack(p, z, tz) {
   await offerEvents(o, 'attack', ctx);
   if (G.over || ctx.neg || P(p).B[z] !== a) { render(); return; }
   if (tz >= 0 && !P(o).B[tz]) { log('공격 대상이 사라졌습니다.', 'The target is gone.'); render(); return; }
-  const A = atkOf(p, a);
+  let A = atkOf(p, a);
+  { const tb = tz >= 0 && P(o).B[tz], h = P(p).sci; if (tb && h === 'leavitt' && D(tb.id).lv > D(a.id).lv) { A += 500; log('표준 촛불: 공격력 +500', 'Standard Candle: +500 ATK'); } if (tb && h === 'diamond' && D(a.id).t === 'civ' && D(tb.id).t === 'life') { A += 600; log('총, 균, 쇠: 공격력 +600', 'Guns, Germs, and Steel: +600 ATK'); } }
   // 치명타: 상대 LP에 들어가는 전투 피해는 10% 확률로 1.5배
   const crit = (n, why) => { if (n > 0 && RND() < .1) { n = Math.round(n * 1.5); floatAt(lpEl(o), tt('치명타!', 'Critical!'), 'info'); log('치명타! 피해 1.5배', 'Critical hit! Damage ×1.5'); } hurt(o, n, why); };
   if (tz < 0) { await impact(p, z, tz); const lp0 = P(o).lp; crit(half ? Math.floor(A / 2) : A, ['직접 공격', 'direct attack']); if (P(o).lp < lp0 && !G.over) { if (a.id === 'ftl') draw(p, 1); if (a.dir) zapSet(o, NM('tunnel')); } render(); return; }
@@ -2516,9 +2630,13 @@ async function attack(p, z, tz) {
   // 갈색왜성: 한 번은 전투에서 살아남는다
   if (killT && t.id === 'browndwarf' && !t.tough) { killT = false; t.tough = 1; floatAt(slotEl(o, 'B', tz), tt('버팀', 'Holds'), 'info'); log('갈색왜성이 버텼습니다.', 'The Brown Dwarf held on.'); hurt(p, 500, ['갈색왜성', 'Brown Dwarf']); }
   if (killA && a.id === 'browndwarf' && !a.tough) { killA = false; a.tough = 1; floatAt(el, tt('버팀', 'Holds'), 'info'); log('갈색왜성이 버텼습니다.', 'The Brown Dwarf held on.'); hurt(o, 500, ['갈색왜성', 'Brown Dwarf']); }
+  // 문어: 한 번은 전투에서 살아남아 수비 표시로 숨는다
+  if (killT && t.id === 'octopus' && !t.tough) { killT = false; t.tough = 1; t.pos = 'def'; floatAt(slotEl(o, 'B', tz), tt('위장', 'Camouflage'), 'info'); log('문어가 위장해 살아남았습니다.', 'The Octopus camouflaged itself and survived.'); }
+  if (killA && a.id === 'octopus' && !a.tough) { killA = false; a.tough = 1; a.pos = 'def'; floatAt(el, tt('위장', 'Camouflage'), 'info'); log('문어가 위장해 살아남았습니다.', 'The Octopus camouflaged itself and survived.'); }
   const infect = killT && t.id === 'virus' && !killA && ['life', 'civ'].includes(D(a.id).t);
   if (killT && a.id === 'reptile' && !killA && a.rx !== G.turn) { a.rx = G.turn; a.att = Math.max(0, a.att - 1); floatAt(el, tt('다시 공격', 'Again'), 'info'); }
   const tGone = killT && await destroy(o, tz, 'battle');
+  if (tGone && a.id === 'dino' && P(p).B[z] === a && !G.over) heal(p, 400);
   if (tGone && t.id === 'aiciv' && !G.over && P(p).B[z] === a && evolved(a)) await devolve(p, z, NM('aiciv'));
   if (infect && P(p).B[z] === a) { log('바이러스가 공격한 개체를 감염시켰습니다.', 'The Virus infected its attacker.'); await destroy(p, z, 'effect'); }
   if (killA && P(p).B[z] === a) await destroy(p, z, 'battle');
@@ -2635,6 +2753,7 @@ async function endTurn() {
     if (b.id === 'indus') hurt(p, 100);
     if (b.id === 'sun' && faceUp(p).filter(x => D(x.b.id).t === 'life').length >= 3) draw(p, 1);
     if (b.id === 'cyano') heal(p, 200);
+    if (b.id === 'stromat') heal(p, hasUp(p, 'cyano') ? 400 : 200);
     if (b.id === 'lichen' && faceUp(p).some(x => D(x.b.id).t === 'cel')) heal(p, 300);
     if (b.id === 'coral' && faceUp(p).filter(x => D(x.b.id).t === 'life').length >= 3) heal(p, 400);
     if (b.id === 'aiciv' && me.hand.length < P(opp(p)).hand.length) draw(p, 1);
@@ -2643,7 +2762,6 @@ async function endTurn() {
   for (let z = 0; z < me.B.length; z++) { const b = me.B[z]; if (b && !b.down && b.id === 'truman' && b.sim) { b.sim--; if (b.sim > 0) floatAt(slotEl(p, 'B', z), tt('시뮬레이션 ', 'Simulation ') + b.sim, 'info'); else { log('시뮬레이션이 끝났습니다. 트루먼 쇼 문명이 사라집니다.', 'The simulation is over. The Truman Show Civilization fades away.'); await destroy(p, z, 'effect'); if (G.over) return; } } }
   if (lawUp(p, 'network') && faceUp(p).filter(x => D(x.b.id).t === 'civ').length >= 2) draw(p, 1);
   if (me.sci === 'mead' && faceUp(p).length >= 3) heal(p, 400);
-  if (me.sci === 'curie') { const o = opp(p), t = faceUp(o).sort((x, y) => atkOf(o, y.b) - atkOf(o, x.b))[0]; if (t) { t.b.ba -= 200; floatAt(slotEl(o, 'B', t.z), '−200', 'dmg'); log(`반감기: ${NM(t.b.id)} 공격력 −200`, `Half-Life: ${NM(t.b.id)} −200 ATK`); } }
   { const E = curEra(); if (E.endHeal) heal(p, E.endHeal); if (E.both && RND() < E.both[0]) { hurt(0, E.both[1]); hurt(1, E.both[1]); log(`${E.ko[0]}: 서로 ${E.both[1]} 피해`, `${E.en[0]}: both lose ${E.both[1]}`); } }
   if (G.over) return;
   while (me.hand.length > 7) { let wi = 0; me.hand.forEach((c, i) => { if (cardWorth(c.id) < cardWorth(me.hand[wi].id)) wi = i; }); me.gy.push(me.hand.splice(wi, 1)[0]); log(`${me.name}: 손패가 7장을 넘어 1장을 버렸습니다.`, `${me.name} discarded a card (hand limit 7).`); }
@@ -2690,7 +2808,7 @@ async function aiTurn(p) {
     if (id === 'selection' && faceUp(p).some(x => D(x.b.id).t === 'life' && atkOf(p, x.b) >= 1200 && !faceUp(p).some(y => D(y.b.id).t === 'life' && atkOf(p, y.b) < atkOf(p, x.b)))) continue;
     if (id === 'coevo' && faceUp(p).filter(x => D(x.b.id).t === 'life').length < 2) continue;
     await playLaw(p, i); await step(); } }
-  for (const id of ['kilonova', 'gwave', 'nucleo', 'symb']) { const i = handIdx(id); if (i >= 0 && lawPlayable(p, id) && !G.over && !slip() && (id !== 'gwave' || bodiesOf(o).some(x => x.b.down || atkOf(o, x.b) >= 1500))) { await playLaw(p, i); await step(); } }
+  for (const id of ['kilonova', 'gwave', 'nucleo', 'symb', 'gdrift']) { const i = handIdx(id); if (i >= 0 && lawPlayable(p, id) && !G.over && !slip() && (id !== 'gwave' || bodiesOf(o).some(x => x.b.down || atkOf(o, x.b) >= 1500))) { await playLaw(p, i); await step(); } }
   { const i = handIdx('photo'); if (i >= 0 && me.lp <= me.lp0 - 1000) { await playLaw(p, i); await step(); } }
   { const i = handIdx('observe'); if (i >= 0 && lawPlayable(p, 'observe')) { const t = LAW.observe.tg(p); const pick = t.find(x => x[1] === 'S') || t[0]; await playLaw(p, i, pick); await step(); } }
   { const i = handIdx('vacuum'); if (i >= 0 && lawPlayable(p, 'vacuum') && me.lp > 2500 && sideVal(o, () => true) + P(o).S.filter(Boolean).length * 800 > sideVal(p, () => true) + P(p).S.filter(Boolean).length * 800 + 2000) { await playLaw(p, i); await step(); } }
@@ -2784,6 +2902,7 @@ async function aiTurn(p) {
   if (!G.over) await aiSkill(p, 'early');
   if (G.over) return;
   // 6) 남은 법칙: 엔트로피, 양자 터널링
+  { const i = handIdx('doppler'); if (i >= 0 && lawPlayable(p, 'doppler')) { const t = best(LAW.doppler.tg(p), x => { const b = P(o).B[x[2]]; return atkOf(o, b) + (b.pos === 'def' ? 800 : 0); }); if (t && atkOf(o, P(o).B[t[2]]) >= 1500) { await playLaw(p, i, t); await step(); } } }
   { const i = handIdx('entropy'); if (i >= 0 && lawPlayable(p, 'entropy')) { const t = best(LAW.entropy.tg(p), x => atkOf(o, P(o).B[x[2]])); if (t && atkOf(o, P(o).B[t[2]]) >= 1800) { await playLaw(p, i, t); await step(); } } }
   // 7) 약한 공격 표시 개체는 수비로
   const oppMax2 = Math.max(0, ...faceUp(o).filter(x => x.b.pos === 'atk').map(x => atkOf(o, x.b)));
@@ -2833,8 +2952,17 @@ const SKILL = {
     run: async p => { await callOut(p, 'deck', id => id === 'tribe' || id === 'sapiens', tt('인지 혁명', 'Cognitive Revolution')); } },
   mead: { ph: 'early', ok: p => bodiesOf(p).length > 0, ai: p => P(p).lp <= 9000 || bodiesOf(p).length >= 3 ? true : null,
     run: async p => { bodiesOf(p).forEach(x => { x.b.bd += 400; floatAt(slotEl(p, 'B', x.z), tt('수비 +400', 'DEF +400'), 'heal'); }); heal(p, 800); } },
-  curie: { ph: 'early', ai: p => P(p).lp > 2500 && (faceUp(opp(p)).length >= 2 || P(p).hand.length <= 1) ? true : null,
-    run: async p => { draw(p, 2); const o = opp(p); faceUp(o).forEach(x => { x.b.ba -= 300; floatAt(slotEl(o, 'B', x.z), '−300', 'dmg'); }); log('라듐: 상대 개체 모두 공격력 −300', 'Radium: all enemy entities −300 ATK'); hurt(p, 500, ['방사선 노출', 'radiation exposure']); render(); } },
+  payne: { ph: 'battle', ok: p => bodiesOf(opp(p)).length > 0, ai: p => bodiesOf(opp(p)).some(x => x.b.down) || faceUp(opp(p)).some(x => atkOf(opp(p), x.b) >= 2000) ? true : null,
+    run: async p => { const o = opp(p); for (const x of bodiesOf(o)) if (x.b.down) { x.b.down = false; floatAt(slotEl(o, 'B', x.z), tt('공개', 'Revealed'), 'info'); } const t = faceUp(o).sort((a, b) => atkOf(o, b.b) - atkOf(o, a.b))[0]; if (t) { t.b.ba -= 500; floatAt(slotEl(o, 'B', t.z), '−500', 'dmg'); } log('분광 분석: 상대의 뒷면 개체가 모두 드러났습니다.', 'Spectral Analysis: all enemy face-down entities are revealed.'); render(); } },
+  leavitt: { ph: 'battle', tg: p => faceUp(p).filter(x => D(x.b.id).t === 'cel').map(x => [p, 'B', x.z]),
+    ai: p => SKILL.leavitt.tg(p).filter(t => canAttack(p, t[2])).sort((a, b) => D(P(p).B[b[2]].id).lv - D(P(p).B[a[2]].id).lv)[0] || null,
+    run: async (p, t) => { const b = P(p).B[t[2]]; if (!b) return; const n = D(b.id).lv * 250; b.ta += n; floatAt(slotEl(p, 'B', t[2]), '+' + n, 'heal'); log(`주기-광도 관계: ${NM(b.id)} 이번 턴 공격력 +${n}`, `Period–Luminosity: ${NM(b.id)} +${n} ATK this turn`); render(); } },
+  margulis: { ph: 'early', ok: p => freeB(p) >= 0 && P(p).deck.some(c => D(c.id).t === 'life' && D(c.id).lv <= 3), ai: () => true,
+    run: async p => { await callOut(p, 'deck', id => D(id).t === 'life' && D(id).lv <= 3, tt('세포 내 공생', 'Endosymbiosis')); } },
+  goodall: { ph: 'early', ai: () => true,
+    run: async p => { const c = P(p).deck.find(c => c.id === 'primate' || c.id === 'sapiens'); if (c) fetchTo(p, c.id); faceUp(p).forEach(x => { if (D(x.b.id).t === 'life') { x.b.bd += 300; floatAt(slotEl(p, 'B', x.z), tt('수비 +300', 'DEF +300'), 'heal'); } }); render(); } },
+  diamond: { ph: 'early', ai: () => true,
+    run: async p => { const o = opp(p), cs = faceUp(o).filter(x => D(x.b.id).t === 'civ'); if (cs.length) { cs.forEach(x => { x.b.ba -= 600; floatAt(slotEl(o, 'B', x.z), '−600', 'dmg'); }); log('문명의 붕괴: 상대 문명 공격력 −600', 'Collapse: enemy Civilizations −600 ATK'); } else hurt(o, 600, ['문명의 붕괴', 'Collapse']); render(); } },
   sagan: { ph: 'early', ok: p => P(p).deck.some(c => sagOk(c.id, 'cel') || sagOk(c.id, 'life')), ai: () => true,
     run: async p => { for (const t of ['cel', 'life']) { const ids = [...new Set(P(p).deck.filter(c => sagOk(c.id, t)).map(c => c.id))]; if (!ids.length) continue; const id = ids.length > 1 ? await choose(p, tt(t === 'cel' ? '손에 넣을 천체' : '손에 넣을 생명', t === 'cel' ? 'Celestial to add' : 'Life card to add'), ids) : ids[0]; fetchTo(p, id); } render(); } },
   leakey: { ph: 'early', tg: p => P(p).gy.some(c => D(c.id).t === 'life') ? faceUp(p).filter(x => ['life', 'civ'].includes(D(x.b.id).t)).map(x => [p, 'B', x.z]) : [],
@@ -3684,7 +3812,7 @@ $('board').addEventListener('click', e => {
 
 renderTitle();
 if (!FAST) warmPics();
-if (QS.has('debug')) window.__dbg = { get G() { return G; }, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid };
+if (QS.has('debug')) window.__dbg = { get G() { return G; }, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode };
 
 /* 자동 시험: ?autotest=N 이면 컴퓨터끼리 N판을 빠르게 두고 결과를 남긴다 */
 if (FAST) {
