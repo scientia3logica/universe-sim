@@ -281,7 +281,11 @@ a{color:var(--cool)}
 #fin .fh{display:block;font-size:clamp(44px,11vw,84px);font-weight:800;line-height:1.05;letter-spacing:.03em;-webkit-background-clip:text;background-clip:text;color:transparent}
 #fin .fq{margin:16px 0 0;font-size:clamp(17px,3.8vw,25px);line-height:1.55;font-weight:600;word-break:keep-all;opacity:0;animation:fintx 1.2s ease 3.3s forwards}
 #fin .fw{display:block;margin-top:10px;font-size:13px;letter-spacing:.06em;opacity:0;animation:fintx 1s ease 3.8s forwards}
-#fin .fhint{position:absolute;left:0;right:0;bottom:16px;z-index:4;text-align:center;font-size:12px;color:var(--muted);opacity:0;animation:fintx .8s ease 4.6s forwards}
+#fin .fpanel{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:5;width:min(560px,94vw);padding:12px 14px;border-radius:14px;background:rgba(8,11,20,.88);border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.6);cursor:default;text-align:center;animation:finbg .5s ease both}
+#fin .fpanel p{margin:0 0 6px}#fin .fpanel .acts{display:flex;flex-direction:row;justify-content:center;gap:8px;margin-top:8px}#fin .fpanel .acts .btn{flex:1;margin:0}
+#fin .fsub{font-size:15px;font-weight:600}#fin.win .fsub{color:#9fd4ff}#fin.lose .fsub{color:#d4d8e0}
+#fin .fst{font-family:var(--mono);font-size:12px;color:var(--muted)}#fin .fnote{font-size:11.5px;color:var(--muted)}
+#fin.now .ftx,#fin.now .fq,#fin.now .fw{animation-delay:0s!important;animation-duration:.25s!important}
 #fin.win .fh{background-image:linear-gradient(180deg,#fff6cc 0%,#ffd76a 42%,#d8901e 100%);filter:drop-shadow(0 0 18px rgba(255,190,80,.5))}
 #fin.win .fq{color:#9fd4ff;text-shadow:0 0 16px rgba(70,150,255,.55)}
 #fin.win .fw{color:#ffcf6a}
@@ -3012,7 +3016,7 @@ function finale() {
   // 내가 이기면 내 과학자의 승리 명언, 지면 내 과학자의 패배 명언 (2인 대전·관전은 이긴 쪽 승리 명언)
   const qp = yw === false ? 1 - w : w, h = SCI_BY[P(qp).sci], q = pickQuote(P(qp).sci, yw !== false);
   const ov = document.createElement('div'); ov.id = 'fin'; ov.className = win ? 'win' : 'lose';
-  ov.innerHTML = `<div class="ftx"><b class="fh">${esc(head)}</b>${q ? `<p class="fq">“${esc(q[L === 'en' ? 1 : 0])}”</p><span class="fw">— ${q[2] ? tt(`${esc(h[L][0])}에게서 영감을 받은 한 줄`, `inspired by ${esc(h[L][0])}`) : esc(h[L][0])}</span>` : ''}</div><div class="fhint">${tt('탭하여 계속', 'Tap to continue')}</div>`;
+  ov.innerHTML = `<div class="ftx"><b class="fh">${esc(head)}</b>${q ? `<p class="fq">“${esc(q[L === 'en' ? 1 : 0])}”</p><span class="fw">— ${q[2] ? tt(`${esc(h[L][0])}에게서 영감을 받은 한 줄`, `inspired by ${esc(h[L][0])}`) : esc(h[L][0])}</span>` : ''}</div>`;
   document.body.appendChild(ov);
   if (f) {
     // 슬로모션으로 날아와 땅에 꽂힌다: 빠른 투척 → 느린 회전(불릿 타임) → 가속하며 꽂힘 → 충격(흔들림·섬광·균열·먼지·떨림)
@@ -3058,21 +3062,31 @@ function finale() {
     };
     if (la) la.finished.then(impact, () => {}); else impact();
   }
-  let done = false; const go = () => { if (done) return; done = true; ov.remove(); if (G === g) showOver(); };
-  ov.onclick = () => { if (performance.now() - t0 > 1000) go(); }; const t0 = performance.now();
-  setTimeout(go, 10000);
+  // 명언이 다 나오면 결과 내용(한 줄 평·턴·LP·기보 저장·버튼)을 이 장면 아래에 띄운다. 자동으로 넘어가지 않고, 탭하면 연출을 건너뛰어 바로 띄운다
+  let shown = false; const panel = () => { if (shown || !ov.isConnected) return; shown = true; ov.classList.add('now'); ov.getAnimations({ subtree: true }).forEach(a => { try { a.finish(); } catch (e) {} });
+    const box = document.createElement('div'); box.className = 'fpanel'; box.innerHTML = overBody(); ov.appendChild(box);
+    wireOver(box, () => ov.remove()); };
+  ov.onclick = e => { if (!e.target.closest('.fpanel')) panel(); };
+  setTimeout(panel, 4400);
+}
+// 결과 내용: 엔딩 장면 아래 패널과 (연출이 없을 때의) 결과 창이 함께 쓴다
+function overBody() {
+  const w = G.winner, youWin = winView(w), rpl = G.mode === 'replay';
+  const sub = youWin === false ? tt('우주는 다른 길을 골랐습니다. 다시 도전해 보세요.', 'This universe took another path. Try again.') : tt('당신의 우주가 살아남았습니다.', 'Your universe endured.');
+  return `${G.mode === 'hot' || rpl ? '' : `<p class="fsub">${sub}</p>`}
+    <p class="fst">${tt('턴', 'Turns')} ${G.turn} · ${esc(P(0).name)} LP ${P(0).lp} · ${esc(P(1).name)} LP ${P(1).lp}</p>
+    <p class="fnote">${rpl ? tt('리플레이가 끝났습니다.', 'End of replay.') : tt('이 경기는 기보로 저장됐습니다 (처음 화면 → 기보, ▶ 리플레이).', 'This game was saved to Game records (title screen → Game records, ▶ Replay).')}</p>
+    <div class="acts">${G.mode === 'net' || rpl ? '' : `<button class="btn pri" data-again>${tt('같은 덱으로 다시', 'Rematch with the same decks')}</button>`}<button class="btn" data-menu>${tt('처음 화면으로', 'Back to the title')}</button></div>`;
+}
+function wireOver(root, close) {
+  const ag = root.querySelector('[data-again]'); if (ag) ag.onclick = () => { close(); const e = G.mode === 'ai' ? pickAIDeck(G.decks[0]) : G.decks[1]; start(G.mode, G.decks[0], e, G.sci[0], G.mode === 'ai' ? sciFor(e.list, G.sci[0]) : G.sci[1]); };
+  root.querySelector('[data-menu]').onclick = () => { close(); toTitle(); };
 }
 function showOver() {
-  const w = G.winner, me = viewMe();
-  const youWin = winView(w), rpl = G.mode === 'replay';
+  const w = G.winner, youWin = winView(w);
   const head = youWin === true ? tt('승리!', 'Victory!') : youWin === false ? tt('패배', 'Defeat') : tt(`${P(w).name} 승리!`, `${P(w).name} wins!`);
-  const sub = youWin === false ? tt('우주는 다른 길을 골랐습니다. 다시 도전해 보세요.', 'This universe took another path. Try again.') : tt('당신의 우주가 살아남았습니다.', 'Your universe endured.');
-  openDlg(`<h2 style="font-size:28px;color:${youWin === false ? 'var(--bad)' : 'var(--accent)'}">${head}</h2><p>${G.mode === 'hot' || rpl ? '' : sub}</p>
-    <p style="font-family:var(--mono);font-size:13px;color:var(--muted)">${tt('턴', 'Turns')} ${G.turn} · ${esc(P(0).name)} LP ${P(0).lp} · ${esc(P(1).name)} LP ${P(1).lp}</p>
-    <p style="font-size:12px;color:var(--muted)">${rpl ? tt('리플레이가 끝났습니다.', 'End of replay.') : tt('이 경기는 기보로 저장됐습니다 (처음 화면 → 기보, ▶ 리플레이).', 'This game was saved to Game records (title screen → Game records, ▶ Replay).')}</p>
-    <div class="acts">${G.mode === 'net' || rpl ? '' : `<button class="btn pri" data-again>${tt('같은 덱으로 다시', 'Rematch with the same decks')}</button>`}<button class="btn" data-menu>${tt('처음 화면으로', 'Back to the title')}</button></div>`, false);
-  const ag = $('dlg').querySelector('[data-again]'); if (ag) ag.onclick = () => { closeDlg(); const e = G.mode === 'ai' ? pickAIDeck(G.decks[0]) : G.decks[1]; start(G.mode, G.decks[0], e, G.sci[0], G.mode === 'ai' ? sciFor(e.list, G.sci[0]) : G.sci[1]); };
-  $('dlg').querySelector('[data-menu]').onclick = () => { closeDlg(); toTitle(); };
+  openDlg(`<h2 style="font-size:28px;color:${youWin === false ? 'var(--bad)' : 'var(--accent)'}">${head}</h2>${overBody()}`, false);
+  wireOver($('dlg'), closeDlg);
 }
 /* ───────── 기보: 끝난 경기의 기록을 이 브라우저에 20판까지 저장 ───────── */
 const REC_KEY = 'duel-records', REC_MAX = 20;
