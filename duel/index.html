@@ -1899,9 +1899,12 @@ const sagUp = p => { const xs = faceUp(p); return xs.some(x => D(x.b.id).t === '
 function fetchTo(p, id) { const d = P(p).deck, i = d.findIndex(c => c.id === id); if (i < 0) return; P(p).hand.push(d.splice(i, 1)[0]); shuffle(d); log(`${P(p).name}: 덱에서 ${NM(id)}을(를) 손에 넣었습니다.`, `${P(p).name} added ${NM(id)} from the deck to the hand.`); }
 // 이어 내기: 손이나 덱에서 조건에 맞는 개체 중 공격력이 가장 높은 1장을 불러낸다 (자동 선택이라 온라인에서도 같은 결과)
 async function callOut(p, src, ok, by, pos = 'atk') {
-  const arr = src === 'hand' ? P(p).hand : src === 'gy' ? P(p).gy : P(p).deck, fz = freeB(p); if (fz < 0) return;
+  const arr = src === 'hand' ? P(p).hand : src === 'gy' ? P(p).gy : P(p).deck, fz = freeB(p), sk = src === 'hand' ? ['손', 'hand'] : src === 'gy' ? ['버림 더미', 'discard pile'] : ['덱', 'deck'];
+  // 불러내지 못할 때도 이유를 알린다 (조용히 넘어가면 효과가 고장 난 것처럼 보인다)
+  const fail = (ko, en) => { log(`${by}: ${ko}`, `${by}: ${en}`); if (!FAST && !P(p).ai) floatAt(lpEl(p), tt('불러낼 수 없음', 'Nothing summoned'), 'info'); };
+  if (fz < 0) { fail('필드에 빈칸이 없어 불러내지 못했습니다.', 'no free zone, so nothing was summoned.'); return; }
   let bi = -1; arr.forEach((c, i) => { if (isBody(c.id) && ok(c.id) && !evoOnly(c.id) && (bi < 0 || D(c.id).a > D(arr[bi].id).a)) bi = i; });
-  if (bi < 0) return;
+  if (bi < 0) { fail(`${sk[0]}에 불러낼 카드가 없습니다.`, `no matching card in the ${sk[1]}.`); return; }
   const c = arr.splice(bi, 1)[0]; if (src === 'deck') shuffle(arr); place(p, fz, c, { pos });
   log(`${by}: ${src === 'hand' ? '손' : src === 'gy' ? '버림 더미' : '덱'}에서 ${NM(c.id)}을(를) 불러냈습니다.`, `${by}: summoned ${NM(c.id)} from the ${src === 'hand' ? 'hand' : src === 'gy' ? 'discard pile' : 'deck'}.`);
   render(); floatIn(p, fz); await wait(300); await enter(p, fz, 'special');
@@ -2044,6 +2047,7 @@ async function destroy(p, z, cause) {
     if (b.id === 'pulsar') zapSet(opp(p), NM('pulsar'));
     if (b.id === 'trilo') draw(p, 1);
     if (b.id === 'myco') takeBest(p, 'gy', id => D(id).t === 'life' && D(id).lv <= 3 && id !== 'myco', NM('myco'));
+    if ((b.id === 'mammal' || b.id === 'mammoth') && G.cur === p && !G.over) log(`${NM(b.id)}: 내 턴에 파괴돼 무리를 부르지 않습니다 (상대 턴에만 발동).`, `${NM(b.id)}: destroyed on your own turn, so no survivors come (works only on your opponent's turn).`);
     if ((b.id === 'mammal' || b.id === 'mammoth') && G.cur !== p && !G.over) await callOut(p, 'deck', id => id === 'mammal', NM(b.id), b.id === 'mammal' ? 'def' : 'atk');
     if (isStar(b.id) && P(p).sci === 'chandra') hurt(opp(p), 500, ['찬드라세카르 한계', 'Chandrasekhar limit']);
     if (D(b.id).t === 'life' && P(p).sci === 'carson') heal(p, 500);
@@ -3427,7 +3431,7 @@ $('board').addEventListener('click', e => {
 
 renderTitle();
 if (!FAST) warmPics();
-if (QS.has('debug')) window.__dbg = { get G() { return G; }, P, place, mkInst, render, LAW, SKILL };
+if (QS.has('debug')) window.__dbg = { get G() { return G; }, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter };
 
 /* 자동 시험: ?autotest=N 이면 컴퓨터끼리 N판을 빠르게 두고 결과를 남긴다 */
 if (FAST) {
