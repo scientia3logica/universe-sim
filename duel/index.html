@@ -175,7 +175,7 @@ a{color:var(--cool)}
 #gal{z-index:65}
 #gal .dlg{max-width:1100px;width:100%;height:100%;display:flex;flex-direction:column;padding:14px}
 .gtop{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-.gtop h2{margin:0 auto 0 0}
+.gtop h2{margin:0}.gth{display:flex;align-items:center;gap:12px;margin-right:auto}.gth .gx{min-height:44px;padding:8px 20px;font-size:16px;font-weight:700;border-radius:10px}
 .filt{display:flex;gap:6px;flex-wrap:wrap}
 .filt button{padding:6px 11px;border-radius:999px;border:1px solid var(--line);font-size:13px;min-height:34px}
 .filt button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
@@ -3146,9 +3146,9 @@ function renderGal() {
   // 카드 목록은 필터가 같으면 그대로 두고 숫자·버튼만 고친다(통째로 다시 그리면 그림이 다시 읽히며 깜빡인다)
   const oldList = $('gal').querySelector('.glist'), keep = !!(oldList && oldList.dataset.gf === galF);
   if (keep) oldList.remove();
-  $('gal').firstElementChild.innerHTML = `<div class="gtop"><h2>${tt('카드 도감 · 덱 만들기', 'Card gallery · Deck builder')}</h2>
+  $('gal').firstElementChild.innerHTML = `<div class="gtop"><div class="gth"><h2>${tt('카드 도감 · 덱 만들기', 'Card gallery · Deck builder')}</h2><button class="btn gx" data-x>✕ ${tt('닫기', 'Close')}</button></div>
     <div class="filt">${F.map(f => `<button type="button" data-f="${f}" aria-pressed="${galF === f}">${f === 'all' ? tt('전체', 'All') : tyName(f)}</button>`).join('')}</div>
-    <button class="btn sm" data-x>${tt('닫기', 'Close')}</button></div>
+    </div>
     <div class="gbody"><div class="glist" data-gf="${galF}">${keep ? '' : ids.map(id => `<div class="gi">${cardHTML(id, { attr: `data-v="${id}"`, pw: 1 })}<div class="ctl"><button type="button" data-m="${id}" aria-label="−">−</button><b>${work[id] || 0}/3</b><button type="button" data-p="${id}" aria-label="+"${(work[id] || 0) >= 3 || n >= DECK_MAX || pw + PW(id) > DECK_CAP + 1e-9 ? ' disabled' : ''}>+</button></div></div>`).join('')}</div>
     <div class="gdeck">
       <label style="font-size:12.5px;color:var(--muted)">${tt('편집할 덱', 'Deck to edit')} (${saved.length}/${DECK_SLOTS})
