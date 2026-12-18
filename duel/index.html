@@ -682,23 +682,86 @@ const SCI = [
 ];
 const SCI_BY = {}; SCI.forEach(h => { SCI_BY[h.id] = h; });
 // 승리한 쪽 과학자의 명언 (엔딩 연출)
+// 승리 명언(QW)과 패배 명언(QL). QUOTE는 첫 승리 명언. 여러 개면 무작위로 하나
+const QW = {}, QL = {};
+const pickQuote = (id, win) => { const xs = (win ? [QUOTE[id], ...(QW[id] || [])] : QL[id] || []).filter(Boolean); return xs.length ? xs[Math.floor(Math.random() * xs.length)] : win ? null : pickQuote(id, true); };
 const QUOTE = {
   galileo: ['그래도 지구는 돈다.', 'And yet it moves.'],
-  kepler: ['나는 하늘을 쟀고, 이제는 땅의 그림자를 잰다.', 'I used to measure the heavens, now I shall measure the shadows of the Earth.'],
+  kepler: ['기하학은 신의 마음속에서 세상의 원형이 되었다.', 'Geometry provided God with a model for the Creation.'],
   newton: ['내가 더 멀리 보았다면, 그것은 거인들의 어깨 위에 서 있었기 때문이다.', 'If I have seen further, it is by standing on the shoulders of giants.'],
   hubble: ['다섯 감각을 갖춘 인간은 주위의 우주를 탐험하고, 그 모험을 과학이라 부른다.', 'Equipped with his five senses, man explores the universe around him and calls the adventure Science.'],
   chandra: ['블랙홀은 우주에 있는 가장 완벽한 거시적 대상이다.', 'The black holes of nature are the most perfect macroscopic objects there are in the universe.'],
   rubin: ['과학은 관측이 우리의 선입견을 바꾸도록 강요할 때 가장 잘 나아간다.', 'Science progresses best when observations force us to alter our preconceptions.'],
   hawking: ['발밑이 아니라 별을 올려다보라.', 'Look up at the stars and not down at your feet.'],
   darwin: ['이러한 생명관에는 장엄함이 있다.', 'There is grandeur in this view of life.'],
-  mendel: ['나의 때는 반드시 올 것이다.', 'My time will come.'],
+  mendel: ['완두콩 한 알 한 알이 법칙을 말해 준다.', 'Every single pea speaks the law.', 1],
   carson: ['자연에서 홀로 존재하는 것은 없다.', 'In nature nothing exists alone.'],
   einstein: ['상상력은 지식보다 중요하다.', 'Imagination is more important than knowledge.'],
   harari: ['역사는 인간이 신을 발명했을 때 시작되었고, 인간이 신이 될 때 끝날 것이다.', 'History began when humans invented gods, and will end when humans become gods.'],
   mead: ['사려 깊고 헌신적인 소수의 시민이 세상을 바꿀 수 있음을 결코 의심하지 말라.', 'Never doubt that a small group of thoughtful, committed citizens can change the world.'],
-  leakey: ['선사 시대와 초기 인류에 관한 이론은 새 증거가 드러날 때마다 끊임없이 바뀐다.', 'Theories on prehistory and early man constantly change as new evidence comes to light.'],
+  leakey: ['인류의 이야기는 땅속에 묻혀 있다. 우리는 그것을 파낼 뿐이다.', 'The human story lies buried in the ground. We only dig it out.', 1],
   sagan: ['우리는 우주가 스스로를 알아가는 하나의 방식이다.', 'We are a way for the cosmos to know itself.'],
 };
+// 명언 1: 천문학자들
+Object.assign(QW, {
+  galileo: [['자연이라는 책은 수학의 언어로 쓰여 있다.', 'The book of nature is written in the language of mathematics.']],
+  kepler: [['기하학은 세상이 창조되기 전부터 있었다.', 'Geometry existed before the Creation.'], ['조화는 하늘의 운동 속에 숨어 있다.', 'Harmony is hidden in the motions of the heavens.', 1]],
+  newton: [['나는 가설을 만들지 않는다.', 'I frame no hypotheses.']],
+  hubble: [['천문학의 역사는 물러나는 지평선의 역사다.', 'The history of astronomy is a history of receding horizons.']],
+  chandra: [['단순함은 참의 표지이고, 아름다움은 참의 광채다.', 'The simple is the seal of the true, and beauty is the splendour of truth.']],
+});
+Object.assign(QL, {
+  galileo: [['감각과 이성을 준 신이 그것을 쓰지 말라 했다고는 믿지 않는다.', 'I do not feel obliged to believe that the God who gave us sense and reason intended us to forgo their use.']],
+  kepler: [['나는 하늘을 쟀고, 이제는 땅의 그림자를 잰다.', 'I used to measure the heavens, now I shall measure the shadows of the Earth.']],
+  newton: [['나는 바닷가에서 조약돌을 줍는 아이 같았다. 진리의 큰 바다는 아직 내 앞에 있다.', 'I seem to have been only like a boy playing on the seashore, whilst the great ocean of truth lay all undiscovered before me.']],
+  hubble: [['우리는 가장 가까운 이웃조차 꽤 잘 알 뿐이다. 거리가 멀어질수록 앎은 빠르게 흐려진다.', 'We know our immediate neighbourhood rather intimately. With increasing distance, our knowledge fades, and fades rapidly.']],
+  chandra: [['한계를 넘은 별은 스스로를 지탱하지 못한다.', 'Beyond the limit, a star cannot hold itself up.', 1]],
+});
+// 명언 2: 물리학자·생물학자
+Object.assign(QW, {
+  rubin: [['별을 겨누지 마라. 별에 무엇이 있는지는 이미 안다. 그 사이의 공간을 겨눠라.', 'Don\'t shoot for the stars, we already know what\'s there. Shoot for the space in between.']],
+  hawking: [['우주에 경계가 없다면, 우주는 그저 존재할 뿐이다.', 'If the universe has no boundary, it would simply be.']],
+  darwin: [['가장 아름답고 경이로운 무수한 형태가 진화해 왔고, 지금도 진화하고 있다.', 'Endless forms most beautiful and most wonderful have been, and are being, evolved.']],
+  mendel: [['나의 과학 연구는 내게 큰 기쁨을 주었다.', 'My scientific studies have afforded me great gratification.']],
+  carson: [['우주의 경이에 눈을 둘수록, 파괴를 즐길 마음은 줄어든다.', 'The more clearly we can focus our attention on the wonders of the universe, the less taste we shall have for destruction.']],
+});
+Object.assign(QL, {
+  rubin: [['나선 은하의 암흑 물질과 빛나는 물질의 비는 약 10대 1. 우리의 무지와 앎의 비율로도 좋은 숫자다.', 'In a spiral galaxy, dark-to-light matter is about ten to one. That\'s probably a good number for the ratio of our ignorance to knowledge.']],
+  hawking: [['삶이 아무리 어려워 보여도, 할 수 있고 해낼 수 있는 일은 언제나 있다.', 'However difficult life may seem, there is always something you can do and succeed at.']],
+  darwin: [['무지는 지식보다 더 자주 자신감을 낳는다.', 'Ignorance more frequently begets confidence than does knowledge.']],
+  mendel: [['나의 때는 반드시 올 것이다.', 'My time will come.']],
+  carson: [['지구의 아름다움을 바라보는 이는 삶이 이어지는 한 견딜 힘을 얻는다.', 'Those who contemplate the beauty of the earth find reserves of strength that will endure as long as life lasts.']],
+});
+// 명언 3: 아인슈타인·인류학자·세이건
+Object.assign(QW, {
+  einstein: [['신은 주사위 놀이를 하지 않는다.', 'God does not play dice.']],
+  sagan: [['우리는 별의 물질로 이루어졌다.', 'We are made of star-stuff.']],
+  leakey: [['뼈 한 조각이 수백만 년의 이야기를 바꾼다.', 'One fragment of bone can rewrite millions of years of the story.', 1]],
+});
+Object.assign(QL, {
+  einstein: [['삶은 자전거 타기와 같다. 균형을 잡으려면 계속 움직여야 한다.', 'Life is like riding a bicycle. To keep your balance you must keep moving.']],
+  harari: [['답할 수 없는 질문이 의심할 수 없는 답보다 대개 훨씬 낫다.', 'Questions you cannot answer are usually far better for you than answers you cannot question.']],
+  mead: [['아이들에게는 무엇을 생각할지가 아니라 어떻게 생각할지를 가르쳐야 한다.', 'Children must be taught how to think, not what to think.']],
+  leakey: [['선사 시대와 초기 인류에 관한 이론은 새 증거가 드러날 때마다 끊임없이 바뀐다.', 'Theories on prehistory and early man constantly change as new evidence comes to light.']],
+  sagan: [['저 점을 다시 보라. 저것이 여기다. 저것이 우리의 집이다. 저것이 우리다.', 'Look again at that dot. That\'s here. That\'s home. That\'s us.']],
+});
+// 명언 4: 더 늘리기 (1이 붙은 줄은 실제 인용이 아니라 그 과학자에게서 영감을 받은 한 줄)
+const addQ = (T, o) => Object.entries(o).forEach(([k, v]) => { T[k] = (T[k] || []).concat(v); });
+addQ(QW, {
+  harari: [['사피엔스가 세상을 지배하는 건, 상상 속에만 있는 것을 함께 믿을 수 있기 때문이다.', 'Sapiens rule the world because we can believe together in things that exist only in our imagination.']],
+  mead: [['아문 넓적다리뼈, 그것이 문명의 첫 증거다.', 'A healed femur is the first sign of civilization.', 1]],
+});
+addQ(QL, {
+  newton: [['천체의 운동은 계산할 수 있어도, 사람의 광기는 계산할 수 없다.', 'I can calculate the motion of heavenly bodies, but not the madness of people.']],
+  hawking: [['완벽한 것은 없다. 불완전함이 없었다면 당신도 나도 존재하지 않았을 것이다.', 'Nothing is perfect. Without imperfection, neither you nor I would exist.']],
+  darwin: [['인간은 아직도 몸에 낮은 기원의 지울 수 없는 흔적을 지니고 있다.', 'Man still bears in his bodily frame the indelible stamp of his lowly origin.']],
+  sagan: [['비범한 주장에는 비범한 증거가 필요하다.', 'Extraordinary claims require extraordinary evidence.']],
+  galileo: [['망원경은 내 편이었지만, 시대는 아니었다.', 'The telescope was on my side; the age was not.', 1]],
+  kepler: [['궤도가 원이 아님을 받아들이기까지 몇 해가 걸렸다.', 'It took me years to accept that the orbit was not a circle.', 1]],
+  mendel: [['검증은 느려도, 완두콩은 거짓말하지 않는다.', 'Recognition is slow, but peas do not lie.', 1]],
+  chandra: [['별의 최후를 계산하는 데 걸린 시간보다, 그것을 믿게 하는 데 걸린 시간이 더 길었다.', 'Proving a star\'s fate took less time than getting it believed.', 1]],
+  rubin: [['보이지 않는 것이 은하를 붙잡고 있다. 우리는 아직 그것이 무엇인지 모른다.', 'Something unseen holds the galaxies together, and we still do not know what it is.', 1]],
+});
 const randSci = not => { const xs = SCI.filter(h => h.id !== not); return xs[Math.floor(Math.random() * xs.length)].id; };
 // 컴퓨터는 자기 덱에 어울리는 과학자 상위 3명 중 1명을 고른다
 function sciFor(list, not) {
@@ -2922,9 +2985,10 @@ function finale() {
   let f = G.fin && G.fin.id ? G.fin : null;
   if (!f) { const x = faceUp(w).sort((a, b) => atkOf(w, b.b) - atkOf(w, a.b))[0]; if (x) { const el = slotEl(w, 'B', x.z); f = { p: w, id: x.b.id, r: el && el.getBoundingClientRect() }; } }
   const head = yw === true ? tt('승리!', 'Victory!') : yw === false ? tt('패배', 'Defeat') : tt(`${P(w).name} 승리!`, `${P(w).name} wins!`);
-  const h = SCI_BY[P(w).sci], q = QUOTE[P(w).sci];
+  // 내가 이기면 내 과학자의 승리 명언, 지면 내 과학자의 패배 명언 (2인 대전·관전은 이긴 쪽 승리 명언)
+  const qp = yw === false ? 1 - w : w, h = SCI_BY[P(qp).sci], q = pickQuote(P(qp).sci, yw !== false);
   const ov = document.createElement('div'); ov.id = 'fin'; ov.className = win ? 'win' : 'lose';
-  ov.innerHTML = `<div class="ftx"><b class="fh">${esc(head)}</b>${q ? `<p class="fq">“${esc(q[L === 'en' ? 1 : 0])}”</p><span class="fw">— ${esc(h[L][0])}</span>` : ''}</div><div class="fhint">${tt('탭하여 계속', 'Tap to continue')}</div>`;
+  ov.innerHTML = `<div class="ftx"><b class="fh">${esc(head)}</b>${q ? `<p class="fq">“${esc(q[L === 'en' ? 1 : 0])}”</p><span class="fw">— ${q[2] ? tt(`${esc(h[L][0])}에게서 영감을 받은 한 줄`, `inspired by ${esc(h[L][0])}`) : esc(h[L][0])}</span>` : ''}</div><div class="fhint">${tt('탭하여 계속', 'Tap to continue')}</div>`;
   document.body.appendChild(ov);
   if (f) {
     // 슬로모션으로 날아와 땅에 꽂힌다: 빠른 투척 → 느린 회전(불릿 타임) → 가속하며 꽂힘 → 충격(흔들림·섬광·균열·먼지·떨림)
@@ -3504,7 +3568,7 @@ $('board').addEventListener('click', e => {
 
 renderTitle();
 if (!FAST) warmPics();
-if (QS.has('debug')) window.__dbg = { get G() { return G; }, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn };
+if (QS.has('debug')) window.__dbg = { get G() { return G; }, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote };
 
 /* 자동 시험: ?autotest=N 이면 컴퓨터끼리 N판을 빠르게 두고 결과를 남긴다 */
 if (FAST) {
