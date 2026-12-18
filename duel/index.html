@@ -287,6 +287,7 @@ a{color:var(--cool)}
 #fin.lose .fh{background-image:linear-gradient(180deg,#ffb0a0 0%,#ff5a48 45%,#a8180e 100%);filter:drop-shadow(0 0 18px rgba(255,70,50,.45))}
 #fin.lose .fq{background-image:linear-gradient(180deg,#ffffff,#c4c9d2 55%,#8a909c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(200,205,220,.3))}
 #fin.lose .fw{color:#b8bec8}
+.rname{display:flex;gap:8px;margin:4px 0 10px}.rname input{flex:1;min-width:0;min-height:40px;border-radius:8px;background:#121a2c;color:var(--text);border:1px solid var(--line);padding:4px 10px;font:inherit;font-size:16px}.rec .rn{display:block;color:var(--accent);font-size:14px}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
 </style>
 </head>
@@ -2956,7 +2957,7 @@ const recSci = id => SCI_BY[id] ? SCI_BY[id][L][6] : '-';
 const recMode = r => ({ ai: tt('컴퓨터 대전', 'vs Computer'), hot: tt('2인 대전', '2 players'), net: tt('온라인', 'Online') })[r.mode] || r.mode;
 function recTitle(r) { return `${esc(r.names[0])} (${esc(r.decks[0][L])} · ${esc(recSci(r.scis[0]))}) vs ${esc(r.names[1])} (${esc(r.decks[1][L])} · ${esc(recSci(r.scis[1]))})`; }
 function recText(r) {
-  const h = [`${tt('코스믹 듀얼 기보', 'Cosmic Duel game record')} · ${recWhen(r)} · ${recMode(r)}`, `${r.names[0]} (${r.decks[0][L]} · ${recSci(r.scis[0])}) vs ${r.names[1]} (${r.decks[1][L]} · ${recSci(r.scis[1])})`,
+  const h = [`${tt('코스믹 듀얼 기보', 'Cosmic Duel game record')}${r.name ? ' 「' + r.name + '」' : ''} · ${recWhen(r)} · ${recMode(r)}`, `${r.names[0]} (${r.decks[0][L]} · ${recSci(r.scis[0])}) vs ${r.names[1]} (${r.decks[1][L]} · ${recSci(r.scis[1])})`,
     `${tt('승자', 'Winner')}: ${r.names[r.winner] || '-'} · ${tt('턴', 'Turns')} ${r.turns} · LP ${r.lp[0]} / ${r.lp[1]}`, ''];
   return h.concat(r.log.map(m => `T${m.t}  ${L === 'en' ? m.en : m.ko}`)).join('\n');
 }
@@ -2979,21 +2980,25 @@ function replayEnd() {
 function showRecs() {
   const a = loadRecs();
   openDlg(`<h2>${tt('기보', 'Game records')}</h2><p style="color:var(--muted);font-size:13px">${tt(`끝난 경기는 이 브라우저에 최근 ${REC_MAX}판까지 자동으로 저장됩니다. 눌러서 처음부터 끝까지 다시 읽거나 글 파일로 내려받으세요.`, `Finished games are saved in this browser automatically (latest ${REC_MAX}). Open one to read it from start to finish or download it as a text file.`)}</p>
-    ${a.length ? `<div class="recs">${a.map((r, i) => `<button type="button" class="rec" data-r="${i}"><b>${r.winner === r.me ? tt('승', 'W') : tt('패', 'L')}</b><span><small>${recWhen(r)} · ${recMode(r)} · ${tt('턴', 'T')} ${r.turns}</small>${recTitle(r)}</span></button>`).join('')}</div>` : `<p>${tt('아직 저장된 기보가 없습니다. 한 판을 끝까지 두면 여기에 쌓입니다.', 'No records yet. Finish a game and it will appear here.')}</p>`}
+    ${a.length ? `<div class="recs">${a.map((r, i) => `<button type="button" class="rec" data-r="${i}"><b>${r.winner === r.me ? tt('승', 'W') : tt('패', 'L')}</b><span><small>${recWhen(r)} · ${recMode(r)} · ${tt('턴', 'T')} ${r.turns}</small>${r.name ? `<b class="rn">${esc(r.name)}</b>` : ''}${recTitle(r)}</span></button>`).join('')}</div>` : `<p>${tt('아직 저장된 기보가 없습니다. 한 판을 끝까지 두면 여기에 쌓입니다.', 'No records yet. Finish a game and it will appear here.')}</p>`}
     <div class="acts">${a.length ? `<button class="btn" data-clr>${tt('모두 지우기', 'Delete all')}</button>` : ''}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
   $('dlg').querySelectorAll('[data-r]').forEach(b => b.onclick = () => showRec(+b.dataset.r));
   const c = $('dlg').querySelector('[data-clr]'); if (c) c.onclick = () => { if (c.dataset.sure) { storeRecs([]); renderTitle(); showRecs(); } else { c.dataset.sure = '1'; c.textContent = tt('한 번 더 누르면 모두 지웁니다', 'Press again to delete all'); } };
 }
 function showRec(i) {
   const r = loadRecs()[i]; if (!r) return showRecs();
-  openDlg(`<h2>${tt('기보', 'Game record')} · ${recWhen(r)}</h2><p style="font-size:13px">${recTitle(r)}<br><span style="color:var(--muted)">${recMode(r)} · ${tt('승자', 'Winner')}: ${esc(r.names[r.winner] || '-')} · ${tt('턴', 'Turns')} ${r.turns} · LP ${r.lp[0]} / ${r.lp[1]}</span></p>
+  openDlg(`<h2>${r.name ? esc(r.name) : tt('기보', 'Game record') + ' · ' + recWhen(r)}</h2>
+    <div class="rname"><input id="recName" maxlength="40" value="${esc(r.name || '')}" placeholder="${tt('기보 이름 (예: 블랙홀 역전승)', 'Record name (e.g. Black-hole comeback)')}" aria-label="${tt('기보 이름', 'Record name')}"><button class="btn" data-rn>${tt('이름 저장', 'Save name')}</button></div>
+    <p style="font-size:13px">${r.name ? `<span style="color:var(--muted)">${recWhen(r)}</span><br>` : ''}${recTitle(r)}<br><span style="color:var(--muted)">${recMode(r)} · ${tt('승자', 'Winner')}: ${esc(r.names[r.winner] || '-')} · ${tt('턴', 'Turns')} ${r.turns} · LP ${r.lp[0]} / ${r.lp[1]}</span></p>
     <ol>${r.log.map(m => `<li><span style="color:var(--muted);font-family:var(--mono);font-size:11px">T${m.t}</span> ${esc(L === 'en' ? m.en : m.ko)}</li>`).join('')}</ol>
     <div class="acts">${r.rp ? `<button class="btn pri" data-play>▶ ${tt('리플레이', 'Replay')}</button>` : ''}<button class="btn${r.rp ? '' : ' pri'}" data-dl>${tt('글 파일로 내려받기', 'Download as text')}</button><button class="btn" data-del>${tt('이 기보 지우기', 'Delete this record')}</button><button class="btn" data-back>${tt('목록으로', 'Back to list')}</button></div>`);
-  $('dlg').querySelector('[data-dl]').onclick = async e => { const fn = `cosmic-duel-${recWhen(r).replace(/[ :]/g, '-')}.txt`, txt = recText(r), btn = e.currentTarget;
+  $('dlg').querySelector('[data-dl]').onclick = async e => { const fn = `cosmic-duel-${r.name ? r.name.replace(/[\\/:*?"<>|\s]+/g, '-') : recWhen(r).replace(/[ :]/g, '-')}.txt`, txt = recText(r), btn = e.currentTarget;
     // Claude 아티팩트 안에서는 일반 다운로드 링크가 막혀 있어 downloads 기능으로 저장한다
     try { if (!DLP && window.claude && typeof window.claude.use === 'function') DLP = window.claude.use('downloads').catch(() => null); } catch (err) {}
     if (DLP) { const dl = await DLP; if (dl) { try { await dl.save({ filename: fn, data: txt }); } catch (err) { if (err && err.code !== 'declined') btn.textContent = tt('이 화면에서는 내려받을 수 없습니다', 'Downloads are not available here'); } return; } }
     const u = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })), a = document.createElement('a'); a.href = u; a.download = fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+  { const inp = $('recName'), save = () => { const a = loadRecs(); if (!a[i] || a[i].at !== r.at) return; const v = inp.value.trim().slice(0, 40); if (v) a[i].name = v; else delete a[i].name; storeRecs(a); showRec(i); };
+    $('dlg').querySelector('[data-rn]').onclick = save; inp.onkeydown = e => { if (e.key === 'Enter') save(); }; }
   $('dlg').querySelector('[data-del]').onclick = () => { const a = loadRecs(); a.splice(i, 1); storeRecs(a); renderTitle(); showRecs(); };
   $('dlg').querySelector('[data-back]').onclick = showRecs;
   const pl = $('dlg').querySelector('[data-play]'); if (pl) pl.onclick = () => startReplay(r);
