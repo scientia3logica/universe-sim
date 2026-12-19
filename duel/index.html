@@ -2393,7 +2393,7 @@ function hurt(p, n, why) {
 function heal(p, n) { if (G.over || n <= 0) return; P(p).lp += n; floatAt(lpEl(p), '+' + n, 'heal'); }
 function draw(p, n = 1) {
   for (let i = 0; i < n; i++) {
-    if (!P(p).deck.length) { const k = P(p).fat = (P(p).fat || 0) + 1; log(`${P(p).name}의 덱이 바닥났습니다. 뽑을 카드가 없어 ${500 * k} 피해 (열적 죽음).`, `${P(p).name}'s deck is empty: no card to draw, so ${500 * k} damage (heat death).`); hurt(p, 500 * k, ['열적 죽음', 'heat death']); if (G.over) return; continue; }
+    if (!P(p).deck.length) { const k = P(p).fat = (P(p).fat || 0) + 1; log(`${P(p).name}의 덱이 바닥났습니다. 에너지 상실(남은 카드 없음): ${500 * k} 피해.`, `${P(p).name}'s deck is empty: Energy Loss (no cards left): ${500 * k} damage.`); hurt(p, 500 * k, ['에너지 상실(남은 카드 없음)', 'Energy Loss (no cards left)']); if (G.over) return; continue; }
     P(p).hand.push(P(p).deck.pop()); P(p).fresh = (P(p).fresh || 0) + 1;
   }
 }
@@ -3841,7 +3841,7 @@ function rulesHTML() {
     evt: tt('우주의 사건. 뒷면으로 깔아 두었다가 상대 턴에 조건이 맞으면 발동합니다. 상대의 공격·소환을 받아치는 카드입니다.', 'Cosmic events. Set them face-down and spring them on your opponent\'s turn when their condition is met. They counter attacks and summons.')
   }[t]}</td></tr>`).join('');
   if (L === 'en') return `<div class="rules"><h2>Full rules</h2>
-  <h3>Goal</h3><p>Each player is a young universe with <b>16000 LP</b> (life points). You win when your opponent's LP drops to 0. Once a deck is empty, each draw it cannot make deals 500, then 1000, then 1500… damage to its owner (heat death). Each deck is limited by total card power (see Deck building), and you start with 5 cards in hand.</p>
+  <h3>Goal</h3><p>Each player is a young universe with <b>16000 LP</b> (life points). You win when your opponent's LP drops to 0. Once a deck is empty, each draw it cannot make deals 500, then 1000, then 1500… damage to its owner (Energy Loss: no cards left). Each deck is limited by total card power (see Deck building), and you start with 5 cards in hand.</p>
   <h3>The board</h3><ul><li><b>Entity zones</b> (4, the large row near the middle): your Celestial, Life and Civilization cards.</li>
   <li><b>Law/Event zones</b> (3, the smaller row): face-down Events and [Constant] Laws.</li>
   <li>Your hand is at the bottom. The number beside LP shows your deck, hand and discard pile. Tap <i>Discard</i> to look through a discard pile.</li>
@@ -3893,7 +3893,7 @@ function rulesHTML() {
   <li>Keep a weak entity out as future Collapse material, or as the base of an Evolution chain.</li>
   <li>Plan for the era: Life decks are strongest in Living Seas, Civilizations in the Age of Civilization.</li></ul></div>`;
   return `<div class="rules"><h2>자세한 규칙</h2>
-  <h3>목표</h3><p>두 사람은 각자 갓 태어난 우주이고 <b>LP(생명점) 16000</b>으로 시작합니다. 상대의 LP를 0으로 만들면 이깁니다. 덱이 바닥난 뒤로는 카드를 뽑아야 할 때마다 500, 1000, 1500…으로 커지는 피해를 입습니다 (열적 죽음). 덱은 카드 파워 합계로 제한되고(아래 덱 만들기 참고), 손패 5장으로 시작합니다.</p>
+  <h3>목표</h3><p>두 사람은 각자 갓 태어난 우주이고 <b>LP(생명점) 16000</b>으로 시작합니다. 상대의 LP를 0으로 만들면 이깁니다. 덱이 바닥난 뒤로는 카드를 뽑아야 할 때마다 500, 1000, 1500…으로 커지는 피해를 입습니다 (에너지 상실, 남은 카드 없음). 덱은 카드 파워 합계로 제한되고(아래 덱 만들기 참고), 손패 5장으로 시작합니다.</p>
   <h3>판 보는 법</h3><ul><li><b>개체 칸</b>(4칸, 가운데 쪽 큰 줄): 천체·생명·문명 카드를 놓습니다.</li>
   <li><b>법칙·사건 칸</b>(3칸, 작은 줄): 뒷면 사건 카드와 [상수] 법칙이 놓입니다.</li>
   <li>손패는 맨 아래에 있습니다. LP 옆 숫자는 덱·손패·버림 더미 장수이고, <i>버림</i>을 누르면 버림 더미를 볼 수 있습니다.</li>
