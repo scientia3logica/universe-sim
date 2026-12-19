@@ -313,6 +313,8 @@ a{color:var(--cool)}
 <div id="app" hidden>
   <div id="top">
     <h1 id="gTitle"></h1>
+    <button class="btn sm" id="bPrev" hidden></button>
+    <button class="btn sm" id="bNext" hidden></button>
     <button class="btn sm" id="bSpd" hidden></button>
     <button class="btn sm" id="bLog"></button>
     <button class="btn sm" id="bRules"></button>
@@ -2391,7 +2393,7 @@ function hurt(p, n, why) {
 function heal(p, n) { if (G.over || n <= 0) return; P(p).lp += n; floatAt(lpEl(p), '+' + n, 'heal'); }
 function draw(p, n = 1) {
   for (let i = 0; i < n; i++) {
-    if (!P(p).deck.length) { log(`${P(p).name}의 덱이 바닥났습니다.`, `${P(p).name}'s deck is empty.`); endGame(opp(p)); return; }
+    if (!P(p).deck.length) { const k = P(p).fat = (P(p).fat || 0) + 1; log(`${P(p).name}의 덱이 바닥났습니다. 뽑을 카드가 없어 ${500 * k} 피해 (열적 죽음).`, `${P(p).name}'s deck is empty: no card to draw, so ${500 * k} damage (heat death).`); hurt(p, 500 * k, ['열적 죽음', 'heat death']); if (G.over) return; continue; }
     P(p).hand.push(P(p).deck.pop()); P(p).fresh = (P(p).fresh || 0) + 1;
   }
 }
@@ -2722,6 +2724,7 @@ function bondMats(p, id, hi) { // 재료: 내 필드의 앞면 개체를 먼저,
   return { B: used, H: uh };
 }
 async function doBond(p, hi) {
+  await rpGate();
   const me = P(p), id = me.hand[hi] && me.hand[hi].id, m = bondMats(p, id, hi); if (!m) return;
   const inst = me.hand[hi], hm = m.H.map(k => me.hand[k]);
   const nC = hm.filter(c => c.id === 'carbon').length + m.B.filter(z => me.B[z].id === 'carbon').length;
@@ -2741,6 +2744,7 @@ async function aiBond(p) {
   for (let g = 0; g < 4 && !G.over; g++) { const me = P(p); let hi = -1, best = -1; me.hand.forEach((c, i) => { const m = RECIPE[c.id] && bondMats(p, c.id, i); if (m && (m.B.length || freeB(p) >= 0) && D(c.id).lv > best) { best = D(c.id).lv; hi = i; } }); if (hi < 0) return; await doBond(p, hi); await wait(300); }
 }
 async function doSummon(p, hi, down, tribZ) {
+  await rpGate();
   { const hc = p === viewMe() && !P(p).ai && !P(p).remote && !FAST && document.querySelector(`#hand [data-h="${hi}"]`); G.fly = hc ? { p, r: hc.getBoundingClientRect(), down } : null; }
   const me = P(p), inst = me.hand.splice(hi, 1)[0];
   const tribs = tribZ.map(z => me.B[z]);
@@ -2754,6 +2758,7 @@ async function doSummon(p, hi, down, tribZ) {
   await afterSummon(p, z, 'normal');
 }
 async function doEvolve(p, src, srcI, z) {
+  await rpGate();
   const me = P(p), base = me.B[z], inst = src === 'hand' ? me.hand.splice(srcI, 1)[0] : me.deck.splice(srcI, 1)[0];
   const nb = place(p, z, inst, { under: [...base.under, { u: base.u, id: base.id }] });
   nb.tin = base.tin; nb.att = base.att; nb.evo = true; nb.pc = true;
@@ -2845,6 +2850,7 @@ function lawPlayable(p, id) {
   return true;
 }
 async function playLaw(p, hi, target) {
+  await rpGate();
   const me = P(p), inst = me.hand.splice(hi, 1)[0], id = inst.id; G.hit = { p, id };
   log(`${me.name}: 법칙 「${NM(id)}」`, `${me.name}: Law "${NM(id)}"`);
   banner(NM(id), FXT(id), id);
@@ -2878,6 +2884,7 @@ function directMode(p, z) { // 0 불가, 1 전부, .5 절반
   return 0;
 }
 async function attack(p, z, tz) {
+  await rpGate();
   const o = opp(p), a = P(p).B[z]; if (!a) return;
   const half = tz < 0 && directMode(p, z) === .5;
   a.att++; G.hit = { p, id: a.id, el: slotEl(p, 'B', z) };
@@ -2956,6 +2963,7 @@ function terraPick(p, q, b) { // 컴퓨터: 상대 것은 가장 약하게, 내 
 }
 function terraGain(p, q, b) { const id = terraPick(p, q, b), v0 = q === p ? valueOf(q, b) : -valueOf(q, b); const old = b.id; const keep = [b.ba, b.bd, b.ta, b.fa, b.fd]; b.id = id; b.ba = b.bd = b.ta = 0; b.fa = b.fd = 0; const v1 = q === p ? valueOf(q, b) : -valueOf(q, b); b.id = old; [b.ba, b.bd, b.ta, b.fa, b.fd] = keep; return v1 - v0; }
 async function terra(p, z, q, tz) {
+  await rpGate();
   const a = P(p).B[z], t = P(q).B[tz]; if (!a || !t) return;
   a.att = maxAtt(a);
   const ids = terraIds(t.id); if (!ids.length) return;
@@ -2965,7 +2973,7 @@ async function terra(p, z, q, tz) {
   log(`${P(p).name}: 테라포밍! ${NM(old)} → ${NM(id)}`, `${P(p).name}: Terraforming! ${NM(old)} → ${NM(id)}`);
   render(); floatIn(q, tz); await wait(400);
 }
-async function pulse(p, z) { const b = P(p).B[z]; b.att = maxAtt(b); const n = Math.min(3, Math.max(1, faceUp(p).filter(x => COMPACT.includes(x.b.id)).length)); log('펄서의 전파 펄스!', 'Pulsar radio pulse!'); hurt(opp(p), 300 * n, ['펄스', 'pulse']); render(); }
+async function pulse(p, z) { await rpGate(); const b = P(p).B[z]; b.att = maxAtt(b); const n = Math.min(3, Math.max(1, faceUp(p).filter(x => COMPACT.includes(x.b.id)).length)); log('펄서의 전파 펄스!', 'Pulsar radio pulse!'); hurt(opp(p), 300 * n, ['펄스', 'pulse']); render(); }
 
 /* ───────── 턴 진행 ───────── */
 /* ───────── 운과 실력 ─────────
@@ -3040,6 +3048,7 @@ async function startTurn() {
   else { G.busy = false; render(); }
 }
 async function endTurn() {
+  await rpGate();
   if (G.over) return;
   const p = G.cur, me = P(p);
   G.busy = true; G.pick = null; $('pick').hidden = true;
@@ -3376,6 +3385,7 @@ function skillReady(p) {
   return true;
 }
 async function useSkill(p, t) {
+  await rpGate();
   const me = P(p), h = SCI_BY[me.sci];
   me.cd = h.cd; G.hit = { p, id: null };
   log(`${me.name}: ${h.ko[0]}의 스킬 「${h.ko[4]}」`, `${me.name}: ${h.en[0]}'s skill "${h.en[4]}"`);
@@ -3413,7 +3423,8 @@ function showSci(p) {
 /* ───────── 화면 ───────── */
 function render() {
   if (!G) return;
-  { const sp = $('bSpd'); sp.hidden = G.mode !== 'replay'; if (!sp.hidden) sp.textContent = `▶ ×${RSPD}`; }
+  { const rp = G.mode === 'replay', sp = $('bSpd'), pv = $('bPrev'), nx = $('bNext'); sp.hidden = pv.hidden = nx.hidden = !rp;
+    if (rp) { const ff = G.rpFF != null; sp.textContent = G.rpManual ? tt('▶ 자동', '▶ Auto') : `▶ ×${RSPD}`; pv.textContent = tt('◀ 이전 수', '◀ Prev'); nx.textContent = G.rpWait ? tt(`다음 수 ▶ (${G.rpStep}수째)`, `Next ▶ (move ${G.rpStep})`) : tt('다음 수 ▶', 'Next ▶'); pv.disabled = ff || (G.rpStep || 0) <= 1; nx.disabled = ff || !!G.over; } }
   const me = viewMe(), op = opp(me);
   setHTML($('sTop'), sideHTML(op, true));
   setHTML($('sBot'), sideHTML(me, false));
@@ -3718,16 +3729,40 @@ function recText(r) {
 }
 /* ───────── 리플레이: 같은 씨앗으로 새 판을 열고, 기록된 사람의 결정을 온라인 상대의 행동처럼 하나씩 흘려 넣는다.
    컴퓨터 쪽은 같은 씨앗과 같은 판 상태에서 같은 결정을 다시 내리므로 따로 적지 않는다. ───────── */
-function startReplay(r) {
+function startReplay(r, ff) {
   closeDlg();
   const dk = q => ({ id: 'rp' + q, ko: [r.decks[q].ko, ''], en: [r.decks[q].en, ''], list: r.rp.lists[q] });
-  $('title').hidden = true; $('gal').hidden = true; $('app').hidden = false; RSPD = 1;
-  newGame('replay', dk(0), dk(1), r.names, null, r.scis, r.rp); G.rq = r.rp.inputs.map(m => JSON.parse(JSON.stringify(m)));
+  const spd0 = ff ? RSPD : 1; $('title').hidden = true; $('gal').hidden = true; $('app').hidden = false; RSPD = 1;
+  newGame('replay', dk(0), dk(1), r.names, null, r.scis, r.rp); G.rq = r.rp.inputs.map(m => JSON.parse(JSON.stringify(m))); G.rpRec = r;
+  if (ff) { G.rpFF = ff; G.rpSpd0 = spd0; RSPD = 2000; }
   renderTitle(); render();
   G.log.push({ ko: `리플레이 · ${recWhen(r)} · ${r.decks[0].ko} vs ${r.decks[1].ko}`, en: `Replay · ${recWhen(r)} · ${r.decks[0].en} vs ${r.decks[1].en}`, t: 0 });
   banner(tt('리플레이', 'Replay'), `${recSci(r.scis[0])} vs ${recSci(r.scis[1])}`);
-  setTimeout(() => startTurn(), 1200);
+  { const g = G; setTimeout(() => { if (G === g) startTurn(); }, ff ? 0 : 1200); }
 }
+// 리플레이 한 수씩: 행동(소환·공격·법칙·스킬·턴 종료 등) 하나하나가 '한 수'. 수동 모드면 다음 수 앞에서 멈춘다.
+// 이전 수는 같은 씨앗으로 처음부터 빠르게 다시 돌려 한 수 앞에서 멈춘다 (게임이 결정적이라 똑같이 재현된다).
+async function rpGate() {
+  if (!G || G.mode !== 'replay' || G.over) return;
+  const g = G; g.rpStep = (g.rpStep || 0) + 1;
+  if (g.rpFF != null) { if (g.rpStep < g.rpFF) return; g.rpFF = null; RSPD = g.rpSpd0 || 1; g.rpManual = true; }
+  if (!g.rpManual) return;
+  if (g.rpWantPrev) { g.rpWantPrev = false; rpRestart(g.rpStep - 2); return new Promise(() => {}); }
+  g.rpWait = true; render();
+  await new Promise(r => { g.rpNext = r; });
+  g.rpWait = false; g.rpNext = null;
+}
+function rpRestart(target) {
+  const r = G.rpRec, spd = G.rpSpd0 || RSPD; if (!r) return;
+  RSPD = spd; startReplay(r, Math.max(1, target));
+}
+function rpStepNext() { if (!G || G.mode !== 'replay') return; G.rpManual = true; if (G.rpNext) G.rpNext(); render(); }
+function rpStepPrev() {
+  if (!G || G.mode !== 'replay') return;
+  if (G.rpNext) { rpRestart(G.rpStep - 1); return; } // 멈춰 있는 판은 그대로 버리고 새로 돌린다
+  G.rpManual = true; G.rpWantPrev = true; render(); // 진행 중이면 다음 멈춤 자리에서 한 수 앞으로
+}
+function rpAuto() { if (!G || G.mode !== 'replay') return; if (G.rpManual) { G.rpManual = false; if (G.rpNext) G.rpNext(); } else RSPD = RSPD >= 4 ? 1 : RSPD * 2; render(); }
 function replayEnd() {
   if (!G || G.rpDone) return; G.rpDone = true; G.busy = true;
   setTimeout(() => { if (!G || G.mode !== 'replay' || G.over) return; openDlg(`<h2>${tt('리플레이 끝', 'End of replay')}</h2><p>${G.desync ? tt('기록과 다시 돌린 판이 어긋났습니다. 저장한 뒤 게임이 바뀌어서일 수 있습니다.', 'The replay drifted from the record, probably because the game changed after it was saved.') : tt('기록된 행동을 모두 다시 보여 줬습니다. (기록이 저장된 시점에서 끝납니다.)', 'Every recorded move has been played back. (It stops where the record ends.)')}</p><div class="acts"><button class="btn" data-menu>${tt('처음 화면으로', 'Back to the title')}</button></div>`, false); $('dlg').querySelector('[data-menu]').onclick = () => { closeDlg(); toTitle(); }; }, 800);
@@ -3806,7 +3841,7 @@ function rulesHTML() {
     evt: tt('우주의 사건. 뒷면으로 깔아 두었다가 상대 턴에 조건이 맞으면 발동합니다. 상대의 공격·소환을 받아치는 카드입니다.', 'Cosmic events. Set them face-down and spring them on your opponent\'s turn when their condition is met. They counter attacks and summons.')
   }[t]}</td></tr>`).join('');
   if (L === 'en') return `<div class="rules"><h2>Full rules</h2>
-  <h3>Goal</h3><p>Each player is a young universe with <b>16000 LP</b> (life points). You win when your opponent's LP drops to 0, or when they have to draw from an empty deck. Each deck is limited by total card power (see Deck building), and you start with 5 cards in hand.</p>
+  <h3>Goal</h3><p>Each player is a young universe with <b>16000 LP</b> (life points). You win when your opponent's LP drops to 0. Once a deck is empty, each draw it cannot make deals 500, then 1000, then 1500… damage to its owner (heat death). Each deck is limited by total card power (see Deck building), and you start with 5 cards in hand.</p>
   <h3>The board</h3><ul><li><b>Entity zones</b> (4, the large row near the middle): your Celestial, Life and Civilization cards.</li>
   <li><b>Law/Event zones</b> (3, the smaller row): face-down Events and [Constant] Laws.</li>
   <li>Your hand is at the bottom. The number beside LP shows your deck, hand and discard pile. Tap <i>Discard</i> to look through a discard pile.</li>
@@ -3858,7 +3893,7 @@ function rulesHTML() {
   <li>Keep a weak entity out as future Collapse material, or as the base of an Evolution chain.</li>
   <li>Plan for the era: Life decks are strongest in Living Seas, Civilizations in the Age of Civilization.</li></ul></div>`;
   return `<div class="rules"><h2>자세한 규칙</h2>
-  <h3>목표</h3><p>두 사람은 각자 갓 태어난 우주이고 <b>LP(생명점) 16000</b>으로 시작합니다. 상대의 LP를 0으로 만들거나, 상대가 빈 덱에서 카드를 뽑아야 할 때 이깁니다. 덱은 카드 파워 합계로 제한되고(아래 덱 만들기 참고), 손패 5장으로 시작합니다.</p>
+  <h3>목표</h3><p>두 사람은 각자 갓 태어난 우주이고 <b>LP(생명점) 16000</b>으로 시작합니다. 상대의 LP를 0으로 만들면 이깁니다. 덱이 바닥난 뒤로는 카드를 뽑아야 할 때마다 500, 1000, 1500…으로 커지는 피해를 입습니다 (열적 죽음). 덱은 카드 파워 합계로 제한되고(아래 덱 만들기 참고), 손패 5장으로 시작합니다.</p>
   <h3>판 보는 법</h3><ul><li><b>개체 칸</b>(4칸, 가운데 쪽 큰 줄): 천체·생명·문명 카드를 놓습니다.</li>
   <li><b>법칙·사건 칸</b>(3칸, 작은 줄): 뒷면 사건 카드와 [상수] 법칙이 놓입니다.</li>
   <li>손패는 맨 아래에 있습니다. LP 옆 숫자는 덱·손패·버림 더미 장수이고, <i>버림</i>을 누르면 버림 더미를 볼 수 있습니다.</li>
@@ -4247,7 +4282,7 @@ $('bRules').onclick = $('tRules').onclick;
 $('tTree').onclick = showTree;
 $('tGal').onclick = openGallery;
 $('bLog').onclick = () => G && showLog();
-$('bSpd').onclick = () => { RSPD = RSPD >= 4 ? 1 : RSPD * 2; render(); };
+$('bSpd').onclick = rpAuto; $('bPrev').onclick = rpStepPrev; $('bNext').onclick = rpStepNext;
 $('tRec').onclick = () => showRecs();
 $('bQuit').onclick = () => { openDlg(`<h2>${tt('대전을 끝낼까요?', 'Leave this duel?')}</h2><div class="acts"><button class="btn bad" data-q>${tt('나가기', 'Leave')}</button><button class="btn" data-x>${tt('계속하기', 'Keep playing')}</button></div>`); $('dlg').querySelector('[data-q]').onclick = () => { closeDlg(); toTitle(); }; };
 $('bEnd').onclick = async () => { if (G && !G.busy && !ctrl(G.cur) && !G.over) { G.busy = true; render(); await fingerSnap(); if (G.over) return; recIn({ t: 'op', d: ['end'] }); if (G.mode === 'net') netSend({ t: 'op', d: ['end'] }); endTurn(); } };
@@ -4274,7 +4309,7 @@ $('board').addEventListener('click', e => {
 
 renderTitle();
 if (!FAST) warmPics();
-if (QS.has('debug')) window.__dbg = { get G() { return G; }, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode };
+if (QS.has('debug')) window.__dbg = { get G() { return G; }, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode, startReplay, loadRecs, canAttack };
 
 /* 자동 시험: ?autotest=N 이면 컴퓨터끼리 N판을 빠르게 두고 결과를 남긴다 */
 if (FAST) {
@@ -4297,6 +4332,7 @@ if (FAST) {
       closeDlg();
       res.kw = res.kw || {}; G.log.forEach(m => { const k = (m.ko.match(/휩쓸었습니다|자기장 폭풍이|퀘이사 제트가|잡아먹었습니다|혜성이|손에 넣었습니다|에서 [^ ]* 불러냈습니다|불러냈습니다|원시 어류 —|우주 변수|치명타|운석 충돌|진공 붕괴|결합으로|쌍성계|킬로노바|중력파|결어긋남|연쇄 초신성|중력 렌즈|꽃가루|우주 엘리베이터|은하 제국|무효|핵합성|세포 내 공생|전 지구 통신망|최상위 포식자|행성상 성운|의 스킬|웜홀이|미토콘드리아가|대왕오징어가|급팽창|지자기 역전|호킹 복사|적색왜성이 [^ ]* 대신|먼지가|에너지로|도태|떠돌이 행성이|뒷면 카드\(|팽창하는 우주/) || [])[0]; if (k) res.kw[k] = (res.kw[k] || 0) + 1; });
       res.games++; if (G.winner != null) res.wins[G.winner]++; res.turns.push(G.turn);
+      if (G.winner != null && P(1 - G.winner).lp > 0) { res.odd = res.odd || []; res.odd.push({ lp: [P(0).lp, P(1).lp], w: G.winner, deck: [P(0).deck.length, P(1).deck.length], log: G.log.slice(-6).map(m => m.ko) }); }
       const k = a.id + '>' + b.id; res.byDeck[k] = res.byDeck[k] || [0, 0]; if (G.winner != null) res.byDeck[k][G.winner]++;
       res.bySci = res.bySci || {}; if (G.winner != null && sc2[0] !== sc2[1]) { for (const [q, id] of [[0, sc2[0]], [1, sc2[1]]]) { res.bySci[id] = res.bySci[id] || [0, 0]; res.bySci[id][G.winner === q ? 0 : 1]++; } }
       if (G.turn > 60) res.errors.push('long game ' + G.turn);
