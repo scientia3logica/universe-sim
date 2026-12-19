@@ -3934,8 +3934,10 @@ function start(mode, dA, dB, sA, sB) {
   setTimeout(() => startTurn(), FAST ? 0 : 1200);
 }
 /* ───────── 온라인 대전 ─────────
-   서버 없이 브라우저끼리 직접 잇는다(WebRTC, PeerJS). 우주 시뮬의 단체 실행과 같은 방식이다.
-   처음 서로를 찾을 때만 PeerJS 공개 중계 서버를 쓰고, 그 뒤 주고받는 것은 '행동'뿐이다.
+   공개 MQTT 중계 서버(WebSocket)를 거쳐 두 브라우저가 '행동'만 주고받는다.
+   예전에는 브라우저끼리 직접 잇는 WebRTC(PeerJS)를 썼는데, 모바일 데이터·회사망처럼 직접 연결이 막힌 곳에서는
+   중계(TURN) 서버가 꼭 필요했고 무료 TURN이 막히면서 연결이 늘 시간 초과로 끝났다. MQTT 중계는 일반 웹 연결(443 포트)만 되면 어디서나 된다.
+   중계 서버가 하나 안 되면 다음 서버를 쓴다. 방 코드는 그 서버에 '방 있음' 표시(retained 메시지)로 남는다.
    두 기기는 같은 씨앗(seed)으로 같은 덱 섞기·난수를 쓰고, 상대의 행동(소환·공격·사건 발동 여부·카드 선택)을 받아 똑같이 실행해서 같은 판을 유지한다.
    방을 만든 쪽이 플레이어 1(먼저 시작), 참가한 쪽이 플레이어 2. */
 const PEER_LIB = ['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
@@ -3961,9 +3963,40 @@ if (QS.has('icetest')) (async () => {
   pc.createDataChannel('t'); await pc.setLocalDescription(await pc.createOffer()); show('gathering…');
 })();
 const NET = { peer: null, conn: null, q: [], wait: null, closing: false };
-function loadPeer() {
-  if (window.Peer) return Promise.resolve();
-  return PEER_LIB.reduce((pr, url) => pr.catch(() => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = url; sc.onload = () => window.Peer ? ok() : no(); sc.onerror = no; document.head.appendChild(sc); })), Promise.reject());
+const MQ_LIB = [QS.get('mqlib'), 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js', 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'].filter(Boolean);
+const BROKERS = QS.get('broker') ? [QS.get('broker')] : ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const MQ_ROOT = 'cosmicduel/v2/';
+function loadLib() {
+  if (window.mqtt) return Promise.resolve();
+  return MQ_LIB.reduce((pr, url) => pr.catch(() => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = url; sc.onload = () => window.mqtt ? ok() : no(); sc.onerror = no; document.head.appendChild(sc); })), Promise.reject());
+}
+function mqConnect(url) {
+  return new Promise((ok, no) => {
+    let c; const done = (e) => { clearTimeout(tm); if (e) { try { c && c.end(true); } catch (x) {} no(e); } else ok(c); };
+    const tm = setTimeout(() => done(new Error('broker-timeout')), 7000);
+    try { c = window.mqtt.connect(url, { clientId: 'cd' + Math.random().toString(36).slice(2, 10), clean: true, connectTimeout: 7000, reconnectPeriod: 2000, keepalive: 30 }); } catch (e) { return done(e); }
+    c.once('connect', () => done()); c.once('error', e => done(e || new Error('broker')));
+  });
+}
+// 상대와 주고받는 통로: PeerJS 연결과 같은 모양(open·send·on·close)으로 감싼다
+function mqChan(client, code, side, me) {
+  const H = {}, inT = MQ_ROOT + code + '/' + side, outT = MQ_ROOT + code + '/' + (side === 'h' ? 'j' : 'h');
+  const ch = { open: true, peer: null, seq: 0, last: -1, seen: Date.now(), on: (e, f) => { H[e] = f; } };
+  const emit = (e, x) => { if (H[e]) H[e](x); };
+  ch.send = m => { if (!ch.open) return; client.publish(outT, JSON.stringify({ f: me, to: ch.peer, n: ch.seq++, m }), { qos: 1 }); };
+  ch.recv = raw => { // mqtt 메시지 → 상대가 보낸 것만, 순서대로, 한 번씩
+    let x; try { x = JSON.parse(raw); } catch (e) { return; }
+    if (!x || x.f === me || (ch.peer && x.f !== ch.peer) || (x.to && x.to !== me)) return;
+    if (typeof x.n !== 'number' && ch.peer) return; // 참가 인사(hello)는 짝이 정해지기 전에만 받는다
+    ch.seen = Date.now(); if (typeof x.n === 'number') { if (x.n <= ch.last) return; ch.last = x.n; }
+    if (!ch.peer) ch.peer = x.f;
+    if (x.m && x.m.t === 'ping') return; emit('data', x.m);
+  };
+  ch.close = () => { if (!ch.open) return; ch.open = false; clearInterval(ch.hb); emit('close'); };
+  ch.hb = setInterval(() => { if (!ch.open) return; ch.send({ t: 'ping' }); if (ch.peer && Date.now() - ch.seen > 40000) { ch.open = false; clearInterval(ch.hb); emit('close'); } }, 8000);
+  client.on('message', (t, buf) => { if (t === inT) ch.recv(buf.toString()); });
+  client.subscribe(inT, { qos: 1 });
+  return ch;
 }
 function netSend(m) { try { if (NET.conn && NET.conn.open) NET.conn.send(m); } catch (e) { console.error(e); } }
 function netRecv(t) {
@@ -3989,7 +4022,8 @@ function netLost(left) {
 function netClose() {
   NET.closing = true;
   try { if (NET.conn && NET.conn.open) NET.conn.send({ t: 'bye' }); } catch (e) {}
-  setTimeout(() => { try { NET.conn && NET.conn.close(); } catch (e) {} try { NET.peer && NET.peer.destroy(); } catch (e) {} NET.conn = NET.peer = null; NET.q = []; NET.closing = false; }, 150);
+  try { if (NET.room && NET.peer) NET.peer.publish(NET.room, '', { retain: true, qos: 1 }); } catch (e) {}
+  setTimeout(() => { try { NET.conn && NET.conn.close(); } catch (e) {} try { NET.peer && NET.peer.end(); } catch (e) {} NET.conn = NET.peer = NET.room = null; NET.q = []; NET.closing = false; }, 400);
 }
 function bindConn(conn) {
   NET.conn = conn; NET.q = []; NET.closing = false;
@@ -4016,50 +4050,58 @@ function openNet() {
     <div class="acts"><button class="btn pri" data-host>${tt('방 만들기', 'Create a room')}</button>
     <div style="display:flex;gap:8px"><input id="netCode" maxlength="5" autocomplete="off" placeholder="${tt('코드 5자리', '5-char code')}" style="flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#121a2c;color:var(--text);font:600 18px var(--mono);letter-spacing:.2em;text-transform:uppercase;padding:0 12px"><button class="btn" data-join>${tt('참가하기', 'Join')}</button></div>
     <button class="btn" data-x>${tt('닫기', 'Close')}</button></div>
-    <p class="foot" style="margin-top:10px">${tt('브라우저끼리 직접 연결합니다(처음 찾을 때만 공개 중계 서버 사용). 방을 만든 사람이 창을 닫으면 코드가 없어집니다.', 'Browsers connect directly (a public relay is used only to find each other). The code disappears when the host closes the page.')}</p>`);
+    <p class="foot" style="margin-top:10px">${tt('공개 중계 서버를 거쳐 서로의 행동만 주고받습니다. 방을 만든 사람이 창을 닫으면 코드가 없어집니다.', 'Moves are exchanged through a public relay server. The code disappears when the host closes the page.')}</p>`);
   $('dlg').querySelector('[data-host]').onclick = () => netHost(d);
   $('dlg').querySelector('[data-join]').onclick = () => netJoin(d, ($('netCode').value || '').trim().toUpperCase());
   $('netCode').onkeydown = e => { if (e.key === 'Enter') $('dlg').querySelector('[data-join]').click(); };
 }
 function netWaitDlg(html) { openDlg(html + `<div class="acts"><button class="btn" data-cancel>${tt('취소', 'Cancel')}</button></div>`, false); $('dlg').querySelector('[data-cancel]').onclick = () => { netClose(); closeDlg(); }; }
-async function netHost(d, tries = 0) {
+async function mqFirst() { // 되는 중계 서버 하나를 찾는다
+  for (const url of BROKERS) { try { return await mqConnect(url); } catch (e) { console.warn('[duel] broker', url, e && e.message); } }
+  return null;
+}
+async function netHost(d) {
   netWaitDlg(`<h2>${tt('방 만드는 중…', 'Creating a room…')}</h2>`);
-  try { await loadPeer(); await iceP; } catch (e) { return netFail({ type: 'library' }); }
-  const code = mkCode();
-  let peer; try { peer = new window.Peer(PEER_PREFIX + code, PEER_OPT); } catch (e) { return netFail(e); }
-  NET.peer = peer;
-  peer.on('error', err => { if (err.type === 'unavailable-id' && tries < 3) { try { peer.destroy(); } catch (e) {} return netHost(d, tries + 1); } if (!NET.conn) netFail(err); });
-  peer.on('open', () => netWaitDlg(`<h2>${tt('방 코드', 'Room code')}</h2><p style="font:700 40px/1.2 var(--mono);letter-spacing:.18em;color:var(--accent);margin:10px 0">${code}</p><p>${tt('상대에게 이 코드를 알려 주세요. 상대가 참가하면 바로 시작합니다. 창을 닫지 마세요.', 'Give this code to your opponent. The duel starts as soon as they join. Keep this page open.')}</p>`));
-  peer.on('connection', conn => {
-    if (NET.conn) { conn.on('open', () => { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 300); }); return; }
-    bindConn(conn);
-    conn.on('open', async () => {
-      const h = await netRecv('hello');
-      if (!h || !h.deck || !h.deck.list || !Object.keys(h.deck.list).every(k => CARDS[k]) || !deckOK(h.deck.list)) { netSend({ t: 'reject' }); return netFail({ type: 'bad-deck' }); }
-      const seed = Math.floor(Math.random() * 2 ** 31), scis = [mySci, SCI_BY[h.sci] ? h.sci : randSci(mySci)];
-      netSend({ t: 'start', seed, decks: [deckMsg(d), h.deck], scis });
-      startNet(0, seed, deckFromMsg(deckMsg(d)), deckFromMsg(h.deck), scis);
-    });
+  try { await loadLib(); } catch (e) { return netFail({ type: 'library' }); }
+  const client = await mqFirst(); if (!client) return netFail({ type: 'network' });
+  const code = mkCode(), me = 'h' + Math.random().toString(36).slice(2, 8), room = MQ_ROOT + code + '/room';
+  NET.peer = client; NET.room = room;
+  client.publish(room, JSON.stringify({ t: 'room', ts: Date.now(), h: me }), { retain: true, qos: 1 });
+  const ch = mqChan(client, code, 'h', me);
+  netWaitDlg(`<h2>${tt('방 코드', 'Room code')}</h2><p style="font:700 40px/1.2 var(--mono);letter-spacing:.18em;color:var(--accent);margin:10px 0">${code}</p><p>${tt('상대에게 이 코드를 알려 주세요. 상대가 참가하면 바로 시작합니다. 창을 닫지 마세요.', 'Give this code to your opponent. The duel starts as soon as they join. Keep this page open.')}</p>`);
+  ch.on('data', async m => {
+    if (!m || m.t !== 'hello' || ch.bound) return;
+    ch.bound = true; ch.peer = m.from; ch.on('data', null); bindConn(ch);
+    client.publish(room, '', { retain: true, qos: 1 }); NET.room = null; // 방이 찼으니 '방 있음' 표시를 지운다
+    if (!m.deck || !m.deck.list || !Object.keys(m.deck.list).every(k => CARDS[k]) || !deckOK(m.deck.list)) { netSend({ t: 'reject' }); return netFail({ type: 'bad-deck' }); }
+    const seed = Math.floor(Math.random() * 2 ** 31), scis = [mySci, SCI_BY[m.sci] ? m.sci : randSci(mySci)];
+    netSend({ t: 'start', seed, decks: [deckMsg(d), m.deck], scis });
+    startNet(0, seed, deckFromMsg(deckMsg(d)), deckFromMsg(m.deck), scis);
   });
 }
 async function netJoin(d, code) {
   if (!/^[A-Z0-9]{5}$/.test(code)) { $('netCode').focus(); return; }
   netWaitDlg(`<h2>${tt('참가하는 중…', 'Joining…')}</h2><p style="font:600 22px var(--mono);letter-spacing:.18em">${esc(code)}</p>`);
-  try { await loadPeer(); await iceP; } catch (e) { return netFail({ type: 'library' }); }
-  let peer; try { peer = new window.Peer(PEER_OPT); } catch (e) { return netFail(e); }
-  NET.peer = peer;
-  const to = setTimeout(() => { if (!G || G.mode !== 'net') netFail({ type: 'timeout' }); }, 30000);
-  peer.on('error', err => { clearTimeout(to); if (!G || G.mode !== 'net') netFail(err); });
-  peer.on('open', () => {
-    const conn = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
-    bindConn(conn);
-    conn.on('open', async () => {
-      netSend({ t: 'hello', deck: deckMsg(d), sci: mySci });
-      const m = await netRecv('start'); clearTimeout(to);
-      if (!m || m.t !== 'start') return netFail({ type: m && m.t === 'full' ? 'room-full' : 'rejected' });
-      startNet(1, m.seed, deckFromMsg(m.decks[0]), deckFromMsg(m.decks[1]), Array.isArray(m.scis) ? m.scis : ['galileo', mySci]);
-    });
+  try { await loadLib(); } catch (e) { return netFail({ type: 'library' }); }
+  const room = MQ_ROOT + code + '/room', me = 'j' + Math.random().toString(36).slice(2, 8);
+  let client = null, any = false;
+  for (const url of BROKERS) { // 방이 있는 중계 서버를 찾는다
+    let c; try { c = await mqConnect(url); } catch (e) { continue; } any = true;
+    const found = await new Promise(res => { const tm = setTimeout(() => res(false), 3500); c.on('message', (t, buf) => { if (t === room && buf.length) { clearTimeout(tm); res(true); } }); c.subscribe(room, { qos: 1 }); });
+    if (found) { c.unsubscribe(room); client = c; break; } try { c.end(true); } catch (e) {}
+  }
+  if (!client) return netFail({ type: any ? 'peer-unavailable' : 'network' });
+  NET.peer = client;
+  const ch = mqChan(client, code, 'j', me);
+  ch.on('data', m => {
+    if (!m || ch.started) return;
+    if (m.t !== 'start') return netFail({ type: m.t === 'reject' ? 'rejected' : 'room-full' });
+    ch.started = true; clearTimeout(to); bindConn(ch);
+    startNet(1, m.seed, deckFromMsg(m.decks[0]), deckFromMsg(m.decks[1]), Array.isArray(m.scis) ? m.scis : ['galileo', mySci]);
   });
+  const hello = () => { if (!ch.started && ch.open) client.publish(MQ_ROOT + code + '/h', JSON.stringify({ f: me, m: { t: 'hello', from: me, deck: deckMsg(d), sci: mySci } }), { qos: 1 }); };
+  hello(); const rh = setInterval(() => { if (ch.started || !ch.open) clearInterval(rh); else hello(); }, 4000);
+  const to = setTimeout(() => { clearInterval(rh); if (!ch.started) netFail({ type: 'timeout' }); }, 25000);
 }
 function startNet(me, seed, dA, dB, scis) {
   closeDlg(); $('title').hidden = true; $('gal').hidden = true; $('app').hidden = false;
