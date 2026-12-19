@@ -3456,7 +3456,7 @@ function sideHTML(p, top) {
   return brow + srow + info + hand;
 }
 function bodyHTML(p, b, z, mine) {
-  if (hid(p, b)) return cardHTML(b.id, { back: true, cls: 'def', attr: '' }); // 빛의 감옥: 내 쪽에서도 처음부터 뒷면이었던 것처럼 보인다 (눌러 보면 나만 정보 확인)
+  if (hid(p, b)) return cardHTML(b.id, { back: true, cls: 'def' + (b.down ? '' : ' veil'), attr: '' }); // 빛의 감옥: 양쪽 모두 뒷면 + 주황 테두리 (원래 뒷면 카드는 테두리 없음, 눌러 보면 주인만 정보 확인)
   const ready = mine && G.cur === p && !G.busy && !ctrl(p) && canAttack(p, z);
   const spent = G.cur === p && b.att >= maxAtt(b) && b.pos === 'atk';
   return cardHTML(b.id, { atk: atkOf(p, b), def: defOf(p, b), cls: (b.pos === 'def' ? 'def' : '') + (ready ? ' ready' : '') + (spent ? ' spent' : '') }) + (b.under.length ? `<span class="under" title="${tt('진화 단계', 'Evolution stages')}">+${b.under.length}</span>` : '') + (b.rush ? `<span class="rush" title="${tt('급격한 진화', 'Rapid Evolution')}">${tt('급', 'R')}×${b.rush}</span>` : '') + (b.sim ? `<span class="rush sim" title="${tt('시뮬레이션 남은 턴', 'Simulation turns left')}">⏳${b.sim}</span>` : '');
