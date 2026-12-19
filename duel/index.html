@@ -741,7 +741,7 @@ const SCI = [
  { id: 'galileo', cd: 3, col: '#ffcf6a', ko: ['갈릴레오 갈릴레이', '천문학자 · 1564–1642', '망원경', '내 천체 개체 공격력 +100.', '목성의 위성', '상대의 뒷면 카드 1장을 골라 파괴한다. 그것이 사건 카드면 카드 1장을 뽑는다.', '갈릴레오'], en: ['Galileo Galilei', 'Astronomer · 1564–1642', 'Telescope', 'Your Celestial entities gain 100 ATK.', 'Moons of Jupiter', 'Choose and destroy 1 face-down card of your opponent. If it was an Event card, draw 1 card.', 'Galileo'] },
  { id: 'kepler', cd: 3, col: '#9fd0ff', ko: ['요하네스 케플러', '천문학자 · 1571–1630', '행성 운동 법칙', '내 천체 개체 수비력 +400.', '세계의 조화', '내 공격 표시 개체 1장을 골라, 이번 턴 공격력 +300, 공격을 1번 더 할 수 있게 한다.', '케플러'], en: ['Johannes Kepler', 'Astronomer · 1571–1630', 'Laws of Planetary Motion', 'Your Celestial entities gain 400 DEF.', 'Harmony of the World', 'Choose 1 of your Attack-position entities: it gains 300 ATK and can attack one more time this turn.', 'Kepler'] },
  { id: 'newton', cd: 3, col: '#ff9a6a', ko: ['아이작 뉴턴', '물리학자·천문학자 · 1643–1727', '작용 반작용', '내 공격 표시 개체 공격력 +100. 내 개체가 수비 표시 개체를 공격할 때 반동 피해를 받지 않고, 수비력을 넘는 만큼 상대에게 피해를 준다 (모두 관통).', '만유인력', '상대 앞면 개체 1장을 고른다. 그 개체와 상대의 다른 앞면 개체 중 공격력이 가장 높은 1장이 서로 끌려가 부딪친다: 공격력이 낮은 쪽은 파괴되고, 남은 쪽은 파괴된 개체의 공격력만큼 공격력이 영구히 내려간다 (같으면 둘 다 파괴). 상대 앞면 개체가 2장 이상일 때만 쓸 수 있다.', '뉴턴'], en: ['Isaac Newton', 'Physicist & astronomer · 1643–1727', 'Action and Reaction', 'Your Attack-position entities gain 100 ATK. When your entities attack Defense-position entities, they take no recoil damage and deal the damage that exceeds the DEF to your opponent (all of them pierce).', 'Universal Gravitation', 'Choose 1 face-up enemy entity. It and the opponent\'s other highest-ATK face-up entity pull together and collide: the one with lower ATK is destroyed, and the survivor permanently loses ATK equal to the destroyed one\'s ATK (both are destroyed on a tie). Needs 2 or more face-up enemy entities.', 'Newton'] },
- { id: 'hubble', cd: 4, col: '#c8a8ff', ko: ['에드윈 허블', '천문학자 · 1889–1953', '팽창하는 우주', '시대가 바뀔 때마다 카드 2장을 뽑는다.', '허블 딥 필드', '아직 나오지 않은 시대 후보 중 하나를 골라, 지금 시대를 그것으로 바로 바꾼다 (패시브도 발동해 카드 2장을 뽑는다). 가장 깊은 사진은 우주의 다른 시절을 보여 준다.', '허블'], en: ['Edwin Hubble', 'Astronomer · 1889–1953', 'Expanding Universe', 'Each time the era changes: draw 2 cards.', 'Hubble Deep Field', 'Choose one era that has not appeared yet and switch the current era to it at once (your passive also triggers: draw 2). The deepest image shows the universe in another age.', 'Hubble'] },
+ { id: 'hubble', cd: 4, col: '#c8a8ff', ko: ['에드윈 허블', '천문학자 · 1889–1953', '팽창하는 우주', '내 턴이 끝날 때, 상대 필드의 빈 칸 1칸마다 상대에게 50 피해 (텅 빈 공간이 넓을수록 우주는 더 빨리 팽창한다).', '우주 지평선', '상대 개체 중 레벨이 가장 높은 1장(같으면 공격력이 높은 쪽)을 덱 맨 아래로 보낸다. 파괴가 아니라서 파괴될 때의 효과는 발동하지 않고, 아래 깔린 카드는 버림 더미로 간다. 나는 그 레벨 × 250 피해를 입는다 (v = H₀d: 멀리 있을수록 더 빨리 멀어진다).', '허블'], en: ['Edwin Hubble', 'Astronomer · 1889–1953', 'Expanding Universe', 'At the end of your turn, deal 50 damage to your opponent for each empty zone on their field (the more empty space, the faster the universe expands).', 'Cosmic Horizon', 'Put your opponent\'s highest-Level entity (highest ATK on a tie) on the bottom of their deck. It is not destroyed, so no on-destroy effects trigger; cards beneath it go to the discard pile. You take its Level × 250 damage (v = H₀d: the farther away, the faster it recedes).', 'Hubble'] },
  { id: 'chandra', cd: 3, col: '#ffe08a', ko: ['수브라마니안 찬드라세카르', '천체물리학자 · 1910–1995', '찬드라세카르 한계', '내 별이 파괴될 때마다 상대에게 500 피해.', '별의 최후', '내 앞면 별 1장을 골라 파괴하고(초신성), 상대 개체 중 공격력이 가장 높은 1장을 파괴한다. 단, 나는 파괴한 그 개체 수비력의 절반만큼 피해를 입는다. 그 뒤 덱에서 중성자별 1장을 불러낸다.', '찬드라세카르'], en: ['Subrahmanyan Chandrasekhar', 'Astrophysicist · 1910–1995', 'Chandrasekhar Limit', 'Each time a star of yours is destroyed: deal 500 damage to your opponent.', 'Death of a Star', 'Choose 1 of your face-up stars and destroy it (supernova), then destroy your opponent\'s highest-ATK entity, taking damage equal to half that entity\'s DEF. Then summon a Neutron Star from your deck.', 'Chandrasekhar'] },
  { id: 'rubin', cd: 5, col: '#b48cff', ko: ['베라 루빈', '천문학자 · 1928–2016', '은하 회전 곡선', '내 개체 모두 수비력 +200.', '보이지 않는 질량', '상대 개체 1장을 골라 주인의 손으로 되돌린다 (아래 깔린 카드는 버림 더미로).', '베라 루빈'], en: ['Vera Rubin', 'Astronomer · 1928–2016', 'Galaxy Rotation Curves', 'All your entities gain 200 DEF.', 'Unseen Mass', 'Choose 1 enemy entity and return it to its owner\'s hand (cards beneath it go to the discard pile).', 'Vera Rubin'] },
  { id: 'hawking', cd: 5, col: '#7fd8ff', ko: ['스티븐 호킹', '이론물리학자 · 1942–2018', '블랙홀 열역학', '내 밀집 천체(중성자별·펄서·마그네타·블랙홀·퀘이사) 공격력 +200.', '특이점', '응축 재료가 필요한 내 손의 천체 카드(레벨 5 이상) 1장을 재료 없이 바로 불러낸다 (일반 소환 횟수를 쓰지 않음).', '호킹'], en: ['Stephen Hawking', 'Theoretical physicist · 1942–2018', 'Black-Hole Thermodynamics', 'Your compact objects (Neutron Star, Pulsar, Magnetar, Black Hole, Quasar) gain 200 ATK.', 'Singularity', 'Summon a Celestial card from your hand that needs Collapse material (Level 5 or higher) without any material (does not use your normal summon).', 'Hawking'] },
@@ -766,7 +766,7 @@ const SCI = [
   { id: 'leavitt', cd: 4, col: '#a8c8ff', ko: ['헨리에타 스완 리비트', '천문학자 · 1868–1921', '표준 촛불', '내 개체가 자기보다 레벨이 높은 상대 개체를 공격하면, 그 전투 동안 공격력 +500 (밝기로 거리를 잰다).', '우주의 줄자', '상대 앞면 개체 1장을 고르고, 내 앞면 천체 중 가장 높은 레벨과의 차이를 거리로 잰다. 거리 0~1: 파괴. 거리 2~3: 수비 표시로 바꾸고 공격력 영구 −800, 다음 턴까지 표시를 바꿀 수 없음. 거리 4 이상: 상대에게 거리 × 250 피해.', '리비트'], en: ['Henrietta Swan Leavitt', 'Astronomer · 1868–1921', 'Standard Candle', 'When your entity attacks an enemy entity of higher Level, it gains 500 ATK for that battle (measuring distance by brightness).', 'Cosmic Yardstick', 'Choose 1 face-up enemy entity and measure its distance: the Level gap from your highest-Level face-up Celestial. Distance 0–1: destroy it. 2–3: switch it to Defense, it permanently loses 800 ATK and cannot change position next turn. 4+: deal distance × 250 damage.', 'Leavitt'] },
   { id: 'margulis', cd: 4, col: '#7fe0b0', ko: ['린 마굴리스', '생물학자 · 1938–2011', '공생', '내 필드에 앞면 생명 개체가 2장 이상이면, 내 생명 개체 수비력 +300 (생명은 싸움이 아니라 협력으로 퍼졌다).', '세포 내 공생', '내 앞면 생명 개체 1장을 고른다. 내 다른 앞면 개체 중 가치가 가장 낮은 1장을 그 안으로 삼켜(아래에 깔림) 그 공격력의 절반을 영구히 얻고, 전투로 파괴될 때 한 번은 삼킨 개체가 대신 사라지고 살아남는다.', '마굴리스'], en: ['Lynn Margulis', 'Biologist · 1938–2011', 'Symbiosis', 'While you control 2 or more face-up Life entities, your Life entities gain 300 DEF (life spread by cooperation, not combat).', 'Endosymbiosis', 'Choose 1 face-up Life entity of yours. It engulfs your lowest-value other face-up entity (placed beneath it), permanently gains half that entity\'s ATK, and once, when it would be destroyed by battle, the engulfed card dies in its place.', 'Margulis'] },
   { id: 'goodall', cd: 3, col: '#c8b088', ko: ['제인 구달', '영장류학자 · 1934–2025', '곰베의 기록', '내 포유류 계통 개체(원시 포유류·영장류·매머드·고래·지적 생명) 공격력 +400.', '곰베의 우두머리', '내 앞면 생명 개체 1장을 우두머리로 정한다. 다음 상대 턴이 끝날 때까지 상대는 그 개체만 공격할 수 있고, 그 개체는 내 다른 앞면 생명 개체 1장마다 공격력·수비력 +400.', '구달'], en: ['Jane Goodall', 'Primatologist · 1934–2025', 'The Gombe Record', 'Your mammal-line entities (Primitive Mammal, Primate, Mammoth, Whale, Sapient Species) gain 400 ATK.', 'Alpha of Gombe', 'Make 1 face-up Life entity of yours the alpha. Until the end of your opponent\'s next turn, they can only attack it, and it gains 400 ATK and DEF for each other face-up Life entity you control.', 'Goodall'] },
-  { id: 'diamond', cd: 4, col: '#e0a070', ko: ['재러드 다이아몬드', '지리학자·역사학자 · 1937–', '총, 균, 쇠', '내 문명 개체가 상대 생명 개체를 공격하면, 그 전투 동안 공격력 +600.', '총, 균, 쇠', '상대 앞면 생명·문명 개체 중 레벨이 내 앞면 문명 개체의 최고 레벨(없으면 4)보다 낮은 것을 모두 파괴한다 (면역 없는 이들에게 퍼진 전염병). 파괴한 1장마다 나도 400 피해.', '다이아몬드'], en: ['Jared Diamond', 'Geographer & historian · 1937–', 'Guns, Germs, and Steel', 'When your Civilization entity attacks an enemy Life entity, it gains 600 ATK for that battle.', 'Guns, Germs and Steel', 'Destroy every face-up enemy Life and Civilization entity whose Level is lower than your highest face-up Civilization\'s Level (4 if you have none): an epidemic among those with no immunity. You take 400 damage for each one destroyed.', 'Diamond'] },
+  { id: 'diamond', cd: 4, col: '#e0a070', ko: ['재러드 다이아몬드', '지리학자·역사학자 · 1937–', '총, 균, 쇠', '내 문명 개체가 상대 생명 개체를 공격하면, 그 전투 동안 공격력 +600.', '원주민 절멸', '상대 앞면 생명·문명 개체 중 레벨이 내 앞면 문명 개체의 최고 레벨(없으면 4)보다 낮은 것을 모두 파괴한다 (면역 없는 이들에게 퍼진 전염병). 파괴한 1장마다 나도 400 피해.', '다이아몬드'], en: ['Jared Diamond', 'Geographer & historian · 1937–', 'Guns, Germs, and Steel', 'When your Civilization entity attacks an enemy Life entity, it gains 600 ATK for that battle.', 'Native Extinction', 'Destroy every face-up enemy Life and Civilization entity whose Level is lower than your highest face-up Civilization\'s Level (4 if you have none): an epidemic among those with no immunity. You take 400 damage for each one destroyed.', 'Diamond'] },
 ];
 const SCI_BY = {}; SCI.forEach(h => { SCI_BY[h.id] = h; });
 // 승리한 쪽 과학자의 명언 (엔딩 연출)
@@ -3010,7 +3010,7 @@ async function startTurn() {
   if (E.draw) draw(p, E.draw);
   if (G.over) return;
   render();
-  if (e1 !== e0 && G.turn > 1) { banner(E[L][0], E[L][1]); log(`새 시대: ${E.ko[0]} — ${E.ko[1]}`, `New era: ${E.en[0]} — ${E.en[1]}`); await wait(1400); for (const q of [0, 1]) if (P(q).sci === 'hubble' && !G.over) { draw(q, 2); log(`${P(q).name}: 팽창하는 우주 — 새 시대에 2장 뽑기`, `${P(q).name}: Expanding universe — draw 2 in the new era`); } }
+  if (e1 !== e0 && G.turn > 1) { banner(E[L][0], E[L][1]); log(`새 시대: ${E.ko[0]} — ${E.ko[1]}`, `New era: ${E.en[0]} — ${E.en[1]}`); await wait(1400); }
   const o = opp(p);
   if (G.over) return;
   // 시대의 확률 효과
@@ -3065,6 +3065,7 @@ async function endTurn() {
   for (let z = 0; z < me.B.length; z++) { const b = me.B[z]; if (b && !b.down && b.id === 'truman' && b.sim) { b.sim--; if (b.sim > 0) floatAt(slotEl(p, 'B', z), tt('시뮬레이션 ', 'Simulation ') + b.sim, 'info'); else { log('시뮬레이션이 끝났습니다. 트루먼 쇼 문명이 사라집니다.', 'The simulation is over. The Truman Show Civilization fades away.'); await destroy(p, z, 'effect'); if (G.over) return; } } }
   if (lawUp(p, 'network') && faceUp(p).filter(x => D(x.b.id).t === 'civ').length >= 2) draw(p, 1);
   if (me.sci === 'mead' && faceUp(p).length >= 3) heal(p, 400);
+  if (me.sci === 'hubble' && !G.over) { const n = P(opp(p)).B.filter(x => !x).length; if (n) hurt(opp(p), 50 * n, ['팽창하는 우주', 'Expanding Universe']); }
   if (me.sci === 'avogadro') { const n = faceUp(p).filter(x => D(x.b.id).t === 'mol').length; if (n) hurt(opp(p), 100 * n, ['아보가드로 수', 'Avogadro\'s Number']); }
   if (me.sci === 'oparin' && faceUp(p).filter(x => D(x.b.id).t === 'mol').length >= 2) heal(p, 300);
   { const E = curEra(); if (E.endHeal) heal(p, E.endHeal); if (E.both && RND() < E.both[0]) { hurt(0, E.both[1]); hurt(1, E.both[1]); log(`${E.ko[0]}: 서로 ${E.both[1]} 피해`, `${E.en[0]}: both lose ${E.both[1]}`); } }
@@ -3220,6 +3221,7 @@ async function aiTurn(p) {
 /* ───────── 과학자 스킬 ───────── */
 const nextIn = (p, id) => nextForms(id).filter(f => P(p).deck.some(c => c.id === f));
 // 스킬 도우미
+const hubT = p => bodiesOf(opp(p)).sort((a, b) => D(b.b.id).lv - D(a.b.id).lv || (b.b.down ? 1500 : atkOf(opp(p), b.b)) - (a.b.down ? 1500 : atkOf(opp(p), a.b)))[0];
 const hubOpts = () => { if (!G || !G.eras) return []; const k = eraOf(Math.max(1, G.turn)); return ERA_STAGE[k].filter(id => !G.eras.includes(id)); };
 const harLv = p => 3 * faceUp(p).filter(x => ['civ', 'life'].includes(D(x.b.id).t)).length;
 const baseAD = b => { const c = D(b.id); return [Math.max(c.a, b.fa || 0), Math.max(c.d, b.fd || 0)]; };
@@ -3239,24 +3241,12 @@ const SKILL = {
       if (A === B) { await destroy(o, t[2], 'effect'); if (!G.over && P(o).B[pz.z] === b) await destroy(o, pz.z, 'effect'); }
       else { const [w, wz, s, n] = A < B ? [a, t[2], b, A] : [b, pz.z, a, B]; await destroy(o, wz, 'effect'); if (!G.over && faceUp(o).some(x => x.b === s)) { s.ba -= n; const sz = P(o).B.indexOf(s); floatAt(slotEl(o, 'B', sz), '−' + n, 'dmg'); log(`${NM(s.id)}도 충격으로 공격력 −${n}`, `${NM(s.id)} also loses ${n} ATK from the impact`); } }
       render(); } },
-  hubble: { ph: 'early', ok: p => !!G.eras && hubOpts().length > 0,
-    ai: () => true,
-    run: async p => { const k = eraOf(Math.max(1, G.turn)), os = hubOpts(); if (!os.length) return; const i = await chooseOpt(p, tt('허블 딥 필드: 지금 시대를 무엇으로 바꿀까요?', 'Hubble Deep Field: change the current era to?'), os.map(id => `${ERA_POOL[id][L][0]} · ${ERA_POOL[id][L][1]}`), () => Math.floor(RND() * os.length)); const id = os[i] || os[0];
-      G.eras[k] = id; const E = ERA_POOL[id]; banner(E[L][0], tt('허블 딥 필드', 'Hubble Deep Field')); log(`허블 딥 필드: 시대가 「${E.ko[0]}」(으)로 바뀌었습니다.`, `Hubble Deep Field: the era is now "${E.en[0]}".`); await wait(900);
-      for (const q of [0, 1]) if (P(q).sci === 'hubble' && !G.over) { draw(q, 2); log(`${P(q).name}: 팽창하는 우주 — 새 시대에 2장 뽑기`, `${P(q).name}: Expanding universe — draw 2 in the new era`); }
-      render(); } },
-  chandra: { ph: 'battle', tg: p => bodiesOf(opp(p)).length ? faceUp(p).filter(x => isStar(x.b.id)).map(x => [p, 'B', x.z]) : [],
-    ai: p => { const o = opp(p), t = bodiesOf(o).sort((a, b) => valueOf(o, b.b) - valueOf(o, a.b))[0], m = faceUp(p).filter(x => isStar(x.b.id)).sort((a, b) => valueOf(p, a.b) - valueOf(p, b.b))[0]; return t && m && valueOf(o, t.b) > valueOf(p, m.b) + 600 + defOf(o, t.b) * .25 && P(p).lp > defOf(o, t.b) / 2 + 500 ? [p, 'B', m.z] : null; },
-    run: async (p, t) => { const o = opp(p); log(`${NM(P(p).B[t[2]].id)}이(가) 초신성으로 터집니다.`, `${NM(P(p).B[t[2]].id)} goes supernova.`); await destroy(p, t[2], 'effect'); if (G.over) return; const x = bodiesOf(o).sort((a, b) => (b.b.down ? 1500 : atkOf(o, b.b)) - (a.b.down ? 1500 : atkOf(o, a.b)))[0]; if (x) { const back = Math.floor(defOf(o, x.b) / 2); if (await destroy(o, x.z, 'effect') && !G.over) hurt(p, back, ['별의 최후 반동', 'Death of a Star recoil']); } if (!G.over) await callOut(p, 'deck', id => id === 'neutron', tt('별의 최후', 'Death of a Star')); } },
-  rubin: { ph: 'battle', tg: p => bodiesOf(opp(p)).map(x => [opp(p), 'B', x.z]),
-    ai: p => { const o = opp(p), x = bodiesOf(o).sort((a, b) => valueOf(o, b.b) - valueOf(o, a.b))[0]; return x && valueOf(o, x.b) >= 2600 ? [o, 'B', x.z] : null; },
-    run: async (p, t) => { const q = t[0], b = P(q).B[t[2]]; boomAt(slotEl(q, 'B', t[2])); P(q).hand.push({ u: b.u, id: b.id }); b.under.forEach(c => P(q).gy.push(c)); P(q).B[t[2]] = null; log(`${b.down ? tt('뒷면 개체', 'A face-down entity') : NM(b.id)}이(가) 손으로 돌아갔습니다.`, `${b.down ? 'A face-down entity' : NM(b.id)} returned to the hand.`); } },
-  hawking: { ph: 'early', ok: p => freeB(p) >= 0 && P(p).hand.some(c => hawkOk(c.id)),
-    ai: p => P(p).hand.some(c => hawkOk(c.id) && (!WIPE[c.id] || WIPE[c.id](p, []) > -400)) ? true : null,
-    run: async p => { const ids = [...new Set(P(p).hand.filter(c => hawkOk(c.id) && (!P(p).ai || !WIPE[c.id] || WIPE[c.id](p, []) > -400)).map(c => c.id))]; if (!ids.length) return; const id = ids.length > 1 ? await choose(p, tt('재료 없이 불러낼 천체', 'Celestial to summon without material'), ids) : ids[0]; await callOut(p, 'hand', x => x === id, tt('특이점', 'Singularity')); } },
-  darwin: { ph: 'early', tg: p => faceUp(p).filter(x => nextIn(p, x.b.id).length).map(x => [p, 'B', x.z]),
-    ai: p => { const ts = SKILL.darwin.tg(p).filter(t => { const b = P(p).B[t[2]]; return nextIn(p, b.id).every(f => (!WIPE[f] || WIPE[f](p, [t[2]]) > -400) && D(f).a >= D(b.id).a); }); return ts.sort((a, b) => D(P(p).B[b[2]].id).lv - D(P(p).B[a[2]].id).lv)[0] || null; },
-    run: (p, t) => LAW.mutation.run(p, t) },
+  hubble: { ph: 'battle', ok: p => bodiesOf(opp(p)).length > 0 && P(p).lp > 600,
+    ai: p => { const o = opp(p), t = hubT(p); return t && valueOf(o, t.b) >= 2400 && P(p).lp > D(t.b.id).lv * 250 + 800 ? true : null; },
+    run: async p => { const o = opp(p), t = hubT(p); if (!t) return; const b = t.b, lv = D(b.id).lv;
+      log(`우주 지평선: 가장 멀리 있는 ${b.down ? tt('뒷면 개체', 'face-down entity') : NM(b.id)}(레벨 ${lv})이(가) 빛보다 빨리 멀어져 관측 가능한 우주 밖으로 사라집니다.`, `Cosmic Horizon: the most distant ${b.down ? 'face-down entity' : NM(b.id)} (Level ${lv}) recedes faster than light and leaves the observable universe.`);
+      boomAt(slotEl(o, 'B', t.z)); P(o).B[t.z] = null; b.under.forEach(c => P(o).gy.push(c)); P(o).deck.unshift({ u: b.u, id: b.id }); render(); await wait(300);
+      hurt(p, lv * 250, ['우주 지평선의 대가', 'cost of the Cosmic Horizon']); render(); } },
   mendel: { ph: 'early', ok: p => P(p).deck.length >= 4 && faceUp(p).length > 0, ai: () => true,
     run: async p => { const me = P(p), dom = faceUp(p).sort((a, b) => atkOf(p, b.b) - atkOf(p, a.b))[0], ty = D(dom.b.id).t, top = me.deck.splice(-4).reverse();
       const hit = top.filter(c => D(c.id).t === ty), miss = top.filter(c => D(c.id).t !== ty);
@@ -3305,7 +3295,7 @@ const SKILL = {
   diamond: { ph: 'battle', ok: p => faceUp(opp(p)).some(x => ['life', 'civ'].includes(D(x.b.id).t) && D(x.b.id).lv < diaLv(p)),
     ai: p => { const o = opp(p), ks = faceUp(o).filter(x => ['life', 'civ'].includes(D(x.b.id).t) && D(x.b.id).lv < diaLv(p)); return ks.reduce((s, x) => s + valueOf(o, x.b), 0) >= 2200 && P(p).lp > ks.length * 400 + 600 ? true : null; },
     run: async p => { const o = opp(p), lv = diaLv(p), ks = faceUp(o).filter(x => ['life', 'civ'].includes(D(x.b.id).t) && D(x.b.id).lv < lv);
-      log(`총, 균, 쇠: 면역이 없는 레벨 ${lv - 1} 이하 생명·문명 ${ks.length}장에 전염병이 퍼집니다.`, `Guns, Germs and Steel: an epidemic spreads to ${ks.length} unprotected Life/Civilization entities of Level ${lv - 1} or lower.`);
+      log(`원주민 절멸: 면역이 없는 레벨 ${lv - 1} 이하 생명·문명 ${ks.length}장에 전염병이 퍼집니다.`, `Native Extinction: an epidemic spreads to ${ks.length} unprotected Life/Civilization entities of Level ${lv - 1} or lower.`);
       let n = 0; for (const x of ks) if (!G.over && P(o).B[x.z] === x.b && await destroy(o, x.z, 'effect')) n++;
       if (n && !G.over) hurt(p, 400 * n, ['전염병의 대가', 'cost of the epidemic']); render(); } },
   mendeleev: { ph: 'early', ok: p => P(opp(p)).deck.length > 0, ai: () => true,
@@ -4285,15 +4275,16 @@ if (FAST) {
       let a = PRESETS[g % n], b = PRESETS[(g % n + 1 + Math.floor(g / n) % (n - 1)) % n];
       if (fc >= 0) { const others = PRESETS.filter((d, i) => i !== fc), x = others[Math.floor(g / 2) % others.length]; [a, b] = g % 2 ? [x, PRESETS[fc]] : [PRESETS[fc], x]; }
       const rs = QS.has('randsci'), sA = rs ? SCI[Math.floor(Math.random() * SCI.length)].id : sciFor(a.list), sB = rs ? SCI[Math.floor(Math.random() * SCI.length)].id : sciFor(b.list);
+      const fs = QS.get('fsci'), sc2 = fs ? (g % 2 ? [sA, fs] : [fs, sB]) : [sA, sB];
       $('title').hidden = true; $('app').hidden = false;
-      newGame('auto', a, b, ['A', 'B'], null, QS.has('nosci') ? [] : [sA, sB]); render();
+      newGame('auto', a, b, ['A', 'B'], null, QS.has('nosci') ? [] : sc2); render();
       try { await startTurn(); } catch (e) { res.errors.push(String(e.stack || e)); }
       let guard = 0; while (!G.over && guard++ < 200) await new Promise(r => setTimeout(r, 5));
       closeDlg();
       res.kw = res.kw || {}; G.log.forEach(m => { const k = (m.ko.match(/휩쓸었습니다|자기장 폭풍이|퀘이사 제트가|잡아먹었습니다|혜성이|손에 넣었습니다|에서 [^ ]* 불러냈습니다|불러냈습니다|원시 어류 —|우주 변수|치명타|운석 충돌|진공 붕괴|결합으로|쌍성계|킬로노바|중력파|결어긋남|연쇄 초신성|중력 렌즈|꽃가루|우주 엘리베이터|은하 제국|무효|핵합성|세포 내 공생|전 지구 통신망|최상위 포식자|행성상 성운|의 스킬|웜홀이|미토콘드리아가|대왕오징어가|급팽창|지자기 역전|호킹 복사|적색왜성이 [^ ]* 대신|먼지가|에너지로|도태|떠돌이 행성이|뒷면 카드\(|팽창하는 우주/) || [])[0]; if (k) res.kw[k] = (res.kw[k] || 0) + 1; });
       res.games++; if (G.winner != null) res.wins[G.winner]++; res.turns.push(G.turn);
       const k = a.id + '>' + b.id; res.byDeck[k] = res.byDeck[k] || [0, 0]; if (G.winner != null) res.byDeck[k][G.winner]++;
-      res.bySci = res.bySci || {}; if (G.winner != null && sA !== sB) { for (const [q, id] of [[0, sA], [1, sB]]) { res.bySci[id] = res.bySci[id] || [0, 0]; res.bySci[id][G.winner === q ? 0 : 1]++; } }
+      res.bySci = res.bySci || {}; if (G.winner != null && sc2[0] !== sc2[1]) { for (const [q, id] of [[0, sc2[0]], [1, sc2[1]]]) { res.bySci[id] = res.bySci[id] || [0, 0]; res.bySci[id][G.winner === q ? 0 : 1]++; } }
       if (G.turn > 60) res.errors.push('long game ' + G.turn);
     }
     res.done = true;
