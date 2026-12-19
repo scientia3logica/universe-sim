@@ -269,6 +269,7 @@ a{color:var(--cool)}
 #tut .th small{color:var(--muted);font-weight:500;margin-left:auto}
 #tut .ta{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 #tut .tw{color:#9fd3ff;font-size:13px;margin-top:6px}
+.card.redsh .st span{color:#ff8a7a}
 .tutHL{outline:3px solid #ffd27a !important;outline-offset:3px;border-radius:10px;animation:tutp 1.1s ease-in-out infinite}
 @keyframes tutp{50%{outline-color:rgba(255,210,122,.25)}}
 #fin{position:fixed;inset:0;z-index:50;overflow:hidden;cursor:pointer;background:radial-gradient(ellipse at 50% 30%,rgba(10,14,28,.6),rgba(4,6,13,.94));animation:finbg .7s ease both}
@@ -752,7 +753,7 @@ const SCI = [
  { id: 'galileo', cd: 3, col: '#ffcf6a', ko: ['갈릴레오 갈릴레이', '천문학자 · 1564–1642', '망원경', '내 천체 개체 공격력 +100.', '목성의 위성', '상대의 뒷면 카드 1장을 골라 파괴한다. 그것이 사건 카드면 카드 1장을 뽑는다.', '갈릴레오'], en: ['Galileo Galilei', 'Astronomer · 1564–1642', 'Telescope', 'Your Celestial entities gain 100 ATK.', 'Moons of Jupiter', 'Choose and destroy 1 face-down card of your opponent. If it was an Event card, draw 1 card.', 'Galileo'] },
  { id: 'kepler', cd: 3, col: '#9fd0ff', ko: ['요하네스 케플러', '천문학자 · 1571–1630', '행성 운동 법칙', '내 천체 개체 수비력 +400.', '세계의 조화', '내 공격 표시 개체 1장을 골라, 이번 턴 공격력 +300, 공격을 1번 더 할 수 있게 한다.', '케플러'], en: ['Johannes Kepler', 'Astronomer · 1571–1630', 'Laws of Planetary Motion', 'Your Celestial entities gain 400 DEF.', 'Harmony of the World', 'Choose 1 of your Attack-position entities: it gains 300 ATK and can attack one more time this turn.', 'Kepler'] },
  { id: 'newton', cd: 3, col: '#ff9a6a', ko: ['아이작 뉴턴', '물리학자·천문학자 · 1643–1727', '작용 반작용', '내 공격 표시 개체 공격력 +100. 내 개체가 수비 표시 개체를 공격할 때 반동 피해를 받지 않고, 수비력을 넘는 만큼 상대에게 피해를 준다 (모두 관통).', '만유인력', '상대 앞면 개체 1장을 고른다. 그 개체와 상대의 다른 앞면 개체 중 공격력이 가장 높은 1장이 서로 끌려가 부딪친다: 공격력이 낮은 쪽은 파괴되고, 남은 쪽은 파괴된 개체의 공격력만큼 공격력이 영구히 내려간다 (같으면 둘 다 파괴). 상대 앞면 개체가 2장 이상일 때만 쓸 수 있다.', '뉴턴'], en: ['Isaac Newton', 'Physicist & astronomer · 1643–1727', 'Action and Reaction', 'Your Attack-position entities gain 100 ATK. When your entities attack Defense-position entities, they take no recoil damage and deal the damage that exceeds the DEF to your opponent (all of them pierce).', 'Universal Gravitation', 'Choose 1 face-up enemy entity. It and the opponent\'s other highest-ATK face-up entity pull together and collide: the one with lower ATK is destroyed, and the survivor permanently loses ATK equal to the destroyed one\'s ATK (both are destroyed on a tie). Needs 2 or more face-up enemy entities.', 'Newton'] },
- { id: 'hubble', cd: 4, col: '#c8a8ff', ko: ['에드윈 허블', '천문학자 · 1889–1953', '팽창하는 우주', '내 턴이 끝날 때, 상대 필드의 빈 칸 1칸마다 상대에게 50 피해 (텅 빈 공간이 넓을수록 우주는 더 빨리 팽창한다).', '우주 지평선', '상대 개체 중 레벨이 가장 높은 1장(같으면 공격력이 높은 쪽)을 덱 맨 아래로 보낸다. 파괴가 아니라서 파괴될 때의 효과는 발동하지 않고, 아래 깔린 카드는 버림 더미로 간다. 나는 그 레벨 × 250 피해를 입는다 (v = H₀d: 멀리 있을수록 더 빨리 멀어진다).', '허블'], en: ['Edwin Hubble', 'Astronomer · 1889–1953', 'Expanding Universe', 'At the end of your turn, deal 50 damage to your opponent for each empty zone on their field (the more empty space, the faster the universe expands).', 'Cosmic Horizon', 'Put your opponent\'s highest-Level entity (highest ATK on a tie) on the bottom of their deck. It is not destroyed, so no on-destroy effects trigger; cards beneath it go to the discard pile. You take its Level × 250 damage (v = H₀d: the farther away, the faster it recedes).', 'Hubble'] },
+ { id: 'hubble', cd: 4, col: '#c8a8ff', ko: ['에드윈 허블', '천문학자 · 1889–1953', '팽창하는 우주', '내 턴이 끝날 때, 상대 필드의 빈 칸 1칸마다 상대에게 50 피해 (텅 빈 공간이 넓을수록 우주는 더 빨리 팽창한다).', '적색편이', '앞으로 상대의 2턴 동안, 상대는 내 모든 개체의 공격력·수비력을 알 수 없다 (「??? — 적색편이로 알기 어려워짐」으로 표시). 멀어지는 빛은 붉게 늘어나 원래 모습을 알아보기 어렵다.', '허블'], en: ['Edwin Hubble', 'Astronomer · 1889–1953', 'Expanding Universe', 'At the end of your turn, deal 50 damage to your opponent for each empty zone on their field (the more empty space, the faster the universe expands).', 'Redshift', 'For your opponent\'s next 2 turns, they cannot see the ATK and DEF of any of your entities (shown as \"??? — hard to tell due to redshift\"). Light from receding objects is stretched red and hard to read.', 'Hubble'] },
  { id: 'chandra', cd: 3, col: '#ffe08a', ko: ['수브라마니안 찬드라세카르', '천체물리학자 · 1910–1995', '찬드라세카르 한계', '내 별이 파괴될 때마다 상대에게 500 피해.', '별의 최후', '내 앞면 별 1장을 골라 파괴하고(초신성), 상대 개체 중 공격력이 가장 높은 1장을 파괴한다. 단, 나는 파괴한 그 개체 (공격력 + 수비력)의 25%만큼 피해를 입는다. 그 뒤 희생한 별의 레벨에 따라 덱에서 잔해 1장을 불러낸다: 레벨 1은 행성상 성운, 2는 백색왜성, 3은 적색 거성, 4~5는 중성자별, 6 이상은 블랙홀 (무거운 별일수록 더 무거운 시체를 남긴다).', '찬드라세카르'], en: ['Subrahmanyan Chandrasekhar', 'Astrophysicist · 1910–1995', 'Chandrasekhar Limit', 'Each time a star of yours is destroyed: deal 500 damage to your opponent.', 'Death of a Star', 'Choose 1 of your face-up stars and destroy it (supernova), then destroy your opponent\'s highest-ATK entity, taking damage equal to 25% of that entity\'s ATK + DEF. Then summon a remnant from your deck based on the sacrificed star\'s Level: Level 1 a Planetary Nebula, 2 a White Dwarf, 3 a Red Giant, 4–5 a Neutron Star, 6+ a Black Hole (heavier stars leave heavier corpses).', 'Chandrasekhar'] },
  { id: 'rubin', cd: 5, col: '#b48cff', ko: ['베라 루빈', '천문학자 · 1928–2016', '은하 회전 곡선', '내 개체 모두 수비력 +200.', '보이지 않는 질량', '상대 개체 1장을 골라 주인의 손으로 되돌린다 (아래 깔린 카드는 버림 더미로).', '베라 루빈'], en: ['Vera Rubin', 'Astronomer · 1928–2016', 'Galaxy Rotation Curves', 'All your entities gain 200 DEF.', 'Unseen Mass', 'Choose 1 enemy entity and return it to its owner\'s hand (cards beneath it go to the discard pile).', 'Vera Rubin'] },
  { id: 'hawking', cd: 5, col: '#7fd8ff', ko: ['스티븐 호킹', '이론물리학자 · 1942–2018', '블랙홀 열역학', '내 밀집 천체(중성자별·펄서·마그네타·블랙홀·퀘이사) 공격력 +200.', '특이점', '응축 재료가 필요한 내 손의 천체 카드(레벨 5 이상) 1장을 재료 없이 바로 불러낸다 (일반 소환 횟수를 쓰지 않음).', '호킹'], en: ['Stephen Hawking', 'Theoretical physicist · 1942–2018', 'Black-Hole Thermodynamics', 'Your compact objects (Neutron Star, Pulsar, Magnetar, Black Hole, Quasar) gain 200 ATK.', 'Singularity', 'Summon a Celestial card from your hand that needs Collapse material (Level 5 or higher) without any material (does not use your normal summon).', 'Hawking'] },
@@ -3222,13 +3223,13 @@ async function aiTurn(p) {
       let plan = null;
       for (const t of tz) {
         const tb = P(o).B[t]; const gain = valueOf(o, tb);
-        if (hid(o, tb) && !lv.read) { if (A > 1500) plan = plan && plan.g >= gain ? plan : { t, g: gain * .8 }; continue; }
+        if ((hid(o, tb) || red(o)) && !lv.read) { if (A > 1500) plan = plan && plan.g >= gain ? plan : { t, g: gain * .8 }; continue; }
         if (tb.pos === 'atk') { const B = atkOf(o, tb); if (A > B && (!plan || gain + (A - B) > plan.g)) plan = { t, g: gain + (A - B) }; else if (A === B && valueOf(o, tb) > valueOf(p, b) && !plan) plan = { t, g: 1 }; }
         else { const Df = defOf(o, tb); if (A > Df && (!plan || gain > plan.g)) plan = { t, g: gain }; }
       }
       const dm = directMode(p, z);
       if (!plan && gi >= 0 && D(b.id).t === 'cel' && b.ta === 0) {
-        for (const t of tz) { const tb = P(o).B[t]; if (hid(o, tb)) continue; const need = tb.pos === 'atk' ? atkOf(o, tb) : defOf(o, tb); if (A + 800 > need && A <= need) { await playLaw(p, gi, [p, 'B', z]); A += 800; plan = { t, g: 1 }; break; } }
+        for (const t of tz) { const tb = P(o).B[t]; if (hid(o, tb) || red(o)) continue; const need = tb.pos === 'atk' ? atkOf(o, tb) : defOf(o, tb); if (A + 800 > need && A <= need) { await playLaw(p, gi, [p, 'B', z]); A += 800; plan = { t, g: 1 }; break; } }
       }
       if (hasFx(b, 'space') && dm === 0) { const tf = terraTargets(p).map(t => ({ t, g: terraGain(p, t[0], P(t[0]).B[t[2]]) })).sort((x, y) => y.g - x.g)[0]; if (tf && tf.g >= 600 && (!plan || tf.g > plan.g * .8)) { await terra(p, z, tf.t[0], tf.t[2]); did = true; await step(); continue; } }
       if (b.id === 'pulsar' && !plan && dm === 0) { await pulse(p, z); did = true; await step(); continue; }
@@ -3254,6 +3255,8 @@ async function aiTurn(p) {
 /* ───────── 과학자 스킬 ───────── */
 const nextIn = (p, id) => nextForms(id).filter(f => P(p).deck.some(c => c.id === f));
 // 스킬 도우미
+const red = q => !!G && P(q).red >= G.turn; // 허블 적색편이: q의 개체 능력치가 상대에게 가려짐
+let DET_RED = false;
 const hubT = p => bodiesOf(opp(p)).sort((a, b) => D(b.b.id).lv - D(a.b.id).lv || (b.b.down ? 1500 : atkOf(opp(p), b.b)) - (a.b.down ? 1500 : atkOf(opp(p), a.b)))[0];
 const hubOpts = () => { if (!G || !G.eras) return []; const k = eraOf(Math.max(1, G.turn)); return ERA_STAGE[k].filter(id => !G.eras.includes(id)); };
 const harLv = p => 3 * faceUp(p).filter(x => ['civ', 'life'].includes(D(x.b.id).t)).length;
@@ -3281,12 +3284,9 @@ const SKILL = {
       if (A === B) { await destroy(o, t[2], 'effect'); if (!G.over && P(o).B[pz.z] === b) await destroy(o, pz.z, 'effect'); }
       else { const [w, wz, s, n] = A < B ? [a, t[2], b, A] : [b, pz.z, a, B]; await destroy(o, wz, 'effect'); if (!G.over && faceUp(o).some(x => x.b === s)) { s.ba -= n; const sz = P(o).B.indexOf(s); floatAt(slotEl(o, 'B', sz), '−' + n, 'dmg'); log(`${NM(s.id)}도 충격으로 공격력 −${n}`, `${NM(s.id)} also loses ${n} ATK from the impact`); } }
       render(); } },
-  hubble: { ph: 'battle', ok: p => bodiesOf(opp(p)).length > 0 && P(p).lp > 600,
-    ai: p => { const o = opp(p), t = hubT(p); return t && valueOf(o, t.b) >= 2400 && P(p).lp > D(t.b.id).lv * 250 + 800 ? true : null; },
-    run: async p => { const o = opp(p), t = hubT(p); if (!t) return; const b = t.b, lv = D(b.id).lv;
-      log(`우주 지평선: 가장 멀리 있는 ${b.down ? tt('뒷면 개체', 'face-down entity') : NM(b.id)}(레벨 ${lv})이(가) 빛보다 빨리 멀어져 관측 가능한 우주 밖으로 사라집니다.`, `Cosmic Horizon: the most distant ${b.down ? 'face-down entity' : NM(b.id)} (Level ${lv}) recedes faster than light and leaves the observable universe.`);
-      boomAt(slotEl(o, 'B', t.z)); P(o).B[t.z] = null; b.under.forEach(c => P(o).gy.push(c)); P(o).deck.unshift({ u: b.u, id: b.id }); render(); await wait(300);
-      hurt(p, lv * 250, ['우주 지평선의 대가', 'cost of the Cosmic Horizon']); render(); } },
+  hubble: { ph: 'early', ok: p => bodiesOf(p).length > 0 && !red(p), ai: p => bodiesOf(p).length >= 1 ? true : null,
+    run: async p => { P(p).red = G.turn + 3; bodiesOf(p).forEach(x => floatAt(slotEl(p, 'B', x.z), tt('적색편이', 'Redshift'), 'info'));
+      log(`적색편이: 상대의 다음 2턴 동안, 상대는 ${P(p).name}의 모든 개체의 공격력·수비력을 알 수 없습니다.`, `Redshift: for the opponent's next 2 turns, they cannot see the ATK and DEF of any of ${P(p).name}'s entities.`); render(); } },
   chandra: { ph: 'battle', tg: p => bodiesOf(opp(p)).length ? faceUp(p).filter(x => isStar(x.b.id)).map(x => [p, 'B', x.z]) : [],
     ai: p => { const o = opp(p), t = bodiesOf(o).sort((a, b) => valueOf(o, b.b) - valueOf(o, a.b))[0], m = faceUp(p).filter(x => isStar(x.b.id)).sort((a, b) => valueOf(p, a.b) - valueOf(p, b.b))[0]; return t && m && valueOf(o, t.b) > valueOf(p, m.b) + 600 + (atkOf(o, t.b) + defOf(o, t.b)) * .125 && P(p).lp > (atkOf(o, t.b) + defOf(o, t.b)) * .25 + 500 ? [p, 'B', m.z] : null; },
     run: async (p, t) => { const o = opp(p), slv = D(P(p).B[t[2]].id).lv, rem = slv <= 1 ? 'pnebula' : slv === 2 ? 'whitedwarf' : slv === 3 ? 'redgiant' : slv <= 5 ? 'neutron' : 'blackhole'; log(`${NM(P(p).B[t[2]].id)}이(가) 초신성으로 터집니다.`, `${NM(P(p).B[t[2]].id)} goes supernova.`); await destroy(p, t[2], 'effect'); if (G.over) return; const x = bodiesOf(o).sort((a, b) => (b.b.down ? 1500 : atkOf(o, b.b)) - (a.b.down ? 1500 : atkOf(o, a.b)))[0]; if (x) { const back = Math.floor((atkOf(o, x.b) + defOf(o, x.b)) * .25); if (await destroy(o, x.z, 'effect') && !G.over) hurt(p, back, ['별의 최후 반동', 'Death of a Star recoil']); } if (!G.over) await callOut(p, 'deck', id => id === rem, tt('별의 최후', 'Death of a Star')); } },
@@ -3495,6 +3495,7 @@ function sideHTML(p, top) {
 }
 function bodyHTML(p, b, z, mine) {
   if (hid(p, b)) return cardHTML(b.id, { back: true, cls: 'def' + (b.down ? '' : ' veil'), attr: '' }); // 빛의 감옥: 양쪽 모두 뒷면 + 주황 테두리 (원래 뒷면 카드는 테두리 없음, 눌러 보면 주인만 정보 확인)
+  if (!mine && red(p)) return cardHTML(b.id, { atk: '???', def: '???', cls: (b.pos === 'def' ? 'def' : '') + ' redsh' }) + (b.under.length ? `<span class="under">+${b.under.length}</span>` : '');
   const ready = mine && G.cur === p && !G.busy && !ctrl(p) && canAttack(p, z);
   const spent = G.cur === p && b.att >= maxAtt(b) && b.pos === 'atk';
   return cardHTML(b.id, { atk: atkOf(p, b), def: defOf(p, b), cls: (b.pos === 'def' ? 'def' : '') + (ready ? ' ready' : '') + (spent ? ' spent' : '') }) + (b.under.length ? `<span class="under" title="${tt('진화 단계', 'Evolution stages')}">+${b.under.length}</span>` : '') + (b.rush ? `<span class="rush" title="${tt('급격한 진화', 'Rapid Evolution')}">${tt('급', 'R')}×${b.rush}</span>` : '') + (b.sim ? `<span class="rush sim" title="${tt('시뮬레이션 남은 턴', 'Simulation turns left')}">⏳${b.sim}</span>` : '');
@@ -3600,20 +3601,21 @@ function onSlot(s, k, z) {
   let extra = '';
   if (k === 'B') {
     const b = item;
-    extra = `<div class="mods">${tt('현재', 'Now')}: ${tt('공격', 'ATK')} ${atkOf(s, b)} · ${tt('수비', 'DEF')} ${defOf(s, b)} · ${b.pos === 'atk' ? tt('공격 표시', 'Attack position') : tt('수비 표시', 'Defense position')}${b.down ? tt(' · 뒷면', ' · face-down') : ''}</div>` +
+    const rz = !mine && red(s); DET_RED = rz;
+    extra = `<div class="mods">${tt('현재', 'Now')}: ${tt('공격', 'ATK')} ${rz ? '???' : atkOf(s, b)} · ${tt('수비', 'DEF')} ${rz ? '???' : defOf(s, b)}${rz ? tt(' (적색편이로 알기 어려워짐)', ' (hard to tell due to redshift)') : ''} · ${b.pos === 'atk' ? tt('공격 표시', 'Attack position') : tt('수비 표시', 'Defense position')}${b.down ? tt(' · 뒷면', ' · face-down') : ''}</div>` +
       (b.under.length ? `<div class="chain">${tt('진화 단계', 'Evolution')}: ${b.under.map(c => esc(NM(c.id))).join(' → ')} → ${esc(NM(b.id))}</div>` : '') + (b.rush ? `<div class="chain" style="color:var(--bad)">${tt(`급격한 진화 ×${b.rush}: 공격력 −${500 * b.rush}, 수비력 −${300 * b.rush}`, `Rapid Evolution ×${b.rush}: −${500 * b.rush} ATK, −${300 * b.rush} DEF`)}</div>` : '') + (b.inh ? `<div class="chain" style="color:var(--accent)">${tt('계승', 'Inherited')} (${esc(NM(b.inh))}): ${esc(fxPart(b.inh, b.inhN, L))}</div>` : '');
   } else if (item.down && mine) extra = `<div class="mods">${item.tin < G.turn ? tt('상대 턴에 조건이 맞으면 발동할지 묻습니다.', 'You will be asked to activate it when its condition is met on your opponent\'s turn.') : tt('다음 상대 턴부터 발동할 수 있습니다.', 'Usable from your opponent\'s next turn.')}</div>`;
-  showDetail(item.id, acts, extra);
+  showDetail(item.id, acts, extra); DET_RED = false;
 }
 function showDetail(id, acts, extra) {
   if (!id) { openDlg(`<p>${extra}</p><div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`); return; }
   const c = D(id);
-  const meta = isBody(id) ? `${tyName(c.t)} · ${tt('레벨', 'Level')} ${c.lv} · ${tt('공격', 'ATK')} ${c.a} / ${tt('수비', 'DEF')} ${c.d}${tribNeed(id) && !evoOnly(id) && !RECIPE[id] ? ' · ' + tt(`응축 ${tribNeed(id)}장`, `Collapse ×${tribNeed(id)}`) : ''}` : tyName(c.t) + (c.tag === 'const' ? tt(' · 상수', ' · Constant') : '');
+  const meta = isBody(id) ? `${tyName(c.t)} · ${tt('레벨', 'Level')} ${c.lv} · ${tt('공격', 'ATK')} ${DET_RED ? '???' : c.a} / ${tt('수비', 'DEF')} ${DET_RED ? '???' : c.d}${DET_RED ? tt(' — 적색편이로 알기 어려워짐', ' — hard to tell due to redshift') : ''}${tribNeed(id) && !evoOnly(id) && !RECIPE[id] ? ' · ' + tt(`응축 ${tribNeed(id)}장`, `Collapse ×${tribNeed(id)}`) : ''}` : tyName(c.t) + (c.tag === 'const' ? tt(' · 상수', ' · Constant') : '');
   const chain = isBody(id) ? [c.from ? tt(`진화 원본: ${fromsOf(id).map(NM).join(', ')}`, `Evolves from: ${fromsOf(id).map(NM).join(', ')}`) : '', nextForms(id).length ? tt(`다음 진화: ${nextForms(id).map(NM).join(', ')}`, `Evolves into: ${nextForms(id).map(NM).join(', ')}`) : ''].filter(Boolean).join(' · ') : '';
   const pwl = `<div class="chain">⚡ ${tt('파워', 'Power')} ${PW(id).toFixed(1)}</div>`;
   const inhl = INH[id] ? `<div class="chain" style="color:var(--accent)">${tt(`계승: ${NM(INH[id].from)}에서 진화로 등장하면, ${NM(INH[id].from)}의 효과 ${INH[id].opts.map(o => '①②③'[o[0] - 1]).join('·')} 중 1개를 물려받는다.`, `Inheritance: when it evolves from ${NM(INH[id].from)}, it takes 1 of ${NM(INH[id].from)}'s effects ${INH[id].opts.map(o => '①②③'[o[0] - 1]).join('/')}.`)}</div>` : '';
   const link = LINK[id] ? `<div class="chain" style="color:var(--accent)">${tt('시너지 카드', 'Works with')}: ${LINK[id].map(x => esc(NM(x))).join(', ')}</div>` : '';
-  openDlg(`<div class="det"><div class="big">${cardHTML(id)}</div><div class="txt"><h3>${esc(NM(id))}</h3><div class="meta">${meta}</div><div class="fx">${FXT(id).split('\n').map(l => `<div class="fxl">${esc(l)}</div>`).join('')}</div>${chain ? `<div class="chain">${esc(chain)}</div>` : ''}${link}${pwl}${inhl}${extra || ''}
+  openDlg(`<div class="det"><div class="big">${cardHTML(id, DET_RED ? { atk: '???', def: '???' } : {})}</div><div class="txt"><h3>${esc(NM(id))}</h3><div class="meta">${meta}</div><div class="fx">${FXT(id).split('\n').map(l => `<div class="fxl">${esc(l)}</div>`).join('')}</div>${chain ? `<div class="chain">${esc(chain)}</div>` : ''}${link}${pwl}${inhl}${extra || ''}
     <div class="acts">${acts.map((a, i) => `<button class="btn${a.pri ? ' pri' : ''}" data-a="${i}"${a.dis ? ' disabled' : ''}>${esc(a.l)}</button>`).join('')}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div></div></div>`);
   $('dlg').querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = acts[+b.dataset.a]; if (a && a.f) a.f(); });
   tilt($('dlg').querySelector('.big .card'));
