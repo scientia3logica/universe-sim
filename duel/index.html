@@ -3166,6 +3166,12 @@ async function endTurn() {
   await startTurn();
 }
 const cardWorth = id => isBody(id) ? D(id).a + D(id).lv * 80 : 1400;
+function surrender(p) {
+  if (!G || G.over) return; G.surr = p;
+  log(`${P(p).name}: 기권했습니다.`, `${P(p).name} surrendered.`);
+  banner(tt('기권', 'Surrender'), tt(`${P(p).name} 기권`, `${P(p).name} surrendered`));
+  endGame(opp(p)); render(); if (G.mode === 'net' && NET.wait) NET.wait();
+}
 function endGame(w) {
   if (G.over) return; G.over = true; G.winner = w; G.busy = true;
   if (!FAST) { saveRec(); const g = G; setTimeout(() => { if (G === g) finale(); }, 700); }
@@ -3505,6 +3511,7 @@ function showSci(p) {
 
 /* ───────── 화면 ───────── */
 function render() {
+  { const q = $('bQuit'), lb = G && !G.over && G.mode !== 'replay' ? tt('기권', 'Surrender') : tt('나가기', 'Quit'); if (q && q.textContent !== lb) q.textContent = lb; }
   if (!G) return;
   { const rp = G.mode === 'replay', sp = $('bSpd'), pv = $('bPrev'), nx = $('bNext'); sp.hidden = pv.hidden = nx.hidden = !rp;
     if (rp) { const ff = G.rpFF != null; sp.textContent = G.rpManual ? tt('▶ 자동', '▶ Auto') : `▶ ×${RSPD}`; pv.textContent = tt('◀ 이전 수', '◀ Prev'); nx.textContent = G.rpWait ? tt(`다음 수 ▶ (${G.rpStep}수째)`, `Next ▶ (move ${G.rpStep})`) : tt('다음 수 ▶', 'Next ▶'); pv.disabled = ff || (G.rpStep || 0) <= 1; nx.disabled = ff || !!G.over; } }
@@ -3777,6 +3784,7 @@ function overBody() {
   const w = G.winner, youWin = winView(w), rpl = G.mode === 'replay';
   const sub = youWin === false ? tt('우주는 다른 길을 골랐습니다. 다시 도전해 보세요.', 'This universe took another path. Try again.') : tt('당신의 우주가 살아남았습니다.', 'Your universe endured.');
   return `${G.mode === 'hot' || rpl ? '' : `<p class="fsub">${sub}</p>`}
+    ${G.surr != null ? `<p class="fst">${tt(`${esc(P(G.surr).name)} 기권`, `${esc(P(G.surr).name)} surrendered`)}</p>` : ''}
     <p class="fst">${tt('턴', 'Turns')} ${G.turn} · ${esc(P(0).name)} LP ${P(0).lp} · ${esc(P(1).name)} LP ${P(1).lp}</p>
     <p class="fnote">${rpl ? tt('리플레이가 끝났습니다.', 'End of replay.') : tt('이 경기는 기보로 저장됐습니다 (처음 화면 → 기보, ▶ 리플레이).', 'This game was saved to Game records (title screen → Game records, ▶ Replay).')}</p>
     <div class="acts">${G.mode === 'net' || rpl ? '' : `<button class="btn pri" data-again>${tt('같은 덱으로 다시', 'Rematch with the same decks')}</button>`}<button class="btn" data-menu>${tt('처음 화면으로', 'Back to the title')}</button></div>`;
@@ -4139,7 +4147,7 @@ function renderTitle() {
   $('tFoot').textContent = tt('평행우주 시뮬레이션과 생명 진화 시뮬레이션의 천체·법칙·생물·문명을 카드로 옮긴 독자적인 게임입니다.', 'An original game that turns the stars, laws, species and civilizations of the parallel-universe and life-evolution simulations into cards.');
   $('simLinks').innerHTML = ONSITE ? `<a class="btn sm" href="../">${tt('← 우주 시뮬', '← Universe sim')}</a><a class="btn sm" href="../life/">${tt('← 생명 시뮬', '← Life sim')}</a>` : '';
   $('gTitle').innerHTML = `${tt('코스믹 듀얼', 'Cosmic Duel')}<span>${G ? esc(deckById(G.decks[0].id)[L][0]) + ' vs ' + esc(G.decks[1][L][0]) : ''}</span>`;
-  $('bLog').textContent = tt('기록', 'Log'); $('bRules').textContent = tt('규칙', 'Rules'); $('bQuit').textContent = tt('나가기', 'Quit');
+  $('bLog').textContent = tt('기록', 'Log'); $('bRules').textContent = tt('규칙', 'Rules'); $('bQuit').textContent = G && !G.over && G.mode !== 'replay' ? tt('기권', 'Surrender') : tt('나가기', 'Quit');
   $('bLang').textContent = L === 'en' ? '한국어' : 'EN';
 }
 function setLang(l) { L = l; try { localStorage.setItem('duel-lang', L); } catch (e) {} renderTitle(); if (G) { render(); const tk = $('tick'); if (tk && G.log.length) tk.textContent = G.log[G.log.length - 1][L]; } if (!$('gal').hidden) renderGal(); }
@@ -4308,6 +4316,7 @@ function netRecv(t) {
 function netOnData(m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 'bye') { netLost(true); return; }
+  if (m.t === 'surr') { if (G && G.mode === 'net' && !G.over) surrender(opp(G.me)); return; }
   NET.q.push(m); if (NET.wait) NET.wait();
 }
 function netLost(left) {
@@ -4449,7 +4458,12 @@ $('tGal').onclick = openGallery;
 $('bLog').onclick = () => G && showLog();
 $('bSpd').onclick = rpAuto; $('bPrev').onclick = rpStepPrev; $('bNext').onclick = rpStepNext;
 $('tRec').onclick = () => showRecs();
-$('bQuit').onclick = () => { openDlg(`<h2>${tt('대전을 끝낼까요?', 'Leave this duel?')}</h2><div class="acts"><button class="btn bad" data-q>${tt('나가기', 'Leave')}</button><button class="btn" data-x>${tt('계속하기', 'Keep playing')}</button></div>`); $('dlg').querySelector('[data-q]').onclick = () => { closeDlg(); toTitle(); }; };
+$('bQuit').onclick = () => {
+  if (!G || G.over || G.mode === 'replay') { toTitle(); return; }
+  const who = G.mode === 'hot' ? viewMe() : G.mode === 'net' ? G.me : 0;
+  openDlg(`<h2>${tt('기권할까요?', 'Surrender?')}</h2><p>${G.mode === 'hot' ? tt(`${esc(P(who).name)}이(가) 기권하고, ${esc(P(opp(who)).name)}의 승리로 끝납니다.`, `${esc(P(who).name)} surrenders and ${esc(P(opp(who)).name)} wins.`) : tt('상대의 승리로 대전이 끝나고, 기보에도 기권패로 남습니다.', 'The duel ends as your opponent\'s win, and the record shows a loss by surrender.')}</p><div class="acts"><button class="btn bad" data-q>${tt('기권', 'Surrender')}</button><button class="btn" data-x>${tt('계속하기', 'Keep playing')}</button></div>`);
+  $('dlg').querySelector('[data-q]').onclick = () => { closeDlg(); if (!G || G.over) return; if (G.mode === 'net') { try { netSend({ t: 'surr' }); } catch (e) {} } surrender(who); };
+};
 $('bEnd').onclick = async () => { if (G && !G.busy && !ctrl(G.cur) && !G.over) { G.busy = true; render(); await fingerSnap(); if (G.over) return; recIn({ t: 'op', d: ['end'] }); if (G.mode === 'net') netSend({ t: 'op', d: ['end'] }); endTurn(); } };
 $('era').onclick = e => { if (e.target.closest('[data-fc]')) { showForecast(); return; } const E = eraAt(G.turn); openDlg(`<h2>${esc(E[L][0])}</h2><p>${esc(E[L][1])}</p><h3>${tt('이번 판의 시대 순서', 'Eras in this game')}</h3><table>${G.eras.map((k, i) => `<tr${eraOf(Math.max(1, G.turn)) === i ? ' style="background:rgba(255,191,94,.12)"' : ''}><td>${ERA_TURNS[i]}</td><td><b>${esc(ERA_POOL[k][L][0])}</b></td><td>${esc(ERA_POOL[k][L][1])}</td></tr>`).join('')}</table><h3>${tt('다음 턴 예보', 'Next turn forecast')}</h3>${fcDetail(G.fc)}<p>${tt(`남은 소환: ${P(G.cur).sumLeft}회`, `Summons left: ${P(G.cur).sumLeft}`)}</p><div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`); };
 $('pickNo').onclick = () => { G.pick = null; $('pick').hidden = true; render(); document.querySelectorAll('.slot').forEach(e => e.classList.remove('ok', 'chosen')); };
