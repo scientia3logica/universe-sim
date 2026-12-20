@@ -565,7 +565,8 @@ const ALTFROM = { agri: ['tribe'] };
 //  · 진화로 등장할 때 자기만의 효과가 있는 카드는 그 효과도 선택지에 들어가고, 셋 중 1개만 고른다.
 const NOKEEP = {};
 const MUSTRUN = { truman: 1 }; // 진화 효과가 아니라 카드 자체의 설정(시뮬레이션 횟수)이라 언제나 발동
-const hasFx = (b, id) => b.id === id || b.inh === id;
+// n: 효과 번호(①=1). 계승으로 특정 효과 하나만 보유했으면 그 번호의 효과만 인정한다
+const hasFx = (b, id, n) => b.id === id || (b.inh === id && (!n || !b.inhN || b.inhN === n));
 RAW.forEach(r => { CARDS[r[0]] = { id: r[0], t: r[1], lv: r[2], a: r[3], d: r[4], art: r[5], from: r[6], tag: r[7], ko: [r[8], r[9]], en: [r[10], r[11]] }; });
 const D = id => CARDS[id];
 /* 카드 파워(n.x): 카드의 힘이 아니라 판에 미치는 영향력. 소환 조건(응축·진화 전용·결합 재료)이나 발동 조건이 까다로울수록 같은 힘이라도 낮게 매긴다. 덱은 파워 합계로 제한한다. */
@@ -2361,18 +2362,18 @@ const bodiesOf = p => P(p).B.map((b, z) => ({ b, z })).filter(x => x.b);
 const faceUp = p => bodiesOf(p).filter(x => !x.b.down);
 const freeB = p => P(p).B.findIndex(b => !b);
 const freeS = p => P(p).S.findIndex(s => !s);
-const hasUp = (p, id) => P(p).B.some(b => b && !b.down && hasFx(b, id));
+const hasUp = (p, id, n) => P(p).B.some(b => b && !b.down && hasFx(b, id, n));
 const lawUp = (p, id) => P(p).S.some(s => s && !s.down && s.id === id);
 // 빛의 감옥: 블랙홀이 앞면으로 있는 쪽의 수비 표시 개체는 상대에게 가려진다
 const hid = (p, b) => !!b && (b.down || (b.pos === 'def' && hasUp(p, 'blackhole')));
 const evolved = b => b.under.length > 0 && fromsOf(b.id).includes(b.under[b.under.length - 1].id);
-const countUp = (p, id) => P(p).B.filter(b => b && !b.down && hasFx(b, id)).length;
+const countUp = (p, id, n) => P(p).B.filter(b => b && !b.down && hasFx(b, id, n)).length;
 
 function atkOf(p, b) {
   const c = D(b.id), bs = baseAD(b); let v = (b.res >= G.turn ? Math.max(...bs) : b.swap ? bs[1] : bs[0]) + (b.ba || 0) + (b.ta || 0) - 500 * (b.rush || 0);
   if (b.lead >= G.turn) v += b.leadV || 0;
   const E = curEra(); if (E && E.atk) v += E.atk(c);
-  if (c.t === 'life') v += 300 * countUp(p, 'sun');
+  if (c.t === 'life') v += 300 * countUp(p, 'sun', 1);
   if (c.t === 'cel') v += 300 * P(p).B.filter(x => x && x !== b && !x.down && hasFx(x, 'galaxy')).length;
   if (lawUp(p, 'dark')) v += 300;
   if (c.t === 'cel' && lawUp(p, 'strong')) v += 200;
@@ -2614,7 +2615,8 @@ function inheritOpts(id, src) {
   const O = [];
   if (ownEvo(id)) O.push({ k: 'own', ko: `[${NM(id)} 자체 효과] ` + entParts(id, 'ko').join(' '), en: `[${NM(id)}'s own effect] ` + entParts(id, 'en').join(' ') });
   if (hasEntry(src)) O.push({ k: 'enter', src, ko: `[계승 · 지금 발동] ${NM(src)}: ` + entParts(src, 'ko').join(' '), en: `[Inherit · resolve now] ${NM(src)}: ` + entParts(src, 'en').join(' ') });
-  if (keepParts(src, 'ko').length) O.push({ k: 'keep', src, ko: `[계승 · 계속 보유] ${NM(src)}: ` + keepParts(src, 'ko').join(' '), en: `[Inherit · keep] ${NM(src)}: ` + keepParts(src, 'en').join(' ') });
+  const kk = keepParts(src, 'ko'), ke = keepParts(src, 'en');
+  kk.forEach((t, j) => { const n = kk.length > 1 ? '①②③'.indexOf(t[0]) + 1 : 0; O.push({ k: 'keep', n, src, ko: `[계승 · 계속 보유] ${NM(src)}: ` + t, en: `[Inherit · keep] ${NM(src)}: ` + ke[j] }); });
   return O;
 }
 async function inheritPick(p, z, b) {
@@ -2633,7 +2635,7 @@ async function inheritDo(p, z, b, c) {
   const src = c.src;
   floatAt(slotEl(p, 'B', z), tt('계승', 'Inherit'), 'info');
   log(`${NM(b.id)}이(가) ${NM(src)}의 효과를 계승 (${c.k === 'keep' ? '계속 보유' : '지금 발동'})`, `${NM(b.id)} inherits from ${NM(src)} (${c.k === 'keep' ? 'kept' : 'resolved now'})`);
-  if (c.k === 'keep') { b.inh = src; b.inhN = 0; } else await enter(p, z, 'inh', src);
+  if (c.k === 'keep') { b.inh = src; b.inhN = c.n || 0; } else await enter(p, z, 'inh', src);
 }
 async function destroy(p, z, cause) {
   const b = P(p).B[z]; if (!b) return false;
@@ -2666,8 +2668,8 @@ async function destroy(p, z, cause) {
     if (hasFx(b, 'atp')) hurt(opp(p), 800, ['ATP 가수분해', 'ATP hydrolysis']);
     if (hasFx(b, 'lichen') && cause === 'battle') takeBest(p, 'deck', id => D(id).t === 'life' && D(id).lv <= 2, NM('lichen'));
     if (hasFx(b, 'myco')) takeBest(p, 'gy', id => D(id).t === 'life' && D(id).lv <= 3 && id !== 'myco', NM('myco'));
-    if ((hasFx(b, 'mammal') || hasFx(b, 'mammoth')) && G.cur === p && !G.over) log(`${NM(b.id)}: 내 턴에 파괴돼 무리를 부르지 않습니다 (상대 턴에만 발동).`, `${NM(b.id)}: destroyed on your own turn, so no survivors come (works only on your opponent's turn).`);
-    if ((hasFx(b, 'mammal') || hasFx(b, 'mammoth')) && G.cur !== p && !G.over) await callOut(p, 'deck', id => id === 'mammal', NM(b.id), hasFx(b, 'mammal') ? 'def' : 'atk');
+    if ((hasFx(b, 'mammal', 2) || hasFx(b, 'mammoth')) && G.cur === p && !G.over) log(`${NM(b.id)}: 내 턴에 파괴돼 무리를 부르지 않습니다 (상대 턴에만 발동).`, `${NM(b.id)}: destroyed on your own turn, so no survivors come (works only on your opponent's turn).`);
+    if ((hasFx(b, 'mammal', 2) || hasFx(b, 'mammoth')) && G.cur !== p && !G.over) await callOut(p, 'deck', id => id === 'mammal', NM(b.id), hasFx(b, 'mammal', 2) ? 'def' : 'atk');
     if (isStar(b.id) && countUp(p, 'iron')) hurt(opp(p), 300 * countUp(p, 'iron'), ['철 원자', 'Iron Atom']);
     if (D(b.id).t === 'mol' && cause === 'battle' && P(p).sci === 'miller') draw(p, 1);
     if (isStar(b.id) && P(p).sci === 'chandra') hurt(opp(p), 500, ['찬드라세카르 한계', 'Chandrasekhar limit']);
@@ -2755,8 +2757,8 @@ const EV = {
   roche: { ok: (o, c) => D(c.a.id).t === 'cel', ai: (o, c) => atkOf(c.p, c.a) >= 1200 || lethal(c), run: async (o, c) => { await destroy(c.p, c.z, 'event'); hurt(c.p, 500, ['로슈 한계', 'Roche Limit']); c.neg = true; } },
   grb: { ok: (o, c) => faceUp(c.p).some(x => x.b.pos === 'atk' && ['life', 'civ'].includes(D(x.b.id).t)), ai: (o, c) => faceUp(c.p).filter(x => x.b.pos === 'atk' && ['life', 'civ'].includes(D(x.b.id).t)).reduce((s, x) => s + atkOf(c.p, x.b), 0) >= 2000 || lethal(c),
     run: async (o, c) => { for (const x of faceUp(c.p)) if (x.b.pos === 'atk' && ['life', 'civ'].includes(D(x.b.id).t)) await destroy(c.p, x.z, 'event'); if (P(c.p).B[c.z] !== c.a) c.neg = true; } },
-  extinct: { ok: () => [0, 1].some(q => faceUp(q).some(x => D(x.b.id).t === 'life')), ai: (o, c) => { const v = q => faceUp(q).filter(x => D(x.b.id).t === 'life' && x.b.id !== 'mammal').reduce((s, x) => s + valueOf(q, x.b), 0); return v(c.p) > v(o) + 800 || lethal(c); },
-    run: async (o, c) => { for (const q of [c.p, o]) for (const x of faceUp(q)) if (D(x.b.id).t === 'life' && x.b.id !== 'mammal') await destroy(q, x.z, 'event'); if (P(c.p).B[c.z] !== c.a) c.neg = true; } },
+  extinct: { ok: () => [0, 1].some(q => faceUp(q).some(x => D(x.b.id).t === 'life')), ai: (o, c) => { const v = q => faceUp(q).filter(x => D(x.b.id).t === 'life' && !hasFx(x.b, 'mammal', 1)).reduce((s, x) => s + valueOf(q, x.b), 0); return v(c.p) > v(o) + 800 || lethal(c); },
+    run: async (o, c) => { for (const q of [c.p, o]) for (const x of faceUp(q)) if (D(x.b.id).t === 'life' && !hasFx(x.b, 'mammal', 1)) await destroy(q, x.z, 'event'); if (P(c.p).B[c.z] !== c.a) c.neg = true; } },
   flare: { ok: () => true, ai: (o, c) => lethal(c) || atkOf(c.p, c.a) >= 2400, run: async (o, c) => { c.neg = true; G.noBattle = true; } },
   tidal: { ok: () => true, ai: (o, c) => atkOf(c.p, c.a) >= 1800 || lethal(c), run: async (o, c) => { c.a.pos = 'def'; c.a.lock = G.turn + 2; c.neg = true; } },
   chainnova: { ok: () => true, ai: (o, c) => atkOf(c.p, c.a) >= 1400 || lethal(c), run: async (o, c) => { const cel = D(c.a.id).t === 'cel'; await destroy(c.p, c.z, 'event'); c.neg = true; if (cel) { const t = faceUp(c.p).filter(x => D(x.b.id).t === 'cel').sort((x, y) => atkOf(c.p, y.b) - atkOf(c.p, x.b))[0]; if (t) { log('폭발이 옆 별까지 번졌습니다.', 'The blast spread to a neighbouring star.'); await destroy(c.p, t.z, 'event'); } } } },
@@ -3061,11 +3063,11 @@ async function attack(p, z, tz) {
   const infect = killT && hasFx(t, 'virus') && !killA && ['life', 'civ'].includes(D(a.id).t);
   if (killT && hasFx(a, 'reptile') && !killA && a.rx !== G.turn) { a.rx = G.turn; a.att = Math.max(0, a.att - 1); floatAt(el, tt('다시 공격', 'Again'), 'info'); }
   const tGone = killT && await destroy(o, tz, 'battle');
-  if (tGone && hasFx(t, 'nuke') && P(p).B[z] === a && !G.over) await nukeMAD(o, p, z, A);
+  if (tGone && hasFx(t, 'nuke', 1) && P(p).B[z] === a && !G.over) await nukeMAD(o, p, z, A);
   if (tGone && hasFx(a, 'dino') && P(p).B[z] === a && !G.over) heal(p, 400);
-  if (tGone && hasFx(t, 'aiciv') && !G.over && P(p).B[z] === a && evolved(a)) await devolve(p, z, NM('aiciv'));
+  if (tGone && hasFx(t, 'aiciv', 2) && !G.over && P(p).B[z] === a && evolved(a)) await devolve(p, z, NM('aiciv'));
   if (infect && P(p).B[z] === a) { log('바이러스가 공격한 개체를 감염시켰습니다.', 'The Virus infected its attacker.'); await destroy(p, z, 'effect'); }
-  if (killA && P(p).B[z] === a) { const aGone = await destroy(p, z, 'battle'); if (aGone && hasFx(a, 'nuke') && P(o).B[tz] === t && !G.over) await nukeMAD(p, o, tz, hitA); }
+  if (killA && P(p).B[z] === a) { const aGone = await destroy(p, z, 'battle'); if (aGone && hasFx(a, 'nuke', 1) && P(o).B[tz] === t && !G.over) await nukeMAD(p, o, tz, hitA); }
   render();
 }
 // 핵무기 문명 ①: 상호확증파괴 — 나를 부순 공격력을 그대로 되돌린다
@@ -3236,11 +3238,11 @@ async function endTurn() {
     if (hasFx(b, 'reddwarf')) heal(p, 200);
     if (hasFx(b, 'agri') && me.hand.length <= 3) draw(p, 1);
     if (hasFx(b, 'dyson')) hurt(opp(p), 400, ['다이슨 구', 'Dyson Sphere']);
-    if (hasFx(b, 'nuke') && !G.over) { const o2 = opp(p), xs = bodiesOf(o2).filter(x => ['life', 'civ'].includes(D(x.b.id).t)); if (xs.length) { const x = xs[Math.floor(RND() * xs.length)]; x.b.ba -= 200; floatAt(slotEl(o2, 'B', x.z), '−200', 'dmg'); log(`방사능 확산: 상대 개체의 공격력 −200`, `Radioactive fallout: an enemy entity loses 200 ATK`); } else hurt(o2, 100, ['방사능 확산', 'Radioactive Fallout']); }
+    if (hasFx(b, 'nuke', 2) && !G.over) { const o2 = opp(p), xs = bodiesOf(o2).filter(x => ['life', 'civ'].includes(D(x.b.id).t)); if (xs.length) { const x = xs[Math.floor(RND() * xs.length)]; x.b.ba -= 200; floatAt(slotEl(o2, 'B', x.z), '−200', 'dmg'); log(`방사능 확산: 상대 개체의 공격력 −200`, `Radioactive fallout: an enemy entity loses 200 ATK`); } else hurt(o2, 100, ['방사능 확산', 'Radioactive Fallout']); }
     if (hasFx(b, 'oort') && RND() < .3) fetchTo(p, 'comet');
     if (hasFx(b, 'flower')) heal(p, hasUp(p, 'pollin') ? 600 : 200);
     if (hasFx(b, 'indus')) hurt(p, 100);
-    if (hasFx(b, 'sun') && faceUp(p).filter(x => D(x.b.id).t === 'life').length >= 3) draw(p, 1);
+    if (hasFx(b, 'sun', 2) && faceUp(p).filter(x => D(x.b.id).t === 'life').length >= 3) draw(p, 1);
     if (hasFx(b, 'cyano')) heal(p, 200);
     if (hasFx(b, 'nitrogen') && faceUp(p).some(x => D(x.b.id).t === 'life')) heal(p, 200);
     if (hasFx(b, 'co2')) { const n = faceUp(p).filter(x => ['cyano', 'flower', 'coral'].includes(x.b.id)).length; if (n) heal(p, 200 * n); }
@@ -3250,7 +3252,7 @@ async function endTurn() {
     if (hasFx(b, 'stromat')) heal(p, hasUp(p, 'cyano') ? 400 : 200);
     if (hasFx(b, 'lichen') && faceUp(p).some(x => D(x.b.id).t === 'cel')) heal(p, 300);
     if (hasFx(b, 'coral') && faceUp(p).filter(x => D(x.b.id).t === 'life').length >= 3) heal(p, 400);
-    if (hasFx(b, 'aiciv') && me.hand.length < P(opp(p)).hand.length) draw(p, 1);
+    if (hasFx(b, 'aiciv', 3) && me.hand.length < P(opp(p)).hand.length) draw(p, 1);
     if (hasFx(b, 'xciv')) { const n = faceUp(0).concat(faceUp(1)).filter(x => D(x.b.id).t === 'cel').length; if (n) hurt(opp(p), 200 * n, ['에너지 수확', 'Energy Harvest']); }
   }
   if (!G.over) { const hs = faceUp(p).filter(x => hasFx(x.b, 'hydrogen')); if (hs.length >= 2) { const x = hs[hs.length - 1], b = x.b; me.B[x.z] = null; b.under.forEach(c => me.gy.push(c)); me.gy.push({ u: b.u, id: b.id }); boomAt(slotEl(p, 'B', x.z)); log('양성자-양성자 연쇄: 수소가 헬륨으로 융합합니다.', 'Proton–proton chain: hydrogen fuses into helium.'); hurt(opp(p), 600, ['핵융합', 'fusion']);
@@ -3774,7 +3776,7 @@ function onSlot(s, k, z) {
     const b = item;
     const rz = !mine && red(s); DET_RED = rz;
     extra = `<div class="mods">${tt('현재', 'Now')}: ${tt('공격', 'ATK')} ${rz ? '???' : atkOf(s, b)} · ${tt('수비', 'DEF')} ${rz ? '???' : defOf(s, b)}${rz ? tt(' (적색편이로 알기 어려워짐)', ' (hard to tell due to redshift)') : ''} · ${b.pos === 'atk' ? tt('공격 표시', 'Attack position') : tt('수비 표시', 'Defense position')}${b.down ? tt(' · 뒷면', ' · face-down') : ''}</div>` +
-      (b.under.length ? `<div class="chain">${tt('진화 단계', 'Evolution')}: ${b.under.map(c => esc(NM(c.id))).join(' → ')} → ${esc(NM(b.id))}</div>` : '') + (b.inh ? `<div class="chain" style="color:var(--accent)">${tt('계승 보유', 'Inherited')} · ${esc(NM(b.inh))}: ${esc(keepParts(b.inh, L).join(' '))}</div>` : '') + (b.rush ? `<div class="chain" style="color:var(--bad)">${tt(`급격한 진화 ×${b.rush}: 공격력 −${500 * b.rush}, 수비력 −${300 * b.rush}`, `Rapid Evolution ×${b.rush}: −${500 * b.rush} ATK, −${300 * b.rush} DEF`)}</div>` : '') + (b.inh ? `<div class="chain" style="color:var(--accent)">${tt('계승', 'Inherited')} (${esc(NM(b.inh))}): ${esc(fxPart(b.inh, b.inhN, L))}</div>` : '');
+      (b.under.length ? `<div class="chain">${tt('진화 단계', 'Evolution')}: ${b.under.map(c => esc(NM(c.id))).join(' → ')} → ${esc(NM(b.id))}</div>` : '') + (b.inh ? `<div class="chain" style="color:var(--accent)">${tt('계승 보유', 'Inherited')} · ${esc(NM(b.inh))}: ${esc(keepParts(b.inh, L).filter(t => !b.inhN || '①②③'.indexOf(t[0]) + 1 === b.inhN).join(' '))}</div>` : '') + (b.rush ? `<div class="chain" style="color:var(--bad)">${tt(`급격한 진화 ×${b.rush}: 공격력 −${500 * b.rush}, 수비력 −${300 * b.rush}`, `Rapid Evolution ×${b.rush}: −${500 * b.rush} ATK, −${300 * b.rush} DEF`)}</div>` : '');
   } else if (item.down && mine) extra = `<div class="mods">${item.tin < G.turn ? tt('상대 턴에 조건이 맞으면 발동할지 묻습니다.', 'You will be asked to activate it when its condition is met on your opponent\'s turn.') : tt('다음 상대 턴부터 발동할 수 있습니다.', 'Usable from your opponent\'s next turn.')}</div>`;
   showDetail(item.id, acts, extra); DET_RED = false;
 }
