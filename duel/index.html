@@ -264,6 +264,7 @@ a{color:var(--cool)}
 .det .big .card,.hero .card{transition:transform .12s ease-out}
 .card.off svg *,.card.off .art::after,.glist .card:not(:hover)::after,.glist .card:not(:hover) .art::after,.glist .card:not(:hover) .nm::after,#hand .card:not(:hover) .nm::after{animation-play-state:paused!important}
 #tut{position:fixed;left:50%;top:58px;transition:top .25s,bottom .25s;transform:translateX(-50%);z-index:45;width:min(560px,calc(100vw - 20px));background:rgba(14,20,36,.96);border:1px solid #ffd27a;border-radius:14px;padding:12px 14px 10px;box-shadow:0 10px 40px rgba(0,0,0,.55);font-size:14.5px;line-height:1.55;color:#e8ecf6}
+.btn.warnb{flex-direction:column;align-items:flex-start;display:flex;border-color:#ff9a5a;background:#3a2414;color:#ffd2b0;text-align:left}.btn.warnb .aw{display:block;font-size:11.5px;font-weight:500;color:#ffb38a;margin-top:2px;line-height:1.35;white-space:normal}
 #tut.low{top:auto;bottom:10px}
 #tut .th{display:flex;align-items:center;gap:8px;font-weight:700;color:#ffd27a;font-size:13px;margin-bottom:4px}
 #tut .th small{color:var(--muted);font-weight:500;margin-left:auto}
@@ -3529,7 +3530,7 @@ function handActions(p, hi) {
   if (G.cur !== p || G.busy || G.over || ctrl(p)) return [];
   const id = P(p).hand[hi].id, c = D(id), A = [];
   if (isBody(id)) {
-    evoTargets(p, hi).forEach(z => A.push({ l: tt(`진화: ${NM(P(p).B[z].id)} 위에 올리기`, `Evolve: place on ${NM(P(p).B[z].id)}`), pri: 1, f: () => act(['evo', p, hi, z]) }));
+    evoTargets(p, hi).forEach(z => { const bz = P(p).B[z], k = (bz.rush || 0) + 1; A.push({ l: tt(`진화: ${NM(bz.id)} 위에 올리기`, `Evolve: place on ${NM(bz.id)}`), pri: !bz.evo, warn: bz.evo ? tt(`급격한 진화! 이번 턴에 이미 진화한 개체라 공격력 −500, 수비력 −300이 붙습니다${k > 1 ? ` (누적 ×${k}: 공격력 −${500 * k}, 수비력 −${300 * k})` : ''}.`, `Rapid evolution! This entity already evolved this turn, so it gets −500 ATK and −300 DEF${k > 1 ? ` (stack ×${k}: −${500 * k} ATK, −${300 * k} DEF)` : ''}.`) : null, f: () => act(['evo', p, hi, z]) }); });
     if (RECIPE[id]) { const ms = bondMats(p, id, hi); if (ms && (ms.B.length || freeB(p) >= 0)) A.push({ l: tt(`화합: ${RECIPE[id].map(NM).join(' + ')} → ${NM(id)} (소환 횟수를 쓰지 않음)`, `Compound: ${RECIPE[id].map(NM).join(' + ')} → ${NM(id)} (does not use your summon)`), pri: 1, f: () => act(['bond', p, hi]) }); else A.push({ l: tt(`화합 재료가 필요합니다: ${RECIPE[id].map(NM).join(' + ')} (필드의 앞면이나 손)`, `Needs materials: ${RECIPE[id].map(NM).join(' + ')} (face-up on your field or in hand)`), dis: 1 }); }
     const cs = canSummon(p, hi);
     if (cs && cs.need === 0) {
@@ -3639,7 +3640,7 @@ function showDetail(id, acts, extra) {
   const inhl = INH[id] ? `<div class="chain" style="color:var(--accent)">${tt(`계승: ${NM(INH[id].from)}에서 진화로 등장하면, ${NM(INH[id].from)}의 효과 ${INH[id].opts.map(o => '①②③'[o[0] - 1]).join('·')} 중 1개를 물려받는다.`, `Inheritance: when it evolves from ${NM(INH[id].from)}, it takes 1 of ${NM(INH[id].from)}'s effects ${INH[id].opts.map(o => '①②③'[o[0] - 1]).join('/')}.`)}</div>` : '';
   const link = LINK[id] ? `<div class="chain" style="color:var(--accent)">${tt('시너지 카드', 'Works with')}: ${LINK[id].map(x => esc(NM(x))).join(', ')}</div>` : '';
   openDlg(`<div class="det"><div class="big">${cardHTML(id, DET_RED ? { atk: '???', def: '???' } : {})}</div><div class="txt"><h3>${esc(NM(id))}</h3><div class="meta">${meta}</div><div class="fx">${FXT(id).split('\n').map(l => `<div class="fxl">${esc(l)}</div>`).join('')}</div>${chain ? `<div class="chain">${esc(chain)}</div>` : ''}${link}${pwl}${inhl}${extra || ''}
-    <div class="acts">${acts.map((a, i) => `<button class="btn${a.pri ? ' pri' : ''}" data-a="${i}"${a.dis ? ' disabled' : ''}>${esc(a.l)}</button>`).join('')}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div></div></div>`);
+    <div class="acts">${acts.map((a, i) => `<button class="btn${a.pri ? ' pri' : ''}${a.warn ? ' warnb' : ''}" data-a="${i}"${a.dis ? ' disabled' : ''}>${a.warn ? '⚠ ' : ''}${esc(a.l)}${a.warn ? `<small class="aw">${esc(a.warn)}</small>` : ''}</button>`).join('')}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div></div></div>`);
   $('dlg').querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = acts[+b.dataset.a]; if (a && a.f) a.f(); });
   tilt($('dlg').querySelector('.big .card'));
 }
