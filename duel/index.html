@@ -800,6 +800,7 @@ const SCI = [
   { id: 'margulis', cd: 4, col: '#7fe0b0', ko: ['린 마굴리스', '생물학자 · 1938–2011', '공생', '내 필드에 앞면 생명 개체가 2장 이상이면, 내 생명 개체 수비력 +300 (생명은 싸움이 아니라 협력으로 퍼졌다).', '세포 내 공생', '내 앞면 생명 개체 1장을 고른다. 내 다른 앞면 개체 중 가치가 가장 낮은 1장을 그 안으로 삼켜(아래에 깔림) 그 공격력의 절반을 영구히 얻고, 전투로 파괴될 때 한 번은 삼킨 개체가 대신 사라지고 살아남는다.', '마굴리스'], en: ['Lynn Margulis', 'Biologist · 1938–2011', 'Symbiosis', 'While you control 2 or more face-up Life entities, your Life entities gain 300 DEF (life spread by cooperation, not combat).', 'Endosymbiosis', 'Choose 1 face-up Life entity of yours. It engulfs your lowest-value other face-up entity (placed beneath it), permanently gains half that entity\'s ATK, and once, when it would be destroyed by battle, the engulfed card dies in its place.', 'Margulis'] },
   { id: 'goodall', cd: 3, col: '#c8b088', ko: ['제인 구달', '영장류학자 · 1934–2025', '곰베의 기록', '내 포유류 계통 개체(원시 포유류·영장류·매머드·고래·지적 생명) 공격력 +400.', '곰베의 우두머리', '내 앞면 생명 개체 1장을 우두머리로 정한다. 다음 상대 턴이 끝날 때까지 상대는 그 개체만 공격할 수 있고, 그 개체는 내 다른 앞면 생명 개체 1장마다 공격력·수비력 +400.', '구달'], en: ['Jane Goodall', 'Primatologist · 1934–2025', 'The Gombe Record', 'Your mammal-line entities (Primitive Mammal, Primate, Mammoth, Whale, Sapient Species) gain 400 ATK.', 'Alpha of Gombe', 'Make 1 face-up Life entity of yours the alpha. Until the end of your opponent\'s next turn, they can only attack it, and it gains 400 ATK and DEF for each other face-up Life entity you control.', 'Goodall'] },
   { id: 'diamond', cd: 4, col: '#e0a070', ko: ['재러드 다이아몬드', '지리학자·역사학자 · 1937–', '총, 균, 쇠', '내 문명 개체가 상대 생명 개체를 공격하면, 그 전투 동안 공격력 +600.', '원주민 절멸', '상대 앞면 생명·문명 개체 중 레벨이 내 앞면 문명 개체의 최고 레벨(없으면 4)보다 낮은 것을 모두 파괴한다 (면역 없는 이들에게 퍼진 전염병). 파괴한 1장마다 나도 300 피해.', '다이아몬드'], en: ['Jared Diamond', 'Geographer & historian · 1937–', 'Guns, Germs, and Steel', 'When your Civilization entity attacks an enemy Life entity, it gains 600 ATK for that battle.', 'Native Extinction', 'Destroy every face-up enemy Life and Civilization entity whose Level is lower than your highest face-up Civilization\'s Level (4 if you have none): an epidemic among those with no immunity. You take 300 damage for each one destroyed.', 'Diamond'] },
+  { id: 'kardashev', cd: 3, col: '#7ad8ff', ko: ['니콜라이 카르다쇼프', '천체물리학자 · 1932–2019', '카르다쇼프 척도', '내 문명 개체 공격력 +300. 내 필드에 앞면 별 개체가 있으면 +300 더 (Ⅱ형: 자기 별의 에너지를 쓴다).', 'Ⅰ·Ⅱ·Ⅲ형 문명', '내 앞면 문명 개체 수만큼 단계를 오른다. 1장 이상: 카드 1장을 뽑는다 (Ⅰ형). 2장 이상: 상대에게 500 피해 (Ⅱ형). 3장 이상: 상대 개체 중 공격력이 가장 높은 1장을 파괴한다 (Ⅲ형).', '카르다쇼프'], en: ['Nikolai Kardashev', 'Astrophysicist · 1932–2019', 'Kardashev Scale', 'Your Civilization entities gain 300 ATK, and another 300 while you control a face-up star entity (Type II: harnessing its own star).', 'Type I · II · III', 'Climb one step for each face-up Civilization entity you control. 1+: draw 1 card (Type I). 2+: deal 500 damage to your opponent (Type II). 3+: destroy your opponent\'s highest-ATK entity (Type III).', 'Kardashev'] },
 ];
 const SCI_BY = {}; SCI.forEach(h => { SCI_BY[h.id] = h; });
 // 승리한 쪽 과학자의 명언 (엔딩 연출)
@@ -826,6 +827,7 @@ const QUOTE = {
   margulis: ['생명은 싸움이 아니라 연결로 지구를 차지했다.', 'Life did not take over the globe by combat, but by networking.'],
   goodall: ['이해해야 관심을 갖고, 관심을 가져야 돕고, 도와야 모두가 구원받는다.', 'Only if we understand, will we care. Only if we care, will we help. Only if we help shall all be saved.'],
   diamond: ['역사가 민족마다 다른 길을 걸은 것은 환경이 달랐기 때문이지, 사람 자체가 달랐기 때문이 아니다.', 'History followed different courses for different peoples because of differences among peoples\' environments, not because of biological differences among peoples themselves.'],
+  kardashev: ['Ⅱ형 문명은 자기 별이 내뿜는 에너지를 다룰 수 있는 문명이다.', 'A civilization capable of harnessing the energy radiated by its own star.'],
   mendeleev: ['일하라. 일 속에서 평화와 평온을 찾아라. 다른 어디에서도 찾을 수 없을 것이다.', 'Work, look for peace and calm in work: you will find it nowhere else.'],
   miller: ['플라스크에 번개를 치자, 생명의 벽돌이 저절로 생겨났다.', 'Strike lightning into a flask, and the building blocks of life appear on their own.', 1],
   pauling: ['좋은 아이디어를 얻는 가장 좋은 방법은 아이디어를 많이 내는 것이다.', 'The best way to have a good idea is to have a lot of ideas.'],
@@ -862,6 +864,7 @@ Object.assign(BIO, {
   margulis: ['진핵세포 속 미토콘드리아와 엽록체가 원래 따로 살던 세균이었다는 세포 내 공생설을 주장했다. 처음에는 여러 학술지에서 거절당했지만, 오늘날 생물학 교과서의 정설이 되었다.', 'She argued that the mitochondria and chloroplasts inside complex cells were once free-living bacteria (endosymbiotic theory). Her paper was rejected by many journals at first; today it is textbook biology.'],
   goodall: ['1960년부터 탄자니아 곰베에서 야생 침팬지를 관찰해, 침팬지가 나뭇가지를 다듬어 흰개미를 낚는 도구를 만든다는 사실을 처음 보고했다. 「도구를 만드는 것은 인간뿐」이라는 생각을 바꾸었고, 평생 동물과 환경 보호에 힘썼다.', 'From 1960 she studied wild chimpanzees at Gombe, Tanzania, and was the first to report them shaping twigs into tools to fish for termites, overturning the idea that only humans make tools. She spent her life working to protect animals and the environment.'],
   diamond: ['생리학자로 출발해 조류학, 지리학, 역사학으로 연구를 넓혔다. 『총, 균, 쇠』에서 대륙마다 문명의 발전 속도가 달랐던 이유를 사람이 아닌 환경(작물, 가축, 대륙의 방향)에서 찾아 퓰리처상을 받았다.', 'He began as a physiologist and expanded into ornithology, geography and history. In Guns, Germs, and Steel he traced why civilizations developed at different speeds on different continents to environment (crops, livestock, the axis of continents) rather than to people, and won the Pulitzer Prize.'],
+  kardashev: ['소련의 전파천문학자. 1964년 문명을 쓰는 에너지의 규모에 따라 Ⅰ형(행성), Ⅱ형(항성), Ⅲ형(은하)으로 나누는 카르다쇼프 척도를 제안했다. 전파원 CTA-102가 외계 문명의 신호일 수 있다고 보았고, 훗날 우주 전파망원경 라디오아스트론 계획을 이끌었다.', 'Soviet radio astronomer. In 1964 he proposed the Kardashev scale, ranking civilizations by the energy they command: Type I (planet), Type II (star) and Type III (galaxy). He suggested the radio source CTA-102 might be a signal from another civilization, and later led the RadioAstron space radio telescope project.'],
   mendeleev: ['원소를 원자량 순으로 늘어놓으면 성질이 주기적으로 되풀이된다는 주기율표를 1869년에 발표했다. 표에 빈칸을 남겨 두고 아직 발견되지 않은 원소(갈륨·스칸듐·저마늄)의 성질까지 예언했는데, 실제로 들어맞았다.', 'In 1869 he published the periodic table, showing that the properties of elements repeat when they are ordered by atomic weight. He left gaps for undiscovered elements and predicted their properties (gallium, scandium, germanium), and he was right.'],
   miller: ['1953년 대학원생 시절, 원시 지구의 대기를 흉내 낸 기체(메테인·암모니아·수소·수증기)에 전기 불꽃을 일으켜 아미노산이 저절로 생겨남을 보였다(밀러-유리 실험). 생명의 기원을 실험실에서 연구하는 길을 열었다.', 'As a graduate student in 1953, he sent electric sparks through gases imitating early Earth\'s atmosphere (methane, ammonia, hydrogen, water vapour) and showed that amino acids formed on their own (the Miller–Urey experiment), opening the laboratory study of life\'s origins.'],
   pauling: ['화학 결합의 본질을 양자역학으로 설명하고 전기음성도 개념을 만들었다. 노벨 화학상(1954)과 노벨 평화상(1962)을 받아, 두 개의 노벨상을 누구와도 나누지 않고 혼자 받은 유일한 사람이다.', 'He explained the nature of the chemical bond with quantum mechanics and introduced electronegativity. He won the Nobel Prize in Chemistry (1954) and the Nobel Peace Prize (1962), the only person to win two unshared Nobel Prizes.'],
@@ -955,6 +958,41 @@ addQ(QL, {
   boyle: [['압력이 두 배가 되면 부피는 절반이 된다. 오늘의 나처럼.', 'Double the pressure and the volume halves. Like me today.', 1]],
   charles: [['식으면 줄어든다. 그래도 절대 영도까지는 아직 멀었다.', 'Cool it and it shrinks. Still, absolute zero is a long way off.', 1]],
 });
+// 명언 5: 실제로 한 말 (논문·책·편지·연설에서 옮긴 것)
+addQ(QW, {
+  mendel: [['같은 잡종 형태가 언제나 놀랍도록 규칙적으로 다시 나타났다. 그것이 이 실험을 이끌었다.', 'The striking regularity with which the same hybrid forms always reappeared induced further experiments.'],
+    ['우성 형질과 열성 형질의 수를 모두 모으면, 평균 2.98 대 1, 곧 3 대 1의 비가 나온다.', 'Between the number of forms with the dominant and recessive characters there is found an average ratio of 2.98 to 1, or 3 to 1.'],
+    ['잡종에 거의 그대로 전해지는 형질을 우성, 그 과정에서 숨는 형질을 열성이라 부른다.', 'Characters which are transmitted entire, or almost unchanged, are termed the dominant, and those which become latent in the process recessive.'],
+    ['실험의 가치와 쓸모는 그 재료가 목적에 얼마나 알맞은지로 정해진다.', 'The value and utility of any experiment are determined by the fitness of the material to the purpose for which it is used.']],
+  kardashev: [['Ⅲ형 문명은 자기 은하 규모의 에너지를 가진 문명이다.', 'A civilization in possession of energy on the scale of its own galaxy.']],
+  galileo: [['성령의 뜻은 하늘에 어떻게 가는지를 가르치는 것이지, 하늘이 어떻게 가는지를 가르치는 것이 아니다.', 'The intention of the Holy Ghost is to teach us how one goes to heaven, not how heaven goes.']],
+  kepler: [['자연의 현상이 이토록 다양하고 하늘에 숨은 보물이 이토록 풍부한 것은, 인간의 정신이 새 양식을 결코 잃지 않게 하려는 것이다.', 'The diversity of the phenomena of nature is so great, and the treasures hidden in the heavens so rich, precisely in order that the human mind shall never be lacking in fresh nourishment.']],
+  newton: [['플라톤은 나의 친구, 아리스토텔레스도 나의 친구. 그러나 가장 큰 친구는 진리다.', 'Plato is my friend, Aristotle is my friend, but my greatest friend is truth.'], ['진리는 언제나 단순함 속에 있지, 사물의 복잡함과 혼란 속에 있지 않다.', 'Truth is ever to be found in simplicity, and not in the multiplicity and confusion of things.']],
+  chandra: [['자연의 블랙홀은 우주에서 가장 완벽한 거시적 대상이다.', 'The black holes of nature are the most perfect macroscopic objects there are in the universe.']],
+  rubin: [['남자가 풀 수 있는 과학 문제 가운데 여자가 풀 수 없는 것은 없다.', 'There is no problem in science that can be solved by a man that cannot be solved by a woman.']],
+  hawking: [['발밑이 아니라 별을 올려다보는 것을 잊지 마라.', 'Remember to look up at the stars and not down at your feet.']],
+  darwin: [['생명을 이렇게 보는 관점에는 장엄함이 있다.', 'There is grandeur in this view of life.']],
+  carson: [['자연에서 홀로 존재하는 것은 없다.', 'In nature nothing exists alone.']],
+  einstein: [['상상력은 지식보다 중요하다.', 'Imagination is more important than knowledge.']],
+  sagan: [['사과 파이를 처음부터 만들려면, 먼저 우주를 발명해야 한다.', 'If you wish to make an apple pie from scratch, you must first invent the universe.'], ['우주는 우리 안에 있다. 우리는 별의 물질로 이루어졌다.', 'The cosmos is within us. We are made of star-stuff.']],
+  lavoisier: [['기술의 작업에서도 자연의 작업에서도, 아무것도 새로 만들어지지 않는다.', 'Nothing is created, either in the operations of art, or in those of nature.']],
+  pauling: [['좋은 아이디어를 얻는 가장 좋은 방법은 아이디어를 많이 내는 것이다.', 'The best way to have a good idea is to have lots of ideas.']],
+  franklin: [['과학과 일상은 떼어 놓을 수 없고, 떼어 놓아서도 안 된다.', 'Science and everyday life cannot and should not be separated.']],
+  payne: [['젊은 과학자가 받는 보상은, 세상의 역사에서 무언가를 처음 보거나 처음 이해하는 사람이 되는 전율이다.', 'The reward of the young scientist is the emotional thrill of being the first person in the history of the world to see something or to understand something.']],
+  margulis: [['생명은 전투가 아니라 연결망으로 지구를 차지했다.', 'Life did not take over the globe by combat, but by networking.']],
+  goodall: [['이해할 때에야 마음을 쓰게 되고, 마음을 쓸 때에야 돕게 된다.', 'Only if we understand, will we care. Only if we care, will we help.']],
+  harari: [['역사는 인간이 신을 발명하면서 시작되었고, 인간이 신이 될 때 끝날 것이다.', 'History began when humans invented gods, and will end when humans become gods.']],
+});
+addQ(QL, {
+  mendel: [['이토록 방대한 일을 시작하려면 정말로 용기가 필요하다.', 'It requires indeed some courage to undertake a labour of such far-reaching extent.'],
+    ['내가 얻은 결과가 지금의 과학 지식과 쉽게 맞지 않는다는 것을 알고 있다.', 'I am aware that the results I obtained were not easily compatible with our contemporary scientific knowledge.'],
+    ['나는 머지않아 온 세상이 내 연구의 결과를 인정하리라 확신한다.', 'I am convinced that it will not be long before the whole world acknowledges the results of my work.']],
+  kardashev: [['여기서 얻은 추정치는 의심할 여지 없이 잠정적인 것에 불과하다.', 'The estimates arrived at here are unquestionably of no more than a tentative nature.'], ['Ⅰ형에 머문 문명도, 언젠가는 별을 향해 손을 뻗는다.', 'Even a civilization stuck at Type I reaches for its star someday.', 1]],
+  kepler: [['나는 생각 없는 대중의 찬성보다 지적인 한 사람의 가장 날카로운 비판을 훨씬 더 원한다.', 'I much prefer the sharpest criticism of a single intelligent man to the thoughtless approval of the masses.']],
+  darwin: [['한 시간을 감히 허비하는 사람은 아직 삶의 가치를 발견하지 못한 것이다.', 'A man who dares to waste one hour of time has not discovered the value of life.']],
+  einstein: [['세상의 영원한 신비는 그것이 이해될 수 있다는 점이다.', 'The eternal mystery of the world is its comprehensibility.']],
+  mendeleev: [['과학의 일은 자연 속에 질서가 두루 다스리고 있음을 찾아내는 것이다.', 'It is the function of science to discover the existence of a general reign of order in nature.']],
+});
 const randSci = not => { const xs = SCI.filter(h => h.id !== not); return xs[Math.floor(Math.random() * xs.length)].id; };
 // 컴퓨터는 자기 덱에 어울리는 과학자 상위 3명 중 1명을 고른다
 function showBio(id) { const h = SCI_BY[id]; if (!h) return; const x = h[L]; openDlg(`<h2 style="color:${h.col}">${esc(x[0])}</h2><p style="color:var(--muted);font-size:13px;margin-top:-4px">${esc(x[1])}</p><p style="line-height:1.65">${esc((BIO[id] || [])[L === 'en' ? 1 : 0] || '')}</p><p style="font-size:13px;color:var(--muted)">${tt('게임 속 능력', 'In this game')}: <b style="color:var(--text)">${esc(x[2])}</b> · <b style="color:var(--text)">${esc(x[4])}</b></p><div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`); }
@@ -964,7 +1002,7 @@ function sciFor(list, not) {
     rubin: n(body) * .45, hawking: n(id => COMPACT.includes(id)) * 1.6 + n(id => D(id).t === 'cel' && D(id).lv >= 5) * .8 + 1, darwin: n(id => !!D(id).from), mendel: Object.entries(list).filter(([id, k]) => body(id) && k >= 2 && D(id).lv <= 4).length * 2 + n(id => body(id) && D(id).lv <= 4) * .25,
     payne: n(id => isStar(id)) * 1.2 + 1, leavitt: n(id => D(id).t === 'cel') * .8 + 1, margulis: n(id => D(id).t === 'life' && D(id).lv <= 3) * 1.2 + 1, goodall: n(id => GOOD.includes(id)) * 2 + n(id => D(id).t === 'life') * .3, diamond: n(id => D(id).t === 'civ') * 1.2 + 2,
     pauling: n(id => D(id).t === 'mol') * 1.2 + 1, lavoisier: 6, franklin: n(id => ['dna', 'rna'].includes(id)) * 2 + n(id => D(id).t === 'life') * .4, oparin: n(id => D(id).t === 'mol') * .9 + n(id => id === 'soup' || id === 'prok') * 1.2,
-    avogadro: n(id => D(id).t === 'mol') * 1.3 + 1, boyle: n(body) * .3 + 3, charles: n(id => D(id).t === 'mol') * 1.2 + 1,
+    avogadro: n(id => D(id).t === 'mol') * 1.3 + 1, boyle: n(body) * .3 + 3, charles: n(id => D(id).t === 'mol') * 1.2 + 1, kardashev: n(id => D(id).t === 'civ') * 1.3 + 1,
     mendeleev: n(id => D(id).t === 'mol') * 1.5 + 1, miller: n(id => D(id).t === 'mol') + n(id => D(id).t === 'life' && D(id).lv <= 4) * .4,
     carson: n(id => D(id).t === 'life') * .9, einstein: n(id => D(id).t === 'law') * 1.4 + 1, harari: n(id => D(id).t === 'civ') * 1.3 + n(id => id === 'tribe' || id === 'sapiens') * 2, mead: n(body) * .3 + 3, sagan: Math.min(n(id => D(id).t === 'cel'), n(id => D(id).t === 'life')) * 1.5 + 2, leakey: n(id => D(id).t === 'life') * .5 + n(id => !!D(id).from) * .3 };
   const top = SCI.filter(h => h.id !== not).sort((a, b) => sc[b.id] - sc[a.id]).slice(0, 3);
@@ -2397,7 +2435,7 @@ function atkOf(p, b) {
   if (hasFx(b, 'pulsar') || hasFx(b, 'neutron')) v += 600 * countUp(p, 'crab');
   if (hasFx(b, 'mammoth') && G.eras && ['snowball', 'heat'].includes(G.eras[eraOf(Math.max(1, G.turn))])) v += 800;
   if (b.su >= G.turn) v += b.sa || 0;
-  { const h = P(p).sci; if (h === 'galileo' && c.t === 'cel') v += 200; else if (h === 'hawking' && COMPACT.includes(b.id)) v += 200; else if (h === 'darwin' && b.under && b.under.length) v += 300; else if (h === 'harari' && c.t === 'civ') v += 200; else if (h === 'mendel') v += (c.lv <= 4 ? 200 : 0) + (countUp(p, b.id) >= 2 ? 300 : 0); else if (h === 'carson' && c.t === 'life') v += 200; else if (h === 'sagan' && (c.t === 'cel' || c.t === 'life') && sagUp(p)) v += 200; else if (h === 'newton' && b.pos === 'atk') v += 100; else if (h === 'payne' && isStar(b.id)) v += 200; else if (h === 'charles' && c.t === 'mol') v += 300; else if (h === 'pauling' && faceUp(p).filter(x => D(x.b.id).t === 'mol').length >= 2) v += 200; else if (h === 'mendeleev' && c.t === 'mol') v += 300; else if (h === 'goodall' && GOOD.includes(b.id)) v += 400; }
+  { const h = P(p).sci; if (h === 'galileo' && c.t === 'cel') v += 200; else if (h === 'kardashev' && c.t === 'civ') v += 300 + (faceUp(p).some(x => isStar(x.b.id)) ? 300 : 0); else if (h === 'hawking' && COMPACT.includes(b.id)) v += 200; else if (h === 'darwin' && b.under && b.under.length) v += 300; else if (h === 'harari' && c.t === 'civ') v += 200; else if (h === 'mendel') v += (c.lv <= 4 ? 200 : 0) + (countUp(p, b.id) >= 2 ? 300 : 0); else if (h === 'carson' && c.t === 'life') v += 200; else if (h === 'sagan' && (c.t === 'cel' || c.t === 'life') && sagUp(p)) v += 200; else if (h === 'newton' && b.pos === 'atk') v += 100; else if (h === 'payne' && isStar(b.id)) v += 200; else if (h === 'charles' && c.t === 'mol') v += 300; else if (h === 'pauling' && faceUp(p).filter(x => D(x.b.id).t === 'mol').length >= 2) v += 200; else if (h === 'mendeleev' && c.t === 'mol') v += 300; else if (h === 'goodall' && GOOD.includes(b.id)) v += 400; }
   if (lawUp(opp(p), 'hubble')) v -= 300;
   return Math.max(0, v);
 }
@@ -3533,6 +3571,13 @@ const SKILL = {
     ai: p => { const ts = SKILL.goodall.tg(p); if (ts.length < 2) return null; return ts.sort((a, b) => defOf(p, P(p).B[b[2]]) - defOf(p, P(p).B[a[2]]))[0]; },
     run: async (p, t) => { const b = P(p).B[t[2]]; if (!b) return; const n = faceUp(p).filter(x => x.b !== b && D(x.b.id).t === 'life').length; b.lead = G.turn + 1; b.leadV = 400 * n;
       floatAt(slotEl(p, 'B', t[2]), tt('우두머리', 'Alpha'), 'heal'); log(`곰베의 우두머리: 다음 상대 턴이 끝날 때까지 상대는 ${NM(b.id)}만 공격할 수 있고, ${NM(b.id)}은(는) 공격력·수비력 +${b.leadV}.`, `Alpha of Gombe: until the end of the opponent's next turn, they can only attack ${NM(b.id)}, which gains ${b.leadV} ATK and DEF.`); render(); } },
+  kardashev: { ph: 'battle', ok: p => faceUp(p).some(x => D(x.b.id).t === 'civ'), ai: () => true,
+    run: async p => { const o = opp(p), n = faceUp(p).filter(x => D(x.b.id).t === 'civ').length, ty = Math.min(3, n);
+      log(`카르다쇼프 척도: 문명 ${n}장 → ${['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][ty]}형 문명`, `Kardashev scale: ${n} Civilization(s) → Type ${['', 'I', 'II', 'III'][ty]}`); floatAt(lpEl(p), tt(`${['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][ty]}형 문명`, `Type ${['', 'I', 'II', 'III'][ty]}`), 'info');
+      draw(p, 1); render(); await wait(300);
+      if (ty >= 2 && !G.over) { hurt(o, 500, ['Ⅱ형 문명', 'Type II']); await wait(300); }
+      if (ty >= 3 && !G.over) { const x = bodiesOf(o).sort((a, b) => (b.b.down ? 1500 : atkOf(o, b.b)) - (a.b.down ? 1500 : atkOf(o, a.b)))[0]; if (x) { log(`Ⅲ형 문명: 은하의 에너지가 ${x.b.down ? '뒷면 개체' : NM(x.b.id)}을(를) 지웁니다.`, `Type III: galactic energy erases ${x.b.down ? 'a face-down entity' : NM(x.b.id)}.`); await destroy(o, x.z, 'effect'); } }
+      render(); } },
   diamond: { ph: 'battle', ok: p => faceUp(opp(p)).some(x => ['life', 'civ'].includes(D(x.b.id).t) && D(x.b.id).lv < diaLv(p)),
     ai: p => { const o = opp(p), ks = faceUp(o).filter(x => ['life', 'civ'].includes(D(x.b.id).t) && D(x.b.id).lv < diaLv(p)); return ks.reduce((s, x) => s + valueOf(o, x.b), 0) >= 2200 && P(p).lp > ks.length * 300 + 600 ? true : null; },
     run: async p => { const o = opp(p), lv = diaLv(p), ks = faceUp(o).filter(x => ['life', 'civ'].includes(D(x.b.id).t) && D(x.b.id).lv < lv);
