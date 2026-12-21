@@ -513,7 +513,7 @@ const RAW = [
  ['ftl','civ',10,3800,3000,['ftl','#7fe8ff'],'space','evo', '초광속 문명','우주 문명에서만 진화한다. ① 상대 개체가 있어도 직접 공격할 수 있다. ② 직접 공격으로 피해를 주면 카드 1장을 뽑는다.','FTL Civilization','Can only appear by Evolution from a Spacefaring Civilization. ① Can attack directly even if your opponent has entities. ② When it deals damage with a direct attack: draw 1 card.'],
  ['time','civ',10,3400,3400,['time','#ffd27a'],'space','evo', '타임머신 문명','우주 문명에서만 진화한다. 진화하면 상대 개체를 모두 손으로 되돌린다 (아래 깔린 카드는 버림 더미로).','Time-Machine Civilization','Can only appear by Evolution from a Spacefaring Civilization. On Evolution: return all enemy entities to the hand (cards beneath them go to the discard pile).'],
  ['truman','civ',10,3000,3200,['truman','#9fe0ff'],'space','evo', '트루먼 쇼 문명','우주 문명에서만 진화한다. 전투나 사건 카드로는 파괴되지 않는다 (법칙 등 다른 효과로는 파괴될 수 있다). 단, 진화한 턴을 포함해 내 턴이 3번 끝나면 시뮬레이션이 끝나 스스로 파괴된다.','Truman Show Civilization','Can only appear by Evolution from a Spacefaring Civilization. Cannot be destroyed by battle or by Event cards (other effects, such as Laws, can still destroy it). However, once 3 of your turns have ended (counting the turn it evolved), the simulation ends and it destroys itself.'],
- ['nuke','civ',7,2800,2200,['nuke','#ff9a4a'],'indus','', '핵무기 문명','산업 문명에서 진화하거나, 응축 재료 2장으로 소환한다. ① 이 카드가 전투로 파괴될 때, 이 카드를 파괴한 상대 개체에게 그 최종 공격력만큼의 피해를 되돌린다: 그 개체의 공격력이 영구히 그만큼 내려가고, 되돌린 피해가 그 개체의 공격력을 넘으면 그 개체는 파괴되며 남은 피해는 상대 LP로 간다. ② 앞면으로 있는 동안 내 턴이 끝날 때마다, 상대의 무작위 생명·문명 개체 1장의 공격력이 영구히 200 내려간다. 상대 필드에 생명·문명 개체가 없으면 상대에게 100 피해.','Nuclear Civilization','Evolves from an Industrial Civilization, or is summoned with 2 Collapse materials. ① When this card is destroyed in battle: reflect the final ATK of the enemy entity that destroyed it back at that entity. Its ATK permanently drops by that much; if the reflected damage is more than its ATK, it is destroyed and the rest hits your opponent\'s LP. ② While face-up, at the end of each of your turns: a random enemy Life or Civilization entity permanently loses 200 ATK. If your opponent has no Life or Civilization entity, deal 100 damage to them instead.'],
+ ['nuke','civ',7,2800,2200,['nuke','#ff9a4a'],'indus','', '핵무기 문명','산업 문명에서 진화하거나, 응축 재료 2장으로 소환한다. ① 이 카드가 전투로 파괴될 때, 이 카드를 파괴한 상대 개체를 즉시 파괴한다. ② 앞면으로 있는 동안 내 턴이 끝날 때마다, 상대의 무작위 생명·문명 개체 1장의 공격력이 영구히 200 내려간다. 상대 필드에 생명·문명 개체가 없으면 상대에게 100 피해.','Nuclear Civilization','Evolves from an Industrial Civilization, or is summoned with 2 Collapse materials. ① When this card is destroyed in battle: immediately destroy the enemy entity that destroyed it. ② While face-up, at the end of each of your turns: a random enemy Life or Civilization entity permanently loses 200 ATK. If your opponent has no Life or Civilization entity, deal 100 damage to them instead.'],
  ['cold','civ',8,3100,2800,['cold','#ff6a6a'],'nuke','evo', '냉전 시대 문명','핵무기 문명에서만 진화한다. ① 상대 필드에서 공격력이 가장 높은 개체만 이 카드를 공격할 수 있다. ② 상대가 내 다른 개체를 공격할 때 「참전」할 수 있다: 그 공격은 이 카드가 받은 것이 된다(이 카드의 공격 횟수와 무관). 참전할 때마다, 상대는 다음 자기 턴에 한해 손패에서 공격력이 가장 높은 개체 1장을 조건 없이(응축 재료·진화 원본 없이, 소환 횟수와 별개로) 불러낼 수 있다.','Cold War Civilization','Evolves only from a Nuclear Civilization. ① Only your opponent\'s highest-ATK entity can attack this card. ② When your opponent attacks another of your entities, this card can "intervene": the attack hits this card instead (this does not use its attacks). Each time it intervenes, during your opponent\'s next turn only, they may bring out the highest-ATK entity in their hand with no conditions (no materials or base needed, apart from their summon count).'],
  ['ww','civ',7,3000,2000,['ww','#d08a5a'],null,'', '세계대전 문명','① 공격 표시인 이 카드가 공격력이 더 높은 개체에게 공격받으면, 내 필드 모든 개체의 공격력을 더한 값으로 싸우고, 이 카드를 뺀 내 개체를 모두 파괴한다. ② 이 카드가 파괴되면 이번 턴과 다음 턴 동안 양쪽 모두 공격할 수 없다 (법칙·효과로 인한 파괴는 그대로 일어난다).','World War Civilization','① When this card is attacked in Attack position by an entity with higher ATK: fight with the combined ATK of every entity on your field, then destroy all your other entities. ② When this card is destroyed: neither player can attack during this turn and the next (destruction by Laws and effects still happens).'],
  ['dyson','civ',8,2200,3500,['dyson','#ffcf6a'],null,'', '다이슨 구','응축 재료 2장 중 별이 1장 이상 있어야 한다. 내 턴이 끝날 때 상대에게 400 피해 (모은 별빛을 쏜다). 소환되면 필드의 다른 별을 모두 감싸 파괴하고(내 것도), 1장마다 상대에게 500 피해.','Dyson Sphere','Its 2 Collapse materials must include at least 1 star. At the end of your turn: deal 400 damage to your opponent (it fires the starlight it gathers). When summoned: it encloses and destroys every other star on the field (yours too) and deals 500 damage for each.'],
@@ -3241,15 +3241,12 @@ async function attack(p, z, tz) {
   if (killA && P(p).B[z] === a) { const aGone = await destroy(p, z, 'battle'); if (aGone && hasFx(a, 'nuke', 1) && P(o).B[tz] === t && !G.over) await nukeMAD(p, o, tz, hitA); }
   render();
 }
-// 핵무기 문명 ①: 상호확증파괴 — 나를 부순 공격력을 그대로 되돌린다
-async function nukeMAD(owner, q, zq, R) {
-  const x = P(q).B[zq]; if (!x || R <= 0) return;
-  const cur = atkOf(q, x);
-  boomAt(slotEl(q, 'B', zq)); banner(tt('상호확증파괴', 'Mutually Assured Destruction'), tt(`${R} 반사`, `${R} reflected`));
-  log(`상호확증파괴: ${NM(x.id)}에게 ${R}을(를) 되돌립니다.`, `Mutually Assured Destruction: ${R} reflected at ${NM(x.id)}.`);
-  if (R > cur) { await destroy(q, zq, 'effect'); if (!G.over) hurt(q, R - cur, ['상호확증파괴', 'Mutually Assured Destruction']); }
-  else { x.ba -= R; floatAt(slotEl(q, 'B', zq), '−' + R, 'dmg'); }
-  render(); await wait(300);
+// 핵무기 문명 ①: 상호확증파괴 — 나를 부순 개체를 즉시 파괴한다
+async function nukeMAD(owner, q, zq) {
+  const x = P(q).B[zq]; if (!x) return;
+  boomAt(slotEl(q, 'B', zq)); banner(tt('상호확증파괴', 'Mutually Assured Destruction'), x.down ? tt('보복 공격', 'Retaliation') : NM(x.id));
+  log(`상호확증파괴: 보복 공격으로 ${x.down ? '뒷면 개체' : NM(x.id)}을(를) 파괴합니다.`, `Mutually Assured Destruction: retaliation destroys ${x.down ? 'a face-down entity' : NM(x.id)}.`);
+  await destroy(q, zq, 'effect');
 }
 // 냉전 시대 문명 ②: 참전할지 묻기 (컴퓨터는 원래 대상이 지고 이 카드가 버틸 때 참전)
 async function coldAsk(o, p, a, tz, cz) {
