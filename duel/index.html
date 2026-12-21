@@ -2650,13 +2650,20 @@ function hurt(p, n, why) {
   if (P(p).lp <= 0) { const f = G.hit; if (f && !FAST) { const el = f.el || (f.z != null ? slotEl(f.p, 'B', f.z) : null); G.fin = { ...f, r: el && el.isConnected ? el.getBoundingClientRect() : null }; } endGame(opp(p)); }
 }
 function heal(p, n) { if (G.over || n <= 0) return; P(p).lp += n; floatAt(lpEl(p), '+' + n, 'heal'); njCheck(); }
-// 난중일기 모드: LP가 상대보다 1000 이상 뒤진 쪽의 과학자가 이순신으로 바뀐다 (한 번 바뀌면 끝까지)
+// 난중일기 모드: LP가 상대보다 1000 이상 뒤진 쪽의 과학자가 이순신으로 바뀌고, 차이가 1000 미만으로 줄면 원래 과학자로 돌아온다.
+// 두 과학자의 쿨타임은 따로 기억한다 (이순신의 스킬은 한 판에 사실상 한 번)
 function njCheck() {
   if (!njOn() || G.over) return;
-  for (const q of [0, 1]) { const me = P(q); if (me.sci === 'yisunsin' || me.lp > P(opp(q)).lp - 1000) continue;
-    const was = SCI_BY[me.sci]; me.sci = 'yisunsin'; me.cd = 0;
-    log(`난중일기: ${me.name}의 과학자${was ? `(${was.ko[0]})` : ''}가 이순신으로 바뀝니다. "신에게는 아직 열두 척의 배가 있습니다."`, `Nanjung Ilgi: ${me.name}'s scientist${was ? ` (${was.en[0]})` : ''} becomes Yi Sun-sin.`);
-    banner(tt('이순신 등장', 'Yi Sun-sin arrives'), tt(`${me.name}: 필사즉생`, `${me.name}: those who seek death shall live`)); }
+  for (const q of [0, 1]) { const me = P(q), behind = me.lp <= P(opp(q)).lp - 1000;
+    if (behind && me.sci !== 'yisunsin') {
+      const was = SCI_BY[me.sci]; me.sciO = me.sci; me.cdO = me.cd; me.sci = 'yisunsin'; me.cd = me.cdY ?? 0;
+      log(`난중일기: ${me.name}의 과학자${was ? `(${was.ko[0]})` : ''}가 이순신으로 바뀝니다. "신에게는 아직 열두 척의 배가 있습니다."`, `Nanjung Ilgi: ${me.name}'s scientist${was ? ` (${was.en[0]})` : ''} becomes Yi Sun-sin.`);
+      banner(tt('이순신 등장', 'Yi Sun-sin arrives'), tt(`${me.name}: 필사즉생`, `${me.name}: those who seek death shall live`));
+    } else if (!behind && me.sci === 'yisunsin' && me.sciO !== undefined) {
+      me.cdY = me.cd; me.sci = me.sciO; me.cd = me.cdO ?? 0; const h = SCI_BY[me.sci];
+      log(`난중일기: LP 차이가 1000 미만으로 줄어 ${me.name}의 과학자가 ${h ? h.ko[0] : '원래 과학자'}(으)로 돌아옵니다.`, `Nanjung Ilgi: the LP gap is under 1000, so ${me.name}'s scientist returns to ${h ? h.en[0] : 'the original'}.`);
+      banner(tt('이순신 퇴장', 'Yi Sun-sin withdraws'), h ? h[L][0] : '');
+    } }
 }
 function draw(p, n = 1) {
   for (let i = 0; i < n; i++) {
@@ -4513,7 +4520,7 @@ function setLang(l) { L = l; try { localStorage.setItem('duel-lang', L); } catch
 function pickMode(go, onCancel) {
   openDlg(`<h2>${tt('모드 선택', 'Choose a mode')}</h2><div class="scis">
     <button type="button" class="sb" data-gm="std" style="--sc:#7ab8ff"><b>${tt('기본 대전', 'Standard')}</b><small>${tt('고른 과학자 그대로 끝까지 싸웁니다.', 'Fight to the end with the scientists you chose.')}</small></button>
-    <button type="button" class="sb" data-gm="nanjung" style="--sc:#e05a4a"><b>${tt('난중일기', 'Nanjung Ilgi')}</b><small>${tt('LP가 상대보다 1000 이상 뒤지면 과학자가 이순신으로 바뀝니다. 승리·패배 문구는 모두 『난중일기』의 대목입니다.', 'Fall 1000 LP behind and your scientist becomes Yi Sun-sin. Every victory and defeat line comes from his War Diary.')}</small></button>
+    <button type="button" class="sb" data-gm="nanjung" style="--sc:#e05a4a"><b>${tt('난중일기', 'Nanjung Ilgi')}</b><small>${tt('LP가 상대보다 1000 이상 뒤지면 과학자가 이순신으로 바뀌고, 차이가 1000 미만이 되면 원래대로 돌아옵니다. 승리·패배 문구는 모두 『난중일기』의 대목입니다.', 'Fall 1000 LP behind and your scientist becomes Yi Sun-sin until the gap closes below 1000. Every victory and defeat line comes from his War Diary.')}</small></button>
     </div><div class="acts"><button class="btn" data-cx>${tt('취소', 'Cancel')}</button></div>`);
   $('dlg').querySelectorAll('[data-gm]').forEach(b => b.onclick = () => go(b.dataset.gm));
   $('dlg').querySelector('[data-cx]').onclick = () => { closeDlg(); if (onCancel) onCancel(); };
