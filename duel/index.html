@@ -808,8 +808,8 @@ const SCI = [
 const SCI_BY = {}; SCI.forEach(h => { SCI_BY[h.id] = h; });
 // 난중일기 모드에서만 나타나는 숨은 과학자(고르는 목록에는 없다): LP가 10000 이상 뒤지면 이순신으로 바뀐다
 SCI_BY.yisunsin = { id: 'yisunsin', cd: 1592, col: '#e05a4a', hidden: true,
-  ko: ['이순신', '조선 수군 장수 · 1545–1598', '충무공', '내 개체는 공격 표시든 수비 표시든 공격력과 수비력 중 더 높은 수치로 싸운다.', '필생즉사 필사즉생', '상대보다 LP가 15000 이상 뒤져 있을 때만 쓸 수 있다. 내 LP를 12로 바꾼다(신에게는 아직 열두 척의 배가 있습니다). 그렇게 잃은 LP에 상대 필드 모든 개체의 공격력 합을 더한 만큼 상대에게 직접 공격 피해를 준다.', '이순신'],
-  en: ['Yi Sun-sin', 'Joseon naval commander · 1545–1598', 'Chungmugong', 'In Attack or Defense position, your entities fight with the higher of their ATK and DEF.', 'Those Who Seek Life Shall Die', 'Usable only while your LP is at least 15000 below your opponent\'s. Set your LP to 12 ("I still have twelve ships"). Then deal direct-attack damage equal to the LP you lost plus the total ATK of every entity on your opponent\'s field.', 'Yi Sun-sin'] };
+  ko: ['이순신', '조선 수군 장수 · 1545–1598', '충무공', '내 개체는 공격 표시든 수비 표시든 공격력과 수비력 중 더 높은 수치로 싸운다.', '필생즉사 필사즉생', '상대보다 LP가 15000 이상 뒤져 있을 때만 쓸 수 있다. 내 LP를 12로 바꾼다(신에게는 아직 열두 척의 배가 있습니다). 그렇게 잃은 LP에 상대 필드 모든 개체의 공격력 합을 더하고, 그 2배만큼 상대에게 직접 공격 피해를 준다.', '이순신'],
+  en: ['Yi Sun-sin', 'Joseon naval commander · 1545–1598', 'Chungmugong', 'In Attack or Defense position, your entities fight with the higher of their ATK and DEF.', 'Those Who Seek Life Shall Die', 'Usable only while your LP is at least 15000 below your opponent\'s. Set your LP to 12 ("I still have twelve ships"). Then deal direct-attack damage equal to twice the LP you lost plus the total ATK of every entity on your opponent\'s field.', 'Yi Sun-sin'] };
 const MODES = { std: ['기본 대전', 'Standard'], nanjung: ['난중일기', 'Nanjung Ilgi'] };
 const njOn = () => !!G && G.gm === 'nanjung';
 // 난중일기 모드의 승리·패배 문구: 모두 『난중일기』의 실제 대목 (현대어 번역, 날짜는 음력)
@@ -3753,9 +3753,9 @@ const SKILL = {
   yisunsin: { ph: 'battle', ok: p => P(p).lp <= P(opp(p)).lp - 15000, ai: () => true,
     run: async p => { const o = opp(p), me = P(p), lost = Math.max(0, me.lp - 12), sum = bodiesOf(o).reduce((s, x) => s + atkOf(o, x.b), 0);
       me.lp = 12; floatAt(lpEl(p), '12', 'info');
-      log(`필생즉사 필사즉생: ${me.name}의 LP가 12가 됩니다. "신에게는 아직 열두 척의 배가 있습니다." (잃은 LP ${lost} + 상대 개체 공격력 합 ${sum})`, `Those who seek life shall die: ${me.name}'s LP becomes 12. "I still have twelve ships." (LP lost ${lost} + enemy ATK total ${sum})`);
+      log(`필생즉사 필사즉생: ${me.name}의 LP가 12가 됩니다. "신에게는 아직 열두 척의 배가 있습니다." (잃은 LP ${lost} + 상대 개체 공격력 합 ${sum}) × 2`, `Those who seek life shall die: ${me.name}'s LP becomes 12. "I still have twelve ships." (LP lost ${lost} + enemy ATK total ${sum}) × 2`);
       render(); await wait(500);
-      G.hit = { p, id: null }; hurt(o, lost + sum, ['직접 공격', 'Direct attack']);
+      G.hit = { p, id: null }; hurt(o, (lost + sum) * 2, ['직접 공격', 'Direct attack']);
       render(); } },
   diamond: { ph: 'battle', ok: p => faceUp(opp(p)).some(x => ['life', 'civ'].includes(D(x.b.id).t) && D(x.b.id).lv < diaLv(p)),
     ai: p => { const o = opp(p), ks = faceUp(o).filter(x => ['life', 'civ'].includes(D(x.b.id).t) && D(x.b.id).lv < diaLv(p)); return ks.reduce((s, x) => s + valueOf(o, x.b), 0) >= 2200 && P(p).lp > ks.length * 300 + 600 ? true : null; },
