@@ -4089,7 +4089,7 @@ function finale() {
 // 결과 내용: 엔딩 장면 아래 패널과 (연출이 없을 때의) 결과 창이 함께 쓴다
 function overBody() {
   const w = G.winner, youWin = winView(w), rpl = G.mode === 'replay';
-  const sub = youWin === false ? tt('우주는 다른 길을 골랐습니다. 다시 도전해 보세요.', 'This universe took another path. Try again.') : tt('당신의 우주가 살아남았습니다.', 'Your universe endured.');
+  const sub = youWin === false ? tt('당신의 우주는 평행우주에게 소멸당했습니다.', 'Your universe was annihilated by a parallel universe.') : tt('당신의 우주가 살아남았습니다.', 'Your universe endured.');
   return `${G.mode === 'hot' || rpl ? '' : `<p class="fsub">${sub}</p>`}
     ${G.surr != null ? `<p class="fst">${tt(`${esc(P(G.surr).name)} 기권`, `${esc(P(G.surr).name)} surrendered`)}</p>` : ''}
     <p class="fst">${tt('턴', 'Turns')} ${G.turn} · ${esc(P(0).name)} LP ${P(0).lp} · ${esc(P(1).name)} LP ${P(1).lp}</p>
