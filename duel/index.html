@@ -2309,9 +2309,9 @@ const ERA_POOL = {
   heat: { ko: ['열적 죽음', '모든 개체 공격력 −300 · 턴마다 서로 600 피해'], en: ['Heat Death', 'All entities ATK −300 · both lose 600 each turn'], atk: () => -300, both: [1, 600] },
   crunch: { ko: ['빅 크런치', '모든 개체 공격력 +500 · 턴마다 서로 1000 피해'], en: ['Big Crunch', 'All entities ATK +500 · both lose 1000 each turn'], atk: () => 500, both: [1, 1000] },
   rip: { ko: ['빅 립', '모든 개체 수비력 −500 · 턴을 시작할 때 1장 더 뽑음 · 턴마다 서로 400 피해'], en: ['Big Rip', 'All entities DEF −500 · draw 1 extra card each turn · both lose 400 each turn'], def: () => -500, draw: 1, both: [1, 400] },
-  decay: { ko: ['진공 붕괴의 문턱', '턴마다 25% 확률로 공격력이 가장 높은 개체가 사라짐 · 턴마다 서로 400 피해'], en: ['Brink of Vacuum Decay', 'Each turn, 25% chance the highest-ATK entity vanishes · both lose 400 each turn'], decay: .25, both: [1, 400] },
+  last: { ko: ['마지막 빛', '턴을 시작할 때 자기 버림 더미의 무작위 카드 5장이 덱으로 돌아감 · 자기 LP의 10% 피해'], en: ['The Last Light', 'At the start of your turn, 5 random cards from your discard pile return to your deck · lose 10% of your LP'], last: 5 },
 };
-const ERA_STAGE = [['dawn', 'inflation', 'reion'], ['seas', 'cambrian', 'oxygen', 'bombard', 'snowball'], ['seas', 'cambrian', 'oxygen', 'bombard', 'snowball'], ['civ', 'collide', 'singular'], ['heat', 'crunch', 'rip', 'decay']];
+const ERA_STAGE = [['dawn', 'inflation', 'reion'], ['seas', 'cambrian', 'oxygen', 'bombard', 'snowball'], ['seas', 'cambrian', 'oxygen', 'bombard', 'snowball'], ['civ', 'collide', 'singular'], ['heat', 'crunch', 'rip', 'last']];
 const ERA_START = [1, 6, 11, 16, 21];
 const ERA_TURNS = ['1–5', '6–10', '11–15', '16–20', '21+'];
 const eraOf = t => t >= 17 ? 4 : t >= 13 ? 3 : t >= 9 ? 2 : t >= 5 ? 1 : 0;
@@ -2329,9 +2329,9 @@ const FLUX = [
   { ko: ['우주선 돌연변이', '내 무작위 개체 1장의 공격력이 400 오릅니다.'], en: ['Cosmic-ray mutation', 'A random entity of yours gains 400 ATK.'], good: 1, run: p => { const xs = faceUp(p); if (xs.length) { const x = xs[Math.floor(RND() * xs.length)]; x.b.ba += 400; floatAt(slotEl(p, 'B', x.z), '+400', 'heal'); } } },
   { ko: ['양자 요동', '이번 턴 소환을 1번 더 할 수 있습니다.'], en: ['Quantum fluctuation', 'One more summon this turn.'], good: 1, run: p => { P(p).sumLeft++; } },
   { ko: ['중력 요동', '이번 턴 내 개체 모두 공격력 +300.'], en: ['Gravity ripple', 'Your entities gain 300 ATK this turn.'], good: 1, run: p => faceUp(p).forEach(x => { x.b.ta += 300; floatAt(slotEl(p, 'B', x.z), '+300', 'heal'); }) },
-  { ko: ['암흑 흐름', '상대의 무작위 개체 1장이 손으로 돌아갑니다.'], en: ['Dark flow', 'A random enemy entity returns to its owner\'s hand.'], good: 1, run: p => { const o = opp(p), xs = bodiesOf(o); if (xs.length) { const x = xs[Math.floor(RND() * xs.length)]; boomAt(slotEl(o, 'B', x.z)); P(o).hand.push({ u: x.b.u, id: x.b.id }); x.b.under.forEach(c => P(o).gy.push(c)); P(o).B[x.z] = null; } } },
+  { ko: ['슈퍼보이드', '이번 턴과 다음 턴, 양쪽 모두 상대 필드를 볼 수 없고, 공격 대상은 무작위로 정해집니다.'], en: ['Supervoid', 'This turn and next, neither player can see the other\'s field, and attack targets are chosen at random.'], run: () => { G.void = G.turn + 1; } },
   { ko: ['가까운 초신성', '두 사람 모두 400 피해.'], en: ['Nearby supernova', 'Both players lose 400 LP.'], run: () => { hurt(0, 400); hurt(1, 400); } },
-  { ko: ['태양풍', '무작위 뒷면 법칙·사건 카드 1장이 날아갑니다.'], en: ['Solar wind', 'A random face-down Law/Event card is blown away.'], run: () => { const xs = []; [0, 1].forEach(q => P(q).S.forEach((s, i) => { if (s && s.down) xs.push([q, i]); })); if (xs.length) { const [q, i] = xs[Math.floor(RND() * xs.length)]; boomAt(slotEl(q, 'S', i)); P(q).gy.push({ u: P(q).S[i].u, id: P(q).S[i].id }); P(q).S[i] = null; } } },
+  { ko: ['성간 조우', '양쪽이 손패에서 공격력이 가장 높은 개체 카드를 1장씩 맞바꿉니다.'], en: ['Interstellar encounter', 'Both players swap the highest-ATK entity card in their hands.'], run: () => { const bi = q => { const h = P(q).hand; let k = -1; h.forEach((c, i) => { if (isBody(c.id) && (k < 0 || D(c.id).a > D(h[k].id).a)) k = i; }); return k; }; const i0 = bi(0), i1 = bi(1); if (i0 < 0 || i1 < 0) { log('성간 조우: 맞바꿀 카드가 없어 그냥 지나갔습니다.', 'Interstellar encounter: nothing to swap, it passed by.'); return; } const c0 = P(0).hand[i0], c1 = P(1).hand[i1]; P(0).hand[i0] = c1; P(1).hand[i1] = c0; log(`성간 조우: ${P(0).name}의 ${NM(c0.id)} ↔ ${P(1).name}의 ${NM(c1.id)}`, `Interstellar encounter: ${P(0).name}'s ${NM(c0.id)} ↔ ${P(1).name}'s ${NM(c1.id)}`); } },
 ];
 function newGame(mode, deckA, deckB, names, net, scis, rp) {
   // 모든 판은 씨앗(seed) 하나로 덱 섞기·난수를 정한다. 그래서 씨앗과 사람의 행동만 있으면 리플레이로 똑같이 다시 돌릴 수 있다.
@@ -2365,6 +2365,7 @@ const freeS = p => P(p).S.findIndex(s => !s);
 const hasUp = (p, id, n) => P(p).B.some(b => b && !b.down && hasFx(b, id, n));
 const lawUp = (p, id) => P(p).S.some(s => s && !s.down && s.id === id);
 // 빛의 감옥: 블랙홀이 앞면으로 있는 쪽의 수비 표시 개체는 상대에게 가려진다
+const voidOn = () => !!G && G.void >= G.turn; // 슈퍼보이드: 상대 필드가 보이지 않는다
 const hid = (p, b) => !!b && (b.down || (b.pos === 'def' && hasUp(p, 'blackhole')));
 const evolved = b => b.under.length > 0 && fromsOf(b.id).includes(b.under[b.under.length - 1].id);
 const countUp = (p, id, n) => P(p).B.filter(b => b && !b.down && hasFx(b, id, n)).length;
@@ -3002,10 +3003,12 @@ function directMode(p, z) { // 0 불가, 1 전부, .5 절반
 async function attack(p, z, tz) {
   await rpGate();
   const o = opp(p), a = P(p).B[z]; if (!a) return;
+  // 슈퍼보이드: 어디를 노렸든 대상은 무작위
+  if (tz >= 0 && voidOn()) { const ts = attackTargets(p, z); if (ts.length) { tz = ts[Math.floor(RND() * ts.length)]; log('슈퍼보이드: 공격 대상이 무작위로 정해졌습니다.', 'Supervoid: the attack target was chosen at random.'); } }
   const half = tz < 0 && directMode(p, z) === .5;
   a.att++; G.hit = { p, id: a.id, el: slotEl(p, 'B', z) };
-  log(tz < 0 ? `${NM(a.id)}의 직접 공격!` : `${NM(a.id)} → ${hid(o, P(o).B[tz]) ? tt('뒷면 개체', 'face-down entity') : NM(P(o).B[tz].id)} 공격!`,
-      tz < 0 ? `${NM(a.id)} attacks directly!` : `${NM(a.id)} attacks ${hid(o, P(o).B[tz]) ? 'a face-down entity' : NM(P(o).B[tz].id)}!`);
+  log(tz < 0 ? `${NM(a.id)}의 직접 공격!` : `${NM(a.id)} → ${hid(o, P(o).B[tz]) || voidOn() ? tt('보이지 않는 개체', 'an unseen entity') : NM(P(o).B[tz].id)} 공격!`,
+      tz < 0 ? `${NM(a.id)} attacks directly!` : `${NM(a.id)} attacks ${hid(o, P(o).B[tz]) || voidOn() ? 'an unseen entity' : NM(P(o).B[tz].id)}!`);
   const el = slotEl(p, 'B', z), c = el && el.firstElementChild;
   if (c && !FAST) { c.classList.add(p === viewMe() ? 'lunge-up' : 'lunge-dn'); }
   await wait(380);
@@ -3127,7 +3130,7 @@ async function devolve(p, z, by) {
 // 테라포밍: 같은 레벨의 다른 천체 (진화 전용 제외)
 const terraReady = b => !b.tfT || G.turn - b.tfT >= 4;
 const terraIds = id => Object.values(CARDS).filter(c => c.t === 'cel' && c.lv === D(id).lv && c.id !== id && !evoOnly(c.id)).map(c => c.id);
-const terraTargets = p => [0, 1].flatMap(q => faceUp(q).filter(x => D(x.b.id).t === 'cel' && (q === p || !hid(q, x.b)) && terraIds(x.b.id).length).map(x => [q, 'B', x.z]));
+const terraTargets = p => [0, 1].flatMap(q => faceUp(q).filter(x => D(x.b.id).t === 'cel' && (q === p || (!hid(q, x.b) && !voidOn())) && terraIds(x.b.id).length).map(x => [q, 'B', x.z]));
 function terraPick(p, q, b) { // 컴퓨터: 상대 것은 가장 약하게, 내 것은 가장 강하게
   const key = id => b.pos === 'atk' ? D(id).a + D(id).d * .2 : D(id).d + D(id).a * .2;
   return terraIds(b.id).reduce((m, id) => (q === p ? key(id) > key(m) : key(id) < key(m)) ? id : m, terraIds(b.id)[0]);
@@ -3185,6 +3188,9 @@ async function startTurn() {
   const fc = G.fc;
   if (G.mode === 'hot') await new Promise(r => handoff(p, tt(`${me.name}의 차례`, `${me.name}'s turn`), r));
   // 뽑기: 1장(선공의 첫 턴은 뽑지 않음). 시대에 따라 1장 더
+  // 마지막 빛: 꺼져 가는 우주에서 흩어진 것들이 되돌아오고, 남은 생명력이 조금씩 새어 나간다
+  if (E.last) { let n = 0; for (; n < E.last && me.gy.length; n++) me.deck.push(me.gy.splice(Math.floor(RND() * me.gy.length), 1)[0]); if (n) { shuffle(me.deck); log(`마지막 빛: ${me.name}의 버림 더미에서 ${n}장이 덱으로 돌아갔습니다.`, `The Last Light: ${n} cards returned from ${me.name}'s discard pile to the deck.`); }
+    const d = Math.floor(me.lp * .1); if (d > 0) hurt(p, d, ['마지막 빛', 'The Last Light']); if (G.over) return; }
   if (G.turn > 1) draw(p, 1);
   if (G.over) return;
   if (E.draw) draw(p, E.draw);
@@ -3392,13 +3398,13 @@ async function aiTurn(p) {
       let plan = null;
       for (const t of tz) {
         const tb = P(o).B[t]; const gain = valueOf(o, tb);
-        if ((hid(o, tb) || red(o)) && !lv.read) { if (A > 1500) plan = plan && plan.g >= gain ? plan : { t, g: gain * .8 }; continue; }
+        if ((hid(o, tb) || red(o) || voidOn()) && !lv.read) { if (A > 1500) plan = plan && plan.g >= gain ? plan : { t, g: gain * .8 }; continue; }
         if (tb.pos === 'atk') { const B = atkOf(o, tb); if (A > B && (!plan || gain + (A - B) > plan.g)) plan = { t, g: gain + (A - B) }; else if (A === B && valueOf(o, tb) > valueOf(p, b) && !plan) plan = { t, g: 1 }; }
         else { const Df = defOf(o, tb); if (A > Df && (!plan || gain > plan.g)) plan = { t, g: gain }; }
       }
       const dm = directMode(p, z);
       if (!plan && gi >= 0 && D(b.id).t === 'cel' && b.ta === 0) {
-        for (const t of tz) { const tb = P(o).B[t]; if (hid(o, tb) || red(o)) continue; const need = tb.pos === 'atk' ? atkOf(o, tb) : defOf(o, tb); if (A + 800 > need && A <= need) { await playLaw(p, gi, [p, 'B', z]); A += 800; plan = { t, g: 1 }; break; } }
+        for (const t of tz) { const tb = P(o).B[t]; if (hid(o, tb) || red(o) || voidOn()) continue; const need = tb.pos === 'atk' ? atkOf(o, tb) : defOf(o, tb); if (A + 800 > need && A <= need) { await playLaw(p, gi, [p, 'B', z]); A += 800; plan = { t, g: 1 }; break; } }
       }
       if (hasFx(b, 'space') && terraReady(b) && dm === 0) { const tf = terraTargets(p).map(t => ({ t, g: terraGain(p, t[0], P(t[0]).B[t[2]]) })).sort((x, y) => y.g - x.g)[0]; if (tf && tf.g >= 600 && (!plan || tf.g > plan.g * .8)) { await terra(p, z, tf.t[0], tf.t[2]); did = true; await step(); continue; } }
       if (hasFx(b, 'pulsar') && !plan && dm === 0) { await pulse(p, z); did = true; await step(); continue; }
@@ -3664,6 +3670,7 @@ function sideHTML(p, top) {
   return brow + srow + info + hand;
 }
 function bodyHTML(p, b, z, mine) {
+  if (voidOn() && p !== viewMe()) return cardHTML(b.id, { back: true, cls: 'vd', attr: '' });
   if (hid(p, b)) return cardHTML(b.id, { back: true, cls: 'def' + (b.down ? '' : ' veil'), attr: '' }); // 빛의 감옥: 양쪽 모두 뒷면 + 주황 테두리 (원래 뒷면 카드는 테두리 없음, 눌러 보면 주인만 정보 확인)
   if (!mine && red(p)) return cardHTML(b.id, { atk: '???', def: '???', cls: (b.pos === 'def' ? 'def' : '') + ' redsh' }) + (b.under.length ? `<span class="under">+${b.under.length}</span>` : '');
   const ready = mine && G.cur === p && !G.busy && !ctrl(p) && canAttack(p, z);
@@ -3708,7 +3715,7 @@ function bodyActions(p, z) {
   if (!b || G.cur !== p || G.busy || G.over || ctrl(p)) return A;
   if (canAttack(p, z)) {
     const ts = attackTargets(p, z), dm = directMode(p, z);
-    if (ts.length) A.push({ l: tt('공격 (대상 고르기)', 'Attack (choose target)'), pri: 1, f: () => startPick({ tx: tt('공격할 상대 개체를 고르세요', 'Choose an enemy entity to attack'), need: 1, valid: (s, k, zz) => s === opp(p) && k === 'B' && ts.includes(zz), done: zs => act(['atk', p, z, zs[0]]) }) });
+    if (ts.length) A.push({ l: voidOn() ? tt('공격 (슈퍼보이드: 대상은 무작위)', 'Attack (Supervoid: random target)') : tt('공격 (대상 고르기)', 'Attack (choose target)'), pri: 1, f: () => startPick({ tx: tt('공격할 상대 개체를 고르세요', 'Choose an enemy entity to attack'), need: 1, valid: (s, k, zz) => s === opp(p) && k === 'B' && ts.includes(zz), done: zs => act(['atk', p, z, zs[0]]) }) });
     if (dm) A.push({ l: dm === 1 ? tt('직접 공격', 'Attack directly') : tt('직접 공격 (피해 절반)', 'Attack directly (half damage)'), pri: !ts.length, f: () => act(['atk', p, z, -1]) });
     if (hasFx(b, 'pulsar')) A.push({ l: tt('전파 펄스 (300 피해, 공격 대신)', 'Radio pulse (300 damage, instead of attacking)'), f: () => act(['pulse', p, z]) });
     if (hasFx(b, 'space') && terraReady(b)) { const ts2 = terraTargets(p); if (ts2.length) A.push({ l: tt('테라포밍 (공격 대신, 천체 고르기)', 'Terraform (instead of attacking, choose a Celestial)'), f: () => startPick({ tx: tt('바꿀 앞면 천체를 고르세요', 'Choose a face-up Celestial to transform'), need: 1, valid: (s, k, zz) => ts2.some(t => t[0] === s && t[1] === k && t[2] === zz), done: zs => act(['terra', p, z, zs[0][0], zs[0][2]]), raw: true }) }); }
@@ -3769,6 +3776,7 @@ function onSlot(s, k, z) {
   const P_ = P(s), item = k === 'B' ? P_.B[z] : P_.S[z]; if (!item) return;
   const mine = s === viewMe() && !ctrl(s);
   if (item.down && !mine) return showDetail(null, [], tt('뒷면 카드입니다. 무엇인지 알 수 없습니다.', 'A face-down card. You cannot see what it is.'));
+  if (k === 'B' && !mine && voidOn()) return showDetail(null, [], tt('슈퍼보이드: 텅 빈 거대한 공간 너머라 상대 필드가 보이지 않습니다.', 'Supervoid: across the vast empty space, the enemy field cannot be seen.'));
   if (k === 'B' && !mine && hid(s, item)) return showDetail(null, [], tt('블랙홀의 「빛의 감옥」에 가려진 수비 표시 개체입니다. 무엇인지 알 수 없습니다.', 'A Defense-position entity hidden by the Black Hole\'s Prison of Light. You cannot see what it is.'));
   const acts = k === 'B' && mine ? bodyActions(s, z) : [];
   let extra = '';
@@ -4603,7 +4611,7 @@ $('board').addEventListener('click', e => {
 
 renderTitle();
 if (!FAST) warmPics();
-if (QS.has('debug')) window.__dbg = { get G() { return G; }, get SNAPB() { return SNAPB; }, snapSound, attackTargets, proxySummon, CARDS, PRESETS, deckCount, deckPow, deckOK, nukeMAD, proxyReady, proxyIdx, coldAsk, inheritOpts, ENTER_SRC, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode, startReplay, loadRecs, canAttack };
+if (QS.has('debug')) window.__dbg = { get G() { return G; }, FLUX, ERA_POOL, startTurn, get SNAPB() { return SNAPB; }, snapSound, attackTargets, proxySummon, CARDS, PRESETS, deckCount, deckPow, deckOK, nukeMAD, proxyReady, proxyIdx, coldAsk, inheritOpts, ENTER_SRC, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode, startReplay, loadRecs, canAttack };
 
 /* 자동 시험: ?autotest=N 이면 컴퓨터끼리 N판을 빠르게 두고 결과를 남긴다 */
 if (FAST) {
