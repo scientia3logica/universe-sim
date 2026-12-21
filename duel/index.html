@@ -806,10 +806,10 @@ const SCI = [
   { id: 'kardashev', cd: 3, col: '#7ad8ff', ko: ['니콜라이 카르다쇼프', '천체물리학자 · 1932–2019', '카르다쇼프 척도', '내 문명 개체 공격력 +300. 내 필드에 앞면 별 개체가 있으면 +300 더 (Ⅱ형: 자기 별의 에너지를 쓴다).', 'Ⅰ·Ⅱ·Ⅲ형 문명', '내 앞면 문명 개체 수만큼 단계를 오른다. 1장 이상: 카드 1장을 뽑는다 (Ⅰ형). 2장 이상: 상대에게 500 피해 (Ⅱ형). 3장 이상: 상대 개체 중 공격력이 가장 높은 1장을 파괴한다 (Ⅲ형).', '카르다쇼프'], en: ['Nikolai Kardashev', 'Astrophysicist · 1932–2019', 'Kardashev Scale', 'Your Civilization entities gain 300 ATK, and another 300 while you control a face-up star entity (Type II: harnessing its own star).', 'Type I · II · III', 'Climb one step for each face-up Civilization entity you control. 1+: draw 1 card (Type I). 2+: deal 500 damage to your opponent (Type II). 3+: destroy your opponent\'s highest-ATK entity (Type III).', 'Kardashev'] },
 ];
 const SCI_BY = {}; SCI.forEach(h => { SCI_BY[h.id] = h; });
-// 난중일기 모드에서만 나타나는 숨은 과학자(고르는 목록에는 없다): LP가 1000 이상 뒤지면 이순신으로 바뀐다
+// 난중일기 모드에서만 나타나는 숨은 과학자(고르는 목록에는 없다): LP가 10000 이상 뒤지면 이순신으로 바뀐다
 SCI_BY.yisunsin = { id: 'yisunsin', cd: 1592, col: '#e05a4a', hidden: true,
-  ko: ['이순신', '조선 수군 장수 · 1545–1598', '충무공', '내 개체는 공격 표시든 수비 표시든 공격력과 수비력 중 더 높은 수치로 싸운다.', '필생즉사 필사즉생', '상대보다 LP가 2000 이상 뒤져 있을 때만 쓸 수 있다. 내 LP를 12로 바꾼다(신에게는 아직 열두 척의 배가 있습니다). 그렇게 잃은 LP에 상대 필드 모든 개체의 공격력 합을 더한 만큼 상대에게 직접 공격 피해를 준다.', '이순신'],
-  en: ['Yi Sun-sin', 'Joseon naval commander · 1545–1598', 'Chungmugong', 'In Attack or Defense position, your entities fight with the higher of their ATK and DEF.', 'Those Who Seek Life Shall Die', 'Usable only while your LP is at least 2000 below your opponent\'s. Set your LP to 12 ("I still have twelve ships"). Then deal direct-attack damage equal to the LP you lost plus the total ATK of every entity on your opponent\'s field.', 'Yi Sun-sin'] };
+  ko: ['이순신', '조선 수군 장수 · 1545–1598', '충무공', '내 개체는 공격 표시든 수비 표시든 공격력과 수비력 중 더 높은 수치로 싸운다.', '필생즉사 필사즉생', '상대보다 LP가 15000 이상 뒤져 있을 때만 쓸 수 있다. 내 LP를 12로 바꾼다(신에게는 아직 열두 척의 배가 있습니다). 그렇게 잃은 LP에 상대 필드 모든 개체의 공격력 합을 더한 만큼 상대에게 직접 공격 피해를 준다.', '이순신'],
+  en: ['Yi Sun-sin', 'Joseon naval commander · 1545–1598', 'Chungmugong', 'In Attack or Defense position, your entities fight with the higher of their ATK and DEF.', 'Those Who Seek Life Shall Die', 'Usable only while your LP is at least 15000 below your opponent\'s. Set your LP to 12 ("I still have twelve ships"). Then deal direct-attack damage equal to the LP you lost plus the total ATK of every entity on your opponent\'s field.', 'Yi Sun-sin'] };
 const MODES = { std: ['기본 대전', 'Standard'], nanjung: ['난중일기', 'Nanjung Ilgi'] };
 const njOn = () => !!G && G.gm === 'nanjung';
 // 난중일기 모드의 승리·패배 문구: 모두 『난중일기』의 실제 대목 (현대어 번역, 날짜는 음력)
@@ -2650,18 +2650,18 @@ function hurt(p, n, why) {
   if (P(p).lp <= 0) { const f = G.hit; if (f && !FAST) { const el = f.el || (f.z != null ? slotEl(f.p, 'B', f.z) : null); G.fin = { ...f, r: el && el.isConnected ? el.getBoundingClientRect() : null }; } endGame(opp(p)); }
 }
 function heal(p, n) { if (G.over || n <= 0) return; P(p).lp += n; floatAt(lpEl(p), '+' + n, 'heal'); njCheck(); }
-// 난중일기 모드: LP가 상대보다 1000 이상 뒤진 쪽의 과학자가 이순신으로 바뀌고, 차이가 1000 미만으로 줄면 원래 과학자로 돌아온다.
+// 난중일기 모드: LP가 상대보다 10000 이상 뒤진 쪽의 과학자가 이순신으로 바뀌고, 차이가 10000 미만으로 줄면 원래 과학자로 돌아온다.
 // 두 과학자의 쿨타임은 따로 기억한다 (이순신의 스킬은 한 판에 사실상 한 번)
 function njCheck() {
   if (!njOn() || G.over) return;
-  for (const q of [0, 1]) { const me = P(q), behind = me.lp <= P(opp(q)).lp - 1000;
+  for (const q of [0, 1]) { const me = P(q), behind = me.lp <= P(opp(q)).lp - 10000;
     if (behind && me.sci !== 'yisunsin') {
       const was = SCI_BY[me.sci]; me.sciO = me.sci; me.cdO = me.cd; me.sci = 'yisunsin'; me.cd = me.cdY ?? 0;
       log(`난중일기: ${me.name}의 과학자${was ? `(${was.ko[0]})` : ''}가 이순신으로 바뀝니다. "신에게는 아직 열두 척의 배가 있습니다."`, `Nanjung Ilgi: ${me.name}'s scientist${was ? ` (${was.en[0]})` : ''} becomes Yi Sun-sin.`);
       banner(tt('이순신 등장', 'Yi Sun-sin arrives'), tt(`${me.name}: 필사즉생`, `${me.name}: those who seek death shall live`));
     } else if (!behind && me.sci === 'yisunsin' && me.sciO !== undefined) {
       me.cdY = me.cd; me.sci = me.sciO; me.cd = me.cdO ?? 0; const h = SCI_BY[me.sci];
-      log(`난중일기: LP 차이가 1000 미만으로 줄어 ${me.name}의 과학자가 ${h ? h.ko[0] : '원래 과학자'}(으)로 돌아옵니다.`, `Nanjung Ilgi: the LP gap is under 1000, so ${me.name}'s scientist returns to ${h ? h.en[0] : 'the original'}.`);
+      log(`난중일기: LP 차이가 10000 미만으로 줄어 ${me.name}의 과학자가 ${h ? h.ko[0] : '원래 과학자'}(으)로 돌아옵니다.`, `Nanjung Ilgi: the LP gap is under 10000, so ${me.name}'s scientist returns to ${h ? h.en[0] : 'the original'}.`);
       banner(tt('이순신 퇴장', 'Yi Sun-sin withdraws'), h ? h[L][0] : '');
     } }
 }
@@ -3750,7 +3750,7 @@ const SKILL = {
       if (ty >= 2 && !G.over) { hurt(o, 500, ['Ⅱ형 문명', 'Type II']); await wait(300); }
       if (ty >= 3 && !G.over) { const x = bodiesOf(o).sort((a, b) => (b.b.down ? 1500 : atkOf(o, b.b)) - (a.b.down ? 1500 : atkOf(o, a.b)))[0]; if (x) { log(`Ⅲ형 문명: 은하의 에너지가 ${x.b.down ? '뒷면 개체' : NM(x.b.id)}을(를) 지웁니다.`, `Type III: galactic energy erases ${x.b.down ? 'a face-down entity' : NM(x.b.id)}.`); await destroy(o, x.z, 'effect'); } }
       render(); } },
-  yisunsin: { ph: 'battle', ok: p => P(p).lp <= P(opp(p)).lp - 2000, ai: () => true,
+  yisunsin: { ph: 'battle', ok: p => P(p).lp <= P(opp(p)).lp - 15000, ai: () => true,
     run: async p => { const o = opp(p), me = P(p), lost = Math.max(0, me.lp - 12), sum = bodiesOf(o).reduce((s, x) => s + atkOf(o, x.b), 0);
       me.lp = 12; floatAt(lpEl(p), '12', 'info');
       log(`필생즉사 필사즉생: ${me.name}의 LP가 12가 됩니다. "신에게는 아직 열두 척의 배가 있습니다." (잃은 LP ${lost} + 상대 개체 공격력 합 ${sum})`, `Those who seek life shall die: ${me.name}'s LP becomes 12. "I still have twelve ships." (LP lost ${lost} + enemy ATK total ${sum})`);
@@ -4520,7 +4520,7 @@ function setLang(l) { L = l; try { localStorage.setItem('duel-lang', L); } catch
 function pickMode(go, onCancel) {
   openDlg(`<h2>${tt('모드 선택', 'Choose a mode')}</h2><div class="scis">
     <button type="button" class="sb" data-gm="std" style="--sc:#7ab8ff"><b>${tt('기본 대전', 'Standard')}</b><small>${tt('고른 과학자 그대로 끝까지 싸웁니다.', 'Fight to the end with the scientists you chose.')}</small></button>
-    <button type="button" class="sb" data-gm="nanjung" style="--sc:#e05a4a"><b>${tt('난중일기', 'Nanjung Ilgi')}</b><small>${tt('LP가 상대보다 1000 이상 뒤지면 과학자가 이순신으로 바뀌고, 차이가 1000 미만이 되면 원래대로 돌아옵니다. 승리·패배 문구는 모두 『난중일기』의 대목입니다.', 'Fall 1000 LP behind and your scientist becomes Yi Sun-sin until the gap closes below 1000. Every victory and defeat line comes from his War Diary.')}</small></button>
+    <button type="button" class="sb" data-gm="nanjung" style="--sc:#e05a4a"><b>${tt('난중일기', 'Nanjung Ilgi')}</b><small>${tt('LP가 상대보다 10000 이상 뒤지면 과학자가 이순신으로 바뀌고, 차이가 10000 미만이 되면 원래대로 돌아옵니다. 승리·패배 문구는 모두 『난중일기』의 대목입니다.', 'Fall 10000 LP behind and your scientist becomes Yi Sun-sin until the gap closes below 10000. Every victory and defeat line comes from his War Diary.')}</small></button>
     </div><div class="acts"><button class="btn" data-cx>${tt('취소', 'Cancel')}</button></div>`);
   $('dlg').querySelectorAll('[data-gm]').forEach(b => b.onclick = () => go(b.dataset.gm));
   $('dlg').querySelector('[data-cx]').onclick = () => { closeDlg(); if (onCancel) onCancel(); };
@@ -4533,7 +4533,7 @@ function start(mode, dA, dB, sA, sB, gm) {
   renderTitle(); render();
   log(tt('대전 시작!', 'Duel start!'), 'Duel start!');
   G.log[G.log.length - 1] = { ko: `대전 시작! ${dA.ko[0]}(${SCI_BY[sA].ko[0]}) vs ${dB.ko[0]}(${SCI_BY[sB].ko[0]})`, en: `Duel start! ${dA.en[0]} (${SCI_BY[sA].en[0]}) vs ${dB.en[0]} (${SCI_BY[sB].en[0]})`, t: 0 };
-  if (njOn()) log('난중일기 모드: LP가 상대보다 1000 이상 뒤지면 과학자가 이순신으로 바뀝니다.', 'Nanjung Ilgi mode: fall 1000 LP behind and your scientist becomes Yi Sun-sin.');
+  if (njOn()) log('난중일기 모드: LP가 상대보다 10000 이상 뒤지면 과학자가 이순신으로 바뀝니다.', 'Nanjung Ilgi mode: fall 10000 LP behind and your scientist becomes Yi Sun-sin.');
   banner(tt('대전 시작', 'Duel start') + gmTag(), `${SCI_BY[sA][L][6]} vs ${SCI_BY[sB][L][6]}`);
   setTimeout(() => startTurn(), FAST ? 0 : 1200);
 }
