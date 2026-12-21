@@ -2475,7 +2475,7 @@ const ERA_POOL = {
   heat: { ko: ['열적 죽음', '모든 개체 공격력 −300 · 턴마다 서로 600 피해'], en: ['Heat Death', 'All entities ATK −300 · both lose 600 each turn'], atk: () => -300, both: [1, 600] },
   crunch: { ko: ['빅 크런치', '모든 개체 공격력 +500 · 턴마다 서로 1000 피해'], en: ['Big Crunch', 'All entities ATK +500 · both lose 1000 each turn'], atk: () => 500, both: [1, 1000] },
   rip: { ko: ['빅 립', '모든 개체 수비력 −500 · 턴을 시작할 때 1장 더 뽑음 · 턴마다 서로 400 피해'], en: ['Big Rip', 'All entities DEF −500 · draw 1 extra card each turn · both lose 400 each turn'], def: () => -500, draw: 1, both: [1, 400] },
-  last: { ko: ['마지막 빛', '턴을 시작할 때 자기 버림 더미의 무작위 카드 5장이 덱으로 돌아감 · 자기 LP의 10% 피해'], en: ['The Last Light', 'At the start of your turn, 5 random cards from your discard pile return to your deck · lose 10% of your LP'], last: 5 },
+  last: { ko: ['마지막 빛', '턴을 시작할 때 자기 버림 더미의 무작위 카드 5장이 덱으로 돌아감 · 자기 LP의 20% 피해'], en: ['The Last Light', 'At the start of your turn, 5 random cards from your discard pile return to your deck · lose 20% of your LP'], last: 5 },
 };
 const ERA_STAGE = [['dawn', 'inflation', 'reion'], ['seas', 'cambrian', 'oxygen', 'bombard', 'snowball'], ['seas', 'cambrian', 'oxygen', 'bombard', 'snowball'], ['civ', 'collide', 'singular'], ['heat', 'crunch', 'rip', 'last']];
 const ERA_START = [1, 6, 11, 16, 21];
@@ -3358,7 +3358,7 @@ async function startTurn() {
   // 뽑기: 1장(선공의 첫 턴은 뽑지 않음). 시대에 따라 1장 더
   // 마지막 빛: 꺼져 가는 우주에서 흩어진 것들이 되돌아오고, 남은 생명력이 조금씩 새어 나간다
   if (E.last) { let n = 0; for (; n < E.last && me.gy.length; n++) me.deck.push(me.gy.splice(Math.floor(RND() * me.gy.length), 1)[0]); if (n) { shuffle(me.deck); log(`마지막 빛: ${me.name}의 버림 더미에서 ${n}장이 덱으로 돌아갔습니다.`, `The Last Light: ${n} cards returned from ${me.name}'s discard pile to the deck.`); }
-    const d = Math.floor(me.lp * .1); if (d > 0) hurt(p, d, ['마지막 빛', 'The Last Light']); if (G.over) return; }
+    const d = Math.floor(me.lp * .2); if (d > 0) hurt(p, d, ['마지막 빛', 'The Last Light']); if (G.over) return; }
   if (G.turn > 1) draw(p, 1);
   if (G.over) return;
   if (E.draw) draw(p, E.draw);
