@@ -869,57 +869,61 @@ const DOM_ART = {
   diamond: ['총, 균, 쇠', 'Guns, Germs, and Steel', '<path d="M8 30h40l4-4h6v8H20l-6 8H8z"/><circle cx="70" cy="66" r="12"/><path d="M70 50v4M70 78v4M54 66h4M82 66h4M59 55l3 3M78 74l3 3M81 55l-3 3M62 74l-3 3"/><path d="M14 92L40 54M36 52l8 8"/>'],
   kardashev: ['다이슨 구', 'Dyson Sphere', '<circle cx="50" cy="50" r="10" class="f"/><path d="M50 18a32 32 0 0 1 28 16M82 50a32 32 0 0 1-16 28M50 82a32 32 0 0 1-28-16M18 50a32 32 0 0 1 16-28"/><path d="M50 6a44 44 0 0 1 40 26M94 50a44 44 0 0 1-26 40M50 94a44 44 0 0 1-40-26M6 50a44 44 0 0 1 26-40" stroke-dasharray="3 4"/>'],
 };
-// 영역마다 하나씩 붙는 고유 효과. run: 펼칠 때 한 번 / atk·def: 영역 동안 내 개체 / oatk: 영역 동안 상대 개체
+// 영역마다 하나씩 붙는 고유 효과. 영역이 펼쳐져 있는 동안, 매 턴(양쪽 턴 모두)이 시작될 때마다 터진다 (pulse)
 const cel = b => D(b.id).t === 'cel', tOf = b => D(b.id).t;
+const topAtk = q => faceUp(q).sort((a, b) => atkOf(q, b.b) - atkOf(q, a.b))[0];
+const buff = (q, f, a, d) => faceUp(q).filter(x => f(x.b)).forEach(x => { x.b.ba = (x.b.ba || 0) + a; x.b.bd = (x.b.bd || 0) + d; floatAt(slotEl(q, 'B', x.z), (a >= 0 ? '+' : '') + (a || d), a < 0 || d < 0 ? 'dmg' : 'heal'); });
 const DOM_FX = {
-  galileo: { ko: '내 천체 개체 공격력 +500.', en: 'Your Celestial entities gain 500 ATK.', atk: (p, b) => cel(b) ? 500 : 0 },
-  kepler: { ko: '영역 동안 내 턴마다 내 천체 개체가 한 번 더 공격할 수 있다.', en: 'On each of your turns in the domain, your Celestial entities may attack once more.', turn: p => P(p).B.forEach(b => { if (b && cel(b)) b.xa = Math.max(b.xa || 0, 1); }) },
-  newton: { ko: '상대 개체 공격력 −300 (끌어당기는 중력).', en: 'Enemy entities lose 300 ATK (the pull of gravity).', oatk: () => -300 },
-  hubble: { ko: '펼칠 때 상대 앞면 개체 중 공격력이 가장 높은 1장을 손으로 되돌린다 (우주가 밀어낸다).', en: 'On expansion, return your opponent\'s highest-ATK face-up entity to their hand (the universe pushes it away).',
-    run: async p => { const o = opp(p), x = faceUp(o).sort((a, b) => atkOf(o, b.b) - atkOf(o, a.b))[0]; if (!x) return; P(o).B[x.z] = null; x.b.under.forEach(c => P(o).gy.push(c)); P(o).hand.push({ u: x.b.u, id: x.b.id }); log(`팽창하는 우주: ${NM(x.b.id)}이(가) 손으로 밀려났습니다.`, `Expanding Universe: ${NM(x.b.id)} is pushed back to the hand.`); } },
-  chandra: { ko: '펼칠 때 공격력 2800 이상인 상대 앞면 개체를 모두 파괴한다 (한계를 넘은 별은 무너진다).', en: 'On expansion, destroy every enemy face-up entity with 2800 or more ATK (stars past the limit collapse).',
-    run: async p => { const o = opp(p); for (const x of faceUp(o).filter(x => atkOf(o, x.b) >= 2800)) if (!G.over && P(o).B[x.z] === x.b) { log(`찬드라세카르 한계: ${NM(x.b.id)} 붕괴`, `Chandrasekhar Limit: ${NM(x.b.id)} collapses`); await destroy(o, x.z, 'effect'); } } },
-  rubin: { ko: '내 개체 공격력·수비력 +300 (보이지 않는 헤일로).', en: 'Your entities gain 300 ATK and DEF (an unseen halo).', atk: () => 300, def: () => 300 },
-  hawking: { ko: '펼칠 때 상대 필드의 개체 1장마다 상대에게 400 피해 (호킹 복사).', en: 'On expansion, deal 400 damage per entity on your opponent\'s field (Hawking radiation).',
-    run: async p => { const o = opp(p), n = bodiesOf(o).length; if (n) hurt(o, 400 * n, ['호킹 복사', 'Hawking radiation']); } },
-  darwin: { ko: '내 생명 개체 공격력 +400.', en: 'Your Life entities gain 400 ATK.', atk: (p, b) => tOf(b) === 'life' ? 400 : 0 },
-  mendel: { ko: '펼칠 때 내 필드에서 공격력이 가장 높은 개체를 1장 복제해 손에 넣는다.', en: 'On expansion, add a copy of your highest-ATK entity to your hand.',
-    run: async p => { const x = faceUp(p).sort((a, b) => atkOf(p, b.b) - atkOf(p, a.b))[0]; if (!x) return; P(p).hand.push(mkInst(x.b.id)); log(`완두콩 밭: ${NM(x.b.id)}을(를) 복제해 손에 넣었습니다.`, `Pea Garden: a copy of ${NM(x.b.id)} was added to the hand.`); } },
-  carson: { ko: '상대 생명 개체 공격력 −500.', en: 'Enemy Life entities lose 500 ATK.', oatk: (o, b) => tOf(b) === 'life' ? -500 : 0 },
-  einstein: { ko: '상대 개체의 공격력과 수비력이 뒤바뀐다.', en: 'Enemy entities have their ATK and DEF swapped.' },
-  harari: { ko: '내 문명 개체 공격력 +500.', en: 'Your Civilization entities gain 500 ATK.', atk: (p, b) => tOf(b) === 'civ' ? 500 : 0 },
-  mead: { ko: '펼칠 때 LP 1500 회복.', en: 'On expansion, gain 1500 LP.', run: async p => heal(p, 1500) },
-  leakey: { ko: '펼칠 때 버림 더미에서 공격력이 가장 높은 생명 개체 1장을 불러낸다.', en: 'On expansion, summon the highest-ATK Life entity from your discard pile.',
-    run: async p => callOut(p, 'gy', id => D(id).t === 'life', tt('인류의 요람', 'Cradle of Humankind')) },
-  sagan: { ko: '영역 동안 내가 받는 피해가 절반이 된다.', en: 'While the domain lasts, damage you take is halved.' },
-  avogadro: { ko: '펼칠 때 카드 2장을 뽑는다.', en: 'On expansion, draw 2 cards.', run: async p => draw(p, 2) },
-  boyle: { ko: '내 수비 표시 개체 수비력 +800.', en: 'Your Defense-position entities gain 800 DEF.', def: (p, b) => b.pos === 'def' ? 800 : 0 },
-  charles: { ko: '내 원자·분자 개체 공격력 +600.', en: 'Your Atom/Molecule entities gain 600 ATK.', atk: (p, b) => tOf(b) === 'mol' ? 600 : 0 },
-  pauling: { ko: '내 개체 수비력 +500 (수소 결합).', en: 'Your entities gain 500 DEF (hydrogen bonds).', def: () => 500 },
-  lavoisier: { ko: '펼칠 때 내 버림 더미 카드 1장마다 LP 200 회복 (질량은 사라지지 않는다).', en: 'On expansion, gain 200 LP per card in your discard pile (mass is never lost).', run: async p => heal(p, 200 * P(p).gy.length) },
-  franklin: { ko: '펼칠 때 상대의 뒷면 법칙·사건 카드 1장을 파괴한다.', en: 'On expansion, destroy 1 of your opponent\'s face-down Law/Event cards.', run: async p => { zapSet(opp(p), tt('사진 51', 'Photo 51')); } },
-  oparin: { ko: '펼칠 때 덱에서 레벨 3 이하 생명 개체 1장(공격력 최고)을 불러낸다.', en: 'On expansion, summon the highest-ATK Level 3 or lower Life entity from your deck.',
-    run: async p => callOut(p, 'deck', id => D(id).t === 'life' && D(id).lv <= 3, tt('원시 수프', 'Primordial Soup')) },
-  mendeleev: { ko: '펼칠 때 덱에서 공격력이 가장 높은 원자·분자 카드 1장을 손에 넣는다.', en: 'On expansion, add the highest-ATK Atom/Molecule card from your deck to your hand.',
-    run: async p => { takeBest(p, 'deck', id => D(id).t === 'mol', tt('주기율의 성전', 'Temple of Periods')); } },
-  miller: { ko: '펼칠 때 상대 앞면 개체 모두 공격력 −300 (영구).', en: 'On expansion, all enemy face-up entities permanently lose 300 ATK.',
-    run: async p => { const o = opp(p); faceUp(o).forEach(x => { x.b.ba = (x.b.ba || 0) - 300; floatAt(slotEl(o, 'B', x.z), '−300', 'dmg'); }); } },
-  payne: { ko: '내 별 개체 공격력 +500.', en: 'Your star entities gain 500 ATK.', atk: (p, b) => isStar(b.id) ? 500 : 0 },
-  leavitt: { ko: '펼칠 때 상대 앞면 개체 중 레벨이 가장 높은 1장의 공격력 −1000 (영구).', en: 'On expansion, the highest-Level enemy face-up entity permanently loses 1000 ATK.',
-    run: async p => { const o = opp(p), x = faceUp(o).sort((a, b) => D(b.b.id).lv - D(a.b.id).lv)[0]; if (!x) return; x.b.ba = (x.b.ba || 0) - 1000; floatAt(slotEl(o, 'B', x.z), '−1000', 'dmg'); log(`표준 촛불의 회랑: ${NM(x.b.id)} 공격력 −1000`, `Hall of Candles: ${NM(x.b.id)} −1000 ATK`); } },
-  margulis: { ko: '내 개체 공격력 +200 × (내 다른 개체 수).', en: 'Your entities gain 200 ATK for each other entity you control.', atk: p => 200 * Math.max(0, bodiesOf(p).length - 1) },
-  goodall: { ko: '내 생명 개체 수비력 +600.', en: 'Your Life entities gain 600 DEF.', def: (p, b) => tOf(b) === 'life' ? 600 : 0 },
-  diamond: { ko: '펼칠 때 레벨 3 이하인 상대 앞면 생명 개체를 모두 파괴한다 (균).', en: 'On expansion, destroy every enemy face-up Life entity of Level 3 or lower (germs).',
-    run: async p => { const o = opp(p); for (const x of faceUp(o).filter(x => D(x.b.id).t === 'life' && D(x.b.id).lv <= 3)) if (!G.over && P(o).B[x.z] === x.b) await destroy(o, x.z, 'effect'); } },
-  kardashev: { ko: '펼칠 때 내 앞면 별 개체 1장마다 상대에게 600 피해 (다이슨 구).', en: 'On expansion, deal 600 damage per face-up star entity you control (Dyson sphere).',
-    run: async p => { const n = faceUp(p).filter(x => isStar(x.b.id)).length; if (n) hurt(opp(p), 600 * n, ['다이슨 구', 'Dyson Sphere']); } },
+  galileo: { ko: '매 턴 시작마다 덱에서 공격력이 가장 높은 천체 카드 1장을 손에 넣는다 (새로운 발견).', en: 'At the start of every turn, add the highest-ATK Celestial card from your deck to your hand (a new discovery).', pulse: async p => { takeBest(p, 'deck', id => D(id).t === 'cel', tt('별의 전령', 'Starry Messenger')); } },
+  kepler: { ko: '매 턴 시작마다 내 천체 개체 공격력 +300 (영구, 누적).', en: 'At the start of every turn, your Celestial entities permanently gain 300 ATK (stacking).', pulse: async p => buff(p, cel, 300, 0) },
+  newton: { ko: '매 턴 시작마다 상대 앞면 개체 중 공격력이 가장 높은 1장을 끌어당겨 공격력 −600 (영구).', en: 'At the start of every turn, pull down the strongest enemy face-up entity: −600 ATK (permanent).', pulse: async p => { const o = opp(p), x = topAtk(o); if (x) { x.b.ba = (x.b.ba || 0) - 600; floatAt(slotEl(o, 'B', x.z), '−600', 'dmg'); log(`만유인력의 장: ${NM(x.b.id)} 공격력 −600`, `Field of Gravitation: ${NM(x.b.id)} −600 ATK`); } } },
+  hubble: { ko: '매 턴 시작마다 상대 앞면 개체 중 공격력이 가장 높은 1장을 손으로 밀어낸다.', en: 'At the start of every turn, push your opponent\'s highest-ATK face-up entity back to their hand.',
+    pulse: async p => { const o = opp(p), x = topAtk(o); if (!x) return; P(o).B[x.z] = null; x.b.under.forEach(c => P(o).gy.push(c)); P(o).hand.push({ u: x.b.u, id: x.b.id }); log(`팽창하는 우주: ${NM(x.b.id)}이(가) 손으로 밀려났습니다.`, `Expanding Universe: ${NM(x.b.id)} is pushed back to the hand.`); } },
+  chandra: { ko: '매 턴 시작마다 공격력 2500 이상인 상대 앞면 개체 중 가장 강한 1장이 무너진다 (파괴).', en: 'At the start of every turn, the strongest enemy face-up entity with 2500+ ATK collapses (destroyed).',
+    pulse: async p => { const o = opp(p), x = topAtk(o); if (x && atkOf(o, x.b) >= 2500) { log(`찬드라세카르 한계: ${NM(x.b.id)} 붕괴`, `Chandrasekhar Limit: ${NM(x.b.id)} collapses`); await destroy(o, x.z, 'effect'); } } },
+  rubin: { ko: '매 턴 시작마다 내 개체 모두 공격력·수비력 +200 (영구, 누적).', en: 'At the start of every turn, all your entities permanently gain 200 ATK and DEF (stacking).', pulse: async p => buff(p, () => true, 200, 200) },
+  hawking: { ko: '매 턴 시작마다 상대 필드의 개체 1장당 상대에게 300 피해 (호킹 복사).', en: 'At the start of every turn, deal 300 damage per entity on your opponent\'s field (Hawking radiation).', pulse: async p => { const o = opp(p), n = bodiesOf(o).length; if (n) hurt(o, 300 * n, ['호킹 복사', 'Hawking radiation']); } },
+  darwin: { ko: '매 턴 시작마다 상대 앞면 개체 중 공격력이 가장 낮은 1장이 도태된다 (파괴).', en: 'At the start of every turn, your opponent\'s weakest face-up entity is selected out (destroyed).',
+    pulse: async p => { const o = opp(p), x = faceUp(o).sort((a, b) => atkOf(o, a.b) - atkOf(o, b.b))[0]; if (x) { log(`생명의 나무: ${NM(x.b.id)}이(가) 도태됩니다.`, `Tree of Life: ${NM(x.b.id)} is selected out.`); await destroy(o, x.z, 'effect'); } } },
+  mendel: { ko: '매 턴 시작마다 내 필드에서 공격력이 가장 높은 개체를 1장 복제해 손에 넣는다.', en: 'At the start of every turn, add a copy of your highest-ATK entity to your hand.',
+    pulse: async p => { const x = topAtk(p); if (!x) return; P(p).hand.push(mkInst(x.b.id)); log(`완두콩 밭: ${NM(x.b.id)}을(를) 복제해 손에 넣었습니다.`, `Pea Garden: a copy of ${NM(x.b.id)} was added to the hand.`); } },
+  carson: { ko: '매 턴 시작마다 상대 생명 개체 모두 공격력 −400 (영구).', en: 'At the start of every turn, all enemy Life entities permanently lose 400 ATK.', pulse: async p => buff(opp(p), b => tOf(b) === 'life', -400, 0) },
+  einstein: { ko: '매 턴 시작마다 상대 앞면 개체의 공격력과 수비력이 뒤바뀐다 (다시 펼치면 또 뒤바뀐다).', en: 'At the start of every turn, enemy face-up entities have their ATK and DEF swapped (and swapped back the next time).',
+    pulse: async p => { const o = opp(p); faceUp(o).forEach(x => { x.b.swap = !x.b.swap; floatAt(slotEl(o, 'B', x.z), '⇄', 'info'); }); log('휘어진 시공간: 상대 개체의 공격력과 수비력이 뒤바뀌었습니다.', 'Curved Spacetime: enemy ATK and DEF are swapped.'); } },
+  harari: { ko: '매 턴 시작마다 카드 1장을 뽑고, 내 문명 개체 공격력 +300 (영구).', en: 'At the start of every turn, draw 1 card and your Civilization entities permanently gain 300 ATK.', pulse: async p => { draw(p, 1); buff(p, b => tOf(b) === 'civ', 300, 0); } },
+  mead: { ko: '매 턴 시작마다 LP 1000 회복.', en: 'At the start of every turn, gain 1000 LP.', pulse: async p => heal(p, 1000) },
+  leakey: { ko: '매 턴 시작마다 버림 더미에서 공격력이 가장 높은 생명 개체 1장을 불러낸다.', en: 'At the start of every turn, summon the highest-ATK Life entity from your discard pile.', pulse: async p => callOut(p, 'gy', id => D(id).t === 'life', tt('인류의 요람', 'Cradle of Humankind')) },
+  sagan: { ko: '영역 동안 내가 받는 피해가 절반. 매 턴 시작마다 LP 500 회복.', en: 'While the domain lasts, damage you take is halved, and you gain 500 LP at the start of every turn.', pulse: async p => heal(p, 500) },
+  avogadro: { ko: '매 턴 시작마다 카드 1장을 뽑는다.', en: 'At the start of every turn, draw 1 card.', pulse: async p => draw(p, 1) },
+  boyle: { ko: '매 턴 시작마다 상대 공격 표시 개체를 모두 수비 표시로 짓누른다.', en: 'At the start of every turn, crush every enemy Attack-position entity into Defense position.', pulse: async p => { const o = opp(p); faceUp(o).filter(x => x.b.pos === 'atk').forEach(x => { x.b.pos = 'def'; floatAt(slotEl(o, 'B', x.z), tt('수비', 'DEF'), 'info'); }); } },
+  charles: { ko: '매 턴 시작마다 내 원자·분자 개체 공격력 +500 (영구, 누적).', en: 'At the start of every turn, your Atom/Molecule entities permanently gain 500 ATK (stacking).', pulse: async p => buff(p, b => tOf(b) === 'mol', 500, 0) },
+  pauling: { ko: '매 턴 시작마다 내 개체 모두 수비력 +400 (영구, 누적).', en: 'At the start of every turn, all your entities permanently gain 400 DEF (stacking).', pulse: async p => buff(p, () => true, 0, 400) },
+  lavoisier: { ko: '매 턴 시작마다 내 버림 더미 카드 1장당 LP 150 회복 (질량은 사라지지 않는다).', en: 'At the start of every turn, gain 150 LP per card in your discard pile (mass is never lost).', pulse: async p => heal(p, 150 * P(p).gy.length) },
+  franklin: { ko: '매 턴 시작마다 상대의 뒷면 법칙·사건 카드 1장을 파괴한다.', en: 'At the start of every turn, destroy 1 of your opponent\'s face-down Law/Event cards.', pulse: async p => { zapSet(opp(p), tt('사진 51', 'Photo 51')); } },
+  oparin: { ko: '매 턴 시작마다 덱에서 레벨 3 이하 생명 개체 1장(공격력 최고)을 불러낸다.', en: 'At the start of every turn, summon the highest-ATK Level 3 or lower Life entity from your deck.', pulse: async p => callOut(p, 'deck', id => D(id).t === 'life' && D(id).lv <= 3, tt('원시 수프', 'Primordial Soup')) },
+  mendeleev: { ko: '매 턴 시작마다 덱에서 공격력이 가장 높은 원자·분자 카드 1장을 손에 넣는다.', en: 'At the start of every turn, add the highest-ATK Atom/Molecule card from your deck to your hand.', pulse: async p => { takeBest(p, 'deck', id => D(id).t === 'mol', tt('주기율의 성전', 'Temple of Periods')); } },
+  miller: { ko: '매 턴 시작마다 번개가 쳐서 상대 앞면 개체 모두 공격력 −300 (영구).', en: 'At the start of every turn, lightning strikes: all enemy face-up entities permanently lose 300 ATK.', pulse: async p => buff(opp(p), () => true, -300, 0) },
+  payne: { ko: '매 턴 시작마다 내 별 개체 공격력 +400 (영구, 누적).', en: 'At the start of every turn, your star entities permanently gain 400 ATK (stacking).', pulse: async p => buff(p, b => isStar(b.id), 400, 0) },
+  leavitt: { ko: '매 턴 시작마다 상대 앞면 개체 중 레벨이 가장 높은 1장 공격력 −800 (영구).', en: 'At the start of every turn, the highest-Level enemy face-up entity permanently loses 800 ATK.',
+    pulse: async p => { const o = opp(p), x = faceUp(o).sort((a, b) => D(b.b.id).lv - D(a.b.id).lv)[0]; if (!x) return; x.b.ba = (x.b.ba || 0) - 800; floatAt(slotEl(o, 'B', x.z), '−800', 'dmg'); log(`표준 촛불의 회랑: ${NM(x.b.id)} 공격력 −800`, `Hall of Candles: ${NM(x.b.id)} −800 ATK`); } },
+  margulis: { ko: '매 턴 시작마다 내 개체 1장당 LP 300 회복.', en: 'At the start of every turn, gain 300 LP per entity you control.', pulse: async p => heal(p, 300 * bodiesOf(p).length) },
+  goodall: { ko: '매 턴 시작마다 내 생명 개체 공격력·수비력 +300 (영구, 누적).', en: 'At the start of every turn, your Life entities permanently gain 300 ATK and DEF (stacking).', pulse: async p => buff(p, b => tOf(b) === 'life', 300, 300) },
+  diamond: { ko: '매 턴 시작마다 레벨 3 이하인 상대 앞면 생명 개체를 모두 파괴한다 (균).', en: 'At the start of every turn, destroy every enemy face-up Life entity of Level 3 or lower (germs).',
+    pulse: async p => { const o = opp(p); for (const x of faceUp(o).filter(x => D(x.b.id).t === 'life' && D(x.b.id).lv <= 3)) if (!G.over && P(o).B[x.z] === x.b) await destroy(o, x.z, 'effect'); } },
+  kardashev: { ko: '매 턴 시작마다 내 앞면 별 개체 1장당 상대에게 500 피해 (다이슨 구).', en: 'At the start of every turn, deal 500 damage per face-up star entity you control (Dyson sphere).', pulse: async p => { const n = faceUp(p).filter(x => isStar(x.b.id)).length; if (n) hurt(opp(p), 500 * n, ['다이슨 구', 'Dyson Sphere']); } },
 };
+// 영역의 맥박: 매 턴 시작에 펼쳐진(상쇄되지 않은) 영역의 효과가 터진다
+async function domPulse() {
+  if (!domMode() || G.over) return;
+  for (const q of [G.cur, opp(G.cur)]) { const d = G.dom[q], fx = d && DOM_FX[d.sci]; if (!fx || !fx.pulse || !domOn(q) || G.turn <= d.t0 || G.over) continue;
+    const an = domArt(d.sci); log(`「${an[0]}」: ${fx.ko}`, `"${an[1]}": ${fx.en}`); floatAt(lpEl(q), an[L === 'en' ? 1 : 0], 'info');
+    await fx.pulse(q); render(); await wait(600); }
+}
 const domSci = q => domOn(q) ? G.dom[q].sci : null;
 // 영역이 개체 수치에 주는 변화 (상대 영역의 약화 포함)
 function domStat(p, b, k) { if (!domMode() || !G.dom) return 0; let v = 0;
   const a = DOM_FX[domSci(p)], z = DOM_FX[domSci(opp(p))];
   if (a && a[k]) v += a[k](p, b); if (z && z['o' + k]) v += z['o' + k](p, b); return v; }
-const domSwap = p => domSci(opp(p)) === 'einstein';
 const domArt = id => DOM_ART[id] || ['과학의 영역', 'Domain of Science', '<circle cx="50" cy="50" r="30"/>'];
 // 영역 그림: 큰 상징 하나 + 같은 상징의 작은 무늬. 펼친 쪽(아래/위) 끝에서 원형으로 퍼진다
 function domSVG(id, k) {
@@ -2685,7 +2689,7 @@ function atkOf(p, b) { const a = atkRaw(p, b); return P(p).sci === 'yisunsin' ? 
 // 충무공(이순신): 공격력과 수비력 중 높은 쪽으로 싸운다
 function defOf(p, b) { const d = defRaw(p, b); return P(p).sci === 'yisunsin' ? Math.max(d, atkRaw(p, b)) : d; }
 function atkRaw(p, b) {
-  const c = D(b.id), bs = baseAD(b); let v = (b.res >= G.turn ? Math.max(...bs) : !!b.swap !== domSwap(p) ? bs[1] : bs[0]) + (b.ba || 0) + (b.ta || 0) - 500 * (b.rush || 0);
+  const c = D(b.id), bs = baseAD(b); let v = (b.res >= G.turn ? Math.max(...bs) : b.swap ? bs[1] : bs[0]) + (b.ba || 0) + (b.ta || 0) - 500 * (b.rush || 0);
   if (b.lead >= G.turn) v += b.leadV || 0;
   const E = curEra(); if (E && E.atk) v += E.atk(c);
   if (c.t === 'life') v += 300 * countUp(p, 'sun', 1);
@@ -2716,7 +2720,7 @@ function atkRaw(p, b) {
   return Math.max(0, v);
 }
 function defRaw(p, b) {
-  const c = D(b.id), bs = baseAD(b); let v = (b.res >= G.turn ? Math.max(...bs) : !!b.swap !== domSwap(p) ? bs[0] : bs[1]) + (b.bd || 0) - 300 * (b.rush || 0);
+  const c = D(b.id), bs = baseAD(b); let v = (b.res >= G.turn ? Math.max(...bs) : b.swap ? bs[0] : bs[1]) + (b.bd || 0) - 300 * (b.rush || 0);
   if (b.lead >= G.turn) v += b.leadV || 0;
   { const E = curEra(); if (E && E.def) v += E.def(c); }
   if (c.t === 'life') v += 300 * countUp(p, 'coral') + 300 * countUp(p, 'water');
@@ -2833,14 +2837,13 @@ async function deployDomain(p) {
   } else {
     log(`영역전개! ${me.name}: ${h.ko[0]}의 「${an[0]}」 (내 다음 턴이 끝날 때까지)`, `Domain Expansion! ${me.name}: ${h.en[0]}'s "${an[1]}" (until the end of their next turn)`);
     domCancel(o); render(); banner(tt('영역전개', 'Domain Expansion'), `${h[L][0]} · ${an[L === 'en' ? 1 : 0]}`);
-    const fx = DOM_FX[me.sci]; if (fx) { log(`「${an[0]}」 고유 효과: ${fx.ko}`, `"${an[1]}" effect: ${fx.en}`); await wait(700); if (fx.run && !G.over) await fx.run(p); if (fx.turn) fx.turn(p); }
+    const fx = DOM_FX[me.sci]; if (fx) log(`「${an[0]}」 고유 효과: ${fx.ko}`, `"${an[1]}" effect: ${fx.en}`);
   }
   await wait(1100); render();
 }
 // 턴이 시작될 때: 끝난 영역을 걷고 봉인을 건다 / 봉인이 끝나면 과학자를 되돌린다
 function domTick() {
   if (!domMode()) return;
-  { const fx = DOM_FX[domSci(G.cur)]; if (fx && fx.turn) fx.turn(G.cur); }
   for (const q of [0, 1]) { const d = G.dom[q], me = P(q); if (!d) continue;
     if (G.turn === d.end + 1 && !me.sciSeal && me.sci) { me.sciSeal = me.sci; me.sci = null;
       log(`${me.name}의 영역 「${domArt(d.sci)[0]}」이(가) 걷혔습니다. ${me.name}의 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인됩니다.`, `${me.name}'s domain "${domArt(d.sci)[1]}" fades. ${me.name}'s scientist passive and skill are sealed for their next 2 turns.`); }
@@ -3611,6 +3614,7 @@ async function startTurn() {
   me.sumLeft = 1 + (E.sum || 0);
   me.B.forEach(b => { if (b) { b.att = 0; b.pc = false; b.evo = false; b.ta = 0; b.dir = false; b.dirH = false; b.xa = 0; } });
   njCheck(); domTick();
+  await domPulse(); if (G.over) return;
   if (me.cd > 0 && !me.dot) me.cd--; // 세이건의 창백한 푸른 점이 이어지는 동안 쿨타임이 멈춘다
   const e0 = eraOf(G.turn - 1), e1 = eraOf(G.turn);
   if (!G.fc || G.fc.t !== G.turn) rollNext(G.turn);
@@ -5111,7 +5115,7 @@ $('board').addEventListener('click', e => {
 
 renderTitle();
 if (!FAST) warmPics();
-if (QS.has('debug')) window.__dbg = { get G() { return G; }, FLUX, ERA_POOL, startTurn, get SNAPB() { return SNAPB; }, snapSound, attackTargets, proxySummon, CARDS, PRESETS, deckCount, deckPow, deckOK, nukeMAD, proxyReady, proxyIdx, coldAsk, inheritOpts, ENTER_SRC, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode, startReplay, loadRecs, canAttack, hurt, heal, SCI_BY, skillReady, directMode, OPS_dom: p => deployDomain(p), domTick, DOM_ART };
+if (QS.has('debug')) window.__dbg = { get G() { return G; }, FLUX, ERA_POOL, startTurn, get SNAPB() { return SNAPB; }, snapSound, attackTargets, proxySummon, CARDS, PRESETS, deckCount, deckPow, deckOK, nukeMAD, proxyReady, proxyIdx, coldAsk, inheritOpts, ENTER_SRC, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode, startReplay, loadRecs, canAttack, hurt, heal, SCI_BY, skillReady, directMode, OPS_dom: p => deployDomain(p), domTick, DOM_ART, domPulse };
 
 /* 자동 시험: ?autotest=N 이면 컴퓨터끼리 N판을 빠르게 두고 결과를 남긴다 */
 if (FAST) {
