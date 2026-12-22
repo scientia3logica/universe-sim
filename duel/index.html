@@ -540,7 +540,7 @@ const RAW = [
  ['squid','life',4,1800,1200,['squid','#ff7a7a'],null,'', '대왕오징어','① 등장하면 상대 공격 표시 개체 중 공격력 최고 1장의 공격력이 이번 턴 1000 내려간다. ② 내 필드에 고래나 해파리가 있으면 대신 영구히 내려간다 (심해의 싸움).','Giant Squid','① When it appears: your opponent\'s highest-ATK Attack-position entity loses 1000 ATK this turn. ② If you control a Whale or a Jellyfish, it loses it permanently instead (a deep-sea fight).'],
  // 문명
  ['agri','civ',5,2200,1900,['agri','#e8c860'],'sapiens','', '농경 문명','지적 생명이나 원시 문명에서 진화한다. ① 내 턴이 끝날 때 손패가 3장 이하면 1장 뽑는다 (남는 식량). ② 진화로 등장하면 내 버림 더미에서 생명 카드 1장(공격력 최고)을 손에 넣는다 (가축화).','Agrarian Civilization','Evolves from a Sapient Species or a Primitive Civilization. ① At the end of your turn, if you hold 3 or fewer cards: draw 1 card (food surplus). ② When it appears by Evolution: add the highest-ATK Life card from your discard pile to your hand (domestication).'],
- ['city','civ',6,2400,2000,['city','#e0b070'],'agri','', '도시 국가','농경 문명에서 진화한다. 등장하면 버림 더미의 법칙 카드 1장을 손에 넣는다 (문자의 발명으로 지식이 기록되어 남는다). 「직접민주주의」: 내 앞면 개체 1장(자신 포함)마다 공격력 +300: 시민 모두가 한 표씩 보탠다.','City-State','Evolves from an Agricultural Civilization. When it appears: add 1 Law card from your discard pile to your hand (writing is invented, and knowledge is kept). "Direct Democracy": gains 300 ATK for each face-up entity you control, itself included: every citizen casts a vote.'],
+ ['city','civ',6,2400,2000,['city','#e0b070'],'agri','', '도시 국가','농경 문명에서 진화한다. 「직접민주주의」: 이 개체는 공격할 수 없다. 내 필드의 개체 수가 상대보다 많으면, 공격 기회를 써서 필드의 개체 1장을 골라 그 효과 1개를 삭제할 수 있다.','City-State','Evolves from an Agricultural Civilization. "Direct Democracy": this entity cannot attack. While you control more entities than your opponent, you may use its attack to choose an entity on the field and delete 1 of its effects.'],
  ['indus','civ',6,2600,1800,['indus','#d0d0d0'],'agri','', '산업 문명','진화로 등장하면 상대에게 500 피해, 그리고 양쪽 생명 개체 모두 공격력이 영구히 400 내려간다(내 것도, 오염). 내 턴이 끝날 때 LP 100을 잃는다.','Industrial Civilization','When it appears by Evolution: deal 500 damage to your opponent, and every Life entity on both sides permanently loses 400 ATK (yours too, pollution). At the end of your turn: lose 100 LP.'],
  ['space','civ',8,3200,2600,['space','#9fd8ff'],'indus','', '우주 문명','① 내 턴 2번에 한 번(쓰고 나면 다음 내 턴은 쉰다), 이 카드의 공격 대신 필드의 앞면 천체 개체 1장(어느 쪽이든)을 같은 레벨의 다른 천체로 바꾼다. 붙어 있던 강화·약화는 사라지고, 바뀐 천체의 등장 효과는 발동하지 않는다. ② 진화로 등장하면 상대의 뒷면 법칙·사건 카드 1장(무작위)을 파괴한다 (궤도 정찰).','Spacefaring Civilization','① Once every 2 of your turns (after using it, skip your next turn), instead of attacking with this card: turn 1 face-up Celestial entity on the field (either side) into a different Celestial of the same Level. Its boosts and penalties are lost, and the new Celestial\'s appear effect does not activate. ② When it appears by Evolution: destroy 1 random face-down Law/Event card of your opponent (orbital reconnaissance).'],
  ['ftl','civ',10,3800,3000,['ftl','#7fe8ff'],'space','evo', '초광속 문명','우주 문명에서만 진화한다. ① 상대 개체가 있어도 직접 공격할 수 있다. ② 직접 공격으로 피해를 주면 카드 1장을 뽑는다.','FTL Civilization','Can only appear by Evolution from a Spacefaring Civilization. ① Can attack directly even if your opponent has entities. ② When it deals damage with a direct attack: draw 1 card.'],
@@ -603,7 +603,7 @@ const ALTFROM = { agri: ['tribe'] };
 const NOKEEP = {};
 const MUSTRUN = { truman: 1 }; // 진화 효과가 아니라 카드 자체의 설정(시뮬레이션 횟수)이라 언제나 발동
 // n: 효과 번호(①=1). 계승으로 특정 효과 하나만 보유했으면 그 번호의 효과만 인정한다
-const hasFx = (b, id, n) => b.id === id || (b.inh === id && (!n || !b.inhN || b.inhN === n));
+const hasFx = (b, id, n) => (b.id === id && !b.mute) || (b.inh === id && (!n || !b.inhN || b.inhN === n));
 RAW.forEach(r => { CARDS[r[0]] = { id: r[0], t: r[1], lv: r[2], a: r[3], d: r[4], art: r[5], from: r[6], tag: r[7], ko: [r[8], r[9]], en: [r[10], r[11]] }; });
 const D = id => CARDS[id];
 /* 카드 파워(n.x): 카드의 힘이 아니라 판에 미치는 영향력. 소환 조건(응축·진화 전용·결합 재료)이나 발동 조건이 까다로울수록 같은 힘이라도 낮게 매긴다. 덱은 파워 합계로 제한한다. */
@@ -2760,7 +2760,6 @@ function atkRaw(p, b) {
   if (isStar(b.id)) v -= 300 * countUp(opp(p), 'ozone');
   if (hasFx(b, 'gold')) v += Math.max(0, -(b.ba || 0)) + Math.max(0, -(b.ta || 0)); // 귀금속: 내려간 만큼 되돌린다
   if (hasFx(b, 'globular')) v += 300 * Math.min(3, P(p).B.filter(x => x && x !== b && !x.down && D(x.id).t === 'cel').length);
-  if (hasFx(b, 'city')) v += 300 * faceUp(p).length; // 직접민주주의: 시민(내 앞면 개체) 모두가 한 표씩
   if (hasFx(b, 'ant')) v += 400 * P(p).B.filter(x => x && x !== b && !x.down && hasFx(x, 'ant')).length;
   if (hasFx(b, 'rocky') && hasUp(p, 'trappist')) v += 800;
   if (hasFx(b, 'rogue') || hasFx(b, 'gasgiant') || hasFx(b, 'rocky')) v += 400 * countUp(p, 'moon');
@@ -3042,7 +3041,6 @@ async function enter(p, z, how, asId) {
     case 'ammonia': fetchTo(p, 'soup'); break;
     case 'dna': takeBest(p, 'deck', id => D(id).t === 'life' && D(id).lv <= 4, NM('dna')); break;
     case 'hotjup': hurt(o, 400, ['뜨거운 목성', 'Hot Jupiter']); break;
-    case 'city': if (!takeBest(p, 'gy', id => D(id).t === 'law', NM('city'))) log('도시 국가: 버림 더미에 법칙 카드가 없습니다.', 'City-State: no Law card in your discard pile.'); break;
     case 'xciv': if (E) draw(p, 1); break;
     case 'empire': { let k = 0; const n = await wipe(x => x.b !== b, NM('empire'), (q) => { if (q === o) k++; }); if (k) hurt(o, 500 * k, ['은하 통일', 'galactic unification']); break; }
     case 'dyson': { const n = await wipe(x => x.b !== b && !x.b.down && isStar(x.b.id), NM('dyson')); if (n) hurt(o, 500 * n, ['다이슨 구', 'Dyson Sphere']); break; }
@@ -3471,6 +3469,7 @@ function setEvent(p, hi) { const me = P(p), inst = me.hand.splice(hi, 1)[0], z =
 function maxAtt(b) { return 1 + (b.xa || 0); }
 function canAttack(p, z) {
   const b = P(p).B[z];
+  if (b && hasFx(b, 'city')) return false; // 직접민주주의: 공격할 수 없다
   return b && !b.down && b.pos === 'atk' && b.att < maxAtt(b) && G.turn > 1 && !G.noBattle && G.cur === p && !(G.truce >= G.turn);
 }
 function attackTargets(p, z) {
@@ -3622,6 +3621,18 @@ function terraPick(p, q, b) { // 컴퓨터: 상대 것은 가장 약하게, 내 
   return terraIds(b.id).reduce((m, id) => (q === p ? key(id) > key(m) : key(id) < key(m)) ? id : m, terraIds(b.id)[0]);
 }
 function terraGain(p, q, b) { const id = terraPick(p, q, b), v0 = q === p ? valueOf(q, b) : -valueOf(q, b); const old = b.id; const keep = [b.ba, b.bd, b.ta, b.fa, b.fd]; b.id = id; b.ba = b.bd = b.ta = 0; b.fa = b.fd = 0; const v1 = q === p ? valueOf(q, b) : -valueOf(q, b); b.id = old; [b.ba, b.bd, b.ta, b.fa, b.fd] = keep; return v1 - v0; }
+// 직접민주주의(도시 국가): 내 개체 수가 상대보다 많을 때 공격 기회를 써서, 고른 개체의 효과 1개를 지운다
+const demoTargets = (p, z) => [0, 1].flatMap(q => faceUp(q).filter(x => !(q === p && x.z === z) && (!x.b.mute || x.b.inh)).map(x => [q, 'B', x.z]));
+const demoReady = (p, z) => { const b = P(p).B[z]; return !!b && !b.down && hasFx(b, 'city') && G.cur === p && G.turn > 1 && !G.noBattle && b.att < maxAtt(b) && bodiesOf(p).length > bodiesOf(opp(p)).length && demoTargets(p, z).length > 0; };
+async function demo(p, z, q, tz) {
+  await rpGate();
+  const a = P(p).B[z], t = P(q) && P(q).B[tz]; if (!a || !t || !demoReady(p, z)) return;
+  a.att = maxAtt(a);
+  let what; if (!t.mute) { t.mute = true; what = [NM(t.id), NM(t.id)]; } else { what = [NM(t.inh) + '(계승)', NM(t.inh) + ' (inherited)']; t.inh = null; }
+  floatAt(slotEl(q, 'B', tz), tt('효과 삭제', 'Effect deleted'), 'dmg'); banner(tt('직접민주주의', 'Direct Democracy'), tt('시민의 투표로 효과가 폐지됩니다', 'Abolished by a vote of the citizens'));
+  log(`직접민주주의: 투표로 ${NM(t.id)}의 효과 「${what[0]}」이(가) 삭제되었습니다.`, `Direct Democracy: by vote, ${NM(t.id)} loses its effect "${what[1]}".`);
+  render(); await wait(500);
+}
 async function terra(p, z, q, tz) {
   await rpGate();
   const a = P(p).B[z], t = P(q).B[tz]; if (!a || !t) return;
@@ -3873,6 +3884,7 @@ async function aiTurn(p) {
   await aiSkill(p, 'battle');
   if (G.over) return;
   await aiDomain(p);
+  for (const x of bodiesOf(p)) if (!G.over && demoReady(p, x.z)) { const t = demoTargets(p, x.z).filter(t => t[0] === o).sort((a, b) => valueOf(o, P(o).B[b[2]]) - valueOf(o, P(o).B[a[2]]))[0]; if (t) { await demo(p, x.z, t[0], t[2]); await step(); } }
   // 5) 전투
   for (let guard = 0; guard < 10 && !G.over && !G.noBattle; guard++) {
     const atks = bodiesOf(p).filter(x => canAttack(p, x.z)).sort((x, y) => atkOf(p, y.b) - atkOf(p, x.b));
@@ -4205,7 +4217,7 @@ function bodyHTML(p, b, z, mine) {
   if (!mine && red(p)) return cardHTML(b.id, { atk: '???', def: '???', cls: (b.pos === 'def' ? 'def' : '') + ' redsh' }) + (b.under.length ? `<span class="under">+${b.under.length}</span>` : '');
   const ready = mine && G.cur === p && !G.busy && !ctrl(p) && canAttack(p, z);
   const spent = G.cur === p && b.att >= maxAtt(b) && b.pos === 'atk';
-  return cardHTML(b.id, { atk: atkOf(p, b), def: defOf(p, b), cls: (b.pos === 'def' ? 'def' : '') + (ready ? ' ready' : '') + (spent ? ' spent' : '') }) + (b.under.length ? `<span class="under" title="${tt('진화 단계', 'Evolution stages')}">+${b.under.length}</span>` : '') + (b.rush ? `<span class="rush" title="${tt('급격한 진화', 'Rapid Evolution')}">${tt('급', 'R')}×${b.rush}</span>` : '') + (b.sim ? `<span class="rush sim" title="${tt('시뮬레이션 남은 턴', 'Simulation turns left')}">⏳${b.sim}</span>` : '');
+  return cardHTML(b.id, { atk: atkOf(p, b), def: defOf(p, b), cls: (b.pos === 'def' ? 'def' : '') + (ready ? ' ready' : '') + (spent ? ' spent' : '') }) + (b.under.length ? `<span class="under" title="${tt('진화 단계', 'Evolution stages')}">+${b.under.length}</span>` : '') + (b.mute ? `<span class="rush sim" style="top:auto;bottom:22%" title="${tt('직접민주주의로 효과 삭제됨', 'Effect deleted by Direct Democracy')}">${tt('무효', 'Void')}</span>` : '') + (b.rush ? `<span class="rush" title="${tt('급격한 진화', 'Rapid Evolution')}">${tt('급', 'R')}×${b.rush}</span>` : '') + (b.sim ? `<span class="rush sim" title="${tt('시뮬레이션 남은 턴', 'Simulation turns left')}">⏳${b.sim}</span>` : '');
 }
 
 /* ───────── 사람의 행동 ───────── */
@@ -4243,6 +4255,10 @@ function handActions(p, hi) {
 function bodyActions(p, z) {
   const b = P(p).B[z], A = [];
   if (!b || G.cur !== p || G.busy || G.over || ctrl(p)) return A;
+  if (!b.down && hasFx(b, 'city')) {
+    if (demoReady(p, z)) { const ts3 = demoTargets(p, z); A.push({ l: tt('직접민주주의 (공격 기회 사용, 개체의 효과 1개 삭제)', 'Direct Democracy (uses its attack: delete 1 effect of an entity)'), pri: 1, f: () => startPick({ tx: tt('효과를 지울 개체를 고르세요', 'Choose an entity whose effect to delete'), need: 1, raw: true, valid: (s2, k, z2) => ts3.some(t => t[0] === s2 && t[1] === k && t[2] === z2), done: zs => act(['demo', p, z, zs[0][0], zs[0][2]]) }) }); }
+    else A.push({ l: bodiesOf(p).length > bodiesOf(opp(p)).length ? tt('직접민주주의 (이번 턴은 쓸 수 없음)', 'Direct Democracy (not available this turn)') : tt('직접민주주의 (내 개체가 상대보다 많아야 함)', 'Direct Democracy (you need more entities than your opponent)'), dis: 1, f: () => {} });
+  }
   if (canAttack(p, z)) {
     const ts = attackTargets(p, z), dm = directMode(p, z);
     if (ts.length) A.push({ l: voidOn() ? tt('공격 (슈퍼보이드: 대상은 무작위)', 'Attack (Supervoid: random target)') : tt('공격 (대상 고르기)', 'Attack (choose target)'), pri: 1, f: () => startPick({ tx: tt('공격할 상대 개체를 고르세요', 'Choose an enemy entity to attack'), need: 1, valid: (s, k, zz) => s === opp(p) && k === 'B' && ts.includes(zz), done: zs => act(['atk', p, z, zs[0]]) }) });
@@ -4266,6 +4282,7 @@ const OPS = {
   set: async (p, hi) => setEvent(p, hi),
   atk: (p, z, tz) => attack(p, z, tz),
   pulse: (p, z) => pulse(p, z),
+  demo: (p, z, q, tz) => demo(p, z, q, tz),
   proxy: (p, hi) => proxySummon(p, hi),
   terra: (p, z, q, tz) => terra(p, z, q, tz),
   skill: (p, t) => useSkill(p, t || undefined),
@@ -5176,7 +5193,7 @@ $('board').addEventListener('click', e => {
 
 renderTitle();
 if (!FAST) warmPics();
-if (QS.has('debug')) window.__dbg = { get G() { return G; }, FLUX, ERA_POOL, startTurn, get SNAPB() { return SNAPB; }, snapSound, attackTargets, proxySummon, CARDS, PRESETS, deckCount, deckPow, deckOK, nukeMAD, proxyReady, proxyIdx, coldAsk, inheritOpts, ENTER_SRC, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode, startReplay, loadRecs, canAttack, hurt, heal, SCI_BY, skillReady, directMode, OPS_dom: p => deployDomain(p), domTick, DOM_ART, domPulse, domSVG };
+if (QS.has('debug')) window.__dbg = { get G() { return G; }, FLUX, ERA_POOL, startTurn, get SNAPB() { return SNAPB; }, snapSound, attackTargets, proxySummon, CARDS, PRESETS, deckCount, deckPow, deckOK, nukeMAD, proxyReady, proxyIdx, coldAsk, inheritOpts, ENTER_SRC, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode, startReplay, loadRecs, canAttack, hurt, heal, SCI_BY, skillReady, directMode, OPS_dom: p => deployDomain(p), OPS_demo: (p, z, q, tz) => demo(p, z, q, tz), domTick, DOM_ART, domPulse, domSVG };
 
 /* 자동 시험: ?autotest=N 이면 컴퓨터끼리 N판을 빠르게 두고 결과를 남긴다 */
 if (FAST) {
