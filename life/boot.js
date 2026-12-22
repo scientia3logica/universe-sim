@@ -14,7 +14,17 @@
   const sb=document.getElementById('hmSnd');if(sb)sb.onclick=()=>{SND.set('on',!SND.pref.on);sb.textContent=SND.pref.on?'🔊':'🔇';sb.setAttribute('aria-pressed',SND.pref.on);};document.getElementById('hmYes').onclick=()=>start(true);document.getElementById('hmNo').onclick=()=>start(false);
   document.documentElement.lang=lang;document.title=t.title;drawBg();}
  // 배경: 별빛 아래 자라는 세포들(장식)
- let raf=0;function drawBg(){const cv=document.getElementById('hmCv');if(!cv)return;const ctx=cv.getContext('2d');const d=Math.min(2,window.devicePixelRatio||1);
+ // 사이트에서는 슈퍼 홈의 자라나는 계통수(../home/art.js)를 크게 그린다. 글이 놓이는 가운데는 어둡게 눌러 준다
+ let artT=0,artSize=null;function drawTree(cv){const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(artSize)window.removeEventListener('resize',artSize);
+  const g=HOME_ART.tree(cv,(W,H)=>({cx:W/2,cy:H/2,R:Math.max(Math.min(W*0.47,H*0.92),H*0.47)}));
+  const shade=()=>{const x=cv.getContext('2d'),W=cv.clientWidth,H=cv.clientHeight;x.globalCompositeOperation='source-over';x.globalAlpha=1;x.save();x.translate(W/2,H/2);x.scale(W>H?Math.min(W*0.62,480):W*0.8,W>H?Math.min(H*0.6,450):H*0.52);
+   const s=x.createRadialGradient(0,0,0,0,0,1);s.addColorStop(0,'rgba(4,16,15,.9)');s.addColorStop(0.68,'rgba(4,16,15,.82)');s.addColorStop(1,'rgba(4,16,15,0)');x.fillStyle=s;x.fillRect(-1,-1,2,2);x.restore();};
+  const draw=()=>{g.draw(still?99:artT);shade();};
+  artSize=()=>{if(!cv.isConnected||home.hidden)return;g.size();draw();};window.addEventListener('resize',artSize);artSize();
+  cancelAnimationFrame(raf);let last=0;
+  const frame=n=>{if(window.SND)SND.tick();if(!still&&n-last>=30){artT+=Math.min(0.1,(n-last)/1000);last=n;draw();}raf=requestAnimationFrame(frame);};raf=requestAnimationFrame(frame);}
+ let raf=0;function drawBg(){const cv=document.getElementById('hmCv');if(!cv)return;if(window.HOME_ART){drawTree(cv);return;}const ctx=cv.getContext('2d');const d=Math.min(2,window.devicePixelRatio||1);
   const fit=()=>{cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;};fit();window.addEventListener('resize',fit);
   let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
   const stars=Array.from({length:160},()=>({x:rnd(),y:rnd(),r:rnd()*1.2+0.2,a:rnd()}));const cells=Array.from({length:26},()=>({x:rnd(),y:0.55+rnd()*0.45,r:6+rnd()*22,p:rnd()*6.28,h:140+rnd()*60}));

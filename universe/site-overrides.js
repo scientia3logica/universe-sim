@@ -127,3 +127,31 @@
   sync();
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 })();
+
+/* 시작 화면 배경: 슈퍼 홈의 회전하는 나선 은하(../home/art.js)를 화면 가득 크게 그린다. 시작 화면이 닫히면 멈춘다. */
+(function () {
+  'use strict';
+  var home = document.getElementById('home');
+  if (window.claude || !window.HOME_ART || !home || /[?&]grpView=1/.test(location.search)) return;
+  var st = document.createElement('style');
+  st.textContent = '#home{background:#03050b}#homeArt{position:absolute;inset:0;width:100%;height:100%;display:block}' +
+    '#home .hmCard{position:relative;background:rgba(7,10,20,.74);backdrop-filter:none;-webkit-backdrop-filter:none}';
+  document.head.appendChild(st);
+  var cv = document.createElement('canvas'); cv.id = 'homeArt'; cv.setAttribute('aria-hidden', 'true');
+  home.insertBefore(cv, home.firstChild);
+  var g = HOME_ART.galaxy(cv, function (W, H) { // 밝은 중심이 가운데 상자에 가리지 않게: 넓은 화면은 오른쪽 위, 세로 화면은 상자 아래
+    return W > H * 1.2 ? { cx: W * .87, cy: H * .27, R: Math.min(W * .62, H * .95) } : { cx: W * .56, cy: H * .885, R: Math.max(W * .72, H * .3) };
+  }, 5200);
+  var still = matchMedia('(prefers-reduced-motion:reduce)'), t = 0, last = 0, raf = 0;
+  function size() { if (home.hidden) return; g.size(); g.draw(t); }
+  function loop(n) {
+    if (home.hidden) { raf = 0; return; }
+    raf = requestAnimationFrame(loop);
+    if (still.matches || n - last < 30) return;
+    t += Math.min(.1, (n - last) / 1000); last = n; g.draw(t);
+  }
+  function wake() { if (!home.hidden && !raf) { size(); raf = requestAnimationFrame(loop); } }
+  addEventListener('resize', size);
+  new MutationObserver(wake).observe(home, { attributes: true, attributeFilter: ['hidden'] });
+  wake();
+})();

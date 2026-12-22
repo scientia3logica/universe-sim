@@ -10,6 +10,7 @@ Set the laws of physics yourself and watch one universe's life from the Big Bang
 ## 슈퍼 홈 (`index.html`)
 - 넓은 화면은 세로 3칸, 세로 화면은 가로 3줄. 칸 전체가 링크이고, 마우스를 올린 칸이 넓어집니다. 은하와 계통수는 캔버스로 그리고, 카드는 코스믹 듀얼 도감의 실제 카드 화면(`home/card-*-ko|en.webp`)입니다. 카드 이름이나 그림을 바꾸면 이 그림도 다시 찍습니다.
 - 언어는 `?lang=` → 생명 시뮬에서 고른 언어(`evo-lang`) → 브라우저 언어 순서로 정하고, 세 곳 모두에 `?lang=`으로 넘깁니다.
+- 은하와 계통수 그림은 `home/art.js` 하나를 슈퍼 홈, 우주 시뮬 시작 화면(`universe/site-overrides.js` 맨 끝), 생명 시뮬 시작 화면(`life/boot.js`의 `drawTree`)이 함께 씁니다. 아티팩트를 새 버전으로 바꿀 때 `universe/index.html`의 `site-overrides.js` 앞과 `life/index.html`의 `boot.js` 앞에 `<script src="../home/art.js"></script>`를 다시 넣습니다. '동작 줄이기' 설정에서는 멈춘 그림을 보여 줍니다.
 - 세 곳은 같은 출처라 브라우저 저장소를 그대로 함께 씁니다(우주 시뮬을 `universe/`로 옮겨도 저장된 설정 유지). 단체 실행의 옛 주소(`/?grpView=…`, `/?grpHost=…`)는 `universe/`로 넘깁니다.
 - 세 곳의 시작 화면과 위쪽 메뉴에 '⌂ 홈' 버튼이 있습니다. 서로 바로 오가는 버튼은 두지 않고(2026-12-23 삭제), 행성 값을 넘기는 '생명 시뮬로 가져가기'만 남겼습니다.
 - `update-sw.js`는 예전 서비스 워커를 지우는 파일이라 맨 위에 그대로 둡니다.
