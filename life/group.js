@@ -698,7 +698,7 @@
     ['n', '개체군 수', 'Populations', '지도 위 개체군(같은 유전형 무리)의 수', 'Number of populations (groups of the same genotype) on the map', 'n'],
     ['bio', '총 생물량', 'Total biomass', '모든 개체군의 생물량 합', 'Biomass summed over all populations', 'n'],
     ['T', '표면 기온 (°C)', 'Surface temperature (°C)', '행성 전체 평균 표면 온도', 'Global mean surface temperature', 'n'],
-    ['O2', '산소 분압', 'Oxygen (partial pressure)', '대기 산소. 0.01 bar를 넘으면 대산화 사건', 'Atmospheric oxygen. Above 0.01 bar counts as the Great Oxidation Event', 'p'],
+    ['O2', '산소 분압', 'Oxygen (partial pressure)', '대기 산소. 0.002 bar를 넘으면 대산화 사건', 'Atmospheric oxygen. Above 0.002 bar counts as the Great Oxidation Event', 'p'],
     ['CO2', '이산화탄소 분압', 'CO₂ (partial pressure)', '대표 온실기체이자 광합성 재료', 'Main greenhouse gas and the raw material of photosynthesis', 'p'],
     ['CH4', '메탄 분압', 'Methane (partial pressure)', '강한 온실기체. 산소가 늘면 파괴됨', 'Strong greenhouse gas, destroyed as oxygen rises', 'p'],
     ['P', '지표 기압 (bar)', 'Surface pressure (bar)', '모든 기체를 합친 총 기압', 'Total pressure of all gases', 'n'],

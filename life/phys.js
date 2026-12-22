@@ -1,0 +1,243 @@
+/* 생명 진화 시뮬 물리 모듈 (언어 공통). engine.js / engine.en.js 가 window.EVO_PHYS 로 쓴다.
+   ① 항성 진화: Hurley, Pols & Tout (2000, MNRAS 315, 543)의 SSE 맞춤식 + Tout 외 (1996, MNRAS 281, 257)의 영년 주계열식.
+      계수는 두 논문이 공표한 값. 질량·금속 함량·나이 → 광도·반지름·온도·수명.
+   ② 복사: HEXTOR(Blue Marble Space, MIT License, Haqq-Misra 외 2016·2022)의 복사-대류 계산표를 줄여서 넣은 것.
+      나가는 적외선(기압 9단 × CO2 8단 × 온도 19단)과 행성 반사율(지표 반사율에 대한 3계수 식, 원표와의 오차 0.003 이하).
+   ③ 기후: 위도 32칸 에너지 균형 모형(North 1975; Williams & Kasting 1997). 얼음-반사율 되먹임과 눈덩이 상태의 이력 현상이 저절로 나온다.
+      조석 고정 행성은 별을 바로 받는 점에서 잰 각도로 같은 식을 푼다.
+   Copyright (c) 2020 Blue Marble Space (HEXTOR tables): permission is granted under the MIT License, provided "as is" without warranty. */
+'use strict';
+(function(){
+const PH={};
+const clamp=(x,a,b)=>x<a?a:x>b?b:x,SB=5.670374e-8;PH.SB=SB;
+/* ---------- ① 항성 ---------- */
+const CO={xz:[0.3970417,-0.32913574,0.34776688,0.37470851,0.09011915,8.527626,-24.41225973,56.43597107,37.06152575,5.4562406,0.00025546,-0.00123461,-0.00023246,0.00045519,0.00016176,5.432889,-8.62157806,13.44202049,14.51584135,3.39793084,5.563579,-10.32345224,19.4432298,18.97361347,4.16903097,0.7886606,-2.90870942,6.54713531,4.05606657,0.53287322,0.00586685,-0.01704237,0.03872348,0.02570041,0.00383376,1.715359,0.62246212,-0.92557761,-1.16996966,-0.30631491,6.597788,-0.42450044,-12.13339427,-10.73509484,-2.51487077,10.08855,-7.11727086,-31.67119479,-24.24848322,-5.33608972,1.012495,0.3269969,-0.00923418,-0.03876858,-0.0041275,0.07490166,0.02410413,0.07233664,0.03040467,0.00197741,0.01077422,3.082234,0.9447205,-2.15200882,-2.49219496,-0.63848738,17.84778,-7.4534569,-48.96066856,-40.05386135,-9.09331816,0.00022582,-0.00186899,0.00388783,0.00142402,-7.671e-05],xt:[1593.89,2053.038,1231.226,232.7785,2706.708,1483.131,577.2723,74.1123,146.6143,-104.8442,-67.95374,-13.91127,0.0414196,0.04564888,0.02958542,0.005571483,0.3426349,19.49814,1.758178,-6.008212,-4.470533,4.90383,0.05212154,0.03166411,-0.002750074,-0.002271549,1.312179,-0.3294936,0.0923186,0.02610989,0.8073972],xl:[1.031538,-0.243448,7.732821,6.460705,1.374484,1.043715,-1.577474,-5.168234,-5.596506,-1.299394,785.9573,-8.542048,-26.42511,-9.585707,3858.911,2459.681,-76.30093,-348.6057,-48.61703,288.872,295.2979,185.0341,37.97254,7.19658,0.5613746,0.3805871,0.08398728,0.23214,0.001828075,-0.02232007,-0.003378734,0.01163659,0.003427682,0.001421393,-0.003710666,0.0104802,-0.01231921,-0.0168686,-0.004234354,1.55559,-0.3223927,-0.5197429,-0.1066441,0.3855707,-0.6104166,5.676742,10.60894,5.284014,0.3579064,-0.6442936,5.494644,10.54952,5.280991,0.9587587,0.8777464,0.2017321,0.1910302,0.1158624,0.0334899,0.002599706,0.3931056,0.07277637,-0.1366593,-0.04508946,0.3267776,0.1204424,0.09988332,0.02455361,0.5990212,0.05570264,0.06207626,0.01777283],xr:[0.2187715,-2.154437,-3.768678,-1.975518,-0.3021475,1.46644,1.839725,6.442199,4.023635,0.6957529,26.52091,81.78458,115.6058,76.33811,19.50698,1.472103,-2.947609,-3.312828,-0.9945065,3.071048,-5.679941,-9.745523,-3.594543,-0.08672073,2.61789,1.019135,-0.03292551,-0.07445123,0.01075567,0.01773287,0.009610479,0.001732469,1.476246,1.899331,1.19501,0.3035051,5.502535,-0.06601663,0.09968707,0.03599801,0.4907546,-0.1683928,-0.3108742,-0.07202918,4.53707,-4.465455,-1.61269,-1.623246,1.79622,0.281402,1.423325,0.3421036,2.256216,0.37734,1.537867,0.4396373,0.001564231,0.001653042,-0.004439786,-0.004951011,-0.00121653,5.210157,-4.143695,-2.12087,1.071489,-0.1164852,-0.08623831,-0.01582349,0.7108492,0.7935927,0.3926983,0.03622146,3.478514,-0.02585474,-0.01512955,-0.002833691,0.003969331,0.004539076,0.001720906,0.0001897857,0.9132108,-0.1653695,0.03636784,0.01192334,0.01083057,1.230969,1.551656,-0.1668868,0.5818123,-11.05027,-16.6807,0.7615495,0.1068243,-0.2011333,-0.09371415,-0.1015564,-0.2161264,-0.05182516,-0.3868776,-0.5457078,-0.1463472,9.409838,1.522928,0.7330122,0.5192827,0.2316416,0.008346941,1.172768,-0.1209262,-0.1193023,-0.02859837,0.3982622,-0.2296279,-0.2262539,-0.05219837,3.571038,-0.02223625,-0.02611794,-0.006359648],xg:[95.11033,68.19618,-10.45625,-14.74939,31.13458,10.12033,-4.650511,-2.463185,1.413057,0.4578814,-0.06850581,-0.05588658,39.10862,51.96646,22.6497,2.87368,4.597479,-0.2855179,0.2709724,6.682518,0.2827718,-0.07294429,4.637345,9.301992,162.6062,-11.68838,-5.498343,0.3336833,-0.1458043,-0.02011751,74.25137,17.90236,30.3391,10.18259,926.8325,-97.39859,-77.02152,-31.58268,11.27018,1.622158,-1.443664,-0.9474699,2.474401,0.3892972,0.9960283,0.8164393,2.38383,2.223436,0.8638115,0.1231572,0.2561062,0.07072646,-0.05444596,-0.05798167,-0.01349129,1.157338,1.467883,4.299661,3.1305,0.699208,0.01640687,0.4022765,0.305001,0.9962137,0.7914079,0.1728098,1.125124,1.306486,3.622359,2.601976,0.303127,-0.1343798,0.3349489,0.004531269,0.1131793,0.2300156,0.07632745,1.467794,2.798142,9.45558,8.963904,3.339719,0.4426929,0.4658512,0.2597451,0.9048179,0.7394505,0.1607092,1.110866,0.9623856,2.735487,2.445602,0.8826352,0.1140142,-0.1584333,-0.1728865,-0.4461431,-0.3925259,-0.1276203,-0.01308728,0.09796164,1.350554,0.1445216,-0.06180219,0.03093878,0.0156709,1.304129,0.1395919,0.004142455,-0.009732503,0.5114149,-0.0116085],xh:[2751.631,355.7098,-0.03820831,0.05872664,15.0,107.1738,-89.70339,-39.49739,734.8793,-153.102,-37.937,9.219293,-2.005865,-0.5561309,2.917412,1.57529,0.5751814,0.637176,0.3880523,4.916389,2.862149,0.784485,3.629118,-0.9112722,1.042291,16.09901,7.391573,22.7701,8.334227,0.17475,0.06271202,-0.02324229,-0.01844559,2.752869,0.02729201,0.4996927,0.2496551,-0.09138012,-0.3671407,3.518506,1.11244,-0.4556216,-0.2179426,131.4955,20.09258,-0.5143082,-1.37914,18.23973,-3.074559,-4.307878,15.0,2.327037,2.403445,1.208407,0.2087263,0.1079113,0.01762409,0.01096601,0.003058818,2.327409,0.6901582,-0.2158431,-0.1084117,1.997378,-0.8126205,2.214315,-1.975747,0.4805428,2.47162,-5.401682,3.247361,5.072525,11.46189,6.961724,1.316965,5.13974,1.127733,0.2344416,-0.3793726,54.96045,-12.89968,6.385758,1.832694,-0.05766608,0.05696128,121.1104,1.647903,2.063983,0.7363827,0.2654323,-0.06140719,221.4088,218.7113,11.70177,-26.3534,2.00316,0.9388871,0.965645,0.2362266]};
+const lg=Math.log10,pw=Math.pow,mx=Math.max,mn=Math.min;
+const _zc={};
+function zconst(feh){
+ const z=clamp(0.02*pw(10,feh||0),1e-4,0.03),key=z.toFixed(6);if(_zc[key])return _zc[key];
+ const x=lg(z/0.02),lz=lg(z);
+ const P=(a,i,n)=>{let v=0;for(let k=n-1;k>=0;k--)v=v*x+a[i-1+k];return v;}; // a(i)+x·a(i+1)+…
+ const {xz,xt,xl,xr,xg,xh}=CO,a=[],g=[];
+ for(let i=0;i<7;i++)a[1+i]=P(xz,1+5*i,5);
+ for(let i=0;i<5;i++)a[8+i]=P(xz,36+5*i,5);
+ a[13]=xz[60];for(let i=0;i<3;i++)a[14+i]=P(xz,62+5*i,5);
+ for(let i=0;i<4;i++)a[17+i]=P(xt,1+4*i,4);a[21]=xt[16];
+ a[22]=P(xt,18,4);a[23]=xt[21];a[24]=P(xt,23,4);a[25]=P(xt,27,4);a[26]=xt[30];
+ a[30]=P(xl,15,5);a[27]=P(xl,1,5)*a[30];a[28]=P(xl,6,5)*a[30];a[29]=P(xl,11,4);a[31]=P(xl,20,4);a[32]=P(xl,24,4);
+ for(let i=0;i<4;i++)a[33+i]=P(xl,28+4*i,4);
+ a[37]=mx(0.9,1.1064+x*(0.415+0.18*x));a[38]=mx(1,1.19+x*(0.377+0.176*x));if(z>0.01){a[37]=mn(a[37],1);a[38]=mn(a[38],1.1);}
+ a[39]=mx(0.145,0.0977-x*(0.231+0.0753*x));a[40]=mn(0.24+x*(0.18+0.595*x),0.306+0.053*x);a[41]=mn(0.33+x*(0.132+0.218*x),0.3625+0.062*x);
+ a[42]=(a[33]+a[34]*pw(2,a[36]))/(pw(2,0.4)+a[35]*pw(2,1.9));
+ a[43]=P(xl,44,5);a[44]=P(xl,49,5);a[45]=P(xl,54,3);a[46]=mx(0.6355-0.4192*x,mx(1.25,mn(1.4,1.5135+0.3769*x)));
+ for(let i=0;i<4;i++)a[47+i]=P(xl,57+4*i,4);a[51]=a[46];
+ a[54]=P(xr,11,5);a[52]=P(xr,1,5)*a[54];a[53]=P(xr,6,5)*a[54];a[55]=P(xr,16,4);a[56]=P(xr,20,4);a[57]=xr[23];
+ for(let i=0;i<4;i++)a[58+i]=P(xr,25+4*i,4);
+ a[62]=pw(10,mx(0.097-0.1072*(lz+3),mx(0.097,mn(0.1461,0.1461+0.1237*(lz+2)))));
+ {const m2=a[62]+0.1;a[63]=(a[52]+a[53]*pw(a[62],a[55]))/(a[54]+pw(a[62],a[56]));a[64]=(a[57]*pw(m2,3)+a[58]*pw(m2,a[61])+a[59]*pw(m2,a[61]+1.5))/(a[60]+pw(m2,5));}
+ for(let i=0;i<4;i++)a[65+i]=P(xr,41+4*i,4);a[69]=P(xr,57,5);a[70]=mx(0.9,mn(1,1.116+0.166*x));
+ a[71]=mx(0.8,mn(0.8-2*x,mx(1.477+0.296*x,mn(1.6,-0.308-1.046*x))));a[72]=P(xr,62,3);a[73]=mx(0.065,0.0843-x*(0.0475+0.0352*x));a[74]=0.0736+x*(0.0749+0.04426*x);if(z<0.004)a[74]=mn(0.055,a[74]);
+ a[75]=mx(0.091,mn(0.121,0.136+0.0352*x));a[76]=a[65]*pw(a[71],a[67])/(a[66]+pw(a[71],a[68]));if(a[70]>a[71]){a[70]=a[71];a[75]=a[76];}
+ for(let i=0;i<4;i++)a[77+i]=P(xr,65+4*i,4);a[81]=xr[80]+x*(xr[81]+x*x*xr[82]);if(z>0.01)a[81]=mx(a[81],0.95);a[82]=mx(1.4,mn(1.6,1.6+x*(0.764+0.3322*x)));
+ a[83]=mx(P(xr,84,4),P(xr,96,3));a[84]=mx(mn(0,P(xr,88,4)),P(xr,99,3));a[85]=mx(0,mn(P(xr,92,4),7.454+9.046*x));a[86]=mn(xr[101]+x*xr[102],mx(2,-13.3-18.6*x));
+ a[87]=mn(1.5,mx(0.4,2.493+1.1475*x));a[88]=mx(mx(1,mn(1.27,0.8109-0.6282*x)),0.6355-0.4192*x);a[89]=mx(5.85542e-2,-0.2711-x*(0.5756+0.0838*x));
+ for(let i=0;i<4;i++)a[90+i]=P(xr,104+4*i,4);a[94]=mn(1.25,mx(1.1,1.9848+x*(1.1386+0.3564*x)));a[95]=0.063+x*(0.0481+0.00984*x);a[96]=mn(1.3,mx(0.45,1.2+2.45*x));a[97]=z>0.0009?10:20;
+ // 거성 가지
+ for(let i=0;i<4;i++)g[1+i]=P(xg,1+4*i,4);g[5]=P(xg,17,3);g[6]=P(xg,20,3);g[3]=pw(g[3],g[6]);g[7]=xg[22];g[8]=xg[23];
+ g[17]=mn(mx(pw(10,-4.6739-0.9394*lz),-0.04167+55.67*z),0.4771-9329.21*pw(z,2.94));g[18]=mn(0.54,0.397+x*(0.28826+0.5293*x));
+ g[19]=pw(10,mx(-0.1451,-2.2794-lz*(1.5175+0.254*lz)));if(z>0.004)g[19]=mx(g[19],0.7307+14265.1*pw(z,3.395));
+ g[20]=P(xg,45,6);g[21]=P(xg,51,5);g[22]=P(xg,56,6);g[23]=P(xg,62,5);
+ g[38]=xh[0]+x*xh[1];g[39]=xh[2]+x*xh[3];g[40]=xh[4];g[42]=pw(P(xh,6,3),2);g[43]=P(xh,9,3);g[44]=pw(P(xh,12,3),2);
+ const c={z,a,g,mhook:1.0185+x*(0.16015+0.0892*x),mhef:1.995+x*(0.25+0.087*x),tx:mx(0.95,mx(0.95-10/3*(z-0.01),mn(0.99,0.98-100/7*(z-0.001)))),lD:5.37+0.135*x};
+ {const l0=(g[42]+g[43]*pw(c.mhef,3.8))/(g[44]+c.mhef*c.mhef);g[41]=(g[38]*pw(c.mhef,g[39])-l0)/(Math.exp(c.mhef*g[40])*l0);}
+ return _zc[key]=c;
+}
+function lzams(m,a){return (a[1]*pw(m,5.5)+a[2]*pw(m,11))/(a[3]+pw(m,3)+a[4]*pw(m,5)+a[5]*pw(m,7)+a[6]*pw(m,8)+a[7]*pw(m,9.5));}
+function rzams(m,a){return (a[8]*pw(m,2.5)+a[9]*pw(m,6.5)+a[10]*pw(m,11)+a[11]*pw(m,19)+a[12]*pw(m,19.5))/(a[13]+a[14]*m*m+a[15]*pw(m,8.5)+pw(m,18.5)+a[16]*pw(m,19.5));}
+const lin=(m,m0,y0,m1,y1)=>y0+(y1-y0)*(m-m0)/(m1-m0);
+function msCoef(m,c){const a=c.a,o={};
+ o.tb=(a[17]+a[18]*pw(m,4)+a[19]*pw(m,5.5)+pw(m,7))/(a[20]*m*m+a[21]*pw(m,7));                      // 거성 가지 바닥까지(백만 년)
+ o.fh=mx(0.5,1-0.01*mx(a[22]/pw(m,a[23]),a[24]+a[25]/pw(m,a[26])));o.th=o.fh*o.tb;o.tm=mx(c.tx,o.fh)*o.tb;
+ o.L0=lzams(m,a);o.R0=rzams(m,a);
+ o.L1=(a[27]*pw(m,3)+a[28]*pw(m,4)+a[29]*pw(m,a[32]+1.8))/(a[30]+a[31]*pw(m,5)+pw(m,a[32]));
+ const m2=a[62]+0.1,rl=mm=>(a[52]+a[53]*pw(mm,a[55]))/(a[54]+pw(mm,a[56]));
+ o.R1=m<=a[62]?mx(1.5*o.R0,rl(m)):m>=m2?(a[57]*pw(m,3)+a[58]*pw(m,a[61])+a[59]*pw(m,a[61]+1.5))/(a[60]+pw(m,5)):a[63]+(a[64]-a[63])/0.1*(m-a[62]);
+ o.la=m>=2?(a[33]+a[34]*pw(m,a[36]))/(pw(m,0.4)+a[35]*pw(m,1.9)):m<=0.5?a[39]:m<=0.7?lin(m,0.5,a[39],0.7,0.3):m<=a[37]?lin(m,0.7,0.3,a[37],a[40]):m<=a[38]?lin(m,a[37],a[40],a[38],a[41]):lin(m,a[38],a[41],2,a[42]);
+ o.lb=mx(0,a[43]-a[44]*pw(m,a[45]));if(m>a[46]&&o.lb>0){const a1=a[43]-a[44]*pw(a[46],a[45]);o.lb=mx(0,a1-10*a1*(m-a[46]));}
+ o.le=mn(a[97],m<=1?10:m>=1.1?20:10+100*(m-1));
+ const lh=mm=>mn(a[47]/pw(mm,a[48]),a[49]/pw(mm,a[50]));o.lh=m<=c.mhook?0:m>=a[51]?lh(m):lh(a[51])*pw((m-c.mhook)/(a[51]-c.mhook),0.4);
+ const ra=mm=>a[65]*pw(mm,a[67])/(a[66]+pw(mm,a[68]));o.ra=m<=0.5?a[73]:m<=0.65?lin(m,0.5,a[73],0.65,a[74]):m<=a[70]?lin(m,0.65,a[74],a[70],a[75]):m<=a[71]?lin(m,a[70],a[75],a[71],a[76]):m<=a[72]?ra(m):ra(a[72])+a[69]*(m-a[72]);
+ const rb=mm=>a[77]*pw(mm,3.5)/(a[78]+pw(mm,a[79]));o.rb=(m<=1?1.06:m<=a[82]?lin(m,1,1.06,a[82],a[81]):m<=2?lin(m,a[82],a[81],2,rb(2)):m<=16?rb(m):rb(16)+a[80]*(m-16))-1;
+ if(m>a[88]+0.1)o.rg=0;else{let b1=mx(0,a[83]+a[84]*pw(1-a[85],a[86]));if(m<=1)o.rg=a[83]+a[84]*pw(Math.abs(m-a[85]),a[86]);else if(m<=a[88])o.rg=b1+(a[89]-b1)*pw((m-1)/(a[88]-1),a[87]);else{if(a[88]>1)b1=a[89];o.rg=b1-10*b1*(m-a[88]);}o.rg=mx(0,o.rg);}
+ const rh=mm=>(a[90]+a[91]*pw(mm,3.5))/(a[92]*pw(mm,3)+pw(mm,a[93]))-1;o.rh=m<=c.mhook?0:m<=a[94]?a[95]*Math.sqrt((m-c.mhook)/(a[94]-c.mhook)):m<=2?a[95]+(rh(2)-a[95])*pw((m-a[94])/(2-a[94]),a[96]):rh(m);
+ return o;}
+// 주계열의 한 순간: f = 나이/주계열 수명
+function msAt(o,f){const t=f*o.tm,t1=mn(1,t/o.th),t2=mx(0,mn(1,(t-0.99*o.th)/(0.01*o.th)));
+ const lx=lg(o.L1/o.L0),rx=lg(o.R1/o.R0);
+ return {L:o.L0*pw(10,o.la*f+o.lb*pw(f,o.le)+(lx-o.la-o.lb)*f*f-o.lh*(t1*t1-t2*t2)),R:o.R0*pw(10,o.ra*f+o.rb*pw(f,10)+o.rg*pw(f,40)+(rx-o.ra-o.rb-o.rg)*f*f*f-o.rh*(t1*t1*t1-t2*t2*t2))};}
+const tOf=(L,R)=>5772*pw(L/(R*R),0.25);
+const _sc={};
+PH.star=function(M,feh){
+ const key=M+'|'+(feh||0);if(_sc[key])return _sc[key];
+ const c=zconst(feh),m=clamp(M,0.08,100),o=msCoef(m,c),g=c.g;
+ const sun=PH._sun||(PH._sun=(function(){const cc=zconst(0),oo=msCoef(1,cc),q=msAt(oo,4567/oo.tm);return {l:1/q.L,r:1/q.R};})()); // 45.67억 살 태양 = 1 L☉, 1 R☉
+ let kL=sun.l,kR=sun.r;
+ if(M>100){kL*=M/100;kR*=pw(M/100,0.55);} // 100 M☉ 위는 에딩턴 한계(L∝M)로 이어 붙임
+ if(m<0.2){const w=clamp(Math.log(0.2/m)/Math.log(0.2/0.09),0,1.13);kL*=pw(PH.LMK,w);kR*=pw(PH.RMK,w);}
+ const b={M,feh:feh||0,o,kL,kR,tau:o.tm/1000};
+ if(M<0.08)b.tau*=pw(0.08/M,2.5);
+ // 거성 단계(8 M☉ 이하): 거성 가지 바닥 광도, 헬륨 점화 광도와 시각
+ b.Lbgb=(g[1]*pw(m,g[5])+g[2]*pw(m,g[8]))/(g[3]+g[4]*pw(m,g[7])+pw(m,g[6]));
+ b.LHe=m<c.mhef?g[38]*pw(m,g[39])/(1+g[41]*Math.exp(m*g[40])):(g[42]+g[43]*pw(m,3.8))/(g[44]+m*m);
+ b.rg=L=>mn(g[20]/pw(m,g[21]),g[22]/pw(m,g[23]))*(pw(L,g[18])+g[17]*pw(L,g[19]));
+ const D=pw(10,m<=2?c.lD:mx(mx(-1,0.5*c.lD-0.06*m),0.975*c.lD-0.18*m)),p=m<=2?6:5,AH=pw(10,mx(-4.8,mn(-5.7+0.8*m,-4.1+0.14*m)));
+ b.gb={D,p,AH,ti:o.tb+pw(D/b.Lbgb,(p-1)/p)/((p-1)*AH*D)};
+ b.tHe=mx(o.tb*1.0001,b.gb.ti-pw(D/mx(b.LHe,b.Lbgb*1.01),(p-1)/p)/((p-1)*AH*D));
+ b.tCHe=0.12*o.tb*(m<2?1:1.6);b.tEnd=b.tHe+b.tCHe*1.15;
+ const now=PH.starAt(b,0.45*b.tau);b.L=now.L;b.R=now.R;b.T=now.T;
+ return _sc[key]=b;};
+PH.LMK=0.78;PH.RMK=1; // 트라피스트-1(0.0898 M☉, 5.5×10⁻⁴ L☉)과 프록시마에 맞춘 저질량 끝 보정
+/* 단계 이름은 엔진의 표기를 그대로 쓴다 */
+PH.starAt=function(b,age){const f=mx(0,age/b.tau),o=b.o,ms=f*o.tm;let L,R,phase;
+ if(f<=1){const q=msAt(o,f*clamp((b.M-0.15)/0.3,0,1));/* 0.45 M☉ 미만은 속까지 섞여 아주 천천히 변한다(맞춤식의 저질량 끝은 쓰지 않음) */L=q.L*b.kL;R=q.R*b.kR;return {L,R,T:tOf(L,R),phase:'주계열',f};}
+ if(b.M>8)return {L:1e-7,T:3000,R:1e-5,phase:b.M>25?'블랙홀':'중성자별',sn:true,f};
+ if(ms<o.tb){const x=(ms-o.tm)/(o.tb-o.tm);L=o.L1*pw(b.Lbgb/o.L1,x);const r1=b.rg(b.Lbgb);R=o.R1*pw(r1/o.R1,x);L*=b.kL;R*=b.kR;return {L,R,T:tOf(L,R),phase:'준거성',f};}
+ const G=b.gb,rgb=t=>G.D*pw((G.p-1)*G.AH*G.D*mx(1e-9,G.ti-t),G.p/(1-G.p));
+ if(ms<b.tHe){L=mn(rgb(ms),b.LHe*1.02);R=b.rg(L);phase='적색거성';}
+ else if(ms<b.tHe+b.tCHe){L=b.M<2?50:mx(b.Lbgb,0.6*b.LHe);R=b.rg(L)*0.85;phase='적색거성';}
+ else if(ms<b.tEnd){const x=(ms-b.tHe-b.tCHe)/(b.tEnd-b.tHe-b.tCHe);const L0=b.M<2?50:mx(b.Lbgb,0.6*b.LHe);L=L0*pw(mx(3000,b.LHe*1.6)/L0,x);R=b.rg(L)*1.1;phase='적색거성';}
+ else{const dt=mx(1,ms-b.tEnd);L=mx(1e-6,635*0.6*pw(b.o.z||0.02,0.4)/pw(4*(dt+0.1),1.4));R=0.012;phase='백색왜성';return {L,R,T:tOf(L,R),phase,f};}
+ L*=b.kL;R*=b.kR;return {L,R,T:tOf(L,R),phase,f};};
+/* 별의 X선·극자외선(지구가 지금 받는 양 = 1, 1 AU 기준): 포화 뒤 t^-1.23 (Ribas 외 2005; 가벼운 별은 포화가 길다) */
+PH.xuv=function(M,L,age){const ts=M>=0.9?0.045:0.045+1.45*clamp((0.9-M)/0.75,0,1);const lsat=1e-3/3.4e-6*L; // 태양 L_XUV/L ≈ 3.4e-6
+ const l=lsat*pw(mx(1,age/ts),-1.23);return M>1.5?l*0.05:l;};
+/* ---------- ② 복사 ---------- */
+const TAB={"O":{"P":[0.05,0.1,0.35,1.0,2.0,5.0,10.0,20.0],"F":[1e-06,2.067e-05,0.0001557,0.001173,0.008834,0.06654,0.1826,0.5012],"T":[180.0,200.0,220.0,240.0,250.0,260.0,270.0,280.0,290.0,300.0,310.0,320.0,340.0,360.0,390.0,420.0,470.0,540.0,620.0],"o":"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","d":"AAABBAgQJEl0kpyfoJ2bmpmZmQAAAQQIEiVEbYyYnJ6bmZmZmJgAAAEECBImRGuJkpWYmJeXl5eXAAABBQgRJEFmhZGVlJGQkpOUlAAAAQUKEiE7YH+MkJGQj42LjY0AAAEFCREhOlp2gYeMjYuMjY6OAAABBAkQHzhZcn6Dh4mKioqMjAAAAQQIDx00VnOAg4aFhoiJiooAAAEFCRAgP2qLmZ6ioJybmpmZAAABBQkRITxjg5KZn52bmZmYmAAAAQUJESA6YYKPlJiYmJeXl5cAAAEGCRAeN1t7ipGXlJCRk5OUAAABBQoRHTJTc4OLkpGQjoyLjAAAAQUJEBswT2t4gIqMjIuMjY0AAAEFCQ8aLUxoeH2FiImKiouLAAABBQkOGClGZXd/hoaFh4iJiQAAAgcLERwxU3aJkp+ioZ6bmpkAAAIHCxEcLk5wgouYnp6cmZmYAAACBwsQGitIan2IlZeYmJeXlwAAAgcLERknQmJ2gZCWlZGQk5MAAAIHCxAYJj5ba3WIkZKQj4yLAAACBwsPFiE3UGFtfIeMjYuMjQAAAgcKDxQeMUpcaHqDh4mKiooAAAIGCg4TGipBVWV7g4aFhoiJAAADCAwTHCtEZHiAkJyioZ2bmgAAAwgMEhonPl5yeoqUnp+bmZkAAAMIDBEYJDlXa3OFkpeYmJeXAAADCAwRGCI1UGJqfYyWlpCRkwAAAwgMEBYfMEdXX3GDkZKQjosAAAMICw8TGSY4R1Fnd4aLjIuMAAACBwoOERYgLz1JYnaCh4mKigAAAgcJDA4SGSUzQF11g4WFh4gAAAMJDRMbKD1bcHeCkZ+in5yaAAADCA0SGSQ3U2lwfIqXnp2amQAAAwgNEhchM01iaXWFlZeYl5cAAAMIDBEWHy9HWWBrfZCXlJCSAAADCAwQFBonOklRYHGIkZGQjQAAAwgLDREVHSo2PlJnfIeMjIsAAAMHCgwOERchKzRJYnuDh4mKAAACBggKDA4RFyApQF17g4WFhwAAAwkOExolN1FmbnV9kJ2inpsAAAMJDRIXIDFJXmZtdomWn5yZAAADCA0RFh4tRFhfZm+Ek5eXlwAAAggMEBQbJzpKUltlfI6XkZAAAAIHCg0RFR4rNj1JWHCGkpCOAAACBggKDA4TGyIoNUdleYmMiwAAAgUGCAkLDhIYHSo9YXmFiIkAAAIFBgcICQsNERUfM1x4hYSFAAACCA0TGSM0S19nbXN+kaGgmwAAAggMERYeLkNXX2RqeIqbnpoAAAIIDA8UGyo9T1ddZHCGlpeXAAACBwoNERciMT5FTVdnfpOUjwAAAgYICw0RGCEpLzdDWnGNkI4AAAEEBQYHCQwRFRkiL0pogYqLAAABAwQFBgcJCw8RFyNBY36GhwAAAQMDBAUFBgcJChAZN1+AhIMAAAIIDRIYIjJGWGBkaXJ+maGcAAACBwsPFB0rP1BYXGBqd5GdmgAAAgcKDREZJTZGTVNYY3CPlpYAAAIGCAsOExwnMTc9RVZniJWQAAABAwUHCQwSGB4iJy9BWn2QjQAAAQECAwQFBwoNDhMaLUl1hokAAAABAQICAwQFBwkMEiFAcIKEAAACAgICAgMDBAQFBwsZN2+CgQ=="},"M":{"P":[0.05,0.35,1.0,3.0,10.0,20.0],"F":[1e-06,0.0001557,0.003219,0.02424,0.1826,0.5012],"T":[200.0,240.0,260.0,280.0,300.0,320.0,360.0,420.0],"Z":[0.0,49.46,65.17,79.05,87.13],"v":["AAAAAAIAAAAAAgAAAAACAAAAAQIAAAABAgAAAQEDAQECAwcDBAUHCgAAAAACAAAAAAIAAAAAAgAAAAECAAAAAQIAAAEBAwEBAgMHAwQFBwoAAAAAAgAAAAACAAAAAAIAAAABAgAAAAECAAABAQMBAQIDBwMEBQcKAAAAAAIAAAAAAgAAAAACAAAAAQIAAAABAgAAAQEDAQECAwcDBAUHCgAAAAECAAAAAQIAAAABAgAAAAECAAAAAQIAAAEBBAEBAgMHAwQFBwoAAAABAgAAAAECAAAAAQIAAAABAgAAAAEDAAABAQQBAQIDBwMEBQcKAQEBAwkBAQEDCQEBAQMJAQEBAwkBAQEDCAEBAQMIAQICBAkDBAUHCgEBAQMJAQEBAwkBAQEDCQEBAQMJAQEBAwgBAQEDCAECAgQJAwQFBwoBAQEDCQEBAQMJAQEBAwkBAQEDCQEBAQMIAQEBAwgBAgIECQMEBQcKAQEBAwkBAQEDCQEBAQMJAQEBAwkBAQEDCAEBAQMIAQICBAkDBAUHCgEBAgMKAQECAwoBAQIDCgEBAgMJAQECAwkBAQIDCAECAwUJAwQFBwoBAQIECwEBAgQLAQECBAsBAQIECwEBAgQKAQECBAkBAgMFCgMEBQcLAgIEBxQCAgQHEwICBAcTAgIEBxICAgMHEQICAwYOAgMEBgwDBAUICwICBAcUAgIEBxMCAgQHEwICBAcSAgIDBxECAgMGDgIDBAYMAwQFCAsCAgQHEwICBAcTAgIEBxMCAgQHEgICAwcRAgIDBg4CAwQGDAMEBQgLAgMEBxQCAwQHEwICBAcTAgIEBxICAgQHEQICAwYOAgMEBgwDBAUICwIDBAgVAgMECBUCAwQIFAIDBAgTAgMEBxICAwQHDwIDBAcMAwQGCAsCAwUJFwIDBQkXAgMFCRYCAwUJFQIDBAgTAgMECBECAwQHDQMFBggMBQcJESYFBwkRJQUHCREkBAYJECMEBgkQIAQGCA4cBAUHCxIEBQcJDQUHCRElBQcJESUFBwkRJAQGCRAjBAYJECAEBggOHAQFBwsSBAUHCQ0FBwkRJQUHCREkBQcJESQEBgkQIgQGCQ8gBAYIDhwEBQcLEgQFBwkNBQcKESUFBwkRJAUHCREjBQcJECIEBgkQHwQGCA4bBAUHCxIEBQcJDQUHChImBQcKEiUFBwoSJAUHChEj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"]},"S":{"C":[9.996e-05,0.0009997,0.009995,0.09996,0.4999,1.999,4.999,9.996],"T":[200.0,240.0,260.0,280.0,300.0,320.0,340.0,370.0],"Z":[0.0,30.0,60.0,90.0],"v":["DQ8WiQ0PFogNDxaIDQ8WiA4PFogOEBeIDxEZiBQWHosNDxaJDQ8WiA0PFogNDxaIDg8WiA4QF4cPERmHFBYeiQ4PFokODxaIDg8WiA4PFogODxeIDhAXhxARGYYUFh+IDxEYiQ8RGYkPERmJDxEZiA8RGYgQEhmHERMbhRYYIYYVFyGJFhghiRYYIokWGCKJFhgiiBYZIogYGiSJHB4oiScqOJEnKziSKCs4kigrOJIoKziSKCs4kigrN5IqLTmSPEBPnTxAT508QE+dPEBPnTxATp07P02cOj5MnDo9SptQVGSnUFRkp1BUZKdQVGSnT1Njp05SYaZNUV+lSk5aow==","3NrVa9HQyWXEwrtesbCoVZqYj0h/fHM7ZWNbL0VDOx/a2dNqz87HZcPBul6wrqZUmZeOSH58cjtlY1suRUM7H9bVz2nMy8RjwL62XK2so1OXlYxHfXtxOmVjWi5EQzoezczGZMTDu1+4tq5YpqScT5COhUR3dWs3YF5VLEE/Nx27urNasrCpVaaknE+WlIpGgH50O2dlWy9SUUglNjQtF5ORiEWMioFCg4F3PXRyaDZiYFYsTkxCIjw6MhonJR8QbGphMmhmXS9gXlUsVVNJJkdFOx83NS0XKighEhsaFQtJRz8hSUc/IUVDOh48OjEaMS8nFSUkHQ8cGxYLEhEOBw==","FhYUFRgXFRYZGBcXGxoZGR4dHB0jIyEiKyspKj8+PD0XFhQVGBcVFhkYFxcbGhkZHh4cHSMjIiIrKykqPz48PRcWFRUYGBYWGRkXGBsbGRoeHh0dJCQiIiwrKio/Pz09GhoXGBsaGRkcHBoaHx4cHSIiICAoJyYmMDAuLkREQUIjIyAhJiUiIycnJCQrKicoLy4sLTY2MzRAPzw8VFRRUj07Njg/PTk6QkA8PUZFQEFMS0dIVVRRUmBeW1xycW5vWFZQUlpYUlRdW1ZXYmFcXWloZGVzcm5vfnx5eoyLiYl0cmxudHJsbnd1cHF8e3Z3hIJ+f46NiYqYlpSUo6KhoA=="]}};
+const b64=s=>{const t=typeof atob==='function'?atob(s):Buffer.from(s,'base64').toString('binary');const u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;};
+const OT=(function(){const u=b64(TAB.O.o),n=u.length/2,o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=(u[2*i]+256*u[2*i+1])/150;const e=b64(TAB.O.d),d=new Float32Array(n);for(let i=0;i<n;i++)d[i]=e[i]/10;return {o,d};})();
+const al=k=>TAB[k].v.map((s,j)=>{const u=b64(s),f=new Float32Array(u.length);for(let i=0;i<f.length;i++)f[i]=u[i]/255*(j===2?0.9:1);return f;});
+const AS=al('S'),AM=al('M');
+function brk(ax,v,log){const n=ax.length;if(v<=ax[0])return [0,0];if(v>=ax[n-1])return [n-2,1];let i=0;while(v>ax[i+1])i++;return [i,log?Math.log(v/ax[i])/Math.log(ax[i+1]/ax[i]):(v-ax[i])/(ax[i+1]-ax[i])];}
+/* CH4가 줄이는 적외선(W/m², 1 bar·CO2 400 ppm·280 K에서 HEXTOR/ExoRT 계산값): 1, 100, 1000, 10000 ppm */
+const CH4X=[-8,-6,-4,-3,-2],CH4Y=[0,2.72,12.28,17.8,22.7];
+PH.ch4F=function(p){const x=lg(mx(p,1e-8));const [i,f]=brk(CH4X,x);return CH4Y[i]+(CH4Y[i+1]-CH4Y[i])*(x>-2?1+(x+2)*0.9:f);};
+const NT=341,T0=120,DT=2; // 120–800 K
+/* 나가는 적외선 표(온도만의 함수)를 지금 대기에 맞춰 만든다. rh: 유효 상대습도 */
+PH.olrTab=function(P,pC,pM,pW,rh){
+ const A=TAB.O,nF=A.F.length,nT=A.T.length,Pd=mx(P,1e-6);const [ip,fp]=brk(A.P,Pd,1),[ic,fc]=brk(A.F,mx(pC/Pd,1e-9),1);
+ const ex=pC/Pd>0.5?1-0.18*lg(pC/Pd/0.5)/0.301:1; // 표는 CO2 50%까지: 그 위는 마지막 기울기로
+ const row=(arr,k)=>{const at=(i,j)=>arr[(i*nF+j)*nT+k];return (at(ip,ic)*(1-fc)+at(ip,ic+1)*fc)*(1-fp)+(at(ip+1,ic)*(1-fc)+at(ip+1,ic+1)*fc)*fp;};
+ const o=new Float64Array(nT),d=new Float64Array(nT);for(let k=0;k<nT;k++){o[k]=row(OT.o,k)*ex;d[k]=row(OT.d,k);}
+ const k220=A.T.indexOf(220);let rd=mn(1,o[k220]/(SB*pw(220,4)));
+ if(pC>10)rd=Math.exp(Math.log(rd)+(Math.log(PH.VEN)-Math.log(rd))*mn(1.25,Math.log(pC/10)/Math.log(8.88))); // 금성(92 bar)까지 창이 모두 닫힘
+ const rh1=rh>0.1?mx(rh,PH.K.rhHot*mn(1,rh/PH.K.rh)):rh; // 더워질수록 대기가 습기로 채워진다
+ const haze=pC>0?clamp((pM/pC-0.1)/0.4,0,1)*clamp(lg(mx(pM,1e-9)/2e-4)/0.7,0,1):0,fm=PH.ch4F(pM)*(1-1.2*haze)/(1+pC/0.3)*mn(1,Pd/0.3);
+ const st=pW>0.5?pw(0.1/pW,0.68):1; // 바다가 모두 증발한 수증기 대기
+ const tab=new Float64Array(NT);
+ for(let i=0;i<NT;i++){const T=T0+i*DT,bb=SB*pw(T,4),wl=Math.log(0.8/clamp(rh+(rh1-rh)*clamp((T-298)/40,0,1),0.02,1))/Math.log(1.25);let v;
+  if(T<=180)v=bb*o[0]/(SB*pw(180,4));else{const [j,f]=brk(A.T,T);v=mn(o[j]*(1-f)+o[j+1]*f+wl*(d[j]*(1-f)+d[j+1]*f),bb*rd);}
+  v-=fm*mn(1.3,v/240);if(st<1)v=mn(v,bb*st);if(st<1&&T>600)v=bb*st;
+  if(Pd<0.05)v=bb+(v-bb)*Pd/0.05;
+  tab[i]=mx(v,bb*0.0005);}
+ return tab;};
+PH.VEN=0.0216;
+const olrAt=(tab,T)=>{const x=(T-T0)/DT;if(x<=0)return tab[0]*pw(T/T0,4);if(x>=NT-1)return tab[NT-1]*pw(T/(T0+(NT-1)*DT),4);const i=x|0,f=x-i;return tab[i]*(1-f)+tab[i+1]*f;};
+PH.olrAt=olrAt;
+/* 행성 반사율 a(As) = a0 + b·As/(1 − c·As): 태양형 표와 3000 K 표를 별 온도로 섞는다. 온도 8단에 대해 [a0,b,c] */
+const AT=[200,240,260,280,300,320,340,370];PH.AT=AT;
+function albRow(P,pC,mu,Ts){const w=clamp((5772-Ts)/2772,-0.3,1.1),th=Math.acos(clamp(mu,0,1))*180/Math.PI,out=new Float64Array(24);
+ const S=TAB.S,M=TAB.M,[sc,sf]=brk(S.C,mx(pC,1e-6),1),[sz,szf]=brk(S.Z,th),nz=S.Z.length,[mp,mpf]=brk(M.P,P,1),[mc,mcf]=brk(M.F,mx(pC/P,1e-9),1),[mz,mzf]=brk(M.Z,th),nc=M.F.length,nt=M.T.length,nzm=M.Z.length;
+ const n2=mn(20,P-pC-1);
+ for(let k=0;k<8;k++){const [mt,mtf]=brk(M.T,AT[k]);
+  for(let q=0;q<3;q++){const a=AS[q],g=(c,z)=>a[(c*8+k)*nz+z];let s=(g(sc,sz)*(1-szf)+g(sc,sz+1)*szf)*(1-sf)+(g(sc+1,sz)*(1-szf)+g(sc+1,sz+1)*szf)*sf;
+   if(q===0){if(n2>0){const x=0.045*n2/(0.5+mu);s+=(1-s)*x/(1+x);}else s=mx(s*0.4,s+0.045*n2/(0.5+mu));}
+   let m=0;const b=AM[q];for(let i=0;i<16;i++){const wt=(i&1?mpf:1-mpf)*(i&2?mcf:1-mcf)*(i&4?mtf:1-mtf)*(i&8?mzf:1-mzf);if(wt)m+=wt*b[(((mp+(i&1?1:0))*nc+mc+(i&2?1:0))*nt+mt+(i&4?1:0))*nzm+mz+(i&8?1:0)];}
+   out[k*3+q]=clamp(s+(m-s)*w,0,q===2?0.9:1);}}
+ return out;}
+const palb=(r,T,As)=>{let k=0;if(T>=370)k=6;else while(k<6&&T>AT[k+1])k++;const f=clamp((T-AT[k])/(AT[k+1]-AT[k]),0,1),j=k*3;
+ const a=r[j]*(1-f)+r[j+3]*f,b=r[j+1]*(1-f)+r[j+4]*f,c=r[j+2]*(1-f)+r[j+5]*f;return mn(0.98,a+b*As/(1-c*As));};
+/* ---------- ③ 위도별 에너지 균형 ---------- */
+const NB=32;PH.NB=NB;
+const XE=[],XM=[],WB=[];for(let i=0;i<=NB;i++)XE.push(Math.sin((90-i*180/NB)*Math.PI/180));for(let i=0;i<NB;i++){XM.push(Math.sin((90-(i+0.5)*180/NB)*Math.PI/180));WB.push((XE[i]-XE[i+1])/2);}
+PH.WB=WB;
+const _ins={};
+/* 위도별 일사(전 지구 평균 = 1/√(1−e²)), 빛 무게 평균 태양 고도, 계절 1차 조화(시간 기준) */
+PH.insol=function(tiltDeg,ecc,lock){const key=tiltDeg.toFixed(2)+'|'+ecc.toFixed(4)+'|'+(lock?1:0);if(_ins[key])return _ins[key];
+ const q=new Float64Array(NB),mu=new Float64Array(NB),c1=new Float64Array(NB),s1=new Float64Array(NB),mxq=new Float64Array(NB),mnq=new Float64Array(NB).fill(1e9),fe=1/Math.sqrt(1-ecc*ecc);
+ if(lock){for(let i=0;i<NB;i++){let s=0,m=0;for(let k=0;k<8;k++){const x=XE[i+1]+(k+0.5)/8*(XE[i]-XE[i+1]);if(x>0){s+=4*x/8;m+=4*x*x/8;}}q[i]=s*fe;mu[i]=s>0?m/s:0.02;mxq[i]=mnq[i]=q[i];}}
+ else{const K=48,ob=tiltDeg*Math.PI/180;
+  for(let k=0;k<K;k++){const Ma=(k+0.5)/K*2*Math.PI;let Ea=Ma;for(let it=0;it<12;it++)Ea-=(Ea-ecc*Math.sin(Ea)-Ma)/(1-ecc*Math.cos(Ea));
+   const nu=2*Math.atan2(Math.sqrt(1+ecc)*Math.sin(Ea/2),Math.sqrt(1-ecc)*Math.cos(Ea/2)),r=1-ecc*Math.cos(Ea),sd=Math.sin(ob)*Math.sin(nu),cd=Math.sqrt(1-sd*sd);
+   for(let i=0;i<NB;i++){const sp=XM[i],cp=Math.sqrt(1-sp*sp),t=-sp*sd/mx(1e-9,cp*cd),h=t>=1?0:t<=-1?Math.PI:Math.acos(t);
+    const Q=h>0?4/Math.PI*(h*sp*sd+cp*cd*Math.sin(h))/(r*r):0;q[i]+=Q/K;
+    if(h>0){const m2=(h*(sp*sp*sd*sd+cp*cp*cd*cd/2)+2*sp*sd*cp*cd*Math.sin(h)+cp*cp*cd*cd*Math.sin(2*h)/4)/mx(1e-9,h*sp*sd+cp*cd*Math.sin(h));mu[i]+=Q/K*m2;}
+    c1[i]+=2*Q*Math.cos(Ma)/K;s1[i]+=2*Q*Math.sin(Ma)/K;if(Q>mxq[i])mxq[i]=Q;if(Q<mnq[i])mnq[i]=Q;}}
+  for(let i=0;i<NB;i++)mu[i]=q[i]>0?mu[i]/q[i]:0.02;}
+ const ks=Object.keys(_ins);if(ks.length>40)delete _ins[ks[0]];
+ return _ins[key]={q,mu,c1,s1,mxq,mnq};};
+PH.K={rh:0.4,cl0:-0.078,cl1:0.535,clw:49,D0:0.56,land:0.2,desert:0.33,ice:0.52,snow:0.64,w:18,dT:27,rhHot:0.76,Dmax:9,acS:0.65,s0:2,s1:10,rhL:0.3};
+/* o: S,P,pCO2,pCH4,pH2O,cloud,oc[NB](바다 비율) 또는 ocean, ecc,tilt,lock,rot(h),g,R,Tstar,Porb(h),dust,evap, T(이전 상태; 없으면 따뜻한 쪽에서 시작) */
+PH.climate=function(o){
+ const K=PH.K,P=mx(o.P,1e-6),lock=!!o.lock,I=PH.insol(o.tilt==null?23.4:o.tilt,clamp(o.ecc||0,0,0.97),lock),S=1361/4*o.S*(o.dust==null?1:o.dust),Ts=o.Tstar||5772;
+ const ocn=o.ocean==null?0.7:o.ocean,wet=mn(1,ocn/0.3),rh=K.rh*(0.12+0.88*wet)*(lock?K.rhL:1);
+ const Pd=mx(1e-6,P-(o.pH2O||0)),tab=PH.olrTab(Pd,o.pCO2,o.pCH4||0,o.pH2O||0,rh);
+ const mw=(28*(P-o.pCO2-(o.pCH4||0))+44*o.pCO2+16*(o.pCH4||0))/P,rot=lock?mx(o.rot||240,24):(o.rot||24);
+ const D=K.D0*clamp(P*pw(28.8/mw,2)*clamp(pw(rot/24,0.8),0.25,K.Dmax)/pw(o.R||1,2)/mx(0.2,o.g||1),0,30);
+ const w=clamp((5772-Ts)/2772,-0.2,1.1),aIce=K.ice-0.2*w,aSnow=K.snow-0.22*w; // 얼음은 근적외선을 흡수해 붉은 별 둘레에서 덜 하얗다(Shields 외 2013)
+ const aL=K.land*wet+K.desert*(1-wet);
+ const dr=mn(1,pC2o(P)),cf0=clamp(o.cloud==null?0.6:o.cloud,0,1)*dr,slow=clamp((rot/24-K.s0)/K.s1,0,1)*Math.sqrt(wet); // 천천히 도는 행성: 한낮 쪽에 두꺼운 대류 구름(Yang 외 2013)
+ const Rw=[],cf=[],Ac=[],ao=[],oc=[];
+ for(let i=0;i<NB;i++){const m=mx(0.02,I.mu[i]);Rw.push(albRow(Pd,o.pCO2,m,Ts));cf.push(cf0+(mx(cf0,0.95)-cf0)*slow*mn(1,1.2*I.q[i]/2.5)*(I.q[i]>0?1:0)-(lock&&I.q[i]<=0?cf0*0.5:0));{const c=clamp(K.cl0+K.cl1*Math.acos(m),0.05,0.85);Ac.push(c+(mx(c,K.acS)-c)*slow);};ao.push(mn(0.6,0.037/(1.1*pw(m,1.4)+0.15)));oc.push(o.oc?o.oc[i]:ocn);}
+ const clw=K.clw;
+ const T=new Float64Array(NB);for(let i=0;i<NB;i++)T[i]=o.T?o.T[i]:(o.start||295);
+ const a=new Float64Array(NB),b=new Float64Array(NB),c=new Float64Array(NB),r=new Float64Array(NB),alb=new Float64Array(NB),Bp=new Float64Array(NB),olr=new Float64Array(NB),kD=new Float64Array(NB+1);
+ for(let i=1;i<NB;i++)kD[i]=D*(1-XE[i]*XE[i])/(XM[i-1]-XM[i]);
+ let it=0,gT=0,prev=1e9;const kt=0.8;
+ for(;it<160;it++){let ch=0;
+  for(let i=0;i<NB;i++){const t=T[i],fo=oc[i]*clamp((272-t)/K.w,0,1),fl=(1-oc[i])*wet*clamp((273-t)/K.w,0,1),fl0=1-oc[i]-fl;
+   const As=(oc[i]-fo)*ao[i]+fo*aIce+fl0*aL+fl*aSnow,A2=Ac[i]+(1-Ac[i])*(1-Ac[i])*As/(1-Ac[i]*As);
+   alb[i]=(1-cf[i])*palb(Rw[i],t,As)+cf[i]*palb(Rw[i],mn(t-K.dT,265),A2);
+   const e=mn(1.15,olrAt(tab,t)/240),f0=olrAt(tab,t)-clw*cf[i]*e,f1=olrAt(tab,t+1)-clw*cf[i]*mn(1.15,olrAt(tab,t+1)/240);olr[i]=f0;const bb=mx(0.3,f1-f0);Bp[i]=f1-f0;
+   const ab=S*I.q[i]*(1-alb[i]);
+   a[i]=i?-kD[i]/(2*WB[i]):0;c[i]=i<NB-1?-kD[i+1]/(2*WB[i]):0;b[i]=kt+bb-a[i]-c[i];r[i]=kt*t+bb*t+ab-f0;}
+  for(let i=1;i<NB;i++){const m=a[i]/b[i-1];b[i]-=m*c[i-1];r[i]-=m*r[i-1];}
+  let x=0;for(let i=NB-1;i>=0;i--){x=(r[i]-(i<NB-1?c[i]*x:0))/b[i];let nT=clamp(x,mx(20,T[i]-40),mn(3000,T[i]+40));const d=Math.abs(nT-T[i]);if(d>ch)ch=d;T[i]=nT;x=nT;}
+  if(ch<0.004)break;}
+ // 요약
+ let ice=0,A=0,W=0,mt=0,Tq=0;for(let i=0;i<NB;i++){mt+=T[i]*WB[i];ice+=WB[i]*(oc[i]*clamp((272-T[i])/K.w,0,1)+(1-oc[i])*wet*clamp((273-T[i])/K.w,0,1));A+=alb[i]*I.q[i]*WB[i];W+=I.q[i]*WB[i];}
+ A/=W;Tq=pw(S*W*(1-A)/SB,0.25);
+ // 계절: 1차 조화에 대한 선형 응답(땅·바다 열용량이 다른 두 상자, North & Coakley 1979)
+ const rl=new Float64Array(NB),ro=new Float64Array(NB);
+ if(!lock){const om=2*Math.PI/(mx(0.2,o.Porb||8766)*3600),cat=1.02e7*P/mx(0.2,o.g||1),Cl=2.5e6+cat,nu=2.5*mn(2,Math.sqrt(P));
+  const Ar=[],Ai=[],Br=[],Bi=[];const ga=[];
+  for(let i=0;i<NB;i++){const icy=clamp((272-T[i])/K.w,0,1),Co=2.1e8*(1-icy)+2.5e7*icy+cat,B=mx(1,Bp[i]);
+   const dl=B+nu,z=(C)=>{const im=om*C,d=dl*dl+im*im;return [dl/d,-im/d];};const zl=z(Cl),zo=z(Co),fo=oc[i],fl=1-fo;
+   const k=S*(1-alb[i]),F=[k*I.c1[i],k*I.s1[i]]; // 복소수 F = c − i·s
+   const zr=fl*zl[0]+fo*zo[0],zi=fl*zl[1]+fo*zo[1];ga.push({zl,zo,zr,zi,Fr:F[0],Fi:-F[1],nu});}
+  // T̄(1−νz) − z·D∇²T̄ = z·F → 반복(가우스–자이델)
+  const Xr=new Float64Array(NB),Xi=new Float64Array(NB);
+  for(let n=0;n<60;n++)for(let i=0;i<NB;i++){const g=ga[i],ku=i?kD[i]/(2*WB[i]):0,kd=i<NB-1?kD[i+1]/(2*WB[i]):0,s=ku+kd;
+   const nr=g.Fr+(i?ku*Xr[i-1]:0)+(i<NB-1?kd*Xr[i+1]:0),ni=g.Fi+(i?ku*Xi[i-1]:0)+(i<NB-1?kd*Xi[i+1]:0);
+   const pr=g.zr*nr-g.zi*ni,pi=g.zr*ni+g.zi*nr,dr=1-(g.nu-s)*g.zr,di=-(g.nu-s)*g.zi,q=dr*dr+di*di;Xr[i]=(pr*dr+pi*di)/q;Xi[i]=(pi*dr-pr*di)/q;}
+  for(let i=0;i<NB;i++){const g=ga[i],ku=i?kD[i]/(2*WB[i]):0,kd=i<NB-1?kD[i+1]/(2*WB[i]):0;
+   const nr=g.Fr+g.nu*Xr[i]+(i?ku*(Xr[i-1]-Xr[i]):0)+(i<NB-1?kd*(Xr[i+1]-Xr[i]):0),ni=g.Fi+g.nu*Xi[i]+(i?ku*(Xi[i-1]-Xi[i]):0)+(i<NB-1?kd*(Xi[i+1]-Xi[i]):0),h=Math.hypot(nr,ni);
+   rl[i]=2*h*Math.hypot(g.zl[0],g.zl[1]);ro[i]=2*h*Math.hypot(g.zo[0],g.zo[1]);}}
+ // 일교차(땅): 흙의 열관성 + 대기와의 열 교환
+ let dday=0;if(!lock){const w2=2*Math.PI/(rot*3600),ine=250+1100*wet;dday=mn(200,S*(1-A)*1.57/(ine*Math.sqrt(w2)+4*SB*pw(clamp(mt,60,800),3)+16*pw(P,0.8)));}
+ return {T,Ts:mt,A,ice,Teq:Tq,D,alb,olr,rl,ro,dday,it,I,runaway:mt>345&&S*W*(1-A)>olrAt(tab,mt)-clw*cf0*1.1-1};};
+function pC2o(P){return P>0.05?1:P/0.05;}
+/* ---------- 대기·생물 공용 식 ---------- */
+/* 오존 기둥(지금 = 1): 3차원 화학-기후 모형 WACCM6(Cooke 외 2022)의 O2 100·10·5·1·0.5·0.1% PAL 값 */
+const OZX=[-7,-5,-3,-2.301,-2,-1.301,-1,0,0.5],OZY=[0,0.0015,0.065,0.161,0.237,0.487,0.606,1,1.08];
+PH.ozone=function(pO2){const x=lg(mx(pO2/0.21,1e-8)),[i,f]=brk(OZX,x);return OZY[i]+(OZY[i+1]-OZY[i])*f;};
+/* 지열(판의 활동 세기): 방사성 열과 원시 열이 줄어드는 정도, 45.7억 년 = 1 */
+PH.heat=function(age){return clamp(pw(mx(0.3,age)/4.57,-0.7),0.5,5);};
+/* 위도별 강수(mm/년): 해들리 순환 폭은 자전이 느릴수록 넓다 */
+PH.precip=function(latDeg,rot,Ts,T,dist,ocean,lock,cz){const w=mn(1,Math.sqrt(ocean/0.5));let f;
+ if(lock)f=0.15+2.6*pw(mx(0,cz),1.5);else{const h=clamp(30*pw(rot/24,0.5),12,90),p=Math.abs(latDeg);f=0.45+1.6*Math.exp(-pw(p/(0.35*h),2))+0.7*Math.exp(-pw((p-1.6*h)/(0.6*h),2));}
+ return 1000*w*f*clamp(1+0.025*(Ts-288),0.05,2.2)*Math.exp(0.05*mn(0,T-288))*Math.exp(-mx(0,dist-1)/9);};
+PH.pet=T=>1100*Math.exp(0.05*(clamp(T,230,330)-288));
+/* 마이애미 모형(Lieth 1975): 기온과 강수량 중 더 모자란 쪽이 육지 순생산을 정한다(g/m²/년) */
+PH.npp=(T,p)=>mn(3000/(1+Math.exp(1.315-0.119*(T-273.15))),3000*(1-Math.exp(-0.000664*p)));
+window.EVO_PHYS=PH;
+})();

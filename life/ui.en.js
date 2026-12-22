@@ -65,7 +65,7 @@ const SIM_P=[
  {k:'seeds',n:'Starting populations',min:1,max:60,int:1,d:'Number of populations (dots) starting with the same genome',f:v=>Math.round(v)+''},
  {k:'start',n:'Starting location',sel:[['auto','Most habitable spot'],['vent','hydrothermal vent'],['shallow','shallow sea'],['deep','deep sea'],['land','land']],d:'Places it at the spot best suited to the first life within the chosen terrain'},
  {k:'cap',n:'Maximum populations',min:500,max:5000,int:1,d:'Upper limit of dots at once. Higher values may slow your device',f:v=>Math.round(v)+''},
- {k:'impact',n:'Large asteroid impact rate',min:0,max:5,d:'Average number of asteroids 2 km or larger per 100 Myr. Larger ones are rarer (10 km class about 1 in 10). Only ecosystem-shaking impacts are counted, so this is simplified to be far rarer than on real Earth',f:v=>fx(v,2)+'/100 Myr',x:[['planet.pres','A thick atmosphere only breaks up and burns small asteroids (Earth\'s atmosphere about 50 m, Venus\'s under about 1.5 km). It cannot stop those several km across']]},
+ {k:'impact',n:'Large asteroid impact rate',min:0,max:5,d:'Average number of dinosaur-killer impacts (10 km or larger) per 100 Myr (modern Earth = about 1). Smaller ones fall more often (5 km or larger: 5 times as many), and in a young system, before the star is 1 Gyr old, all of them are up to 8 times more frequent',f:v=>fx(v,2)+'/100 Myr',x:[['planet.pres','A thick atmosphere only breaks up and burns small asteroids (Earth\'s atmosphere about 50 m, Venus\'s under about 1.5 km). It cannot stop those several km across']]},
  {k:'inter',n:'Choice event frequency',min:0,max:3,d:'Occasionally the simulation pauses and presents a situation with choices. Your choice changes the conditions of the planet and its life (0 = off)',f:v=>v<0.01?'off':fx(v,2)+'×'},
  {k:'power',n:'Limit divine power',tog:1,d:'When on, triggering events, editing genes and intervening in choices costs "divine power". It refills by 10 every 100 Myr and grows with achievements (max 200). When off, you can intervene freely. Always on in challenges.'},
  {k:'events',n:'Natural event frequency',min:0,max:3,d:'Frequency multiplier for natural events such as major eruptions, gamma-ray bursts, ice ages and epidemics (0 = off)',f:v=>fx(v,2)+'×'},
@@ -76,9 +76,9 @@ const SIM_P=[
 ];
 const STAR_PRE=[['Sun-like G2V',{mass:1,age0:0.6,metal:0}],['Orange dwarf K',{mass:0.75,age0:1,metal:0}],['Red dwarf M',{mass:0.15,age0:1,metal:0}],['Ultracool dwarf (TRAPPIST-1-like)',{mass:0.09,age0:2,metal:0.04}],['Yellow-white F-type',{mass:1.3,age0:0.5,metal:0}],['White A-type',{mass:2,age0:0.1,metal:0}],['Blue-white B-type',{mass:4,age0:0.02,metal:0}]];
 const PLANET_PRE=[
- ['Early Earth-like',{S:0.76,ecc:0.017,mass:1,tilt:23.4,rot:16,lock:0,ocean:85,salinity:35,ph:7,pres:1.2,co2:0.4,ch4:0.05,o2:0,mag:1,volc:1.5,cloud:0.55,moon:2,iron:50,phos:2}],
+ ['Early Earth-like',{S:0.7535,ecc:0.017,mass:1,tilt:23.4,rot:16,lock:0,ocean:82,salinity:35,ph:7,pres:1,co2:6,ch4:0.12,o2:0,mag:1,volc:1.5,cloud:0.67,moon:2,iron:50,phos:2}],
  ['Modern Earth-like',{S:1,ecc:0.017,mass:1,tilt:23.4,rot:24,lock:0,ocean:71,salinity:35,ph:8.1,pres:1,co2:0.042,ch4:0.00018,o2:21,mag:1,volc:1,cloud:0.6,moon:1,iron:0.0005,phos:2}],
- ['Tidally locked ocean planet',{S:0.9,ecc:0.01,mass:1.1,tilt:0,rot:200,lock:1,ocean:90,salinity:30,ph:7,pres:1.5,co2:0.1,ch4:0.03,o2:0,mag:0.6,volc:1.3,cloud:0.5,moon:0,iron:30,phos:1.5}],
+ ['Tidally locked ocean planet',{S:0.9,ecc:0.01,mass:1.1,tilt:0,rot:200,lock:1,ocean:90,salinity:30,ph:7,pres:1.5,co2:1,ch4:0.03,o2:0,mag:0.6,volc:1.3,cloud:0.5,moon:0,iron:30,phos:1.5}],
  ['Super-Earth',{S:0.85,ecc:0.05,mass:5,tilt:15,rot:30,lock:0,ocean:60,salinity:40,ph:7.2,pres:4,co2:0.3,ch4:0.03,o2:0,mag:2,volc:2,cloud:0.55,moon:0.5,iron:60,phos:2.5}],
  ['Desert planet',{S:1.05,ecc:0.08,mass:0.8,tilt:25,rot:28,lock:0,ocean:12,salinity:120,ph:7.5,pres:0.7,co2:1,ch4:0.01,o2:0,mag:0.8,volc:1,cloud:0.3,moon:0.3,iron:5,phos:3}],
  ['Icy ocean moon',{S:0.12,ecc:0.01,mass:0.3,tilt:3,rot:85,lock:0,ocean:100,salinity:20,ph:8,pres:0.2,co2:0.5,ch4:0.02,o2:0,mag:0.5,volc:2.6,cloud:0.2,moon:0,iron:20,phos:0.5}],
@@ -96,16 +96,16 @@ const GENOME_PRE=[
 ];
 /* 도전 과제: 시작 유전체 상한(원핵 단세포 출발), 고정 시뮬 설정, 편집 폭 제한 — 프리셋·기본 셋업·설정 조작으로 바로 깨는 꼼수를 막는다 */
 const CH_LOCK={cell:0,multicell:0.2,size:2e-5,habitat:0.05,neural:0.05,thermo:0,skeleton:0,vasc:0};
-const CH_SIM={tick:1e6,seeds:12,cap:2200,impact:0.4,events:1,inter:1,power:1,evo:1,spec:0.12};
+const CH_SIM={tick:1e6,seeds:12,cap:2200,impact:1,events:1,inter:1,power:1,evo:1,spec:0.12};
 const CH_GN={'cell': 'cell structure', 'multicell': 'multicellularity', 'size': 'body size', 'habitat': 'land adaptation', 'neural': 'nervous system', 'thermo': 'warm blood', 'skeleton': 'skeleton', 'vasc': 'circulation', 'oxygenic': 'photosynthesis type'};
 const CHALLENGES=[
- {id:'first',n:'First steps',lv:1,star:0,planet:'Early Earth-like',limit:10e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.ms.multi,g:'Multicellular life within 1 Gyr',d:'A Sun-like star and an early-Earth-like planet. You start from a prokaryotic, non-oxygenic microbe and must hurry it to eukaryotes and multicellularity. Hint: shorten generations, raise the mutation rate, and push multicellularity and body size with artificial selection.'},
+ {id:'first',n:'First steps',lv:1,star:0,planet:'Early Earth-like',limit:30e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.ms.multi,g:'Multicellular life within 3 Gyr',d:'A Sun-like star and an early-Earth-like planet. You start from a prokaryotic, non-oxygenic microbe and must hurry it to eukaryotes and multicellularity. Hint: shorten generations, raise the mutation rate, and push multicellularity and body size with artificial selection.'},
  {id:'desert',n:'Desert miracle',lv:2,star:0,planet:'Desert planet',limit:15e8,type:'reach',lock:CH_LOCK,goal:s=>s.alive.length>=70,g:'70 living species within 1.5 Gyr',d:'A salty planet with only 12% ocean. The default microbe dies out at once. Hint: combine high salinity, drought and wide temperature tolerance.'},
- {id:'ice',n:'Life under the ice',lv:2,star:0,planet:'Icy ocean moon',limit:30e8,type:'hold',lock:CH_LOCK,goal:s=>s.alive.length>=120&&!!s.ms.euk,g:'120+ living species after 3 Gyr, and eukaryotes',d:'A moon whose ocean surface froze under weak sunlight. Hydrothermal vents are the only oasis, and merely surviving leaves too few species. Hint: chemosynthesis in deep water, and speed of evolution.'},
+ {id:'ice',n:'Life under the ice',lv:2,star:0,planet:'Icy ocean moon',limit:30e8,type:'hold',lock:CH_LOCK,goal:s=>s.alive.length>=60&&!!s.ms.euk,g:'60+ living species after 3 Gyr, and eukaryotes',d:'A moon whose ocean surface froze under weak sunlight. Hydrothermal vents are the only oasis, and merely surviving leaves too few species. Hint: chemosynthesis in deep water, and speed of evolution.'},
  {id:'red',n:'Garden of the red sun',lv:3,star:2,planet:'Tidally locked ocean planet',limit:30e8,type:'reach',lock:Object.assign({},CH_LOCK,{habitat:0.2}),goal:s=>!!s.ms.land,g:'Bring life onto land within 3 Gyr',d:'A dim red dwarf and a planet with permanent day on one side. Frequent flares and little light underwater. You start from sea life (land adaptation 20% at most). Hint: a pigment matched to red starlight and radiation protection, then raise land adaptation and drought tolerance with artificial selection and edits.'},
- {id:'giant',n:'Planet of giants',lv:3,star:0,planet:'Super-Earth',limit:35e8,type:'reach',lock:CH_LOCK,goal:s=>!!s.ms.big,g:'A 1 m organism within 3.5 Gyr',d:'A super-Earth with more than twice Earth\'s gravity. Large bodies need a sturdy skeleton and oxygen. Hint: an endoskeleton and aerobic respiration.'},
+ {id:'giant',n:'Planet of giants',lv:3,star:0,planet:'Super-Earth',limit:45e8,type:'reach',lock:CH_LOCK,goal:s=>!!s.ms.big,g:'A 1 m organism within 4.5 Gyr',d:'A super-Earth with more than twice Earth\'s gravity. Large bodies need a sturdy skeleton and oxygen. Hint: an endoskeleton and aerobic respiration.'},
  {id:'stars',n:'To the stars',lv:5,star:0,planet:'Early Earth-like',limit:50e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.civWin,g:'An interstellar civilization within 5 Gyr',d:'Raise an intelligent, social species, found a civilization, avoid collapse and send it to another star. Hint: the civilization\'s choices decide life or death.'},
- {id:'mind',n:'Toward intelligence',lv:4,star:0,planet:'Early Earth-like',limit:25e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.ms.smart,g:'Intelligent life within 2.5 Gyr',d:'Oxygen, eukaryotes, multicellularity, big brains: every stage must be passed, starting from a prokaryotic microbe. Hint: build oxygen fast, and grow nervous systems with artificial selection.'},
+ {id:'mind',n:'Toward intelligence',lv:4,star:0,planet:'Early Earth-like',limit:45e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.ms.smart,g:'Intelligent life within 4.5 Gyr',d:'Oxygen, eukaryotes, multicellularity, big brains: every stage must be passed, starting from a prokaryotic microbe. Hint: build oxygen fast, and grow nervous systems with artificial selection.'},
 ];
 const CH=id=>CHALLENGES.find(c=>c.id===id);
 function genomeFromPreset(v){const base={};G.forEach(g=>base[g.k]=g.def);return E.genomeFromReal(Object.assign(base,v));}
@@ -113,9 +113,9 @@ function genomeFromPreset(v){const base={};G.forEach(g=>base[g.k]=g.def);return 
 /* ---------- 상태 ---------- */
 const LSK='evo-life-sim-v2',TOURK='evo-life-tour-seen';
 let cfg=defaultCfg();
-function defaultCfg(){const c={star:Object.assign({flare:E.flareAuto(1)},STAR_PRE[0][1]),planet:{},sim:{tick:1e6,seeds:12,start:'auto',cap:2200,impact:0.4,events:1,inter:1,power:1,autoSeed:1,ch:'',evo:1,spec:0.12,seed:Math.floor(Math.random()*1e6)},genome:genomeFromPreset(GENOME_PRE[0][1])};applyPlanetPreset(c,PLANET_PRE[0][1]);return c;}
-function starL(c){return E.starAt(E.starBase(c.star.mass),c.star.age0).L;}
-function applyPlanetPreset(c,v){const o=Object.assign({},v);const S=o.S;delete o.S;Object.assign(c.planet,o);{const t=['co2','ch4','o2'].reduce((a,k)=>a+(+c.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])c.planet[k]*=100/t;}c.planet.a=clamp(Math.sqrt(starL(c)/S),0.01,30);}
+function defaultCfg(){const c={star:Object.assign({flare:E.flareAuto(1)},STAR_PRE[0][1]),planet:{},sim:{tick:1e6,seeds:12,start:'auto',cap:2200,impact:1,events:1,inter:1,power:1,autoSeed:1,ch:'',evo:1,spec:0.12,seed:Math.floor(Math.random()*1e6)},genome:genomeFromPreset(GENOME_PRE[0][1])};applyPlanetPreset(c,PLANET_PRE[0][1]);return c;}
+function starL(c){return E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0).L;}
+function applyPlanetPreset(c,v){const o=Object.assign({},v);delete o.S;Object.assign(c.planet,o);{const t=['co2','ch4','o2'].reduce((a,k)=>a+(+c.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])c.planet[k]*=100/t;}c.planet.a=clamp(E.presetDist(E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0),v),0.01,30);}
 cfg.ext={star:0,planet:0,gene:0};
 try{const raw=localStorage.getItem(LSK);if(raw){const o=JSON.parse(raw);const g=E.fromDNA(o.dna);if(g&&o.star&&o.planet&&o.sim)cfg={star:Object.assign(cfg.star,o.star),planet:Object.assign(cfg.planet,o.planet),sim:Object.assign(cfg.sim,o.sim),ext:Object.assign({star:0,planet:0,gene:0},o.ext||{}),genome:g};}}catch(e){}
 E.setGeneExt(cfg.ext.gene);
@@ -366,7 +366,7 @@ function renderStage(){
 }
 function lockIfChallenge(C){const c=CH(cfg.sim.ch);C.classList.toggle('locked',!!c);if(!c)return;C.insertAdjacentHTML('afterbegin',`<div class="lockmsg"><span>Challenge <b>${esc(c.n)}</b> in progress — star and planet conditions are fixed.</span><button class="btn sm" type="button" id="bUnlock">Switch to free experiment</button></div>`);$('bUnlock').onclick=()=>{applyChallenge('');save();renderModes();renderStage();};}
 function changed(now){tidalSync();save();clearTimeout(diagT);diagT=setTimeout(updatePreview,now?0:140);updateFootSum();}
-function updateFootSum(){const b=E.starBase(cfg.star.mass);$('fsum').textContent=`${E.specType(b.T)} · ${fx(cfg.planet.a,2)} AU · ${fx(cfg.planet.mass,2)} M⊕ · ${E.describe(E.decode(cfg.genome))}`;}
+function updateFootSum(){const b=E.starBase(cfg.star.mass,cfg.star.metal);$('fsum').textContent=`${E.specType(b.T)} · ${fx(cfg.planet.a,2)} AU · ${fx(cfg.planet.mass,2)} M⊕ · ${E.describe(E.decode(cfg.genome))}`;}
 function updatePreview(){
  if($('setup').hidden)return;
  diag=E.diagnose({star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome});
@@ -389,7 +389,7 @@ function drawStarPrev(s){
  ctx.textAlign='left';ctx.fillText('Photon count / wavelength (nm)',x0,y0+2);
  const pig=E.decode(cfg.genome).pigment;const px=x0+(pig-380)/720*(x1-x0);ctx.strokeStyle='#4fe3b0';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,y0+8);ctx.lineTo(px,y1);ctx.stroke();ctx.lineWidth=1;
  const ay=H*0.84,ax0=12,ax1=W-12;const lx=a=>ax0+(Math.log10(a)+2)/(Math.log10(30)+2)*(ax1-ax0);
- const L=st.L,hi=Math.sqrt(L/1.1),ho=Math.sqrt(L/0.36);
+ const L=st.L,[hi,ho]=E.hz(st);
  ctx.fillStyle='rgba(79,227,176,.3)';ctx.fillRect(lx(clamp(hi,0.01,30)),ay-12,Math.max(3,lx(clamp(ho,0.01,30))-lx(clamp(hi,0.01,30))),24);
  ctx.strokeStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.moveTo(ax0,ay);ctx.lineTo(ax1,ay);ctx.stroke();
  ctx.fillStyle='#8fa2b0';for(const a of [0.01,0.1,1,10]){ctx.textAlign=a===0.01?'left':'center';ctx.fillText(a+' AU',a===0.01?ax0:lx(a),ay+24);}
@@ -398,7 +398,7 @@ function drawStarPrev(s){
  if(st.phase!=='main sequence'){const w=st.sn?`This star already exploded as a supernova before life began and became a ${st.phase}. Make the star's age at the start of life shorter than its lifetime (${fmtGyr(b.tau)}).`:st.phase==='white dwarf'?`This star has already used up its fuel and become a white dwarf. Make the star's age at the start of life shorter than its lifetime (${fmtGyr(b.tau)}).`:`This star has already left the main sequence and is in the ${st.phase} phase.`;$('stStar').insertAdjacentHTML('beforeend',`<p class="note" style="color:var(--warn);grid-column:1/-1">${w}</p>`);}
 }
 function drawPlanetStats(s){
- const pb=s.pb,c=s.clim,L=s.star.L,hi=Math.sqrt(L/1.1),ho=Math.sqrt(L/0.36),a=cfg.planet.a;
+ const pb=s.pb,c=s.clim,L=s.star.L,[hi,ho]=E.hz(s.star),a=cfg.planet.a;
  const hz=a<hi?'Inside (too hot)':a>ho?'Outside (too cold)':'Inside the habitable zone';const sumG=cfg.planet.co2+cfg.planet.ch4+cfg.planet.o2;
  $('stPlanet').innerHTML=stHTML([['Mean surface temperature',climateTxt(s)],['Without greenhouse effect',fx(c.Teq-273.15,0)+'°C'],['Received light (Earth = 1)',fx(s.S,2)],['Position',hz],['Radius',fx(pb.R,2)+' R⊕'],['Surface gravity',fx(pb.g,2)+' g'],['Boiling point of water',fx(c.Tb-273.15,0)+'°C'],['Ice-covered area',Math.round(c.ice*100)+'%'],['Reflectivity (albedo)',fx(c.A,2)],['Surface UV',fx(s.rad.uv,2)]]);
  let n='';
@@ -888,7 +888,7 @@ function balTip(){const g=S.reg,T=S.tip,e=S.eco,rk=E.tipRisk(S);const top=e.list
  const st=(r,pre)=>pre?['Standby','mut']:r.on?['Crossed','bad']:r.v>0.85?['Danger','bad']:r.v>0.6?['Caution','warn']:['Safe','good'];
  const so=T.soil,eu=T.eux,co=T.col;
  const L=[{k:'goe',n:'Great Oxidation Event',r:rk.goe,pre:false,st:T.goe.done?['Crossed · irreversible','tip']:null,lab:['Reducing air','Oxidizing air'],irr:1,xT:0.62,xR:0,x:T.goe.done?0.9:Math.min(0.6,S.atm.O2/E.TIP.goe*0.62),
-   val:T.goe.done?`${E.fmtYears(T.goe.y)}`:`Oxygen ${fmtP(S.atm.O2)} / threshold 3 mbar`,
+   val:T.goe.done?`${E.fmtYears(T.goe.y)}`:`Oxygen ${fmtP(S.atm.O2)} / threshold 1 mbar`,
    d:'As oxygenic photosynthesis builds up oxygen past what reducing substances such as volcanic gases can absorb, an ozone layer forms so oxygen lasts longer, and methane disappears so the planet cools. On Earth this happened about 2.4 billion years ago, and the atmosphere has never returned to being oxygen-free.'},
   {k:'soil',n:'Soil–vegetation (greening ↔ desertification)',r:rk.soil,pre:so.state==='none',lab:['Green','Desert'],xT:0.55,xR:0.2,x:so.state==='none'?0.05:clamp(1-so.gf/Math.max(1e-6,so.peak),0,1),
    val:so.state==='none'?`Soil development ${Math.round(S.humMean*100)}% — no green system yet`:`Green cover ${Math.round(so.gf*100)}% (peak ${Math.round(so.peak*100)}%)`,
@@ -958,7 +958,7 @@ function paneEvents(P){const ev=S.events.slice().reverse();P.innerHTML=`<h4>Even
 function panePlanet(P,force){
  if(force||!$('cvOrb'))P.innerHTML=`<div class="fig" style="aspect-ratio:2/1;margin-bottom:10px"><canvas id="cvOrb"></canvas></div><dl class="kv" id="pkv"></dl><h4>Current surface UV and radiation</h4><p class="note" id="radN"></p><h4>Ongoing event effects</h4><p class="note" id="fxN"></p>`;
  const cv=$('cvOrb');const {ctx,W,H}=fit(cv);ctx.fillStyle='#02050a';ctx.fillRect(0,0,W,H);stars(ctx,W,H,9);
- const st=S.star,L=st.L,hi=Math.sqrt(L/1.1),ho=Math.sqrt(L/0.36),a=S.p.a;
+ const st=S.star,L=st.L,[hi,ho]=E.hz(st),a=S.p.a;
  const maxA=Math.max(a*1.4,ho*1.15,0.02);const cx=W*0.5,cy=H*0.5;const sc=Math.min(W*0.46,H*0.9)/maxA;
  ctx.fillStyle='rgba(79,227,176,.16)';ctx.beginPath();ctx.ellipse(cx,cy,ho*sc,ho*sc*0.42,0,0,Math.PI*2);ctx.moveTo(cx+hi*sc,cy);ctx.ellipse(cx,cy,hi*sc,hi*sc*0.42,0,0,Math.PI*2);ctx.fill('evenodd');
  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(cx,cy,a*sc,a*sc*0.42,0,0,Math.PI*2);ctx.stroke();
@@ -967,7 +967,7 @@ function panePlanet(P,force){
  ctx.fillStyle='#8fa2b0';ctx.font='11px IBM Plex Sans KR, sans-serif';ctx.fillText('Green band: habitable zone',8,H-8);
  const c=S.clim;const kv=[['Star phase',st.phase],['Star age',fmtGyr(S.starAge)+' / lifetime '+fmtGyr(S.starB.tau)],['Luminosity',fx(L,L<0.1?4:3)+' L☉'],['Surface temperature',Math.round(st.T).toLocaleString()+' K'],['Received light (Earth = 1)',fx(S.S,3)],['Mean surface temperature',fx(c.Ts-273.15,1)+'°C'],['Ice area',Math.round(c.ice*100)+'%'],['Albedo',fx(c.A,2)],['Ocean',S.evap?'Evaporated':Math.round(S.oceanFrac*100)+'%'],['Pressure',fx(S.P,3)+' bar'],['Nitrogen',fmtP(S.atm.N2)],['Oxygen',fmtP(S.atm.O2)],['Carbon dioxide',fmtP(S.atm.CO2)],['Methane',fmtP(S.atm.CH4)],['Water vapor',fmtP(S.atm.H2O)],['Magnetic shielding',Math.round(S.rad.mshield*100)+'%']];
  $('pkv').innerHTML=kv.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
- $('radN').textContent=`Surface UV ${fx(S.rad.uv,2)} (early Earth ≈ 0.6, modern Earth ≈ 0.003). Once oxygen builds an ozone layer it drops sharply, making it easier to move onto land. Particle radiation ${fx(S.rad.part,3)}.`;
+ $('radN').textContent=`Surface UV ${fx(S.rad.uv,2)} (early Earth ≈ 0.5, modern Earth ≈ 0.002). Once oxygen builds an ozone layer it drops sharply, making it easier to move onto land. Particle radiation ${fx(S.rad.part,3)}.`;
  const F=S.fx,fl=Object.keys(E.FXN).filter(k=>F[k]>0.01).map(k=>`${E.FXN[k][0]} ${Math.round(F[k]*100)}% (about ${E.fmtYears(E.fxLeft(k,F[k]))} left)`);
  $('fxN').textContent=fl.length?fl.join(' · '):'None';
 }
@@ -1292,7 +1292,7 @@ function roadmap(){const A=S.agents,n=Math.max(1,A.length);const mx={oxy:0,multi
  const O2=S.atm.O2,lowO2=O2<0.03,uv=S.rad.uv;const o2w=lowO2?` Oxygen is currently too low at ${fmtP(O2)} — large bodies do well above about 30 mbar.`:'';
  return [
   ['oxy','Oxygenic photosynthesis',mx.oxy,'Photosynthesizers that split water and release oxygen must spread. Raising the genome\'s photosynthesis share and choosing "oxygenic" speeds this up.','On Earth, cyanobacteria started this about 2.7–3.0 billion years ago.'],
-  ['tip_goe','Great Oxidation Event',S.tip.goe.done?1:clamp((Math.log10(Math.max(1e-7,O2))+7)/(Math.log10(0.003)+7),0,1),`Happens when oxygen exceeds 3 mbar (now ${fmtP(O2)}). Volcanic gases consume oxygen, so strong volcanism delays it.`,'Oxygen builds up and an ozone layer forms — the foundation for all later complex life.'],
+  ['tip_goe','Great Oxidation Event',S.tip.goe.done?1:clamp((Math.log10(Math.max(1e-7,O2))+7)/(Math.log10(0.001)+7),0,1),`Happens when oxygen exceeds 1 mbar (now ${fmtP(O2)}). Volcanic gases consume oxygen, so strong volcanism delays it.`,'Oxygen builds up and an ozone layer forms — the foundation for all later complex life.'],
   ['euk','Eukaryotes',Math.min(1,euk/n/0.01),'Cells with a nucleus arise from rare symbioses between bacteria. Wait for it, or switch the cell structure to "eukaryote" in the Edit tab of species info.'+(O2<0.002?' Above 1.7 mbar of oxygen, mitochondria make it much more favorable.':''),'About 1.8–2.0 billion years ago on Earth.'],
   ['sex','Sexual reproduction',Math.min(1,sex/n/0.01),'Organisms with "sexual" among their reproduction modes must spread. It is favored when the environment changes often or pathogens abound.','Mixing gene combinations speeds up evolution.'],
   ['multi','Multicellular life',mx.multi,'Needs a eukaryotic cell and high multicellularity genes.'+o2w,'Took off about 0.6–1.0 billion years ago on Earth.'],
@@ -1453,7 +1453,7 @@ let tourSp=null;const TOP_SP=()=>S.alive.map(i=>S.species[i]).sort((a,b)=>b.n-a.
 const TOUR=[
  /* ── Part 0 · Start ── */
  {page:'setup',pre:()=>goStep(0),sel:null,t:'Welcome to the Evolution of Life Simulation',h:'In this simulation you choose a host star and planet, write the genome of the first organism, and observe how it evolves over billions of years.<br><br>This tutorial builds an <b>example planet</b> (Sun-like star + early-Earth-like planet + primordial ocean microbe) and walks through <b>① the four setup steps → ② the observation screen → ③ the side-panel tabs → ④ the endings</b>, one spot at a time. The yellow outline marks what is being explained, and you may tap inside it.<br><br>Your current settings are set aside and can be restored at the end.'},
- {page:'setup',pre:()=>goStep(0),sel:'#modes',t:'Free experiment and challenges',h:'<b>Free experiment</b> lets you set the star, planet and genome however you like. The <b>7 challenges</b> next to it have a goal and a time limit; the number of ★ is the difficulty. They range from First steps (multicellular life within 1 Gyr) to To the stars (an interstellar civilization within 5 Gyr).<br><br>During a challenge the star and planet are fixed, you start from a single prokaryotic cell, simulation settings are locked to standard values, and direct gene edits only move a little at a time. Time left and success or failure appear in the <b>Goals</b> tab of the observation screen.'},
+ {page:'setup',pre:()=>goStep(0),sel:'#modes',t:'Free experiment and challenges',h:'<b>Free experiment</b> lets you set the star, planet and genome however you like. The <b>7 challenges</b> next to it have a goal and a time limit; the number of ★ is the difficulty. They range from First steps (multicellular life within 3 Gyr) to To the stars (an interstellar civilization within 5 Gyr).<br><br>During a challenge the star and planet are fixed, you start from a single prokaryotic cell, simulation settings are locked to standard values, and direct gene edits only move a little at a time. Time left and success or failure appear in the <b>Goals</b> tab of the observation screen.'},
  {page:'setup',pre:()=>goStep(0),sel:'#bHelp',t:'Helper and genome tailoring',h:'<b>Helper</b> opens a small advice card. During setup it tells you why the first life might not survive and gives buttons that jump to the setting to fix. Drag its header to move it and press — to fold it (it hides during the tutorial).<br><br>On the setup screen, <b>double-click the Helper button (or the card title)</b> to open <b>Genome tailoring</b>. Pick one of the 36 kinds of life this simulation can make, such as grass, trees, seaweed, fish, insects, wolves or primates, and the first life becomes that organism. Switch ① <b>Civilization-level intelligence</b> raises brain, sociality and size enough for a civilization, and switch ② <b>Also optimize the environment</b> changes the star, orbit, atmosphere and ocean to suit it. Organisms that eat others, like animals, arrive after primitive producers have spread.'},
  {page:'setup',pre:()=>goStep(0),sel:'#steps',t:'Setup has four steps',h:'Set them in the order <b>Star → Planet → Genome → Simulation</b>. Move between them with the tabs at the top or <b>Back/Next</b> at the bottom, and press <b>Create life</b> at any step to start right away. The bottom center shows a summary of the current settings, which are saved automatically in this browser.'},
  /* ── Step 1 · Star ── */

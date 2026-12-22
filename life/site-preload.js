@@ -171,12 +171,13 @@
   function fitCO2(E, cfg, Tgoal) {
     if (!E.globalClimate || !E.starAt || !isFinite(Tgoal)) return null;
     var pl = cfg.planet, P = +pl.pres || 1, ch4 = +pl.ch4 || 0, o2 = +pl.o2 || 0;
-    var L = E.starAt(E.starBase(cfg.star.mass), cfg.star.age0).L, S = L / (pl.a * pl.a);
+    var star = E.starAt(E.starBase(cfg.star.mass, +cfg.star.metal || 0), cfg.star.age0), S = star.L / (pl.a * pl.a), pb = E.planetBasic(pl);
     var Ts = function (co2, m) {
       return E.globalClimate({ S: S, P: P, pCO2: P * co2 / 100, pCH4: P * m / 100, pH2O: 0, cloud: pl.cloud == null ? 0.6 : +pl.cloud,
-        ocean: clamp((pl.ocean == null ? 71 : +pl.ocean) / 100, 0, 1), ecc: +pl.ecc || 0, dust: 1 }).Ts;
+        ocean: clamp((pl.ocean == null ? 71 : +pl.ocean) / 100, 0, 1), ecc: +pl.ecc || 0, tilt: +pl.tilt || 0,
+        lock: pl.lock > 0.5, rot: +pl.rot || 24, g: pb.g, R: pb.R, Tstar: star.T, Porb: Math.sqrt(Math.pow(pl.a, 3) / cfg.star.mass) * 8766 }).Ts;
     };
-    var bis = function (lo, hi, fn) { for (var i = 0; i < 40; i++) { var m = (lo + hi) / 2; if (fn(m) < Tgoal) lo = m; else hi = m; } return (lo + hi) / 2; };
+    var bis = function (lo, hi, fn) { for (var i = 0; i < 22; i++) { var m = (lo + hi) / 2; if (fn(m) < Tgoal) lo = m; else hi = m; } return (lo + hi) / 2; };
     var cMin = Math.log(CO2_MIN), cMax = Math.log(Math.max(CO2_MIN, Math.min(100, 100 - ch4 - o2)));
     var tLo = Ts(CO2_MIN, ch4), tHi = Ts(Math.exp(cMax), ch4), res;
     if (Tgoal >= tHi) res = { co2: Math.exp(cMax), ch4: ch4, T: tHi, miss: 'cold' };
@@ -204,7 +205,7 @@
       saved = { star: {}, planet: {}, sim: {}, dna: dna };
     }
     // 처음 쓰는 사람: 기압·기체 등은 생명 시뮬의 기본값('원시 지구형', 산소 없는 초기 대기)에서 시작한다
-    var P0 = { ecc: 0.017, tilt: 23.4, ocean: 85, salinity: 35, ph: 7, pres: 1.2, co2: 0.4, ch4: 0.05, o2: 0, mag: 1, volc: 1.5, cloud: 0.55, moon: 2, iron: 50, phos: 2 };
+    var P0 = { ecc: 0.017, tilt: 23.4, ocean: 82, salinity: 35, ph: 7, pres: 1, co2: 6, ch4: 0.12, o2: 0, mag: 1, volc: 1.5, cloud: 0.67, moon: 2, iron: 50, phos: 2 };
     for (var k in P0) if (saved.planet[k] == null) saved.planet[k] = P0[k];
     saved.star.mass = d.st.mass; saved.star.age0 = d.st.age0; saved.star.metal = d.st.metal;
     try { saved.star.flare = E.flareAuto(d.st.mass); } catch (e) {}

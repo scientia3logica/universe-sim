@@ -2,6 +2,7 @@
 'use strict';
 (function(){
 const E = {};
+const PH=window.EVO_PHYS; // 항성·복사·기후 물리(phys.js)
 E.LANG=(typeof window!=='undefined'&&window.EVO_LANG)||'ko';const EN=E.LANG==='en';
 
 /* ---------- 난수 ---------- */
@@ -28,7 +29,7 @@ const GENES=[
  {k:'o2tol',n:'산소 독성 내성',c:'m',def:.15,d:'활성산소를 없애는 효소(SOD·카탈레이스)',x:[['planet.o2','산소가 많을수록 중요'],['aerobic','호기성이면 거의 필요 없습니다']]},
  {k:'growth',n:'성장 속도',c:'m',def:.6,d:'양분을 빨리 흡수해 빨리 번식하지만 유지비가 큽니다',x:[['fecund','번식이 잦아집니다'],['ttol','둘 다 유지비를 올립니다']]},
  {k:'storage',n:'에너지 저장',c:'m',def:.2,d:'지방·녹말로 굶주림을 버티는 능력',x:[['dormancy','함께 혹독한 시기를 버팁니다'],['size','큰 몸일수록 저장 공간↑']]},
- {k:'topt',n:'최적 온도',c:'t',min:220,max:400,u:'K',def:315,d:'효소가 가장 잘 작동하는 체온',x:[['ttol','최적에서 벗어나도 버티는 폭'],['thermo','항온성이면 바깥 온도 영향↓'],['depth','깊은 물은 온도가 안정적이고, 열수구 주변은 뜨겁습니다'],['planet.co2','온실기체가 행성 온도를 정합니다']]},
+ {k:'topt',n:'최적 온도',c:'t',min:220,max:400,u:'K',def:303,d:'효소가 가장 잘 작동하는 체온',x:[['ttol','최적에서 벗어나도 버티는 폭'],['thermo','항온성이면 바깥 온도 영향↓'],['depth','깊은 물은 온도가 안정적이고, 열수구 주변은 뜨겁습니다'],['planet.co2','온실기체가 행성 온도를 정합니다']]},
  {k:'ttol',n:'온도 내성 폭',c:'t',min:3,max:60,u:'K',def:20,d:'최적 온도에서 벗어나도 견디는 범위. 넓을수록 유지비가 듭니다',x:[['topt','최적 온도 주변의 허용 범위'],['planet.tilt','계절이 클수록 넓은 내성이 필요'],['planet.ecc','이심률이 크면 일 년 내 온도 변화↑']]},
  {k:'phopt',n:'최적 pH',c:'t',min:1,max:13,def:7,d:'산성(낮음)~염기성(높음) 중 가장 편한 환경',x:[['planet.ph','바다 pH와 맞아야 합니다'],['habitat','육지 토양 pH는 5~9']]},
  {k:'saltopt',n:'최적 염도',c:'t',min:0,max:250,u:'‰',def:35,d:'몸속 삼투압과 맞는 바깥 염도',x:[['planet.salinity','바다 염도와 맞아야 합니다'],['habitat','육지·민물은 염도가 낮습니다(해안은 중간)']]},
@@ -96,25 +97,14 @@ const NG0=39;E.NG0=NG0;
 E.fromDNA=function(str){const s=(str||'').toUpperCase().replace(/[^ACGT]/g,'');if(s.length<NG0*4)return null;const n=Math.min(NG,Math.floor(s.length/4));const g=new Float32Array(NG);for(let i=0;i<NG;i++){if(i>=n){g[i]=toNorm(i,GENES[i].def);continue;}let q=0;for(let j=0;j<4;j++)q=q*4+BASES.indexOf(s[i*4+j]);g[i]=q/255;}return normShare(g);};
 
 /* ---------- 항성 ---------- */
-E.starBase=function(M){
- let L=M<0.43?0.23*Math.pow(M,2.3):M<2?Math.pow(M,4):Math.min(1.4*Math.pow(M,3.5),32000*M); // 아주 무거운 별은 에딩턴 한계에 막혀 L∝M
- const R=M<1?Math.pow(M,0.8):Math.pow(M,0.57);
- const T=5778*Math.pow(L/(R*R),0.25);
- let tau=10*M/L;
- if(M>8){const T=[[8,0.04],[10,0.025],[20,0.009],[40,0.005],[100,0.003],[150,0.0025],[300,0.002]];for(let i=1;i<T.length;i++)if(M<=T[i][0]||i===T.length-1){const [m0,t0]=T[i-1],[m1,t1]=T[i];tau=Math.exp(Math.log(t0)+(Math.log(M/m0)/Math.log(m1/m0))*(Math.log(t1)-Math.log(t0)));break;}} // 무거운 별의 주계열 수명(Gyr): 관측·모형 값
- return {L,R,T,tau,M};
-};
+// 항성 진화: Hurley, Pols & Tout(2000)의 SSE 해석식(phys.js). 질량과 금속 함량에서 수명·광도·반지름·온도가 정해집니다
+E.starBase=function(M,feh){return PH.star(M,feh||0);};
 E.specType=function(T){const t=[[30000,'O'],[10000,'B'],[7500,'A'],[6000,'F'],[5200,'G'],[3700,'K'],[0,'M']];for(const[x,c]of t)if(T>=x){
  const r={O:[30000,50000],B:[10000,30000],A:[7500,10000],F:[6000,7500],G:[5200,6000],K:[3700,5200],M:[2300,3700]}[c];
  return c+clamp(Math.round(9*(r[1]-T)/(r[1]-r[0])),0,9)+'V';}return 'M9V';};
 E.flareAuto=M=>M<0.35?0.85:M<0.6?0.55:M<0.85?0.25:0.08;
-E.starAt=function(base,age){
- const f=age/base.tau;
- if(f<=1)return {L:base.L*(0.72+0.56*f),T:base.T*(0.985+0.03*f),R:base.R*(0.9+0.25*f),phase:'주계열',f};
- if(f<=1.12){const x=(f-1)/0.12;return {L:base.L*1.3*Math.pow(1500,x*x),T:lerp(base.T,3300,Math.min(1,x*1.6)),R:base.R*1.15*Math.pow(base.L>5?60:200,x),phase:x<0.25?'준거성':'적색거성',f};}
- if(base.M>8)return {L:1e-7,T:3000,R:1e-5,phase:base.M>25?'블랙홀':'중성자별',sn:true,f}; // 8 M☉보다 무거운 별은 초신성으로 터집니다
- return {L:0.0008*Math.pow(base.L,0.2),T:16000,R:0.012,phase:'백색왜성',f};
-};
+const PHN=EN?{'주계열':'main sequence','준거성':'subgiant','적색거성':'red giant','백색왜성':'white dwarf','중성자별':'neutron star','블랙홀':'black hole'}:null;
+E.starAt=function(base,age){const r=PH.starAt(base,age);if(PHN)r.phase=PHN[r.phase]||r.phase;return r;};
 function planck(lnm,T){const l=lnm*1e-9;return 1/(Math.pow(l,5)*(Math.exp(0.014388/(l*T))-1));}
 const _uvc={};
 function uvFrac(T){const key=Math.round(T/50);if(_uvc[key]!=null)return _uvc[key];let uv=0,tot=0;for(let l=100;l<6000;l+=10){const b=planck(l,T);tot+=b;if(l<320)uv+=b;}return _uvc[key]=uv/tot;}
@@ -138,6 +128,13 @@ E.pigTables=function(T){
  return _pigCache[key]={land,aq};
 };
 
+// 생명 가능 지대(AU): Kopparapu 외(2014)의 폭주 온실·최대 온실 한계. 별 온도에 따라 달라집니다(2600–7200 K)
+E.hz=function(st){const t=clamp(st.T,2600,7200)-5780,q=(a,b,c,d,e)=>a+t*(b+t*(c+t*(d+t*e))),L=Math.max(1e-9,st.L);
+ return [Math.sqrt(L/q(1.107,1.332e-4,1.58e-8,-8.308e-12,-1.931e-15)),Math.sqrt(L/q(0.356,6.171e-5,1.698e-9,-3.198e-12,-5.575e-16))];};
+
+/* 프리셋 행성의 거리. 붉은 별빛은 행성을 더 잘 데우고 푸른 별빛은 덜 데우므로, 빛의 양 S를 거주 가능 구역의 자리에 맞춰 보정합니다. 낮면이 고정된 행성(3700 K 아래)은 낮면 구름이 이 차이를 상쇄합니다 */
+E.presetDist=function(st,v){const q=T=>{const z=E.hz({T,L:1});return 1/(z[0]*z[1]);};return Math.sqrt(st.L/(v.S*(v.lock||st.T<3700?1:Math.pow(q(st.T)/q(5720),st.T>5720?0.9:0.5))));};
+
 /* ---------- 행성 기후 ---------- */
 E.boilT=P=>1/(1/373.15-Math.log(Math.max(P,1e-4))/4890);
 E.planetBasic=function(p){const R=Math.pow(p.mass,0.28);const g=p.mass/(R*R);const vesc=11.2*Math.sqrt(p.mass/R);return {R,g,vesc};};
@@ -145,20 +142,12 @@ E.tidalLock=function(st,p,age){/* 조석 고정 시간(Gladman 외 1996): t = ω
  지구 질량 행성·태양·1 AU 기준 약 1.6조 년이고 거리의 6제곱에 비례합니다. Q·k₂ 불확실성이 10배쯤이라 나이의 1/10~10배는 열어 둡니다. */
  const R=Math.pow(p.mass,0.28);const t=1.6e12*Math.pow(p.a,6)*(p.mass/(R*R*R))/(st.mass*st.mass);const ag=(age!=null?age:st.age0)*1e9;
  return {t,age:ag,Porb:Math.sqrt(Math.pow(p.a,3)/st.mass)*8766,zone:t<ag/10?'forced':t>ag*10?'never':'free'};};
-E.globalClimate=function(o){
- const sq=Math.min(1,Math.sqrt(o.P));
- const tau=0.5*Math.sqrt(o.P)+sq*(0.34*Math.log2(1+o.pCO2/4e-4)+0.08*Math.log2(1+o.pCH4/2e-6))+0.9*Math.log2(1+(o.pH2O||0));
- const S=o.S*(o.dust||1);
- const Teq0=278.6*Math.pow(Math.max(S,1e-6),0.25)/Math.pow(1-o.ecc*o.ecc,1/8);
- let Ts=Teq0,A=0.3,ice=0;const land=1-o.ocean;
- for(let it=0;it<12;it++){
-  const x=clamp((Ts+12-263)/40,0,1);ice=1-Math.sqrt(x);
-  A=o.cloud*0.4+(1-o.cloud)*((o.ocean*0.07+land*0.25)*(1-ice)+ice*0.62);
-  const nT=Teq0*Math.pow(1-A,0.25)*Math.pow(1+0.75*tau,0.25);
-  Ts=Ts*0.5+nT*0.5;
- }
- return {Ts,A,tau,ice,Teq:Teq0*Math.pow(1-A,0.25)};
-};
+// 전 지구 기후: 위도 32띠 에너지 균형 모형(phys.js). 복사는 HEXTOR의 복사–대류 계산표를 씁니다
+E.globalClimate=function(o){const r=PH.climate(o);r.tau=Math.max(0,(Math.pow(r.Ts/Math.max(1,r.Teq),4)-1)/0.75);return r;};
+/* CO₂ 이용 효율. 바다: CO₂ 농축 장치가 있는 플랑크톤이라 반포화 농도가 낮습니다(지금 0.89 — 바다 생산을 막는 것은 주로 영양분).
+ 육지: 루비스코의 CO₂ 고정과 산소가 일으키는 광호흡의 경쟁(Farquhar 외 1980) — 산소가 많을수록 손해입니다. 아주 낮은 CO₂는 C4형 농축이 바닥을 받칩니다 */
+function co2Sea(s){const c=s.atm.CO2;return c/(c+5e-5);}
+function co2Land(s){const c=s.atm.CO2,O=s.atm.O2,ci=0.7*c,gs=4.3e-5*O/0.21,km=2.72e-4*(1+O/0.165);return Math.max(0.55*c/(c+3e-5)/* C₄ 식물 */,Math.min(1.1,2.2*Math.max(0,ci-gs)/(ci+km)));}
 
 /* ---------- 지형 노이즈 ---------- */
 function noiseField(W,H,rng,octs){
@@ -185,7 +174,7 @@ function pheno(g,s){
  p.neural=Math.min(V.neural,p.multi);
  p.thermo=V.thermo*clamp((p.ls+3)/2,0,1);
  p.ttol=V.ttol+p.thermo*28+8*p.neural; // 뇌: 그늘·굴을 찾는 행동적 체온 조절
- p.homeo=p.euk?0.3*p.multi:0.2; // 원핵생물은 극한 환경 내성이 높습니다 // 다세포: 몸속 환경 유지(항상성)
+ p.homeo=p.euk?0.12+0.25*p.multi:0.2; // 원핵생물은 극한 환경 내성이 높습니다 // 다세포: 몸속 환경 유지(항상성)
  p.tall=clamp((p.ls+4)/4.5,0,1.4)*p.multi; // 키: 빛 경쟁
  p.forage=1+0.45*p.neural+0.2*V.sensing+0.5*p.neural*V.social; // 사회적 뇌: 무리 협동·지식 전수는 똑똑할수록 효과가 큽니다 // 뇌·감각: 먹이 찾기
  const m=V.repro;const has=b=>(m>>b)&1;
@@ -208,7 +197,7 @@ function pheno(g,s){
  p.pig=clamp(Math.round((V.pigment-380)/720*255),0,255);
  // 380~1100 nm 밖: 1100 nm보다 긴 빛은 광화학 반응을 일으킬 에너지가 모자라고, 380 nm보다 짧은 자외선은 별빛에 적고 색소를 망가뜨립니다
  p.pigF=V.pigment>1100?Math.exp(-(V.pigment-1100)/60):V.pigment<380?Math.exp(-(380-V.pigment)/35):1;p.zi=Math.round(V.depth*(ZL-1));
- const genY=0.008*Math.pow(V.size/1e-6,0.25)*Math.pow(10,1-2*V.maturity);
+ const genY=0.008*Math.pow(V.size/1e-6,0.5)*Math.pow(10,1-2*V.maturity)*Math.exp(clamp(7543*(1/V.topt-1/293),-3,3)); // 세대: 1 µm ≈ 며칠, 1 m ≈ 10년(Bonner 1965). 온도 의존은 대사 이론의 활성화 에너지 0.65 eV(Gillooly 외 2001)
  p.genY=genY;
  const gpt=s.cfg.tick/genY;
  p.sigma=Math.min(0.6,0.036*Math.sqrt(V.mutrate/1e-8)*clamp(Math.log10(gpt+1)/9,0.15,1.3)*s.cfg.evo);
@@ -227,7 +216,7 @@ function pheno(g,s){
  p.move=0.02+0.28*V.motility;
  p.detr=p.wH*(1-0.7*V.aggress);
  p.disease=p.sex?0.2:1;
- p.mito=p.euk&&p.aerT>0?1.25:1;
+ p.mito=p.euk&&p.aerT>0?1.35:1;
  // 새 형질: 질소 고정·순환계·건조 내성·수평 유전자 전달·계절 이동
  p.nfixG=V.nfix*(p.wP+p.wC); // 스스로 양분을 만드는 생산자만 질소가 성장의 걸림돌입니다
  p.vasc=V.vasc*(p.euk?1:0)*clamp((p.multi-0.3)/0.4,0,1);p.o2cap=1+0.6*p.vasc;p.tall*=1+0.35*p.vasc; // 확산 한계(~1 mm)를 넘는 산소 공급, 식물은 관다발로 키↑
@@ -249,14 +238,16 @@ function stressAt(p,s,c,parts){
  const coast=!ocean&&C.coast[c]&&!s.evap;
  v=ocean?Math.max(0,V.habitat-0.5)*2.6:Math.max(0,(coast?(s.coastThr||0.22):0.55)-V.habitat)*3.2;S+=v;if(parts)parts.hab=v;
  let T,rng;
- if(ocean){T=lerp(C.T[c],C.Tdeep[c],V.depth);rng=C.rng[c]*0.4*(1-0.85*V.depth);}else{T=C.T[c];rng=C.rng[c];}
+ if(ocean){T=Math.max(271.3,lerp(C.T[c],C.Tdeep[c],V.depth));rng=C.rng[c]*(1-0.85*V.depth);}else{T=C.T[c];rng=C.rng[c];} // 얼음 밑 바닷물은 어는점(−1.9°C)에 머뭅니다
  if(p.migr)rng*=1-0.6*p.migr; // 계절 이동: 혹독한 철은 다른 곳에서 보냅니다
- v=Math.max(0,Math.abs(T-V.topt)+0.35*rng-p.ttol)/9*(1-p.homeo);
+ {const d=T-V.topt;v=Math.max(0,Math.abs(d)+0.35*rng-p.ttol)/(d>0?7:11)*(1-p.homeo);} // 더운 쪽이 더 가파릅니다: 효소는 추우면 느려지지만 더우면 풀립니다
  if(!ocean&&T>s.clim.Tb)v+=4;
- if(T>420)v+=(T-420)/10;
- if(p.euk&&T>335)v+=(T-335)/8; // 진핵세포는 약 60°C 이상에서 못 삽니다(원핵생물은 120°C까지)
+ {const hot=T+0.25*rng,cold=T+0.4*rng;if(hot>395)v+=(hot-395)/6; // 지금까지 알려진 생명의 한계 122°C(Takai 외 2008)
+  if(p.euk&&hot>335)v+=(hot-335)/8; // 진핵세포는 약 60°C 이상에서 못 삽니다
+  if(p.multi>0.5&&hot>322)v+=(hot-322)/8*(1-0.4*p.thermo); // 다세포 동식물은 약 50°C
+  if(cold<256)v+=(256-cold)/8*(1-0.6*p.thermo);} // 여름에도 −17°C를 못 넘으면 액체 물이 없어 자라지 못합니다
  S+=v;if(parts)parts.temp=v;
- const pH=ocean?s.p.ph-0.8*s.fx.acid:C.soil[c];
+ const pH=ocean?(s.seaPH==null?s.p.ph:s.seaPH)-0.6*s.fx.acid:C.soil[c];
  v=Math.max(0,Math.abs(pH-V.phopt)-1.4)/1.3*(1-p.homeo);S+=v;if(parts)parts.ph=v;
  const sal=ocean?s.p.salinity:coast?s.p.salinity*0.5:2;const win=12+0.35*V.saltopt;
  v=Math.max(0,Math.abs(sal-V.saltopt)-win)/win*1.2*(1-p.homeo);S+=v;if(parts)parts.salt=v;
@@ -266,14 +257,16 @@ function stressAt(p,s,c,parts){
  const tolA=p.aerT===2?1:p.aerT===1?0.6:0;
  v=s.rad.o2s*(1-V.o2tol)*(1-tolA)*1.6;S+=v;if(parts)parts.oxy=v;
  const need=clamp((p.ls+3.3)/4.3,0,1.2)*(0.35+0.65*Math.max(p.wH,V.motility));
- v=Math.max(0,need-p.aer*s.rad.o2a*1.05*(p.o2cap||1))*2.2;S+=v;if(parts)parts.o2need=v;
- v=ocean?0:Math.max(0,(p.ls+2.2)/3*Math.sqrt(s.pb.g)-p.skel-0.25)*1.6;
+ v=Math.max(0,need-p.aer*s.rad.o2a*1.05*(p.o2cap||1))*2.2;
+ if(p.multi>0.4){const act=Math.max(p.wH,V.motility);v+=Math.max(0,p.ls+2.3-0.5*Math.log10(Math.max(1e-6,s.atm.O2)/0.21)-3.5*(p.vasc||0))*0.45*act;} // 피크 확산: 순환계가 없으면 산소가 스미는 두께가 √O₂에 비례해 얇아집니다
+ S+=v;if(parts)parts.o2need=v;
+ v=ocean?0:Math.max(0,(p.ls+Math.log10(s.pb.g)+2.2)/3-p.skel-0.25)*1.6; // 뼈가 견디는 크기는 중력에 반비례합니다(갈릴레이의 제곱–세제곱 법칙)
  if(p.skelT===2)v+=Math.max(0,p.ls+0.5)*1.2; // 외골격의 크기 한계(탈피)
  S+=v;if(parts)parts.grav=v;
- if(!ocean){const ar=s.evap?1:Math.min(1,Math.max(0,(C.dist?C.dist[c]:1)-1)/5)*(s.dryG||1)*(1-0.6*C.hum[c]);v=ar*0.6*(1-(p.dry||0));S+=v;if(parts)parts.dry=v;} // 대륙 안쪽은 메마르고, 흙이 물을 붙잡습니다
+ if(!ocean){const ar=s.evap?1:C.arid[c]*(1-0.35*C.hum[c]);v=ar*0.75*(1-(p.dry||0));S+=v;if(parts)parts.dry=v;} // 대륙 안쪽은 메마르고, 흙이 물을 붙잡습니다
  v=p.mDef*2;S+=v;if(parts)parts.size=v;
  if(s.fx.anox>0.01&&ocean&&p.aer>0){v=s.fx.anox*p.aer*(0.4+V.depth)*1.6;S+=v;if(parts)parts.anox=v;}
- {const e=s.tip?s.tip.eux.e:0;if(e>0.01&&p.aer>0){v=e*p.aer*(ocean?1.3*(0.5+V.depth):0.3);S+=v;if(parts)parts.eux=v;}}
+ {const e=s.tip?s.tip.eux.e:0;if(e>0.01&&p.aer>0){v=e*p.aer*(ocean?0.12+1.9*Math.max(0,V.depth-0.12):0.05)/* 황화수소는 깊은 물과 빛이 닿는 층의 아래쪽에 차고, 공기와 맞닿은 겉물은 산소가 남습니다 */;S+=v;if(parts)parts.eux=v;}}
  S+=p.mutLoad;
  S*=1-0.25*p.neural; // 영리한 동물은 위험한 곳을 피하고 피난처를 찾습니다
  return Math.exp(-S);
@@ -281,7 +274,7 @@ function stressAt(p,s,c,parts){
 E.stressAt=stressAt;
 
 /* ---------- 초기화 ---------- */
-const HW=768,HH=384;
+const HW=768,HH=384;let _topo=null;
 E.init=function(cfg,opts){
  opts=opts||{};
  const s={cfg:cfg.sim,st:cfg.star,p:Object.assign({},cfg.planet),seedG:cfg.genome};
@@ -289,7 +282,7 @@ E.init=function(cfg,opts){
  const W=s.W=64,H=s.H=32,N=W*H;
  s.t=0;s.years=0;s.events=[];s.newEv=[];s.ms={};s.hist=[];s.histEvery=5;s.over=null;s.sel=[];
  s.power=cfg.sim.power?100:0;s.score=0;s.ach={};s.era='';s.anim=[];s.civ=null;
- s.starB=E.starBase(cfg.star.mass);
+ s.starB=E.starBase(cfg.star.mass,cfg.star.metal);
  s.pb=E.planetBasic(cfg.planet);
  {// 부분 압력 = 비율 × 총 기압. 비율 합이 100%를 넘는 옛 설정은 비례로 줄여 합을 100%로 맞춥니다(나머지는 질소)
   const P0=cfg.planet.pres,gs=cfg.planet.co2+cfg.planet.ch4+cfg.planet.o2,gf=gs>100?100/gs:1;
@@ -299,18 +292,16 @@ E.init=function(cfg,opts){
  s.fx={dust:0,cold:0,uv:0,mag:0,anox:0,acid:0,heat:0,bloom:0,mild:0,evo:0,shield:0,vent:0};
  s.flareNow=0;s.evap=false;s.engulfed=false;
  // 지형: 고해상도 높이 → 시뮬 칸은 블록 평균
- const r2=mulberry((cfg.sim.seed>>>0)*7+13);
- const hi=noiseField(HW,HH,r2,[4,8,16,32,64,128]);
- const vent=noiseField(W,H,r2,[6,12,24]);
- const soil=noiseField(W,H,r2,[5,10]);
- const sortedHi=Array.from(hi.filter((_,i)=>i%7===0)).sort((a,b)=>a-b);
+ if(!_topo||_topo.seed!==cfg.sim.seed>>>0){const r2=mulberry((cfg.sim.seed>>>0)*7+13);const hi=noiseField(HW,HH,r2,[4,8,16,32,64,128]);
+  _topo={seed:cfg.sim.seed>>>0,hi,vent:noiseField(W,H,r2,[6,12,24]),soil:noiseField(W,H,r2,[5,10]),sorted:Array.from(hi.filter((_,i)=>i%7===0)).sort((a,b)=>a-b)};} // 같은 시드의 지형은 다시 계산하지 않습니다
+ const hi=_topo.hi,vent=_topo.vent,soil=_topo.soil,sortedHi=_topo.sorted;
  const seaLvl=cfg.planet.ocean>=100?2:cfg.planet.ocean<=0?-1:sortedHi[Math.floor(cfg.planet.ocean/100*(sortedHi.length-1))];
  s.hi={W:HW,H:HH,e:hi,sea:seaLvl};
  const bx=HW/W,by=HH/H;
  const elev=new Float32Array(N);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let sum=0;for(let j=0;j<by;j++)for(let i=0;i<bx;i++)sum+=hi[(y*by+j)*HW+x*bx+i];elev[y*W+x]=sum/(bx*by);}
  const vs=Array.from(vent).sort((a,b)=>a-b);const vThr=vs[Math.floor(N*0.92)],hThr=vs[Math.floor(N*0.975)];
- const C=s.cell={ocean:new Uint8Array(N),elev:new Float32Array(N),chem:new Float32Array(N),soil:new Float32Array(N),hum:new Float32Array(N),T:new Float32Array(N),Tdeep:new Float32Array(N),rng:new Float32Array(N),q:new Float32Array(N),light:new Float32Array(N),ice:new Uint8Array(N),area:new Float32Array(N),capP:new Float32Array(N),coast:new Uint8Array(N),capC:new Float32Array(N),D:new Float32Array(N),lat:new Float32Array(N),lon:new Float32Array(N)};
+ const C=s.cell={ocean:new Uint8Array(N),elev:new Float32Array(N),chem:new Float32Array(N),soil:new Float32Array(N),hum:new Float32Array(N),T:new Float32Array(N),Tdeep:new Float32Array(N),rng:new Float32Array(N),q:new Float32Array(N),light:new Float32Array(N),ice:new Uint8Array(N),area:new Float32Array(N),capP:new Float32Array(N),coast:new Uint8Array(N),capC:new Float32Array(N),D:new Float32Array(N),arid:new Float32Array(N),npp:new Float32Array(N).fill(1),lat:new Float32Array(N),lon:new Float32Array(N)};
  s.seaLvl=seaLvl;
  const metal=Math.pow(10,cfg.star.metal*0.5);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;
@@ -330,15 +321,15 @@ E.init=function(cfg,opts){
  {const pl=cfg.planet;
   s.tide=clamp(pl.moon==null?1:+pl.moon,0,20);s.coastThr=0.22+0.06*clamp(1-s.tide,0,1)-0.02*clamp(s.tide-1,0,1.5);s.tideRng=1+0.2*clamp(1-s.tide,0,1); // 조간대가 넓으면 해안 적응이 쉽고, 위성이 없으면 자전축이 요동칩니다
   s.phos=pl.phos==null?2:+pl.phos;s.phF=0.25+0.75*(s.phos/(s.phos+0.5))/0.8; // 모노 식: 인산염 2 µM에서 1(재활용·풍화로 바닥은 있습니다)
-  s.fe=pl.iron==null?50:+pl.iron;s.feF=0.85+0.15*Math.log10(1+s.fe)/Math.log10(51);s.fePool=pl.o2>0.3?0:0.0015*Math.min(20,s.fe/50);s.feDone=s.fePool<1e-4; // 녹은 철이 산소를 먼저 흡수합니다(bar 환산)
-  s.dryG=1.3-0.6*Math.min(1,s.oceanFrac/0.7);}
+  s.fe=pl.iron==null?50:+pl.iron;s.feF=0.85+0.15*Math.log10(1+s.fe)/Math.log10(51);s.fePool=pl.o2>0.3?0:3*Math.min(3,s.fe/50);s.feDone=s.fePool<1e-4; // 녹은 철이 산소를 먼저 흡수합니다(bar 환산)
+  s.sed=pl.o2>0.3?0.15:0.3;s.moist=0;s.ch40=s.atm.CH4;s.o20=s.atm.O2;s.co20=s.atm.CO2;s.b={Fb:0,Fr:0,Fw:0,W:0,F:0,esc:0};}
  s.agents=[];s.species=[];s.alive=[];
  s.rad={uv:0,part:0,o2s:0,o2a:0};
  s.starAge=cfg.star.age0;
  updateClimate(s,true);
  s.humMean=0;s.reg={refuge:0,jc:0,rec:0.5,nut:1,bw:1};
  s.tip={goe:{done:cfg.planet.o2>0.3,y:null},eux:{on:false,e:0,D:0,y:null,n:0,armed:false},col:{on:false,R:0,armed:false,Smax:1,y:null,n:0},soil:{gf:0,peak:0,state:'none',y:null,n:0}};s.Tbase=s.clim.Ts;
- s.wNorm=1;s.wNorm=1.2e-4*s.live.volc/Math.max(1e-9,weathF(s));
+ s.wNorm=1;s.wNorm=degas(s)/Math.max(1e-9,weathF(s,s.atm.CO2)); // 시작 상태를 탄소 순환의 정상 상태로 봅니다(이 행성의 풍화되기 쉬운 정도가 정해집니다)
  // 첫 생명
  const g0=normShare(new Float32Array(cfg.genome));
  const root=newSpecies(s,null,g0);
@@ -464,19 +455,25 @@ function updateClimate(s){
  s.star=E.starAt(s.starB,s.starAge);
  const star=s.star;
  if(star.R*0.00465>p.a&&!s.engulfed)s.engulfed=star.phase==='적색거성'?'giant':'inside';
+ if(star.phase==='백색왜성'&&!s.engulfed&&s.t>0&&p.a<1.1*Math.pow(s.starB.M,0.35))s.engulfed='giant'; // 거성의 최대 크기(태양 약 1 AU: Schröder & Smith 2008)는 한 단계보다 짧게 지나갑니다
  if(star.sn&&!s.snDone)s.snDone=true;
  const S=star.L/(p.a*p.a);s.S=S;
  const P=s.atm.N2+s.atm.CO2+s.atm.CH4+s.atm.O2+s.atm.H2O;s.P=P;
- const dust=1-0.4*fx.dust;
- let gc=E.globalClimate({S,P,pCO2:s.atm.CO2,pCH4:s.atm.CH4,pH2O:s.atm.H2O,cloud:s.live.cloud,ocean:s.evap?0:s.oceanFrac,ecc:p.ecc,dust});
+ const lock=p.lock>0.5;
+ if(!s._oc||s._ock!==lock+'|'+s.evap){ // 띠마다 바다가 차지하는 비율(조석 고정이면 띠는 항성 직하점에서 잰 각도)
+  const oc=new Float64Array(32),w=new Float64Array(32);if(!s._bd)s._bd=new Float32Array(N);
+  for(let c=0;c<N;c++){const b=lock?Math.acos(clamp(Math.cos(C.lat[c]*Math.PI/180)*Math.cos(C.lon[c]*Math.PI/180),-1,1))/Math.PI*32-0.5:Math.floor(c/W);s._bd[c]=b;const k=clamp(Math.round(b),0,31);w[k]+=C.area[c];if(C.ocean[c])oc[k]+=C.area[c];}
+  for(let k=0;k<32;k++)oc[k]=w[k]>0?oc[k]/w[k]:s.oceanFrac;s._oc=oc;s._ock=lock+'|'+s.evap;}
+ const run=()=>E.globalClimate({S,P:s.P,pCO2:s.atm.CO2,pCH4:s.atm.CH4,pH2O:s.atm.H2O,cloud:s.live.cloud,oc:s.evap?null:s._oc,ocean:s.evap?0:s.oceanFrac,ecc:p.ecc,tilt:p.tilt,lock,rot:p.rot,g:s.pb.g,R:s.pb.R,Tstar:star.T,Porb:Math.sqrt(Math.pow(p.a,3)/st.mass)*8766,T:s.ebmT});
+ let gc=run();s.ebmT=gc.T; // 앞 단계의 온도에서 이어 풀기 때문에 눈덩이 상태에는 이력(되돌리기 어려움)이 생깁니다
  const Tb=E.boilT(P);
- if(!s.evap&&s.oceanFrac>0.02&&gc.Ts>Tb-5){s.evap=true;s.atm.H2O+=250*s.oceanFrac;for(let c=0;c<N;c++)C.ocean[c]=0;logEv(s,'bad','폭주 온실 효과 — 바다가 모두 끓어 증발했습니다');gc=E.globalClimate({S,P:P+s.atm.H2O,pCO2:s.atm.CO2,pCH4:s.atm.CH4,pH2O:s.atm.H2O,cloud:s.live.cloud,ocean:0,ecc:p.ecc,dust});}
- const toff=-14*fx.dust-9*fx.cold+6*fx.heat;
- s.clim={Ts:gc.Ts+toff,A:gc.A,tau:gc.tau,ice:gc.ice,Teq:gc.Teq,Tb,TsBase:gc.Ts};
- const lock=p.lock>0.5;const tilt=p.tilt*Math.PI/180;
+ if(!s.evap&&s.oceanFrac>0.02&&(gc.runaway||gc.Ts>Tb-5||s.moist>=1)){const dry=s.moist>=1;s.evap=true;s.atm.H2O+=(dry?1:260)*s.oceanFrac*Math.pow(p.mass,0.5);s.P=P+s.atm.H2O;for(let c=0;c<N;c++)C.ocean[c]=0;logEv(s,'bad',dry?'촉촉한 온실 — 뜨거운 성층권으로 올라간 수증기가 자외선에 쪼개져 바다가 우주로 모두 사라졌습니다':'폭주 온실 효과 — 바다가 모두 끓어 증발했습니다');s.ebmT=null;gc=run();s.ebmT=gc.T;}
+ // 짧은 사건의 온도 변화: 바다는 열용량이 커서 육지보다 덜 변합니다(K–Pg 먼지 겨울 약 −26°C: Brugger 외 2017)
+ const off=(1-0.7*(fx.mild||0)),tL=-26*fx.dust-6*fx.cold*off+5*fx.heat*off,tO=-9*fx.dust-5*fx.cold*off+4*fx.heat*off;
+ s.clim={Ts:gc.Ts+tO*s.oceanFrac+tL*(1-s.oceanFrac),A:gc.A,tau:gc.tau,ice:gc.ice,Teq:gc.Teq,Tb,TsBase:gc.Ts,T:gc.T,runaway:gc.runaway};
+ s.climC=s.atm.CO2; // 이 온도를 계산할 때의 CO₂(탄소 순환의 음적 풀이에 씁니다)
  const sqP=Math.sqrt(P);
- const ft=lock?1/(1+1.4*sqP):1/(1+0.55*sqP);const fs=1/(1+0.3*sqP);
- const diurnal=lock?0:Math.min(150,7*Math.sqrt(p.rot/24))/(1+sqP);
+ const tilt=p.tilt*Math.PI/180;
  if(!s._q||s._qk!==p.tilt+'|'+p.ecc+'|'+lock){
   const qm=new Float32Array(H),qx=new Float32Array(H),qn=new Float32Array(H);
   if(!lock)for(let y=0;y<H;y++){const phi=(90-(y+0.5)/H*180)*Math.PI/180;let sum=0,mx=0,mn=1e9;
@@ -485,45 +482,50 @@ function updateClimate(s){
     const Q=ef/Math.PI*(h0*Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.sin(h0))*4;
     sum+=Q;if(Q>mx)mx=Q;if(Q<mn)mn=Q;}
    qm[y]=sum/24;qx[y]=mx;qn[y]=Math.max(0,mn);}
-  let m4=0,at=0;
   for(let c=0;c<N;c++){let q;
    if(lock){const la=C.lat[c]*Math.PI/180,lo=C.lon[c]*Math.PI/180;const cz=Math.cos(la)*Math.cos(lo);q=cz>0?4*cz:0;}
    else q=qm[Math.floor(c/W)];
-   C.q[c]=q;m4+=Math.pow(q,0.25)*C.area[c];at+=C.area[c];}
-  s._q={qx,qn,m4:m4/at};s._qk=p.tilt+'|'+p.ecc+'|'+lock;
+   C.q[c]=q;}
+  s._q=1;s._qk=p.tilt+'|'+p.ecc+'|'+lock;
  }
- const {qx,qn,m4}=s._q;
- const Ts=s.clim.Ts;let minOT=1e9;
- const trans=Math.exp(-0.15*Math.pow(P,0.7))*(1-0.3*s.live.cloud)*(1-0.6*fx.dust);
+ const Ts=s.clim.Ts,gT=gc.T,bd=s._bd;let minOT=1e9;
+ const trans=Math.exp(-0.15*Math.pow(P,0.7))*(1-0.3*s.live.cloud)*(1-0.9*fx.dust);
  s.rad.trans=trans;
  for(let c=0;c<N;c++){const y=Math.floor(c/W);
-  let T=Ts+(Ts*Math.pow(C.q[c],0.25)-Ts*m4)*ft;
-  const el=C.elev[c]>0?C.elev[c]:0;T-=6.5*el;
+  const b=bd[c],b0=clamp(Math.floor(b),0,31),b1=Math.min(31,b0+1),f=clamp(b-b0,0,1),oc=C.ocean[c];
+  let T=gT[b0]*(1-f)+gT[b1]*f+(oc?tO:tL);
+  const el=C.elev[c]>0?C.elev[c]:0;T-=6.5*Math.min(1,s.pb.g)*el*Math.min(1,P/0.05); // 고도 1 km마다 약 6.5°C
   C.T[c]=T;
-  let r=lock?0:Ts*(Math.pow(qx[y],0.25)-Math.pow(qn[y],0.25))*ft*fs;
-  r+=diurnal+p.ecc*40*fs;C.rng[c]=r*(1-0.6*(fx.mild||0))*(s.tideRng||1);
+  C.rng[c]=((oc?gc.ro[b0]:gc.rl[b0]+gc.dday)*(1-0.6*(fx.mild||0)))*(s.tideRng||1); // 한 해의 최고–최저 차이(땅은 일교차 포함)
+  if(!oc){const pr=s.evap?0:PH.precip(C.lat[c],p.rot,Ts,T,C.dist[c]===255?40:C.dist[c],s.oceanFrac,lock,C.q[c]/4);C.arid[c]=clamp(1-pr/PH.pet(T)/0.65,0,1);C.npp[c]=clamp(PH.npp(T+0.15*C.rng[c],pr)/900,0.02,1.8);} // 건조 지수(강수/증발산 < 0.65: UNEP), 순생산(마이애미 모형)
   C.ice[c]=(C.ocean[c]&&T<271)?1:0;
   if(C.ocean[c]&&T<minOT)minOT=T;
   const x=S*C.q[c]*trans;C.light[c]=x/(0.35+x)*1.35;
  }
- const deepBase=s.evap?0:Math.max(274,Math.min(Ts,(minOT<1e8?minOT:Ts)+3));
+ const deepBase=s.evap?0:Math.max(273,Math.min(Math.max(273,Ts),Math.max(271.3,minOT<1e8?minOT:Ts)+2)); // 깊은 바다는 극지방에서 가라앉은 찬물
  for(let c=0;c<N;c++)C.Tdeep[c]=deepBase+48*Math.min(1.6,C.chem[c])*s.live.volc/1.2;
  const uvTop=S*(E.uvRel(star.T)+(st.flare+s.flareNow)*0.9);
- const oz=6*Math.pow(Math.max(0,s.atm.O2)/0.21,0.3)*(1-0.85*fx.uv);
+ const oz=6*Math.pow(PH.ozone(s.atm.O2),0.55)*(1-0.6*fx.uv); // 산소 → 오존 기둥(WACCM6: Cooke 외 2022) → DNA가 받는 자외선
  s.rad.uv=Math.min(40,uvTop*Math.exp(-oz)*Math.exp(-0.25*sqP)*(1+2*fx.uv)*(1-0.75*(fx.shield||0)));
  const mshield=1-Math.exp(-1.5*s.live.mag*(1-0.9*fx.mag));
- s.rad.part=(0.25+(st.flare+s.flareNow)*1.4+3*fx.uv)*Math.sqrt(S)*(1-mshield)*Math.exp(-0.6*sqP)*(1-0.75*(fx.shield||0));
+ s.rad.part=(0.25+(st.flare+s.flareNow)*1.4+3*fx.uv)*Math.sqrt(S)*(1-mshield)*Math.exp(-0.6*Math.sqrt(P/s.pb.g))*(1-0.75*(fx.shield||0));
  s.rad.o2s=Math.min(1,s.atm.O2/0.08);
  s.rad.o2a=s.atm.O2/(s.atm.O2+0.004);
  s.rad.mshield=mshield;
- s.pig=E.pigTables(star.T);
- for(let c=0;c<N;c++){C.capP[c]=(C.light[c]*0.5*(C.ocean[c]&&C.ice[c]?0.15:1)+(C.ocean[c]&&C.chem[c]>0.2?C.chem[c]*0.08:0))*C.area[c];C.capC[c]=C.chem[c]*0.55*C.area[c]*s.live.volc/1.2;}
+ s.seaPH=clamp(p.ph-0.5*Math.log10(Math.max(1e-7,s.atm.CO2)/Math.max(1e-7,s.co20==null?s.atm.CO2:s.co20)),0,14); // 바다 pH: CO₂가 10배가 되면 약 0.5 내려갑니다(탄산염 완충: Krissansen-Totton 외 2018)
+ s.pig=E.pigTables(star.T);const vh=Math.pow(PH.heat(s.starAge)/PH.heat(st.age0),0.7); // 행성 내부가 식을수록 열수구도 약해집니다
+ for(let c=0;c<N;c++){C.capP[c]=(C.light[c]*0.5*(C.ocean[c]&&C.ice[c]?0.15:1)+(C.ocean[c]&&C.chem[c]>0.2?C.chem[c]*0.08:0))*C.area[c]*(C.ocean[c]?1:C.npp[c]);C.capC[c]=C.chem[c]*0.55*C.area[c]*s.live.volc/1.2*vh;}
  {const pf=s.phF||1,lf=1+0.3*(pf-1),ff=s.feF||1;if(pf!==1||ff!==1)for(let c=0;c<N;c++){if(C.ocean[c]){C.capP[c]*=pf;C.capC[c]*=pf*ff;}else C.capP[c]*=lf;}} // 인산염이 생산의 상한, 녹은 철은 화학합성의 먹이
  {const bl=1+0.8*(fx.bloom||0),vt=1+1.5*(fx.vent||0);if(bl>1||vt>1)for(let c=0;c<N;c++){C.capP[c]*=bl;C.capC[c]*=bl*vt;}}
 }
 E.updateClimate=updateClimate;
 
 /* ---------- 한 단계 ---------- */
+/* 진핵세포의 탄생: 세균을 삼켜 미토콘드리아로 삼은 세포. 산소 호흡, 큰 세포, 삼켜 먹는 능력(식세포 작용)이 함께 옵니다 */
+function endosym(g){const up=(k,v)=>{g[GI[k]]=Math.max(g[GI[k]],toNorm(GI[k],v));};up('size',2e-5);up('aerobic',1);up('o2tol',0.6);up('aggress',0.7);up('motility',0.4);up('multicell',0.1);if(g[GI.photo]<0.6){g[GI.hetero]+=0.6;normShare(g);}}
+E.endosym=endosym;
+E.GN={ox:300,oxL:35,can:25,red:0.007}; // 생태계가 성숙했을 때의 규격화 값
+const EUK=0.02; // 진핵세포 후보 하나가 자리 잡을 확률(백만 년, 산소가 있을 때)
 let head=null,nxt=null,sumP=null,sumC=null,sumH=null,cpE=null,ccE=null,lfill=null;const tmp=[];
 E.step=function(s){
  if(s.over||s.pending)return;
@@ -536,7 +538,8 @@ E.step=function(s){
  const nu=s.reg.nut*(s.tip.col.on?0.8:1);
  for(let c=0;c<N;c++){cpE[c]=C.capP[c]*nu*(C.ocean[c]?1:0.45+0.75*C.hum[c]);ccE[c]=C.capC[c]*nu;lfill[c]=0;}
  for(let i=0;i<n;i++){const c=A[i].c;nxt[i]=head[c];head[c]=i;}
- const co2f=s.atm.CO2/(s.atm.CO2+3e-4);
+ const co2S=co2Sea(s),co2L=co2Land(s);
+ const pulse=0.25*Math.min(1,s.fx.dust+s.fx.uv+s.fx.anox+0.5*s.fx.acid+0.5*s.fx.heat); // 한 단계보다 짧은 재난은 그 단계에 충격으로 죽습니다
  const o2a=s.rad.o2a;
  const nN2=s.atm.N2/(s.atm.N2+0.05);
  // 인공 선택: 계통 평균
@@ -549,11 +552,11 @@ E.step=function(s){
   a.dh=a.B*p.detr*p.gainMul*0.5;
   sumP[c]+=a.dpw;sumC[c]+=a.dc;sumH[c]+=a.dh;}
  let gP=0,gPox=0,gPoxL=0,gCan=0,gAer=0,gTot=0,gDet=0,refN=0,refS=0,jcD=0;
- for(let i=0;i<n;i++){const a=A[i],p=a.ph,c=a.c,V=p.V;
+ for(let i=0;i<n;i++){const a=A[i],p=a.ph,c=a.c,V=p.V,ocean1=C.ocean[c]===1;
   const ap=a.dp>0?(sumP[c]>cpE[c]?Math.min(a.dp,cpE[c]*a.dpw/sumP[c]):a.dp):0;
   const ac=a.dc>0?a.dc*Math.min(1,ccE[c]/sumC[c]):0;
   const ah=a.dh>0?a.dh*Math.min(1,C.D[c]*0.6/sumH[c]):0;
-  const effP=(0.55+0.45*V.oxygenic)*co2f;
+  const effP=(0.55+0.45*V.oxygenic)*(ocean1?co2S:co2L);
   const aerF=p.aerT===2?0.2+2.2*o2a:p.aerT===1?Math.max(1,0.75*(0.2+2.2*o2a)):1;
   let sym=1;if(V.symbio>0.05){let j=head[c],k=0;while(j>=0&&k<6){const b=A[j];if(b.sp!==a.sp){const q=b.ph;if(Math.abs(q.wP-p.wP)+Math.abs(q.wH-p.wH)>0.8){sym=1+0.3*V.symbio;break;}}j=nxt[j];k++;}}
   let selF=1;if(a.sel>=0&&selM[a.sel]){const se=selM[a.sel];selF=clamp(1+se.str*se.dir*(a.g[se.gi]-se.mean)*8,0.35,1.8);}
@@ -564,7 +567,7 @@ E.step=function(s){
   const leak=0.02*a.B;
   a.B+=gain-cost-leak;if(a.B>p.Bmax)a.B=p.Bmax;
   C.D[c]+=leak-ah;if(C.D[c]<0)C.D[c]=0;
-  gDet+=ah;if(!C.ocean[c])lfill[c]+=ap*effP*a.via;gP+=ap*effP*a.via;gPox+=ap*effP*a.via*V.oxygenic;if(!C.ocean[c])gPoxL+=ap*effP*a.via*V.oxygenic;gCan+=ac*a.via*(p.aerT===0?1:0.3);gAer+=gain*p.aer*o2a;gTot+=gain;
+  gDet+=ah;if(!C.ocean[c])lfill[c]+=ap*effP*a.via;gP+=ap*effP*a.via;gPox+=ap*effP*a.via*V.oxygenic;if(!C.ocean[c])gPoxL+=ap*effP*a.via*V.oxygenic*(p.multi>0.5?1:0.15);gCan+=ac*a.via*(p.aerT===0?1:0.3);gAer+=gain*p.aer*o2a;gTot+=gain;
  }
  // 포식
  for(let c=0;c<N;c++){let j=head[c];if(j<0||nxt[j]<0)continue;tmp.length=0;while(j>=0){tmp.push(j);j=nxt[j];}
@@ -580,16 +583,17 @@ E.step=function(s){
    const nb=s.species[b.sp].n,fR=a.sp===b.sp?1:nb*nb/(nb*nb+9); // 균형 ① 드문 먹이는 찾기 어렵습니다(홀링 3형 반응)
    refN++;refS+=1-fR;
    const pr=0.62/(1+Math.exp(-(p.atk*(1+packs)-def)*5))*fR;
-   if(r()<pr){const take=Math.min(b.B*0.6,a.B*0.8);b.B-=take;const aerF=p.aerT===2?0.2+2.2*o2a:p.aerT===1?Math.max(1,0.75*(0.2+2.2*o2a)):1;const eff=0.16*Math.min(1.3,aerF)*Math.min(1.3,p.forage);a.B+=take*eff-take*b.ph.V.toxin*0.5;C.D[c]+=take*0.25;gTot+=take*eff; // 먹이사슬 한 단계의 에너지 전달 효율은 실제로 10~20% 안팎
+   if(r()<pr){const take=Math.min(b.B*0.6,a.B*0.8);b.B-=take;const aerF=p.aerT===2?0.2+2.2*o2a:p.aerT===1?Math.max(1,0.75*(0.2+2.2*o2a)):1;const eff=lerp(0.3,0.15,clamp((p.ls+5)/3,0,1))*Math.min(1.3,aerF)*Math.min(1.3,p.forage);a.B+=take*eff-take*b.ph.V.toxin*0.5;C.D[c]+=take*0.25;gTot+=take*eff; // 먹은 것이 몸이 되는 비율: 단세포 포식자 약 30%, 큰 동물 10~20%(Straile 1997)
     if(a.sp!==b.sp){const sa=s.species[a.sp],sb=s.species[b.sp];sa.eats[b.sp]=(sa.eats[b.sp]||0)+1;sb.eatenBy[a.sp]=(sb.eatenBy[a.sp]||0)+1;(sa.fl||(sa.fl={}))[b.sp]=(sa.fl[b.sp]||0)+take;}}
   }}
  // 사망·번식·이동
  const cap=s.cfg.cap;const capF=n>cap*0.8?Math.max(0.45,Math.pow(Math.max(0,(cap-n)/(cap*0.2)),2)):1;
+ const pEuk=Math.min(1,EUK*tk*(0.03+s.atm.O2/(s.atm.O2+0.0015)));
  const out=[];const born=[];const dead={};
  const jcK=0.04*Math.min(1,(s.alive.length-1)/4); // 균형 ② 흔한 종일수록 전용 병원체·천적이 따라붙습니다(얀젠–코넬 효과)
  for(let i=0;i<n;i++){const a=A[i],p=a.ph,V=p.V;
   let die=a.B<0.08;
-  if(!die&&r()<(1-a.via)*0.22*(1-0.6*p.dorm))die=true;
+  if(!die&&r()<(1-a.via)*(0.22+pulse)*(1-0.6*p.dorm))die=true;
   if(!die&&r()<0.002)die=true;
   if(!die&&jcK>0){const sh=s.species[a.sp].n/n;if(sh>0.15&&r()<jcK*(sh-0.15)*(a.civ?0.3:1)){C.D[a.c]+=Math.max(0,a.B)*0.6;jcD++;continue;}}
   if(die){C.D[a.c]+=Math.max(0,a.B)*0.6;if(a.via<(a.B<0.08?0.3:0.6)){const parts={};stressAt(p,s,a.c,parts);let best='',bv=0;for(const k in parts)if(parts[k]>bv){bv=parts[k];best=k;}dead[best]=(dead[best]||0)+1;}else dead.energy=(dead.energy||0)+1;continue;}
@@ -609,7 +613,8 @@ E.step=function(s){
     if(!g&&p.asex){g=new Float32Array(a.g);mutate(g,p.sigma*(1+2*s.fx.evo),r,s.cfg.evo*(1+2*s.fx.evo));}
    }else{g=new Float32Array(a.g);mutate(g,p.sigma*(1+2*s.fx.evo),r,s.cfg.evo*(1+2*s.fx.evo));}
    if(g){
-    if(p.hgtP>0.02&&r()<0.06*p.hgtP){let j=head[a.c];while(j>=0){const b=A[j];if(b.sp!==a.sp){const k=Math.floor(r()*NG);if(!GENES[k].share)g[k]=b.g[k];break;}j=nxt[j];}} // 수평 유전자 전달: 같은 곳 다른 종의 유전자 하나를 받습니다
+    if(p.hgtP>0.02&&r()<0.06*p.hgtP){let j=head[a.c];while(j>=0){const b=A[j];if(b.sp!==a.sp){const k=Math.floor(r()*NG);if(!GENES[k].share&&k!==GI.cell)g[k]=b.g[k];break;}j=nxt[j];}} // 수평 유전자 전달: 같은 곳 다른 종의 유전자 하나를 받습니다
+    if(p.euk)g[GI.cell]=1;else if(g[GI.cell]>=0.5){if(r()>pEuk)g[GI.cell]=0;else endosym(g);} // 진핵세포는 산소로 숨 쉬는 세균과의 공생(미토콘드리아)에서 단 한 번 생겼습니다: 매우 드물고 되돌아가지 않습니다
     const off=a.B*p.offFrac;a.B-=off;
     const inf=p.infant*(p.spore&&!C.ocean[a.c]?0.7:1);
     if(r()>inf){
@@ -641,17 +646,36 @@ E.step=function(s){
  s.lastDead=dead;
  countSpecies(s);
  // 대기 화학
- const k=1.4e-6*tk;const at=s.atm;const volc=s.live.volc;
- let dO2=k*1.8*(0.35*(gPox+2*gPoxL)/* 육상 식물은 썩기 어려운 목질을 땅에 묻어 산소를 더 남깁니다 */-0.08*gAer)-2.5e-5*volc*tk*Math.min(1,at.O2/0.002)*(s.tip.goe.done?0.55:1)-0.012*s.tip.eux.e*Math.min(1,tk)*at.O2-1e-4*Math.min(1,tk)*at.O2;
- if(dO2>0&&s.fePool>0){const u=Math.min(s.fePool,dO2*0.6);dO2-=u;s.fePool-=u;if(s.fePool<=1e-9&&!s.feDone){s.feDone=true;logEv(s,'ms','바다에 녹아 있던 철이 모두 산화되었습니다 — 줄무늬 철광층 퇴적이 끝나고, 이제 광합성 산소가 그대로 대기에 쌓입니다','bif');}} // 줄무늬 철광층: 녹은 철이 산소를 먼저 먹어 치웁니다
- at.O2=Math.max(0,at.O2+dO2);
- if(!s.tip.goe.done&&at.O2>0.003){s.tip.goe.done=true;s.tip.goe.y=s.years;at.CH4*=0.3;logEv(s,'tip','티핑포인트: 대산화 사건 — 산소가 환원성 기체를 이기자 오존층이 생기고 산소가 스스로 불어나기 시작했습니다. 메탄이 사라져 행성이 식습니다(되돌릴 수 없음)','tip_goe');}
- const weath=tk*weathF(s)*(s.evap?0.05:1);
- const dCO2=1.2e-4*volc*tk-weath-k*0.35*gP+k*0.18*gTot;
- at.CO2=Math.max(1e-7,at.CO2+clamp(dCO2,-at.CO2*0.3,0.05));
- at.CH4=Math.max(0,at.CH4+k*0.25*gCan-at.CH4*Math.min(0.9,(0.01+0.6*o2a)*Math.min(1,tk*5)));
- const esc=2.5e-6*tk*(0.2*E.uvRel(s.star.T)+s.st.flare*2)*(1-s.rad.mshield)/s.pb.g*Math.sqrt(s.S);
- at.N2=Math.max(0,at.N2-esc*at.N2*10);at.CO2=Math.max(1e-7,at.CO2-esc*at.CO2*10);
+ const at=s.atm,volc=s.live.volc,hr=PH.heat(s.starAge),G=E.GN;
+ /* 산소 수지(bar/백만 년). 지금 지구: 유기 탄소 매장 ≈ 10 Tmol O₂/년 = 0.057, 바다 몫은 약 3분의 1.
+  산소는 유기물이 썩지 않고 묻힌 만큼만 남습니다. 소비: ① 화산·열수의 환원 기체 ② 땅에 드러난 옛 유기물·황철석의 산화(√O₂에 비례) */
+ const capN=Math.max(0.3,s.cfg.cap/2200);let Fb=0.019*Math.min(1.5,gPox/capN/G.ox)+0.038*Math.min(1.4,gPoxL/capN/G.oxL);
+ const Fr=G.red*volc*Math.pow(hr,1.5)*(0.6+0.4*Math.min(2,s.fe/50))*(s.tip.goe.done?0.75:1); // 산화된 뒤에는 오존층이 산소–메탄 반응을 늦춰 산소가 버팁니다(Goldblatt 외 2006)
+ s.sed+=(1-s.sed)*(1-Math.exp(-tk/300)); // 퇴적암에 유기물이 쌓이는 데 약 3억 년
+ const Kw=0.05*s.sed/Math.sqrt(0.21),eux0=0.012*s.tip.eux.e;
+ if(s.bgO==null)s.bgO=s.o20>0.003?Fr+Kw*Math.sqrt(s.o20):0; // 산소가 있는 채로 시작하면, 그 산소를 지탱하던 광합성 생태계가 이미 있었다고 보고 약 10억 년에 걸쳐 새 생태계에 자리를 내줍니다
+ s.FbS=s.FbS==null?Fb:s.FbS+(Fb-s.FbS)*(1-Math.exp(-tk/5)); // 바다 밑 퇴적은 짧은 충격을 약 500만 년에 걸쳐 고르게 합니다
+ Fb=Math.max(s.FbS*(1+0.8*s.tip.eux.e)/* 산소 없는 바다에서는 유기물이 덜 썩어 더 많이 묻힙니다 */,s.bgO*Math.exp(-s.years/1e9));
+ let o=at.O2,net=Fb-Fr;
+ if(s.fePool>0&&net>0){const u=Math.min(s.fePool,net*tk*0.6);net-=u/tk;s.fePool-=u;if(s.fePool<=1e-9&&!s.feDone){s.feDone=true;logEv(s,'ms','바다에 녹아 있던 철이 모두 산화되었습니다 — 줄무늬 철광층 퇴적이 끝나고, 이제 광합성 산소가 그대로 대기에 쌓입니다','bif');}} // 줄무늬 철광층: 녹은 철이 산소를 먼저 먹어 치웁니다
+ {const ns=Math.min(40,Math.max(1,Math.ceil(tk*2))),h=tk/ns;for(let i=0;i<ns;i++){let x=o;for(let q=0;q<6;q++){const rt=Math.sqrt(Math.max(1e-12,x)),lo=net<0?net*x/(x+2e-4):net,f=x-o-h*(lo-Kw*rt-eux0*x),d=1+h*(Kw*0.5/rt+eux0+(net<0?-net*2e-4/((x+2e-4)*(x+2e-4)):0));x=Math.max(1e-9,x-f/d);if(!(x>1e-9))break;}o=Math.min(x,3);}}
+ at.O2=o<=2e-9&&net<0?0:o;s.b.Fb=Fb;s.b.Fr=Fr;s.b.Fw=Kw*Math.sqrt(at.O2);
+ if(!s.tip.goe.done&&at.O2>E.TIP.goe){s.tip.goe.done=true;s.tip.goe.y=s.years;logEv(s,'tip','티핑포인트: 대산화 사건 — 산소가 환원성 기체를 이기자 오존층이 생기고 산소가 스스로 불어나기 시작했습니다. 메탄이 사라져 행성이 식습니다(되돌릴 수 없음)','tip_goe');}
+ // CO₂: 화산 + 옛 유기물 산화 − 규산염 풍화 − 유기물 매장. 완화 시간이 한 단계보다 짧아 음적으로 풉니다
+ {const F=degas(s)+1.375*(Math.min(s.b.Fw,1.2*Fb)-Fb)*0.5;const c0=Math.max(1e-7,at.CO2);let lo=Math.log(c0)-1.2,hi=Math.log(c0)+1.2;
+  const g=x=>{const c=Math.exp(x);return (c-c0)*carbBuf(s,Math.sqrt(c*c0))-tk*(Math.max(0.05*degas(s),F)-weathF(s,c));};
+  if(g(lo)>0)hi=lo;else if(g(hi)<0)lo=hi;else for(let i=0;i<26;i++){const m=(lo+hi)/2;if(g(m)>0)hi=m;else lo=m;}
+  at.CO2=Math.max(1e-7,Math.exp((lo+hi)/2));s.b.F=F;s.b.W=weathF(s,at.CO2);}
+ // CH₄: 메탄 생성균의 방출과 대기 수명의 균형. 산소가 생기면 수명이 수만 년에서 약 10년으로 줄어듭니다
+ {const fO=x=>1/(1+Math.pow(x/1e-4,0.9)),m=(s.ch40*Math.min(1,fO(at.O2)/fO(s.o20||0))+1.2e-3*Math.min(1.5,gCan/capN/G.can)*fO(at.O2))*Math.min(1,s.oceanFrac*3+0.1);at.CH4+=(m-at.CH4)*(1-Math.exp(-tk*3));}
+ /* 대기 유출. 별의 X선·극자외선(XUV)이 상층 대기를 데워, 행성의 탈출 속도가 정하는 문턱(우주 해안선 ∝ v⁴: Zahnle & Catling 2017)을 넘으면
+  에너지 제한 유출이 켜집니다. 문턱은 원자선 냉각 계산(Nakayama 외 2022, 지구의 약 1000배까지 버팀)을 따릅니다. 자기장이 없으면 항성풍이 이온을 조금씩 쓸어 갑니다 */
+ {const X=PH.xuv(s.starB.M,s.star.L,s.starAge)*(1+0.5*s.st.flare)/(s.p.a*s.p.a),v=s.pb.vesc/11.2,Xc=900*Math.pow(v,4)*(1+4*at.CO2/Math.max(1e-6,s.P)),el=0.0057*X/(v*v),hyd=el*Math.exp(-8*Math.max(0,Xc/Math.max(1e-9,X)-1)),ion=2e-6*Math.min(200,X)*(1-s.rad.mshield)/(v*v);
+  const dry=s.P-at.H2O,f=Math.exp(-(hyd+ion)*tk/Math.max(1e-6,dry));s.b.esc=hyd+ion;s.b.xuv=X;
+  if(at.H2O>0){at.H2O=Math.max(0,at.H2O-0.6*Math.min(el*9,3)*tk);} // 폭주 온실: 물이 쪼개져 수소가 달아납니다
+  else{at.N2*=f;at.CO2=Math.max(1e-7,at.CO2*f);at.O2*=f;at.CH4*=f;}
+  if(!s.evap&&s.clim.TsBase>325&&s.oceanFrac>0.02)s.moist+=tk/800*Math.min(1,(s.clim.TsBase-325)/18)*Math.min(3,Math.sqrt(X)); // 촉촉한 온실: 약 340 K부터 바다를 잃습니다(Kasting 외 1993)
+ }
  // 시간·항성
  s.t++;s.years+=s.cfg.tick;s.starAge+=s.cfg.tick/1e9;
  if(s.p.lock<0.5&&s.t%20===0){const tl=E.tidalLock(s.st,s.p,s.starAge);if(tl.zone==='forced'){s.p.lock=1;s.p.rot=tl.Porb;logEv(s,'tip','조석 고정 — 별의 조석력이 마침내 자전을 멈춰 세웠습니다. 이제 한쪽 면은 영원한 낮, 반대쪽은 영원한 밤입니다.');}}
@@ -665,7 +689,7 @@ E.step=function(s){
  funTick(s);
  civTick(s);
  let active=false;for(const kk in fx)if(fx[kk]>0)active=true;
- if(s.t%4===0||s.flareFlag||active||s._wasActive){const ph0=s.star.phase;updateClimate(s);s.flareFlag=false;if(s.star.phase!==ph0)logEv(s,'star','모항성이 '+s.star.phase+' 단계에 들어섰습니다');}
+ if(s.t%4===0||s.flareFlag||active||s._wasActive||Math.abs(Math.log(s.atm.CO2/s.climC))>0.04){const ph0=s.star.phase;updateClimate(s);s.flareFlag=false;if(s.star.phase!==ph0)logEv(s,'star','모항성이 '+s.star.phase+' 단계에 들어섰습니다');}
  s._wasActive=active;
  if(s.engulfed&&!s.over){s.over={kind:'engulf',text:s.engulfed==='inside'?'행성이 모항성의 표면보다 안쪽에 있어 증발했습니다':'적색거성으로 부푼 모항성이 행성을 삼켰습니다'};logEv(s,'bad',s.over.text);}
  if(s.snDone&&!s.over){s.over={kind:'sn',text:'모항성이 초신성으로 폭발했습니다 — 충격파와 방사선이 행성의 대기와 생명을 날려 버렸습니다'};logEv(s,'bad',s.over.text);}
@@ -694,42 +718,51 @@ function mutate(g,sig,r,evo){
  for(let i=0;i<NG;i++)if(GENES[i].type==='cont')g[i]=clamp(g[i],0,1);
  normShare(g);
 }
-function weathF(s){return s.wNorm*(1+1.5*(s.humMean||0))*Math.pow(Math.max(s.atm.CO2,1e-7)/4e-4,0.3)*Math.exp(clamp((s.clim.Ts-288)/13,-8,4))*Math.max(0.05,(1-s.oceanFrac)/0.3);}
+/* 탄소 순환(Walker–Hays–Kasting). 단위는 bar/백만 년. 지금 지구의 화산 CO₂는 약 8.5 Tmol/년 = 0.07 bar/백만 년 */
+function degas(s){return 0.07*s.live.volc*Math.pow(PH.heat(s.starAge),0.6)*Math.max(0,1-(s.atm.CO2||0)/(100*Math.max(0.3,s.pb.g)));}
+const LAM=5.4; // CO₂가 e배가 될 때의 기온 변화(두 배에 약 3.7°C)
+function weathF(s,c){const T=s.clim.TsBase+LAM*Math.log(c/Math.max(1e-7,s.climC||c));return s.wNorm*(1+2.2*(s.humMean||0))/* 뿌리와 토양이 풍화를 몇 배 빠르게(Berner 1997) */*Math.pow(Math.max(c,1e-7)/4e-4,0.4)*Math.exp(clamp((T-288)/10,-12,5))*Math.max(0.05,(1-s.oceanFrac)/0.3)*(s.evap?0.003:1);}
+// 대기에 1 bar를 더하려면 바다가 녹여 갖는 몫까지 채워야 합니다(탄산염 완충)
+const carbBuf=(s,c)=>1+(s.evap?0:60*Math.min(1,s.oceanFrac/0.7)*Math.pow(Math.max(c,1e-6)/2.8e-4,-0.5));
+E.co2Land=co2Land;E.co2Sea=co2Sea;E.budget={degas,weath:s=>weathF(s,s.atm.CO2)};
 
 /* ---------- 사건 ---------- */
 function killWhere(s,pf){const out=[];let k=0;for(const a of s.agents){if(s.rng()<pf(a)){k++;s.cell.D[a.c]+=a.B*0.5;}else out.push(a);}const n=s.agents.length;s.agents=out;countSpecies(s);return n?k/n:0;}
 const pct=x=>Math.round(x*100)+'%';
 // 사건 효과의 지속(e-배 감소 시간, 년). 생태계가 회복되는 데 걸리는 시간 규모에 맞췄습니다
-E.FXTAU={dust:5e6,cold:3e7,heat:2e7,uv:3e6,mag:5e6,anox:1e7,acid:1e7,bloom:5e7,mild:5e7,evo:3e7,shield:5e7,vent:5e7};
+E.FXTAU={dust:15,cold:2e6,heat:2e5,uv:30,mag:1e7,anox:6e5,acid:2e5,bloom:2e7,mild:1e7,evo:2e7,shield:2e7,vent:3e7};
 E.FXN={dust:['먼지 겨울','bad'],cold:['빙하기 냉각','bad'],heat:['온난화','bad'],uv:['오존층 파괴','bad'],mag:['자기장 약화','bad'],anox:['해양 무산소','bad'],acid:['바다 산성화','bad'],bloom:['영양분 풍부','good'],mild:['온화한 기후','good'],evo:['진화의 대폭발','good'],shield:['방사선 차폐 강화','good'],vent:['열수구 활성','good']};
 E.fxLeft=(k,v)=>v>0.01?E.FXTAU[k]*Math.log(v/0.01):0;
+// 충돌 빈도의 시간 변화(달 크레이터 연대: Neukum 외 2001). 지금 = 1, 40억 년 전 무렵엔 훨씬 잦았습니다(상한 8배)
+const bombard=age=>Math.min(8,1+15.4*Math.exp(-6.93*(age-1.07)));E.bombard=bombard;
 const EV={
- impact:{n:'소행성 대충돌',d:'지름 8~14 km 소행성. 생물 상당수 소멸, 몇 백만 년간 먼지 겨울',kind:'bad',rate:s=>s.cfg.impact,
+ impact:{n:'소행성 대충돌',d:'지름 8~14 km 소행성. 생물 상당수 소멸, 약 15년간 먼지 겨울(이 시뮬의 한 단계 안에서 충격으로 나타남)',kind:'bad',rate:s=>5.1*s.cfg.impact*bombard(s.starAge), // 지름 5 km 이상
   run(s,man,Dset){
    if(!man&&s.civ&&s.civ.defense>0&&s.rng()<s.civ.defense){s.lastImpact={D:0,blocked:true};return s.civ.name+'이(가) 다가오던 소행성의 궤도를 바꿔 충돌을 막았습니다';}
-   // 지름 분포: 큰 것일수록 드뭅니다(N(>D) ∝ D^-1.5, 2 km 이상)
-   const D=Dset||(man?8+s.rng()*6:Math.min(25,2*Math.pow(1-s.rng()*0.999,-1/1.5)));
+   // 지름 분포: 큰 것일수록 드뭅니다(N(>D) ∝ D^-2.35, 5 km 이상)
+   const D=Dset||(man?8+s.rng()*6:Math.min(60,5*Math.pow(1-s.rng()*0.9997,-1/2.35)));
    // 대기 차폐: 두꺼운 대기는 작은 소행성을 부수고 태웁니다(지구 ~50 m, 금성 ~1.5 km 미만). 수 km 이상은 못 막습니다
    const Dc=0.05*Math.pow(s.P,0.75);
    if(D<Dc){s.lastImpact={D,blocked:true};return '지름 '+D.toFixed(1)+' km 소행성이 두꺼운 대기에서 부서져 타 버렸습니다';}
    const De=D-0.5*Dc;
-   const frac=clamp(0.045*Math.pow(De,1.1)*(0.8+0.4*s.rng()),0.01,0.85);
-   if(De>=2)s.anim.push({k:'impact',c:Math.floor(s.rng()*s.W*s.H),big:De});
-   const k=killWhere(s,a=>frac*(0.6+0.25*clamp((a.ph.ls+2)/3,0,1.5)+(s.cell.ocean[a.c]?0:0.15))*(1-0.5*a.ph.dorm)*(s.cell.ocean[a.c]?1-0.5*a.ph.V.depth:1));
-   const dust=Math.min(1,De/11);s.fx.dust=Math.min(1,s.fx.dust+dust);s.atm.CO2+=0.0002*De;
+   const frac=clamp(0.8/(1+Math.pow(9.5/Math.max(0.1,De),4.5))*(0.75+0.5*s.rng()),0.002,0.95); // 멸종 문턱은 지름 약 10 km(K–Pg)
+   if(De>=7||man)s.anim.push({k:'impact',c:Math.floor(s.rng()*s.W*s.H),big:De});
+   const k=killWhere(s,a=>frac*(0.6+0.25*clamp((a.ph.ls+2)/3,0,1.5)+(s.cell.ocean[a.c]?0:0.15))*(1-0.5*a.ph.dorm)*(a.ph.euk?1-0.35*a.ph.detr*(1-a.ph.wP):0.45)*(s.cell.ocean[a.c]?1-0.5*a.ph.V.depth:1));
+   const dust=Math.min(1,Math.pow(De/10,3));s.fx.dust=Math.min(1,s.fx.dust+dust);s.atm.CO2+=2e-6*De*De;
    s.lastImpact={D,blocked:false,frac:k};
+   if(!man&&D<7.5&&k<0.12)return null; // 작은 충돌은 기록하지 않습니다
    return '지름 '+D.toFixed(1)+' km 소행성 충돌 — 개체군 '+pct(k)+' 소멸'+(dust>0.35?', 먼지가 햇빛을 가립니다':'')+(Dc>0.3?' (두꺼운 대기가 충격을 일부 줄였습니다)':'');}},
- basalt:{n:'범람 현무암 분출',d:'수십만 년 이어지는 대분화. CO₂ 급증 → 온난화, 바다 산성화',kind:'bad',rate:s=>0.08*s.live.volc,
-  run(s){s.anim.push({k:'volc',c:Math.floor(s.rng()*s.W*s.H)});s.atm.CO2+=0.006*s.P+0.002;s.fx.acid=Math.min(1,s.fx.acid+0.8);s.fx.dust=Math.min(1,s.fx.dust+0.25);s.fx.heat=Math.min(1,s.fx.heat+0.5);return '범람 현무암 분출 — 이산화탄소가 쏟아지고 바다가 산성화됩니다';}},
+ basalt:{n:'범람 현무암 분출',d:'수십만 년 이어지는 대분화. CO₂ 급증 → 온난화, 바다 산성화',kind:'bad',rate:s=>0.4*s.live.volc*Math.sqrt(PH.heat(s.starAge)),
+  run(s,man){const z=man?1:0.35+0.65*s.rng();s.anim.push({k:'volc',c:Math.floor(s.rng()*s.W*s.H)});s.atm.CO2+=(man?0.004:Math.min(0.0018,1.5*s.atm.CO2))*z;s.fx.acid=Math.min(1,s.fx.acid+0.8*z);s.fx.anox=Math.min(1,s.fx.anox+(s.atm.O2>0.002&&!s.evap?0.5*z:0));s.fx.dust=Math.min(1,s.fx.dust+0.15*z);s.fx.heat=Math.min(1,s.fx.heat+0.4*z);return '범람 현무암 분출 — 이산화탄소가 쏟아지고 바다가 산성화됩니다';}},
  methane:{n:'메탄 하이드레이트 분출',d:'해저 얼음 속 메탄이 한꺼번에 풀려 급격한 온난화',kind:'bad',rate:s=>s.oceanFrac>0.1&&!s.evap?0.06:0,
-  run(s){s.atm.CH4+=0.002*s.P;s.fx.heat=Math.min(1,s.fx.heat+0.6);return '메탄 하이드레이트 분출 — 강력한 온실기체 메탄이 대기로 솟구쳤습니다';}},
- grb:{n:'감마선 폭발',d:'수천 광년 거리의 감마선 폭발이 오존층을 파괴',kind:'bad',rate:()=>0.04,
+  run(s,man){s.atm.CH4+=(man?0.002:0.0005)*s.P;s.fx.heat=Math.min(1,s.fx.heat+0.6);return '메탄 하이드레이트 분출 — 강력한 온실기체 메탄이 대기로 솟구쳤습니다';}},
+ grb:{n:'감마선 폭발',d:'수천 광년 거리의 감마선 폭발이 오존층을 파괴',kind:'bad',rate:()=>0.1,
   run(s){s.fx.uv=1;s.anim.push({k:'glow',col:'190,140,255'});updateClimate(s);const k=killWhere(s,a=>(1-stressAt(a.ph,s,a.c,null))*0.7);return '감마선 폭발 — 오존층이 찢겨 자외선이 쏟아집니다(개체군 '+pct(k)+' 소멸)';}},
- supernova:{n:'근접 초신성',d:'가까운 별의 폭발로 우주선·자외선 급증',kind:'bad',rate:()=>0.05,
+ supernova:{n:'근접 초신성',d:'가까운 별의 폭발로 우주선·자외선 급증',kind:'bad',rate:()=>0.15,
   run(s){s.anim.push({k:'glow',col:'200,220,255'});s.fx.uv=Math.max(s.fx.uv,0.6);s.fx.mag=Math.max(s.fx.mag,0.3);updateClimate(s);const k=killWhere(s,a=>(1-stressAt(a.ph,s,a.c,null))*0.5);return '근접 초신성 폭발 — 하늘이 몇 달간 밝게 빛나고 방사선이 늘었습니다(개체군 '+pct(k)+' 소멸)';}},
- reversal:{n:'자기장 역전',d:'자기장이 잠시 약해져 방사선 증가',kind:'event',rate:s=>s.live.mag>0.1?0.15:0,
+ reversal:{n:'자기장 역전',d:'자기장 방향이 자꾸 뒤집히며 약해진 시기. 방사선 증가',kind:'event',rate:s=>s.live.mag>0.1?0.06:0,
   run(s){s.fx.mag=1;return '자기장 역전 — 자기장이 잠시 약해져 우주 방사선이 늘었습니다';}},
- iceage:{n:'빙하기(궤도 변화)',d:'자전축·궤도의 주기적 변화로 수백만 년 냉각',kind:'event',rate:s=>s.p.lock>0.5?0:0.15,
+ iceage:{n:'빙하기(궤도 변화)',d:'궤도 변화로 빙하기와 간빙기가 되풀이되는 시기. 수백만 년 동안 서늘함',kind:'event',rate:s=>s.p.lock>0.5?0:0.15,
   run(s){s.fx.cold=1;return '빙하기 — 궤도 변화로 행성이 식습니다';}},
  anoxia:{n:'해양 무산소 사건',d:'깊은 바다의 산소가 사라져 호기성 해양 생물 타격',kind:'bad',rate:s=>s.atm.O2>0.002&&!s.evap?0.1:0,
   run(s){s.fx.anox=1;return '해양 무산소 사건 — 바닷속 산소가 고갈되고 있습니다';}},
@@ -928,7 +961,7 @@ const ACH=[
  ['d50','다양성 50종','살아있는 종 50종',30,s=>s.alive.length>=50],
  ['d150','생명의 폭발','살아있는 종 150종',60,s=>s.alive.length>=150],
  ['oxy','물을 쪼개는 생명','산소 발생형 광합성 생물이 퍼짐',20,s=>!!s.ms.oxy],
- ['goe','대산화 사건','대기 산소 0.01 bar 돌파',40,s=>!!s.ms.goe],
+ ['goe','대산화 사건','대기 산소 0.002 bar 돌파',40,s=>!!s.ms.goe],
  ['euk','복잡한 세포','진핵세포가 퍼짐',30,s=>!!s.ms.euk],
  ['multi','다세포의 탄생','다세포 생물 출현',50,s=>!!s.ms.multi],
  ['pred','먹이사슬','최초의 포식자 등장',30,s=>!!s.ms.pred],
@@ -1154,7 +1187,7 @@ E.rename=function(s,spId,name){const sp=s.species[spId];const nm=(name||'').trim
 
 /* ---------- 티핑포인트 ----------
  양의 되먹임이 있는 상태는 문턱을 넘으면 스스로 굴러가고, 되돌리려면 넘어간 문턱보다 훨씬 좋은 조건이 필요합니다(이력 현상). */
-E.TIP={soilVc:0.4,soilG:1e7,soilE:1e6,euxOn:1,euxOff:0.5,colOn:0.2,colOff:0.45,goe:0.003};
+E.TIP={soilVc:0.4,soilG:1e7,soilE:1e6,euxOn:1,euxOff:0.5,colOn:0.2,colOff:0.45,goe:0.001};
 function tipTick(s,lfill,tk){const C=s.cell,N=s.W*s.H,dt=s.cfg.tick,T=s.tip,TP=E.TIP;
  const dam=E.damAlive(s);if(s.dam&&!dam&&!s.dam.gone){s.dam.gone=true;s.dam.h={};const dsp=s.species[s.dam.sp];logEv(s,'bad',dsp&&dsp.died>=0?"숲의 신 담이 멸종했습니다 — 티핑포인트를 막아 주던 보호가 끝났습니다":"숲의 신이 이름을 잃었습니다 — 티핑포인트를 막아 주던 보호가 끝났습니다",'damgone');}
  // ① 토양–식생: 식물이 흙을 만들고, 흙이 식물을 키웁니다. 식생이 문턱 아래로 줄면 흙이 씻겨 나갑니다
@@ -1168,8 +1201,9 @@ function tipTick(s,lfill,tk){const C=s.cell,N=s.W*s.H,dt=s.cfg.tick,T=s.tip,TP=E
  if(dam&&!(so.state==='green'&&so.gf<0.45*so.peak&&so.peak>0.25))damHold(s,'soil',false);
  // ② 해양 황화: 산소 공급보다 소비(영양분·수온)가 커지면 황산염 환원균이 황화수소를 뿜고, 그것이 산소를 더 빼앗습니다
  s.Tbase+=(s.clim.Ts-s.Tbase)*(1-Math.exp(-dt/5e7));
- const eu=T.eux;const raw=0.01*(1+2.5*s.fx.bloom)*(1+0.35*Math.max(0,Math.log2((s.phos||2)/2)))/* 인산염이 많으면 부영양화 */*(1+Math.max(0,s.clim.Ts-s.Tbase)/6)/Math.max(1e-4,s.atm.O2);
+ const eu=T.eux;const raw=0.01*(1+2.5*s.fx.bloom)*(1+0.35*Math.max(0,Math.log2((s.phos||2)/2)))/* 인산염이 많으면 부영양화 */*(1+Math.min(0.6,Math.max(0,s.clim.Ts-Math.max(291,s.Tbase))/6))/Math.max(1e-4,s.atm.O2);
  const D=raw*(eu.on?1.8:1);eu.D+=(D-eu.D)*Math.min(1,dt/1e6*0.5);
+ if(s.atm.O2<0.006&&eu.armed){eu.armed=false;eu.on=false;} // 산소가 원생누대 수준으로 돌아가면 '무너질 산소 바다'가 더는 없습니다
  if(s.atm.O2>0.05)eu.armed=true; // 바다 전체에 산소가 퍼진 뒤에야 '산소 바다'가 무너질 수 있습니다
  if(dam&&!(eu.armed&&!eu.on&&eu.D>TP.euxOn))damHold(s,'eux',false);
  if(eu.armed){if(!eu.on&&eu.D>TP.euxOn){if(dam)damHold(s,'eux',true);else{eu.on=true;eu.y=s.years;eu.n++;logEv(s,'tip','티핑포인트: 해양 황화 — 바다가 산소를 잃고 황화수소로 가득 찼습니다. 황화수소가 산소를 더 빼앗아 스스로 지속됩니다','tip_eux');}}
@@ -1237,7 +1271,7 @@ function milestones(s){
  const n=A.length,th=Math.max(3,n*0.01);
  if(euk>th)once('euk','진핵세포 출현 — 핵을 가진 복잡한 세포가 퍼졌습니다');
  if(oxy>th)once('oxy','산소 발생형 광합성 생물이 퍼지기 시작했습니다');
- if(s.atm.O2>0.01)once('goe','대산화 사건 — 대기 산소가 0.01 bar를 넘었습니다','big');
+ if(s.atm.O2>0.002)once('goe','대산화 사건 — 대기 산소가 2 mbar(지금의 1%)를 넘었습니다','big');
  if(s.atm.O2>0.1)once('o2hi','산소가 현재 지구의 절반 수준(0.1 bar)에 도달했습니다');
  if(pred>th)once('pred','최초의 포식자 등장 — 먹고 먹히는 관계가 시작됐습니다');
  if(sex>th)once('sex','유성생식이 널리 퍼졌습니다');
@@ -1263,7 +1297,7 @@ E.diagnose=function(cfg){
  const e=energyAt(ph,s,best);
  const aerF=ph.aerT===2?0.2+2.2*s.rad.o2a:ph.aerT===1?Math.max(1,0.75*(0.2+2.2*s.rad.o2a)):1;
  const C2=s.cell,oc=C2.ocean[best];const lp=oc?C2.light[best]*aqL(s,ph)*(C2.ice[best]?0.15:1)+ventIR(s,ph,best):C2.light[best]*s.pig.land[ph.pig]*(ph.pigF==null?1:ph.pigF);
- const co2f=s.atm.CO2/(s.atm.CO2+3e-4);const eff=ph.wP*Math.min(lp,0.5*C2.area[best]*1.6)*(0.55+0.45*ph.V.oxygenic)*co2f+ph.wC*C2.chem[best]*(oc?0.3+0.7*ph.V.depth:0.5)*0.9+ph.wH*0.03;
+ const co2f=oc?co2Sea(s):co2Land(s);const eff=ph.wP*Math.min(lp,0.5*C2.area[best]*1.6)*(0.55+0.45*ph.V.oxygenic)*co2f+ph.wC*C2.chem[best]*(oc?0.3+0.7*ph.V.depth:0.5)*0.9+ph.wH*0.03;
  const net=eff*0.7*ph.gainMul*via*aerF-ph.cost-0.02;
  let viable=0;for(let c=0;c<N;c++)if(stressAt(ph,s,c,null)>0.5&&energyAt(ph,s,c)>0.05)viable+=C.area[c];
  return {s,ph,best,via,parts,net,energy:e,viable:viable/s.areaTot,place:placeName(s,best)};

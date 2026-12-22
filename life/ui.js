@@ -65,7 +65,7 @@ const SIM_P=[
  {k:'seeds',n:'처음 개체군 수',min:1,max:60,int:1,d:'같은 유전체로 시작하는 개체군(점) 수',f:v=>Math.round(v)+'개'},
  {k:'start',n:'처음 나타날 장소',sel:[['auto','가장 살기 좋은 곳'],['vent','해저 열수구'],['shallow','얕은 바다'],['deep','깊은 바다'],['land','육지']],d:'고른 지형 중에서 첫 생명에게 가장 맞는 곳에 놓습니다'},
  {k:'cap',n:'최대 개체군 수',min:500,max:5000,int:1,d:'동시에 존재할 수 있는 점의 상한. 높으면 기기가 느려질 수 있습니다',f:v=>Math.round(v)+'개'},
- {k:'impact',n:'큰 소행성 충돌 빈도',min:0,max:5,d:'지름 2 km 이상 소행성이 1억 년당 떨어지는 평균 횟수. 큰 것일수록 드뭅니다(10 km급은 약 10번에 1번). 생태계를 흔드는 것만 세므로 실제 지구보다 훨씬 드물게 단순화했습니다',f:v=>fx(v,2)+'회/1억 년',x:[['planet.pres','두꺼운 대기는 작은 소행성만 부수고 태웁니다(지구 대기는 약 50 m, 금성 대기는 약 1.5 km 미만). 수 km 이상은 막지 못합니다']]},
+ {k:'impact',n:'큰 소행성 충돌 빈도',min:0,max:5,d:'공룡을 멸종시킨 지름 10 km급 이상이 1억 년당 떨어지는 평균 횟수(지금 지구 = 약 1). 작은 것은 더 자주 떨어지고(5 km 이상은 5배), 별이 태어난 지 10억 년이 안 된 젊은 행성계에서는 최대 8배까지 잦습니다',f:v=>fx(v,2)+'회/1억 년',x:[['planet.pres','두꺼운 대기는 작은 소행성만 부수고 태웁니다(지구 대기는 약 50 m, 금성 대기는 약 1.5 km 미만). 수 km 이상은 막지 못합니다']]},
  {k:'inter',n:'선택 사건 빈도',min:0,max:3,d:'가끔 시뮬레이션이 멈추고 상황과 선택지가 나타납니다. 고른 선택에 따라 행성과 생물의 조건이 바뀝니다(0이면 끔)',f:v=>v<0.01?'끔':fx(v,2)+'×'},
  {k:'power',n:'신의 힘 제한',tog:1,d:'켜면 사건 일으키기·유전자 조작·선택지 개입에 "신의 힘"이 듭니다. 힘은 1억 년마다 10씩 차오르고 업적을 달성하면 더 생깁니다(최대 200). 끄면 제한 없이 개입합니다. 도전 과제에서는 항상 켜집니다.'},
  {k:'events',n:'자연 사건 빈도',min:0,max:3,d:'화산 대분화·감마선 폭발·빙하기·전염병 등 자연 사건의 빈도 배율(0이면 끔)',f:v=>fx(v,2)+'×'},
@@ -76,9 +76,9 @@ const SIM_P=[
 ];
 const STAR_PRE=[['태양형 G2V',{mass:1,age0:0.6,metal:0}],['주황 왜성 K',{mass:0.75,age0:1,metal:0}],['적색 왜성 M',{mass:0.15,age0:1,metal:0}],['초저온 왜성(트라피스트-1형)',{mass:0.09,age0:2,metal:0.04}],['황백색 F형',{mass:1.3,age0:0.5,metal:0}],['백색 A형',{mass:2,age0:0.1,metal:0}],['청백색 B형',{mass:4,age0:0.02,metal:0}]];
 const PLANET_PRE=[
- ['원시 지구형',{S:0.76,ecc:0.017,mass:1,tilt:23.4,rot:16,lock:0,ocean:85,salinity:35,ph:7,pres:1.2,co2:0.4,ch4:0.05,o2:0,mag:1,volc:1.5,cloud:0.55,moon:2,iron:50,phos:2}],
+ ['원시 지구형',{S:0.7535,ecc:0.017,mass:1,tilt:23.4,rot:16,lock:0,ocean:82,salinity:35,ph:7,pres:1,co2:6,ch4:0.12,o2:0,mag:1,volc:1.5,cloud:0.67,moon:2,iron:50,phos:2}],
  ['현재 지구형',{S:1,ecc:0.017,mass:1,tilt:23.4,rot:24,lock:0,ocean:71,salinity:35,ph:8.1,pres:1,co2:0.042,ch4:0.00018,o2:21,mag:1,volc:1,cloud:0.6,moon:1,iron:0.0005,phos:2}],
- ['조석 고정 바다 행성',{S:0.9,ecc:0.01,mass:1.1,tilt:0,rot:200,lock:1,ocean:90,salinity:30,ph:7,pres:1.5,co2:0.1,ch4:0.03,o2:0,mag:0.6,volc:1.3,cloud:0.5,moon:0,iron:30,phos:1.5}],
+ ['조석 고정 바다 행성',{S:0.9,ecc:0.01,mass:1.1,tilt:0,rot:200,lock:1,ocean:90,salinity:30,ph:7,pres:1.5,co2:1,ch4:0.03,o2:0,mag:0.6,volc:1.3,cloud:0.5,moon:0,iron:30,phos:1.5}],
  ['슈퍼지구',{S:0.85,ecc:0.05,mass:5,tilt:15,rot:30,lock:0,ocean:60,salinity:40,ph:7.2,pres:4,co2:0.3,ch4:0.03,o2:0,mag:2,volc:2,cloud:0.55,moon:0.5,iron:60,phos:2.5}],
  ['사막 행성',{S:1.05,ecc:0.08,mass:0.8,tilt:25,rot:28,lock:0,ocean:12,salinity:120,ph:7.5,pres:0.7,co2:1,ch4:0.01,o2:0,mag:0.8,volc:1,cloud:0.3,moon:0.3,iron:5,phos:3}],
  ['얼음 바다 위성형',{S:0.12,ecc:0.01,mass:0.3,tilt:3,rot:85,lock:0,ocean:100,salinity:20,ph:8,pres:0.2,co2:0.5,ch4:0.02,o2:0,mag:0.5,volc:2.6,cloud:0.2,moon:0,iron:20,phos:0.5}],
@@ -96,16 +96,16 @@ const GENOME_PRE=[
 ];
 /* 도전 과제: 시작 유전체 상한(원핵 단세포 출발), 고정 시뮬 설정, 편집 폭 제한 — 프리셋·기본 셋업·설정 조작으로 바로 깨는 꼼수를 막는다 */
 const CH_LOCK={cell:0,multicell:0.2,size:2e-5,habitat:0.05,neural:0.05,thermo:0,skeleton:0,vasc:0};
-const CH_SIM={tick:1e6,seeds:12,cap:2200,impact:0.4,events:1,inter:1,power:1,evo:1,spec:0.12};
+const CH_SIM={tick:1e6,seeds:12,cap:2200,impact:1,events:1,inter:1,power:1,evo:1,spec:0.12};
 const CH_GN={'cell': '세포 구조', 'multicell': '다세포성', 'size': '몸 크기', 'habitat': '육상성', 'neural': '신경', 'thermo': '항온성', 'skeleton': '골격', 'vasc': '순환계', 'oxygenic': '광합성 방식'};
 const CHALLENGES=[
- {id:'first',n:'첫걸음',lv:1,star:0,planet:'원시 지구형',limit:10e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.ms.multi,g:'10억 년 안에 다세포 생물 탄생',d:'태양 같은 별, 원시 지구 같은 행성. 원핵 단세포·비산소 광합성에서 출발해 진핵세포와 다세포를 서둘러 진화시켜야 합니다. 힌트: 세대를 짧게 하고 돌연변이율을 높이고, 인공 선택으로 다세포성과 몸 크기를 끌어올리세요.'},
+ {id:'first',n:'첫걸음',lv:1,star:0,planet:'원시 지구형',limit:30e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.ms.multi,g:'30억 년 안에 다세포 생물 탄생',d:'태양 같은 별, 원시 지구 같은 행성. 원핵 단세포·비산소 광합성에서 출발해 진핵세포와 다세포를 서둘러 진화시켜야 합니다. 힌트: 세대를 짧게 하고 돌연변이율을 높이고, 인공 선택으로 다세포성과 몸 크기를 끌어올리세요.'},
  {id:'desert',n:'사막의 기적',lv:2,star:0,planet:'사막 행성',limit:15e8,type:'reach',lock:CH_LOCK,goal:s=>s.alive.length>=70,g:'15억 년 안에 살아있는 종 70종',d:'바다가 12%뿐인 짠 행성. 기본 미생물은 곧바로 멸종합니다. 힌트: 높은 염도·건조·넓은 온도 내성을 함께 갖추세요.'},
- {id:'ice',n:'얼음 밑의 생명',lv:2,star:0,planet:'얼음 바다 위성형',limit:30e8,type:'hold',lock:CH_LOCK,goal:s=>s.alive.length>=120&&!!s.ms.euk,g:'30억 년 뒤 살아있는 종 120종 이상 + 진핵세포 출현',d:'햇빛이 약해 바다 표면이 얼어붙은 위성. 열수구가 유일한 오아시스이고, 그냥 버티기만 해서는 종 다양성이 모자랍니다. 힌트: 깊은 물의 화학합성, 그리고 진화 속도.'},
+ {id:'ice',n:'얼음 밑의 생명',lv:2,star:0,planet:'얼음 바다 위성형',limit:30e8,type:'hold',lock:CH_LOCK,goal:s=>s.alive.length>=60&&!!s.ms.euk,g:'30억 년 뒤 살아있는 종 60종 이상 + 진핵세포 출현',d:'햇빛이 약해 바다 표면이 얼어붙은 위성. 열수구가 유일한 오아시스이고, 그냥 버티기만 해서는 종 다양성이 모자랍니다. 힌트: 깊은 물의 화학합성, 그리고 진화 속도.'},
  {id:'red',n:'붉은 태양의 정원',lv:3,star:2,planet:'조석 고정 바다 행성',limit:30e8,type:'reach',lock:Object.assign({},CH_LOCK,{habitat:0.2}),goal:s=>!!s.ms.land,g:'30억 년 안에 생명을 육지에 올리기',d:'어둡고 붉은 적색왜성, 한쪽만 낮인 행성. 플레어가 잦고 물속엔 빛이 부족합니다. 바다 생물에서 출발합니다(육상성 20% 이하). 힌트: 붉은 별빛에 맞는 색소와 방사선 대비, 그 다음 육상성·건조 내성을 인공 선택과 편집으로 끌어올리세요.'},
- {id:'giant',n:'거인의 행성',lv:3,star:0,planet:'슈퍼지구',limit:35e8,type:'reach',lock:CH_LOCK,goal:s=>!!s.ms.big,g:'35억 년 안에 몸길이 1 m 생물',d:'중력이 지구의 2배가 넘는 슈퍼지구. 큰 몸에는 튼튼한 골격과 산소가 필요합니다. 힌트: 내골격과 호기성 호흡.'},
+ {id:'giant',n:'거인의 행성',lv:3,star:0,planet:'슈퍼지구',limit:45e8,type:'reach',lock:CH_LOCK,goal:s=>!!s.ms.big,g:'45억 년 안에 몸길이 1 m 생물',d:'중력이 지구의 2배가 넘는 슈퍼지구. 큰 몸에는 튼튼한 골격과 산소가 필요합니다. 힌트: 내골격과 호기성 호흡.'},
  {id:'stars',n:'별을 향하여',lv:5,star:0,planet:'원시 지구형',limit:50e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.civWin,g:'50억 년 안에 항성 간 문명',d:'지적이고 사회적인 종을 키워 문명을 세우고, 붕괴를 피해 다른 별까지 보내야 합니다. 힌트: 문명의 선택이 생사를 가릅니다.'},
- {id:'mind',n:'지성을 향해',lv:4,star:0,planet:'원시 지구형',limit:25e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.ms.smart,g:'25억 년 안에 지적 생명체',d:'산소, 진핵세포, 다세포, 큰 뇌까지 모든 단계를 원핵 단세포에서부터 거쳐야 합니다. 힌트: 산소를 빨리 쌓고, 인공 선택으로 신경계를 키우세요.'},
+ {id:'mind',n:'지성을 향해',lv:4,star:0,planet:'원시 지구형',limit:45e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.ms.smart,g:'45억 년 안에 지적 생명체',d:'산소, 진핵세포, 다세포, 큰 뇌까지 모든 단계를 원핵 단세포에서부터 거쳐야 합니다. 힌트: 산소를 빨리 쌓고, 인공 선택으로 신경계를 키우세요.'},
 ];
 const CH=id=>CHALLENGES.find(c=>c.id===id);
 function genomeFromPreset(v){const base={};G.forEach(g=>base[g.k]=g.def);return E.genomeFromReal(Object.assign(base,v));}
@@ -113,9 +113,9 @@ function genomeFromPreset(v){const base={};G.forEach(g=>base[g.k]=g.def);return 
 /* ---------- 상태 ---------- */
 const LSK='evo-life-sim-v2',TOURK='evo-life-tour-seen';
 let cfg=defaultCfg();
-function defaultCfg(){const c={star:Object.assign({flare:E.flareAuto(1)},STAR_PRE[0][1]),planet:{},sim:{tick:1e6,seeds:12,start:'auto',cap:2200,impact:0.4,events:1,inter:1,power:1,autoSeed:1,ch:'',evo:1,spec:0.12,seed:Math.floor(Math.random()*1e6)},genome:genomeFromPreset(GENOME_PRE[0][1])};applyPlanetPreset(c,PLANET_PRE[0][1]);return c;}
-function starL(c){return E.starAt(E.starBase(c.star.mass),c.star.age0).L;}
-function applyPlanetPreset(c,v){const o=Object.assign({},v);const S=o.S;delete o.S;Object.assign(c.planet,o);{const t=['co2','ch4','o2'].reduce((a,k)=>a+(+c.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])c.planet[k]*=100/t;}c.planet.a=clamp(Math.sqrt(starL(c)/S),0.01,30);}
+function defaultCfg(){const c={star:Object.assign({flare:E.flareAuto(1)},STAR_PRE[0][1]),planet:{},sim:{tick:1e6,seeds:12,start:'auto',cap:2200,impact:1,events:1,inter:1,power:1,autoSeed:1,ch:'',evo:1,spec:0.12,seed:Math.floor(Math.random()*1e6)},genome:genomeFromPreset(GENOME_PRE[0][1])};applyPlanetPreset(c,PLANET_PRE[0][1]);return c;}
+function starL(c){return E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0).L;}
+function applyPlanetPreset(c,v){const o=Object.assign({},v);delete o.S;Object.assign(c.planet,o);{const t=['co2','ch4','o2'].reduce((a,k)=>a+(+c.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])c.planet[k]*=100/t;}c.planet.a=clamp(E.presetDist(E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0),v),0.01,30);}
 cfg.ext={star:0,planet:0,gene:0};
 try{const raw=localStorage.getItem(LSK);if(raw){const o=JSON.parse(raw);const g=E.fromDNA(o.dna);if(g&&o.star&&o.planet&&o.sim)cfg={star:Object.assign(cfg.star,o.star),planet:Object.assign(cfg.planet,o.planet),sim:Object.assign(cfg.sim,o.sim),ext:Object.assign({star:0,planet:0,gene:0},o.ext||{}),genome:g};}}catch(e){}
 E.setGeneExt(cfg.ext.gene);
@@ -366,7 +366,7 @@ function renderStage(){
 }
 function lockIfChallenge(C){const c=CH(cfg.sim.ch);C.classList.toggle('locked',!!c);if(!c)return;C.insertAdjacentHTML('afterbegin',`<div class="lockmsg"><span>도전 과제 <b>${esc(c.n)}</b> 진행 중 — 항성·행성 조건은 고정됩니다.</span><button class="btn sm" type="button" id="bUnlock">자유 실험으로 바꾸기</button></div>`);$('bUnlock').onclick=()=>{applyChallenge('');save();renderModes();renderStage();};}
 function changed(now){tidalSync();save();clearTimeout(diagT);diagT=setTimeout(updatePreview,now?0:140);updateFootSum();}
-function updateFootSum(){const b=E.starBase(cfg.star.mass);$('fsum').textContent=`${E.specType(b.T)} · ${fx(cfg.planet.a,2)} AU · ${fx(cfg.planet.mass,2)} M⊕ · ${E.describe(E.decode(cfg.genome))}`;}
+function updateFootSum(){const b=E.starBase(cfg.star.mass,cfg.star.metal);$('fsum').textContent=`${E.specType(b.T)} · ${fx(cfg.planet.a,2)} AU · ${fx(cfg.planet.mass,2)} M⊕ · ${E.describe(E.decode(cfg.genome))}`;}
 function updatePreview(){
  if($('setup').hidden)return;
  diag=E.diagnose({star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome});
@@ -389,7 +389,7 @@ function drawStarPrev(s){
  ctx.textAlign='left';ctx.fillText('광자 수 / 파장(nm)',x0,y0+2);
  const pig=E.decode(cfg.genome).pigment;const px=x0+(pig-380)/720*(x1-x0);ctx.strokeStyle='#4fe3b0';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,y0+8);ctx.lineTo(px,y1);ctx.stroke();ctx.lineWidth=1;
  const ay=H*0.84,ax0=12,ax1=W-12;const lx=a=>ax0+(Math.log10(a)+2)/(Math.log10(30)+2)*(ax1-ax0);
- const L=st.L,hi=Math.sqrt(L/1.1),ho=Math.sqrt(L/0.36);
+ const L=st.L,[hi,ho]=E.hz(st);
  ctx.fillStyle='rgba(79,227,176,.3)';ctx.fillRect(lx(clamp(hi,0.01,30)),ay-12,Math.max(3,lx(clamp(ho,0.01,30))-lx(clamp(hi,0.01,30))),24);
  ctx.strokeStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.moveTo(ax0,ay);ctx.lineTo(ax1,ay);ctx.stroke();
  ctx.fillStyle='#8fa2b0';for(const a of [0.01,0.1,1,10]){ctx.textAlign=a===0.01?'left':'center';ctx.fillText(a+' AU',a===0.01?ax0:lx(a),ay+24);}
@@ -398,7 +398,7 @@ function drawStarPrev(s){
  if(st.phase!=='주계열'){const w=st.sn?`이 별은 생명이 시작되기 전에 이미 초신성으로 터져 ${st.phase}이(가) 되었습니다. 생명이 시작될 때 별의 나이를 수명(${fmtGyr(b.tau)})보다 짧게 하세요.`:st.phase==='백색왜성'?`이 별은 이미 연료를 다 쓰고 백색왜성이 되었습니다. 생명이 시작될 때 별의 나이를 수명(${fmtGyr(b.tau)})보다 짧게 하세요.`:`이 별은 이미 주계열을 벗어나 ${st.phase} 단계입니다.`;$('stStar').insertAdjacentHTML('beforeend',`<p class="note" style="color:var(--warn);grid-column:1/-1">${w}</p>`);}
 }
 function drawPlanetStats(s){
- const pb=s.pb,c=s.clim,L=s.star.L,hi=Math.sqrt(L/1.1),ho=Math.sqrt(L/0.36),a=cfg.planet.a;
+ const pb=s.pb,c=s.clim,L=s.star.L,[hi,ho]=E.hz(s.star),a=cfg.planet.a;
  const hz=a<hi?'안쪽(너무 뜨거움)':a>ho?'바깥(너무 추움)':'생명 가능 지대 안';const sumG=cfg.planet.co2+cfg.planet.ch4+cfg.planet.o2;
  $('stPlanet').innerHTML=stHTML([['표면 평균 기온',climateTxt(s)],['온실효과 없을 때',fx(c.Teq-273.15,0)+'°C'],['받는 빛(지구=1)',fx(s.S,2)],['위치',hz],['반지름',fx(pb.R,2)+' R⊕'],['표면 중력',fx(pb.g,2)+' g'],['물의 끓는점',fx(c.Tb-273.15,0)+'°C'],['얼음 덮인 면적',Math.round(c.ice*100)+'%'],['반사율(알베도)',fx(c.A,2)],['지표 자외선',fx(s.rad.uv,2)]]);
  let n='';
@@ -888,7 +888,7 @@ function balTip(){const g=S.reg,T=S.tip,e=S.eco,rk=E.tipRisk(S);const top=e.list
  const st=(r,pre)=>pre?['대기','mut']:r.on?['넘어감','bad']:r.v>0.85?['위험','bad']:r.v>0.6?['주의','warn']:['안전','good'];
  const so=T.soil,eu=T.eux,co=T.col;
  const L=[{k:'goe',n:'대산화 사건',r:rk.goe,pre:false,st:T.goe.done?['넘어감 · 되돌릴 수 없음','tip']:null,lab:['환원 대기','산화 대기'],irr:1,xT:0.62,xR:0,x:T.goe.done?0.9:Math.min(0.6,S.atm.O2/E.TIP.goe*0.62),
-   val:T.goe.done?`${E.fmtYears(T.goe.y)}에 일어남`:`산소 ${fmtP(S.atm.O2)} / 문턱 3 mbar`,
+   val:T.goe.done?`${E.fmtYears(T.goe.y)}에 일어남`:`산소 ${fmtP(S.atm.O2)} / 문턱 1 mbar`,
    d:'산소 광합성으로 산소가 쌓이다가 화산 기체 같은 환원성 물질이 감당할 수 있는 양을 넘으면, 오존층이 생겨 산소가 더 오래 남고, 메탄이 사라져 행성이 식습니다. 지구에서는 약 24억 년 전에 일어났고, 이후 산소 없는 대기로 돌아간 적이 없습니다.'},
   {k:'soil',n:'토양–식생 (녹화 ↔ 사막화)',r:rk.soil,pre:so.state==='none',lab:['녹지','사막'],xT:0.55,xR:0.2,x:so.state==='none'?0.05:clamp(1-so.gf/Math.max(1e-6,so.peak),0,1),
    val:so.state==='none'?`토양 발달 ${Math.round(S.humMean*100)}% — 아직 녹지 체계가 없음`:`녹지 ${Math.round(so.gf*100)}% (최고 ${Math.round(so.peak*100)}%)`,
@@ -958,7 +958,7 @@ function paneEvents(P){const ev=S.events.slice().reverse();P.innerHTML=`<h4>사�
 function panePlanet(P,force){
  if(force||!$('cvOrb'))P.innerHTML=`<div class="fig" style="aspect-ratio:2/1;margin-bottom:10px"><canvas id="cvOrb"></canvas></div><dl class="kv" id="pkv"></dl><h4>지금 지표 자외선과 방사선</h4><p class="note" id="radN"></p><h4>진행 중인 사건 효과</h4><p class="note" id="fxN"></p>`;
  const cv=$('cvOrb');const {ctx,W,H}=fit(cv);ctx.fillStyle='#02050a';ctx.fillRect(0,0,W,H);stars(ctx,W,H,9);
- const st=S.star,L=st.L,hi=Math.sqrt(L/1.1),ho=Math.sqrt(L/0.36),a=S.p.a;
+ const st=S.star,L=st.L,[hi,ho]=E.hz(st),a=S.p.a;
  const maxA=Math.max(a*1.4,ho*1.15,0.02);const cx=W*0.5,cy=H*0.5;const sc=Math.min(W*0.46,H*0.9)/maxA;
  ctx.fillStyle='rgba(79,227,176,.16)';ctx.beginPath();ctx.ellipse(cx,cy,ho*sc,ho*sc*0.42,0,0,Math.PI*2);ctx.moveTo(cx+hi*sc,cy);ctx.ellipse(cx,cy,hi*sc,hi*sc*0.42,0,0,Math.PI*2);ctx.fill('evenodd');
  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(cx,cy,a*sc,a*sc*0.42,0,0,Math.PI*2);ctx.stroke();
@@ -967,7 +967,7 @@ function panePlanet(P,force){
  ctx.fillStyle='#8fa2b0';ctx.font='11px IBM Plex Sans KR, sans-serif';ctx.fillText('초록 띠: 생명 가능 지대',8,H-8);
  const c=S.clim;const kv=[['항성 단계',st.phase],['항성 나이',fmtGyr(S.starAge)+' / 수명 '+fmtGyr(S.starB.tau)],['광도',fx(L,L<0.1?4:3)+' L☉'],['표면 온도',Math.round(st.T).toLocaleString()+' K'],['받는 빛(지구=1)',fx(S.S,3)],['표면 평균 기온',fx(c.Ts-273.15,1)+'°C'],['얼음 면적',Math.round(c.ice*100)+'%'],['반사율',fx(c.A,2)],['바다',S.evap?'증발함':Math.round(S.oceanFrac*100)+'%'],['기압',fx(S.P,3)+' bar'],['질소',fmtP(S.atm.N2)],['산소',fmtP(S.atm.O2)],['이산화탄소',fmtP(S.atm.CO2)],['메탄',fmtP(S.atm.CH4)],['수증기',fmtP(S.atm.H2O)],['자기장 차폐',Math.round(S.rad.mshield*100)+'%']];
  $('pkv').innerHTML=kv.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
- $('radN').textContent=`지표 자외선 ${fx(S.rad.uv,2)} (원시 지구 ≈ 0.6, 현재 지구 ≈ 0.003). 산소가 오존층을 만들면 크게 줄어 육상 진출이 쉬워집니다. 입자 방사선 ${fx(S.rad.part,3)}.`;
+ $('radN').textContent=`지표 자외선 ${fx(S.rad.uv,2)} (원시 지구 ≈ 0.5, 현재 지구 ≈ 0.002). 산소가 오존층을 만들면 크게 줄어 육상 진출이 쉬워집니다. 입자 방사선 ${fx(S.rad.part,3)}.`;
  const F=S.fx,fl=Object.keys(E.FXN).filter(k=>F[k]>0.01).map(k=>`${E.FXN[k][0]} ${Math.round(F[k]*100)}% (약 ${E.fmtYears(E.fxLeft(k,F[k]))} 남음)`);
  $('fxN').textContent=fl.length?fl.join(' · '):'없음';
 }
@@ -1292,7 +1292,7 @@ function roadmap(){const A=S.agents,n=Math.max(1,A.length);const mx={oxy:0,multi
  const O2=S.atm.O2,lowO2=O2<0.03,uv=S.rad.uv;const o2w=lowO2?` 지금 산소가 ${fmtP(O2)}로 부족합니다 — 큰 몸은 약 30 mbar 이상에서 잘 삽니다.`:'';
  return [
   ['oxy','산소 광합성',mx.oxy,'물을 쪼개 산소를 내놓는 광합성 생물이 퍼져야 합니다. 유전체의 광합성 비중을 높이고 "산소 발생형"을 고르면 빨라집니다.','지구에서는 약 27억~30억 년 전 남세균이 시작했습니다.'],
-  ['tip_goe','대산화 사건',S.tip.goe.done?1:clamp((Math.log10(Math.max(1e-7,O2))+7)/(Math.log10(0.003)+7),0,1),`산소가 3 mbar를 넘으면 일어납니다(지금 ${fmtP(O2)}). 화산 기체가 산소를 먹으므로 화산이 강하면 늦어집니다.`,'산소가 쌓이고 오존층이 생겨 이후 모든 복잡한 생명의 토대가 됩니다.'],
+  ['tip_goe','대산화 사건',S.tip.goe.done?1:clamp((Math.log10(Math.max(1e-7,O2))+7)/(Math.log10(0.001)+7),0,1),`산소가 1 mbar를 넘으면 일어납니다(지금 ${fmtP(O2)}). 화산 기체가 산소를 먹으므로 화산이 강하면 늦어집니다.`,'산소가 쌓이고 오존층이 생겨 이후 모든 복잡한 생명의 토대가 됩니다.'],
   ['euk','진핵세포',Math.min(1,euk/n/0.01),'핵을 가진 세포는 세균끼리의 드문 공생으로 생깁니다. 기다리거나, 종 정보의 조작 탭에서 세포 구조를 "진핵"으로 바꿔 줄 수 있습니다.'+(O2<0.002?' 산소가 1.7 mbar를 넘으면 미토콘드리아 덕분에 훨씬 유리해집니다.':''),'지구에서는 약 18억~20억 년 전.'],
   ['sex','유성생식',Math.min(1,sex/n/0.01),'번식 방식에 "유성"이 있는 생물이 퍼져야 합니다. 환경이 자주 바뀌거나 병원체가 많을수록 유리합니다.','유전자 조합을 섞어 진화 속도를 높입니다.'],
   ['multi','다세포 생물',mx.multi,'진핵세포여야 하고 다세포성 유전자가 높아야 합니다.'+o2w,'지구에서는 약 6억~10억 년 전 본격화.'],
@@ -1453,7 +1453,7 @@ let tourSp=null;const TOP_SP=()=>S.alive.map(i=>S.species[i]).sort((a,b)=>b.n-a.
 const TOUR=[
  /* ── 0부 · 시작 ── */
  {page:'setup',pre:()=>goStep(0),sel:null,t:'생명 진화 시뮬레이션에 오신 것을 환영합니다',h:'모항성과 행성을 직접 고르고, 최초 생명체의 유전체를 써 넣은 뒤, 수십억 년 동안 어떻게 진화하는지 관측하는 시뮬레이션입니다.<br><br>이 튜토리얼은 <b>예시 행성</b>(태양형 별 + 원시 지구형 행성 + 원시 바다 미생물)을 만들어 <b>① 설정 네 단계 → ② 관측 화면 → ③ 옆 패널의 탭들 → ④ 엔딩</b> 순서로 한 곳씩 짚습니다. 노란 테두리가 지금 설명하는 곳이고, 그 안은 직접 눌러 봐도 됩니다.<br><br>지금 설정은 잠시 보관했다가 끝날 때 되돌릴 수 있습니다.'},
- {page:'setup',pre:()=>goStep(0),sel:'#modes',t:'자유 실험과 도전 과제',h:'<b>자유 실험</b>은 항성·행성·유전체를 마음대로 정하는 모드입니다. 옆의 <b>도전 과제 7개</b>는 목표와 제한 시간이 있고, ★ 개수가 난이도입니다. 첫걸음(10억 년 안에 다세포 생물)부터 별을 향하여(50억 년 안에 항성 간 문명)까지 있습니다.<br><br>도전 중에는 항성·행성이 고정되고, 원핵 단세포에서 출발하며, 시뮬레이션 설정은 표준값으로 잠기고, 유전자 직접 편집도 한 번에 조금씩만 됩니다. 남은 시간과 성공·실패는 관측 화면의 <b>목표</b> 탭에 나옵니다.'},
+ {page:'setup',pre:()=>goStep(0),sel:'#modes',t:'자유 실험과 도전 과제',h:'<b>자유 실험</b>은 항성·행성·유전체를 마음대로 정하는 모드입니다. 옆의 <b>도전 과제 7개</b>는 목표와 제한 시간이 있고, ★ 개수가 난이도입니다. 첫걸음(30억 년 안에 다세포 생물)부터 별을 향하여(50억 년 안에 항성 간 문명)까지 있습니다.<br><br>도전 중에는 항성·행성이 고정되고, 원핵 단세포에서 출발하며, 시뮬레이션 설정은 표준값으로 잠기고, 유전자 직접 편집도 한 번에 조금씩만 됩니다. 남은 시간과 성공·실패는 관측 화면의 <b>목표</b> 탭에 나옵니다.'},
  {page:'setup',pre:()=>goStep(0),sel:'#bHelp',t:'도우미와 유전체 맞춤',h:'<b>도우미</b>를 누르면 작은 조언 카드가 뜹니다. 설정 중에는 첫 생명이 살아남지 못할 이유와, 고쳐야 할 칸으로 바로 가는 버튼을 알려 줍니다. 카드는 머리를 끌어 옮기고 —로 접습니다(튜토리얼 중에는 잠시 숨겨집니다).<br><br>설정 화면에서 <b>도우미 버튼(또는 카드 제목)을 두 번 누르면</b> <b>유전체 맞춤</b> 창이 열립니다. 풀·나무·해초·물고기·곤충·늑대·영장류처럼 이 시뮬레이션에서 만들 수 있는 생물 36가지 중 하나를 고르면 첫 생명이 그 생물이 됩니다. 위쪽 스위치 ① <b>문명 지능</b>은 문명이 생길 만큼 뇌·사회성·몸집을 올리고, ② <b>환경까지 최적화</b>는 그 생물이 살기 좋게 별·궤도·대기·바다를 바꿉니다. 동물처럼 남을 먹고 사는 생물은 원시 생산자가 먼저 퍼진 뒤에 도착합니다.'},
  {page:'setup',pre:()=>goStep(0),sel:'#steps',t:'설정은 네 단계',h:'<b>항성 → 행성 → 유전체 → 시뮬레이션</b> 순서로 정합니다. 위쪽 탭이나 아래 <b>이전·다음</b>으로 오가고, 어느 단계에서든 <b>생명 탄생</b>을 누르면 바로 시작합니다. 아래 가운데에는 지금 설정의 요약이 나오고, 설정은 이 브라우저에 자동 저장됩니다.'},
  /* ── 1단계 · 항성 ── */
