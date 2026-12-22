@@ -874,7 +874,7 @@ const cel = b => D(b.id).t === 'cel', tOf = b => D(b.id).t;
 const topAtk = q => faceUp(q).sort((a, b) => atkOf(q, b.b) - atkOf(q, a.b))[0];
 const buff = (q, f, a, d) => faceUp(q).filter(x => f(x.b)).forEach(x => { x.b.ba = (x.b.ba || 0) + a; x.b.bd = (x.b.bd || 0) + d; floatAt(slotEl(q, 'B', x.z), (a >= 0 ? '+' : '') + (a || d), a < 0 || d < 0 ? 'dmg' : 'heal'); });
 const DOM_FX = {
-  galileo: { ko: '매 턴 시작마다 덱에서 공격력이 가장 높은 천체 카드 1장을 손에 넣는다 (새로운 발견).', en: 'At the start of every turn, add the highest-ATK Celestial card from your deck to your hand (a new discovery).', pulse: async p => { takeBest(p, 'deck', id => D(id).t === 'cel', tt('별의 전령', 'Starry Messenger')); } },
+  galileo: { ko: '매 턴 시작마다 버림 더미에서 공격력이 가장 높은 천체 카드 1장을 손으로 되찾는다 (다시 본 하늘).', en: 'At the start of every turn, return the highest-ATK Celestial card from your discard pile to your hand (the sky seen again).', pulse: async p => { takeBest(p, 'gy', id => D(id).t === 'cel', tt('별의 전령', 'Starry Messenger')); } },
   kepler: { ko: '매 턴 시작마다 내 천체 개체 공격력 +300 (영구, 누적).', en: 'At the start of every turn, your Celestial entities permanently gain 300 ATK (stacking).', pulse: async p => buff(p, cel, 300, 0) },
   newton: { ko: '매 턴 시작마다 상대 앞면 개체 중 공격력이 가장 높은 1장을 끌어당겨 공격력 −600 (영구).', en: 'At the start of every turn, pull down the strongest enemy face-up entity: −600 ATK (permanent).', pulse: async p => { const o = opp(p), x = topAtk(o); if (x) { x.b.ba = (x.b.ba || 0) - 600; floatAt(slotEl(o, 'B', x.z), '−600', 'dmg'); log(`만유인력의 장: ${NM(x.b.id)} 공격력 −600`, `Field of Gravitation: ${NM(x.b.id)} −600 ATK`); } } },
   hubble: { ko: '매 턴 시작마다 상대 앞면 개체 중 공격력이 가장 높은 1장을 손으로 밀어낸다.', en: 'At the start of every turn, push your opponent\'s highest-ATK face-up entity back to their hand.',
@@ -888,20 +888,20 @@ const DOM_FX = {
   mendel: { ko: '매 턴 시작마다 내 필드에서 공격력이 가장 높은 개체를 1장 복제해 손에 넣는다.', en: 'At the start of every turn, add a copy of your highest-ATK entity to your hand.',
     pulse: async p => { const x = topAtk(p); if (!x) return; P(p).hand.push(mkInst(x.b.id)); log(`완두콩 밭: ${NM(x.b.id)}을(를) 복제해 손에 넣었습니다.`, `Pea Garden: a copy of ${NM(x.b.id)} was added to the hand.`); } },
   carson: { ko: '매 턴 시작마다 상대 생명 개체 모두 공격력 −400 (영구).', en: 'At the start of every turn, all enemy Life entities permanently lose 400 ATK.', pulse: async p => buff(opp(p), b => tOf(b) === 'life', -400, 0) },
-  einstein: { ko: '매 턴 시작마다 상대 앞면 개체의 공격력과 수비력이 뒤바뀐다 (다시 펼치면 또 뒤바뀐다).', en: 'At the start of every turn, enemy face-up entities have their ATK and DEF swapped (and swapped back the next time).',
-    pulse: async p => { const o = opp(p); faceUp(o).forEach(x => { x.b.swap = !x.b.swap; floatAt(slotEl(o, 'B', x.z), '⇄', 'info'); }); log('휘어진 시공간: 상대 개체의 공격력과 수비력이 뒤바뀌었습니다.', 'Curved Spacetime: enemy ATK and DEF are swapped.'); } },
-  harari: { ko: '매 턴 시작마다 카드 1장을 뽑고, 내 문명 개체 공격력 +300 (영구).', en: 'At the start of every turn, draw 1 card and your Civilization entities permanently gain 300 ATK.', pulse: async p => { draw(p, 1); buff(p, b => tOf(b) === 'civ', 300, 0); } },
+  einstein: { ko: '매 턴 시작마다 내 버림 더미에서 레벨이 가장 높은 카드 1장을 에너지로 바꿔(게임에서 사라짐) 레벨 × 300만큼 상대에게 피해 (E = mc²).', en: 'At the start of every turn, convert the highest-Level card in your discard pile into energy (it leaves the game) and deal Level × 300 damage (E = mc²).',
+    pulse: async p => { const g = P(p).gy; if (!g.length) return; let bi = 0; g.forEach((c, i) => { if (D(c.id).lv > D(g[bi].id).lv) bi = i; }); const c = g.splice(bi, 1)[0], n = Math.max(1, D(c.id).lv) * 300; log(`질량-에너지 등가: ${NM(c.id)}이(가) 에너지로 바뀝니다.`, `Mass-energy equivalence: ${NM(c.id)} becomes energy.`); hurt(opp(p), n, ['E = mc²', 'E = mc²']); } },
+  harari: { ko: '매 턴 시작마다 버림 더미에서 공격력이 가장 높은 문명 개체 1장을 불러낸다 (다시 믿게 된 이야기).', en: 'At the start of every turn, summon the highest-ATK Civilization entity from your discard pile (a story believed again).', pulse: async p => callOut(p, 'gy', id => D(id).t === 'civ', tt('허구의 질서', 'Imagined Order')) },
   mead: { ko: '매 턴 시작마다 LP 1000 회복.', en: 'At the start of every turn, gain 1000 LP.', pulse: async p => heal(p, 1000) },
-  leakey: { ko: '매 턴 시작마다 버림 더미에서 공격력이 가장 높은 생명 개체 1장을 불러낸다.', en: 'At the start of every turn, summon the highest-ATK Life entity from your discard pile.', pulse: async p => callOut(p, 'gy', id => D(id).t === 'life', tt('인류의 요람', 'Cradle of Humankind')) },
+  leakey: { ko: '매 턴 시작마다 버림 더미에서 공격력이 가장 높은 생명·문명 개체 1장을 불러낸다 (화석에서 되살아난 조상).', en: 'At the start of every turn, summon the highest-ATK Life or Civilization entity from your discard pile (ancestors back from the fossils).', pulse: async p => callOut(p, 'gy', id => ['life', 'civ'].includes(D(id).t), tt('인류의 요람', 'Cradle of Humankind')) },
   sagan: { ko: '영역 동안 내가 받는 피해가 절반. 매 턴 시작마다 LP 500 회복.', en: 'While the domain lasts, damage you take is halved, and you gain 500 LP at the start of every turn.', pulse: async p => heal(p, 500) },
-  avogadro: { ko: '매 턴 시작마다 카드 1장을 뽑는다.', en: 'At the start of every turn, draw 1 card.', pulse: async p => draw(p, 1) },
+  avogadro: { ko: '매 턴 시작마다 버림 더미에서 공격력이 가장 높은 원자·분자 개체 1장을 불러낸다.', en: 'At the start of every turn, summon the highest-ATK Atom/Molecule entity from your discard pile.', pulse: async p => callOut(p, 'gy', id => D(id).t === 'mol', tt('몰의 바다', 'Sea of Moles')) },
   boyle: { ko: '매 턴 시작마다 상대 공격 표시 개체를 모두 수비 표시로 짓누른다.', en: 'At the start of every turn, crush every enemy Attack-position entity into Defense position.', pulse: async p => { const o = opp(p); faceUp(o).filter(x => x.b.pos === 'atk').forEach(x => { x.b.pos = 'def'; floatAt(slotEl(o, 'B', x.z), tt('수비', 'DEF'), 'info'); }); } },
   charles: { ko: '매 턴 시작마다 내 원자·분자 개체 공격력 +500 (영구, 누적).', en: 'At the start of every turn, your Atom/Molecule entities permanently gain 500 ATK (stacking).', pulse: async p => buff(p, b => tOf(b) === 'mol', 500, 0) },
   pauling: { ko: '매 턴 시작마다 내 개체 모두 수비력 +400 (영구, 누적).', en: 'At the start of every turn, all your entities permanently gain 400 DEF (stacking).', pulse: async p => buff(p, () => true, 0, 400) },
   lavoisier: { ko: '매 턴 시작마다 내 버림 더미 카드 1장당 LP 150 회복 (질량은 사라지지 않는다).', en: 'At the start of every turn, gain 150 LP per card in your discard pile (mass is never lost).', pulse: async p => heal(p, 150 * P(p).gy.length) },
   franklin: { ko: '매 턴 시작마다 상대의 뒷면 법칙·사건 카드 1장을 파괴한다.', en: 'At the start of every turn, destroy 1 of your opponent\'s face-down Law/Event cards.', pulse: async p => { zapSet(opp(p), tt('사진 51', 'Photo 51')); } },
-  oparin: { ko: '매 턴 시작마다 덱에서 레벨 3 이하 생명 개체 1장(공격력 최고)을 불러낸다.', en: 'At the start of every turn, summon the highest-ATK Level 3 or lower Life entity from your deck.', pulse: async p => callOut(p, 'deck', id => D(id).t === 'life' && D(id).lv <= 3, tt('원시 수프', 'Primordial Soup')) },
-  mendeleev: { ko: '매 턴 시작마다 덱에서 공격력이 가장 높은 원자·분자 카드 1장을 손에 넣는다.', en: 'At the start of every turn, add the highest-ATK Atom/Molecule card from your deck to your hand.', pulse: async p => { takeBest(p, 'deck', id => D(id).t === 'mol', tt('주기율의 성전', 'Temple of Periods')); } },
+  oparin: { ko: '매 턴 시작마다 버림 더미에서 레벨 3 이하 생명 개체 1장(공격력 최고)을 불러낸다 (수프에서 다시 태어난다).', en: 'At the start of every turn, summon the highest-ATK Level 3 or lower Life entity from your discard pile (reborn from the soup).', pulse: async p => callOut(p, 'gy', id => D(id).t === 'life' && D(id).lv <= 3, tt('원시 수프', 'Primordial Soup')) },
+  mendeleev: { ko: '매 턴 시작마다 버림 더미에서 공격력이 가장 높은 원자·분자 카드 1장을 손으로 되찾는다 (빈칸을 채운다).', en: 'At the start of every turn, return the highest-ATK Atom/Molecule card from your discard pile to your hand (filling the gap).', pulse: async p => { takeBest(p, 'gy', id => D(id).t === 'mol', tt('주기율의 성전', 'Temple of Periods')); } },
   miller: { ko: '매 턴 시작마다 번개가 쳐서 상대 앞면 개체 모두 공격력 −300 (영구).', en: 'At the start of every turn, lightning strikes: all enemy face-up entities permanently lose 300 ATK.', pulse: async p => buff(opp(p), () => true, -300, 0) },
   payne: { ko: '매 턴 시작마다 내 별 개체 공격력 +400 (영구, 누적).', en: 'At the start of every turn, your star entities permanently gain 400 ATK (stacking).', pulse: async p => buff(p, b => isStar(b.id), 400, 0) },
   leavitt: { ko: '매 턴 시작마다 상대 앞면 개체 중 레벨이 가장 높은 1장 공격력 −800 (영구).', en: 'At the start of every turn, the highest-Level enemy face-up entity permanently loses 800 ATK.',
@@ -913,9 +913,9 @@ const DOM_FX = {
   kardashev: { ko: '매 턴 시작마다 내 앞면 별 개체 1장당 상대에게 500 피해 (다이슨 구).', en: 'At the start of every turn, deal 500 damage per face-up star entity you control (Dyson sphere).', pulse: async p => { const n = faceUp(p).filter(x => isStar(x.b.id)).length; if (n) hurt(opp(p), 500 * n, ['다이슨 구', 'Dyson Sphere']); } },
 };
 // 영역의 맥박: 매 턴 시작에 펼쳐진(상쇄되지 않은) 영역의 효과가 터진다
-async function domPulse() {
+async function domPulse(only) {
   if (!domMode() || G.over) return;
-  for (const q of [G.cur, opp(G.cur)]) { const d = G.dom[q], fx = d && DOM_FX[d.sci]; if (!fx || !fx.pulse || !domOn(q) || G.turn <= d.t0 || G.over) continue;
+  for (const q of only != null ? [only] : [G.cur, opp(G.cur)]) { const d = G.dom[q], fx = d && DOM_FX[d.sci]; if (!fx || !fx.pulse || !domOn(q) || G.over) continue;
     const an = domArt(d.sci); log(`「${an[0]}」: ${fx.ko}`, `"${an[1]}": ${fx.en}`); floatAt(lpEl(q), an[L === 'en' ? 1 : 0], 'info');
     await fx.pulse(q); render(); await wait(600); }
 }
@@ -924,7 +924,10 @@ const domSci = q => domOn(q) ? G.dom[q].sci : null;
 function domStat(p, b, k) { if (!domMode() || !G.dom) return 0; let v = 0;
   const a = DOM_FX[domSci(p)], z = DOM_FX[domSci(opp(p))];
   if (a && a[k]) v += a[k](p, b); if (z && z['o' + k]) v += z['o' + k](p, b); return v; }
-const domArt = id => DOM_ART[id] || ['과학의 영역', 'Domain of Science', '<circle cx="50" cy="50" r="30"/>'];
+// 베타: 영역의 한자 이름 (아티팩트판에서만 켠다)
+const BETA = false;
+const DOM_HAN = { galileo: ['성신전령', '星辰傳令'], kepler: ['천구조화', '天球調和'], newton: ['만유인력장', '萬有引力場'], hubble: ['우주팽창', '宇宙膨脹'], chandra: ['성체붕괴', '星體崩壞'], rubin: ['암흑광륜', '暗黑光輪'], hawking: ['불가탈암', '不可脫暗'], darwin: ['자연도태', '自然淘汰'], mendel: ['우열분리', '優劣分離'], carson: ['침묵지춘', '沈默之春'], einstein: ['질능등가', '質能等價'], harari: ['허구질서', '虛構秩序'], mead: ['남해군도', '南海群島'], leakey: ['인류요람', '人類搖籃'], sagan: ['창백청점', '蒼白靑點'], avogadro: ['무량분자', '無量分子'], boyle: ['기체압축', '氣體壓縮'], charles: ['열기상승', '熱氣上昇'], pauling: ['나선결합', '螺旋結合'], lavoisier: ['질량불멸', '質量不滅'], franklin: ['이중나선영', '二重螺旋影'], oparin: ['생명기원', '生命起源'], mendeleev: ['주기율전', '週期律殿'], miller: ['뇌전합성', '雷電合成'], payne: ['항성분광', '恒星分光'], leavitt: ['표준촉광', '標準燭光'], margulis: ['세포공생', '細胞共生'], goodall: ['영장지림', '靈長之林'], diamond: ['총균철진', '銃菌鐵陣'], kardashev: ['항성포획', '恒星捕獲'] };
+const domArt = id => { const a = DOM_ART[id] || ['과학의 영역', 'Domain of Science', '<circle cx="50" cy="50" r="30"/>'], h = BETA && DOM_HAN[id]; return h ? [`${h[0]}(${h[1]})`, `${h[1]} · ${a[1]}`, a[2], a[0]] : a; };
 // 영역 그림: 큰 상징 하나 + 같은 상징의 작은 무늬. 펼친 쪽(아래/위) 끝에서 원형으로 퍼진다
 function domSVG(id, k) {
   const a = domArt(id)[2];
@@ -2837,7 +2840,7 @@ async function deployDomain(p) {
   } else {
     log(`영역전개! ${me.name}: ${h.ko[0]}의 「${an[0]}」 (내 다음 턴이 끝날 때까지)`, `Domain Expansion! ${me.name}: ${h.en[0]}'s "${an[1]}" (until the end of their next turn)`);
     domCancel(o); render(); banner(tt('영역전개', 'Domain Expansion'), `${h[L][0]} · ${an[L === 'en' ? 1 : 0]}`);
-    const fx = DOM_FX[me.sci]; if (fx) log(`「${an[0]}」 고유 효과: ${fx.ko}`, `"${an[1]}" effect: ${fx.en}`);
+    await wait(900); await domPulse(p); // 펼친 턴에도 바로 한 번 터진다
   }
   await wait(1100); render();
 }
@@ -2858,7 +2861,7 @@ function showDom(p) {
     : domClash(p) ? tt('상대 영역이 펼쳐져 있습니다. 지금 펼치면 LP 2000을 내고 두 영역의 효과가 모두 사라집니다.', 'Your opponent\'s domain is up. Expanding now costs 2000 LP and cancels both domains\' effects.')
     : tt('영역을 펼칠 수 있습니다 (자기 턴).', 'Ready to expand (on your turn).');
   openDlg(`<h2>${tt('영역전개', 'Domain Expansion')} · ${esc(an[L === 'en' ? 1 : 0])}</h2><p style="color:var(--muted);font-size:13px;margin-top:-4px">${esc(me.name)}${id ? ' · ' + esc(SCI_BY[id][L][0]) : ''}</p>
-    <ul style="line-height:1.6;padding-left:1.2em;margin:8px 0"><li>${tt('상대 과학자는 내 영역에서 스킬을 쓸 수 없고, 이어지던 상대 스킬 효과는 취소됩니다.', 'Your opponent cannot use skills in your domain, and their ongoing skill effects are cancelled.')}</li><li>${tt('상대의 뒷면 개체와 뒷면 법칙·사건(함정) 카드가 잠시 앞면으로 보입니다.', 'Your opponent\'s face-down entities and face-down Law/Event (trap) cards are shown face-up.')}</li>${DOM_FX[id] ? `<li><b>${tt('고유 효과', 'Signature effect')}</b>: ${esc(DOM_FX[id][L === 'en' ? 'en' : 'ko'])}</li>` : ''}</ul>
+    <ul style="line-height:1.6;padding-left:1.2em;margin:8px 0"><li>${tt('상대 과학자는 내 영역에서 스킬을 쓸 수 없고, 이어지던 상대 스킬 효과는 취소됩니다.', 'Your opponent cannot use skills in your domain, and their ongoing skill effects are cancelled.')}</li><li>${tt('상대의 뒷면 개체와 뒷면 법칙·사건(함정) 카드가 잠시 앞면으로 보입니다.', 'Your opponent\'s face-down entities and face-down Law/Event (trap) cards are shown face-up.')}</li>${DOM_FX[id] ? `<li><b>${tt('고유 효과', 'Signature effect')}</b>: ${esc(DOM_FX[id][L === 'en' ? 'en' : 'ko'])} ${tt('(펼친 순간에 한 번, 이후 매 턴 시작마다 — 모두 3번)', '(once on expansion, then at the start of each turn: 3 times in all)')}</li>` : ''}</ul>
     <p style="font-size:13px;color:var(--muted)">${tt('영역은 내 다음 턴이 끝날 때까지 이어지고, 걷힌 뒤 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인됩니다. 7턴에 한 번 펼칠 수 있습니다.', 'A domain lasts until the end of your next turn; after it fades, your scientist\'s passive and skill are sealed for your next 2 turns. Once every 7 turns.')}</p>
     <div class="mods">${st}</div><div class="acts">${can ? `<button class="btn pri" data-dx>${domClash(p) ? tt('영역전개 (LP 2000 · 충돌)', 'Expand (2000 LP · clash)') : tt('영역전개', 'Expand domain')}</button>` : ''}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
   const b = $('dlg').querySelector('[data-dx]'); if (b) b.onclick = () => act(['dom', p]);
