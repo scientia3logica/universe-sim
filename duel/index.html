@@ -795,7 +795,7 @@ let myDeckId = 'stellar';
 // 컴퓨터 난이도와 핸디캡(시작 LP·시작 손패)
 // 컴퓨터 난이도 5단계. slip: 좋은 수를 놓칠 확률, rand: 소환·공격을 아무렇게나 고르는지, skip: 공격을 건너뛸 확률, evt: 사건을 안 쓸 확률, sk: 스킬을 안 쓸 확률
 const DIFFS = ['novice', 'easy', 'normal', 'hard', 'expert'];
-const AIL = { novice: { slip: .6, rand: .6, skip: .5, evt: .8, sk: .75 }, easy: { slip: .4, rand: .75, skip: .3, evt: .55, sk: .5 }, normal: {}, hard: { hard: 1 }, expert: { hard: 1, read: 1 } };
+const AIL = { novice: { slip: .6, rand: .6, skip: .5, evt: .8, sk: .75 }, easy: { slip: .4, rand: .75, skip: .3, evt: .55, sk: .5 }, normal: {}, hard: { hard: 1, read: 1 }, expert: { hard: 1, read: 1 } };
 const aiL = p => AIL[P(p).diff] || AIL.normal;
 const OPT = { diff: 'normal', lp0: 16000, lp1: 16000, h0: 5, h1: 5 };
 try { const o = JSON.parse(localStorage.getItem('duel-opts') || '{}'); if (DIFFS.includes(o.diff)) OPT.diff = o.diff; for (const k of (o.v === 2 ? ['lp0', 'lp1', 'h0', 'h1'] : ['h0', 'h1'])) if (Number.isFinite(o[k])) OPT[k] = o[k]; } catch (e) {}
@@ -2713,7 +2713,7 @@ function newGame(mode, deckA, deckB, names, net, scis, rp, gm) {
   G.hn = [hn(0), hn(1)];
   if (mode === 'auto') { G.P[0].diff = QS.get('diffA') || 'normal'; G.P[1].diff = QS.get('diffB') || 'normal'; }
   // 최강 컴퓨터는 수읽기에 더해 LP +4000, 시작 손패 +2를 받는다 (리플레이는 저장된 값을 그대로 쓴다)
-  if (!rp && !net) for (const q of [0, 1]) if (G.P[q].ai && G.P[q].diff === 'expert') { G.P[q].lp += 4000; G.P[q].lp0 += 4000; G.hn[q] += 2; }
+  if (!rp && !net) for (const q of [0, 1]) if (G.P[q].ai && (G.P[q].diff === 'expert' || G.P[q].diff === 'hard')) { const x = G.P[q].diff === 'expert' ? 2 : 1; G.P[q].lp += 2000 * x; G.P[q].lp0 += 2000 * x; G.hn[q] += x; } // 어려움 LP +2000·손패 +1, 최강 LP +4000·손패 +2
   for (let p = 0; p < 2; p++) for (let i = 0; i < G.hn[p]; i++) G.P[p].hand.push(G.P[p].deck.pop());
   G.eras = pickEras();
   G.sci = [P(0).sci, P(1).sci];
@@ -4807,7 +4807,7 @@ function renderTitle() {
   $('tTut').textContent = tt('🎓 튜토리얼', '🎓 Tutorial');
   { const sel = (k, vals, lab) => `<label><span>${lab}</span><select data-o="${k}">${vals.map(([v, t]) => `<option value="${v}"${String(OPT[k]) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
     const lps = [6000, 8000, 12000, 16000, 20000, 24000, 32000].map(v => [v, 'LP ' + v]), hs = [3, 4, 5, 6, 7].map(v => [v, tt(`${v}장`, `${v} cards`)]);
-    $('tOpts').innerHTML = `<div class="oh">${tt('난이도 · 핸디캡 (컴퓨터 대전·2인 대전)', 'Difficulty · Handicap (vs computer, 2 players)')}</div>` + sel('diff', [['novice', tt('입문: 실수가 아주 잦고 사건·스킬을 거의 안 씀', 'Novice: blunders often, barely uses Events or skills')], ['easy', tt('쉬움: 실수가 잦고 사건을 잘 안 씀', 'Easy: makes mistakes, rarely uses Events')], ['normal', tt('보통', 'Normal')], ['hard', tt('어려움: 연계를 끝까지 잇고 결정타를 노림', 'Hard: chains everything and hunts for lethal')], ['expert', tt('최강: 어려움 + 뒷면 카드를 꿰뚫어 봄, LP +4000, 시작 손패 +2', 'Expert: Hard, sees through face-down cards, +4000 LP, +2 opening cards')]], tt('컴퓨터 실력', 'Computer skill')) + sel('lp0', lps, tt('내 시작 LP (2인: 플레이어 1)', 'Your starting LP (P1)')) + sel('lp1', lps, tt('상대 시작 LP', 'Opponent starting LP')) + sel('h0', hs, tt('내 시작 손패', 'Your opening hand')) + sel('h1', hs, tt('상대 시작 손패', 'Opponent opening hand'));
+    $('tOpts').innerHTML = `<div class="oh">${tt('난이도 · 핸디캡 (컴퓨터 대전·2인 대전)', 'Difficulty · Handicap (vs computer, 2 players)')}</div>` + sel('diff', [['novice', tt('입문: 실수가 아주 잦고 사건·스킬을 거의 안 씀', 'Novice: blunders often, barely uses Events or skills')], ['easy', tt('쉬움: 실수가 잦고 사건을 잘 안 씀', 'Easy: makes mistakes, rarely uses Events')], ['normal', tt('보통', 'Normal')], ['hard', tt('어려움: 연계를 끝까지 잇고 결정타를 노림, 뒷면 카드를 꿰뚫어 봄, LP +2000, 시작 손패 +1', 'Hard: chains everything, hunts for lethal, sees through face-down cards, +2000 LP, +1 opening card')], ['expert', tt('최강: 어려움의 수읽기에 LP +4000, 시작 손패 +2', 'Expert: Hard\'s play with +4000 LP and +2 opening cards')]], tt('컴퓨터 실력', 'Computer skill')) + sel('lp0', lps, tt('내 시작 LP (2인: 플레이어 1)', 'Your starting LP (P1)')) + sel('lp1', lps, tt('상대 시작 LP', 'Opponent starting LP')) + sel('h0', hs, tt('내 시작 손패', 'Your opening hand')) + sel('h1', hs, tt('상대 시작 손패', 'Opponent opening hand'));
     $('tOpts').querySelectorAll('select').forEach(x => x.onchange = () => { OPT[x.dataset.o] = x.dataset.o === 'diff' ? x.value : +x.value; saveOpt(); }); }
   $('tHowH').textContent = tt('한눈에 보는 규칙', 'Rules at a glance');
   $('tHow').innerHTML = L === 'en' ? `<p style="margin:0 0 6px">Each turn: draw, Normal Summon once, then Evolve, play Laws, set Events and attack as much as you like. Many cards <b>fetch or call the next card</b> when they appear, so a good hand runs a long turn.</p><p style="margin:0 0 6px">Pick a <b>scientist</b> first: each has an always-on passive and a skill with a cooldown.</p><p style="margin:0 0 6px">Big stars need <b>Collapse</b> material. Cells become civilizations by <b>Evolution</b>, even on the turn they arrive.</p><p style="margin:0">Every game strings 5 random cosmic <b>eras</b> out of 15 (Cosmic Inflation, Cambrian Explosion, Galaxy Collision, Big Crunch…), and random <b>cosmic variables</b> and critical hits can swing a turn for either player.</p>`
