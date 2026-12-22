@@ -832,8 +832,8 @@ const SCI = [
 const SCI_BY = {}; SCI.forEach(h => { SCI_BY[h.id] = h; });
 // 난중일기 모드에서만 나타나는 숨은 과학자(고르는 목록에는 없다): LP가 10000 이상 뒤지면 이순신으로 바뀐다
 SCI_BY.yisunsin = { id: 'yisunsin', cd: 1592, col: '#e05a4a', hidden: true,
-  ko: ['이순신', '조선 수군 장수 · 1545–1598', '충무공', '내 개체는 공격 표시든 수비 표시든 공격력과 수비력 중 더 높은 수치로 싸운다.', '필생즉사 필사즉생', '상대보다 LP가 15000 이상 뒤져 있을 때만 쓸 수 있다. 내 LP를 12로 바꾼다(신에게는 아직 열두 척의 배가 있습니다). 그렇게 잃은 LP에 상대 필드 모든 개체의 공격력 합을 더하고, 그 2배만큼 상대에게 직접 공격 피해를 준다.', '이순신'],
-  en: ['Yi Sun-sin', 'Joseon naval commander · 1545–1598', 'Chungmugong', 'In Attack or Defense position, your entities fight with the higher of their ATK and DEF.', 'Those Who Seek Life Shall Die', 'Usable only while your LP is at least 15000 below your opponent\'s. Set your LP to 12 ("I still have twelve ships"). Then deal direct-attack damage equal to twice the LP you lost plus the total ATK of every entity on your opponent\'s field.', 'Yi Sun-sin'] };
+  ko: ['이순신', '조선 수군 장수 · 1545–1598', '충무공', '내 개체는 공격 표시든 수비 표시든 공격력과 수비력 중 더 높은 수치로 싸운다.', '필생즉사 필사즉생', '상대보다 LP가 15000 이상 뒤져 있을 때만 쓸 수 있다. 내 LP를 12로 바꾼다(신에게는 아직 열두 척의 배가 있습니다). 그렇게 잃은 LP에 상대 필드 모든 개체의 공격력 합을 더하고, 그 2배만큼 상대에게 직접 공격 피해를 준다. 이어서 상대 필드의 개체를 모두 파괴하고, 이후 4턴 동안 전투가 아닌 방법으로는 피해를 입지 않는다.', '이순신'],
+  en: ['Yi Sun-sin', 'Joseon naval commander · 1545–1598', 'Chungmugong', 'In Attack or Defense position, your entities fight with the higher of their ATK and DEF.', 'Those Who Seek Life Shall Die', 'Usable only while your LP is at least 15000 below your opponent\'s. Set your LP to 12 ("I still have twelve ships"). Then deal direct-attack damage equal to twice the LP you lost plus the total ATK of every entity on your opponent\'s field, destroy every entity on their field, and take no non-battle damage for the next 4 turns.', 'Yi Sun-sin'] };
 const MODES = { std: ['기본 대전', 'Standard'], nanjung: ['난중일기', 'Nanjung Ilgi'], domain: ['영역전개', 'Domain Expansion'] };
 const domMode = () => !!G && G.gm === 'domain';
 // 영역: [한국어 이름, 영어 이름, 그림(100×100 좌표의 SVG 조각)]. 그림은 각 과학자의 대표 업적
@@ -2761,6 +2761,8 @@ const BATTLE_WHY = ['전투', '반동', '관통', '직접 공격', '작용 반�
 function hurt(p, n, why) {
   if (G.over || n <= 0) return;
   if (why && BATTLE_WHY.includes(why[0]) && countUp(p, 'water')) { const cut = Math.min(n, 300 * countUp(p, 'water')); n -= cut; floatAt(lpEl(p), tt('열 완충 −', 'Buffer −') + cut, 'info'); if (n <= 0) return; }
+  // 이순신 「필생즉사 필사즉생」 뒤 4턴: 전투가 아닌 피해는 막는다
+  if (P(p).yImm >= G.turn && !(why && BATTLE_WHY.includes(why[0]))) { floatAt(lpEl(p), tt('보호', 'Shielded'), 'info'); log(`${P(p).name}: 필사즉생의 보호로 피해 ${Math.round(n)}을(를) 막았습니다.`, `${P(p).name}: the shield of "Seek death and live" blocks ${Math.round(n)} damage.`); return; }
   if (P(p).dot || domSci(p) === 'sagan') n = Math.ceil(n / 2);
   n = Math.round(n); P(p).lp = Math.max(0, P(p).lp - n); G.stats.dmg[opp(p)] += n;
   floatAt(lpEl(p), '−' + n, 'dmg');
@@ -3971,6 +3973,12 @@ const SKILL = {
       log(`필생즉사 필사즉생: ${me.name}의 LP가 12가 됩니다. "신에게는 아직 열두 척의 배가 있습니다." (잃은 LP ${lost} + 상대 개체 공격력 합 ${sum}) × 2`, `Those who seek life shall die: ${me.name}'s LP becomes 12. "I still have twelve ships." (LP lost ${lost} + enemy ATK total ${sum}) × 2`);
       render(); await wait(500);
       G.hit = { p, id: null }; hurt(o, (lost + sum) * 2, ['직접 공격', 'Direct attack']);
+      if (G.over) return; render(); await wait(400);
+      // 이어서 상대 필드의 개체를 모두 쓸어 낸다
+      for (const x of bodiesOf(o)) if (!G.over && P(o).B[x.z] === x.b) await destroy(o, x.z, 'effect');
+      if (G.over) return;
+      me.yImm = G.turn + 4; floatAt(lpEl(p), tt('보호', 'Shielded'), 'info');
+      log(`필사즉생: ${me.name}은(는) 턴 ${G.turn + 4}까지 전투가 아닌 방법으로는 피해를 입지 않습니다.`, `Seek death and live: until turn ${G.turn + 4}, ${me.name} takes no damage except from battle.`);
       render(); } },
   diamond: { ph: 'battle', ok: p => faceUp(opp(p)).some(x => ['life', 'civ'].includes(D(x.b.id).t) && D(x.b.id).lv < diaLv(p)),
     ai: p => { const o = opp(p), ks = faceUp(o).filter(x => ['life', 'civ'].includes(D(x.b.id).t) && D(x.b.id).lv < diaLv(p)); return ks.reduce((s, x) => s + valueOf(o, x.b), 0) >= 2200 && P(p).lp > ks.length * 300 + 600 ? true : null; },
