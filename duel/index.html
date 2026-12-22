@@ -2831,7 +2831,7 @@ function heal(p, n) { if (G.over || n <= 0) return; P(p).lp += n; floatAt(lpEl(p
    · 과학자는 7턴(전체 턴 수)에 한 번 영역을 펼칠 수 있다. 영역은 내 다음 턴이 끝날 때까지 이어진다.
    · 영역이 걷힌 뒤 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인된다.
    · 영역 효과: ① 상대는 스킬을 쓸 수 없고, 이미 이어지던 상대 스킬 효과는 취소 ② 상대 뒷면 개체·법칙·사건 카드가 앞면으로 보인다 ③ 과학자별 고유 효과(DOM_FX)
-   · 상대 영역이 펼쳐진 동안 내가 영역을 펼치면 LP 2000을 내고, 두 영역의 효과가 모두 사라진다(걷히는 시점은 그대로). */
+   · 상대 영역이 펼쳐진 동안 내가 영역을 펼치면 LP 3000을 내고, 두 영역의 효과가 모두 사라진다. 대신 후발 영역은 2턴 더 이어진다. 먼저 걷히는 쪽이 생기면 남은 영역은 효과를 되찾는다. */
 const domOn = q => domMode() && !!G.dom[q] && !G.dom[q].nul && G.turn <= G.dom[q].end;
 const domUp = q => domMode() && !!G.dom[q] && G.turn <= G.dom[q].end; // 상쇄됐어도 그림은 남는다
 const domSealed = q => domMode() && !!P(q).sciSeal;
@@ -2840,7 +2840,7 @@ function domReady(p) {
   const me = P(p);
   if (!domMode() || G.over || G.cur !== p || !me.sci || domUp(p)) return false;
   if (G.turn < (me.domNext || 7)) return false;
-  if (domClash(p) && me.lp <= 2000) return false;
+  if (domClash(p) && me.lp <= 3000) return false;
   return true;
 }
 const domLeft = p => Math.max(0, (P(p).domNext || 7) - G.turn);
@@ -2883,8 +2883,8 @@ async function deployDomain(p) {
   G.dom[p] = { t0: G.turn, end: G.turn + 2, sci: me.sci, nul: false }; me.domNext = G.turn + 7;
   domSound(p === viewMe());
   if (clash) {
-    me.lp = Math.max(0, me.lp - 2000); floatAt(lpEl(p), '−2000', 'dmg'); G.dom[o].nul = true; G.dom[p].nul = true;
-    log(`영역 충돌! ${me.name}이(가) LP 2000을 내고 「${an[0]}」을(를) 펼쳐, 두 영역의 효과가 모두 사라집니다.`, `Domain clash! ${me.name} pays 2000 LP to expand "${an[1]}"; both domains lose their effects.`);
+    me.lp = Math.max(0, me.lp - 3000); floatAt(lpEl(p), '−3000', 'dmg'); G.dom[o].nul = true; G.dom[p].nul = true; G.dom[p].end += 2; me.domNext = G.dom[p].end + 5; // 후발 영역은 2턴 더
+    log(`영역 충돌! ${me.name}이(가) LP 3000을 내고 「${an[0]}」을(를) 펼쳐, 두 영역의 효과가 모두 사라집니다. 대신 이 영역은 2턴 더 이어집니다.`, `Domain clash! ${me.name} pays 3000 LP to expand "${an[1]}"; both domains lose their effects, but this one lasts 2 turns longer.`);
     render(); banner(tt('영역 충돌', 'Domain clash'), tt('두 영역의 효과가 서로 상쇄됩니다', 'The two domains cancel each other out'));
   } else {
     log(`영역전개! ${me.name}: ${h.ko[0]}의 「${an[0]}」 (내 다음 턴이 끝날 때까지)`, `Domain Expansion! ${me.name}: ${h.en[0]}'s "${an[1]}" (until the end of their next turn)`);
@@ -2901,7 +2901,7 @@ function domTick() {
       if (od && od.nul && G.turn <= od.end) { od.nul = false; log(`${me.name}의 영역이 걷혀 ${om.name}의 영역 「${domArt(od.sci)[0]}」이(가) 효과를 되찾았습니다.`, `${me.name}'s domain has faded, so ${om.name}'s domain "${domArt(od.sci)[1]}" regains its effects.`); banner(tt('영역 회복', 'Domain restored'), domArt(od.sci)[L === 'en' ? 1 : 0]); } }
     if (G.turn === d.end + 1 && !me.sciSeal && me.sci) { me.sciSeal = me.sci; me.sci = null;
       log(`${me.name}의 영역 「${domArt(d.sci)[0]}」이(가) 걷혔습니다. ${me.name}의 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인됩니다.`, `${me.name}'s domain "${domArt(d.sci)[1]}" fades. ${me.name}'s scientist passive and skill are sealed for their next 2 turns.`); }
-    if (G.turn >= d.t0 + 7) { if (me.sciSeal) { me.sci = me.sciSeal; me.sciSeal = null; log(`${me.name}의 과학자 봉인이 풀렸습니다.`, `${me.name}'s scientist is no longer sealed.`); } G.dom[q] = null; }
+    if (G.turn >= d.end + 5) { if (me.sciSeal) { me.sci = me.sciSeal; me.sciSeal = null; log(`${me.name}의 과학자 봉인이 풀렸습니다.`, `${me.name}'s scientist is no longer sealed.`); } G.dom[q] = null; }
   }
 }
 function showDom(p) {
@@ -2909,12 +2909,12 @@ function showDom(p) {
   const st = domUp(p) ? (d.nul ? tt('영역이 펼쳐져 있지만 충돌로 효과가 상쇄된 상태입니다.', 'The domain is up, but its effects were cancelled by a clash.') : tt(`영역 전개 중 (턴 ${d.end}이 끝날 때까지).`, `Domain active (until the end of turn ${d.end}).`))
     : me.sciSeal ? tt('영역이 걷힌 뒤라 과학자의 패시브와 스킬이 봉인되어 있습니다.', 'The domain has faded; the scientist\'s passive and skill are sealed.')
     : domLeft(p) > 0 ? tt(`턴 ${me.domNext || 7}부터 펼칠 수 있습니다 (${domLeft(p)}턴 남음).`, `Available from turn ${me.domNext || 7} (${domLeft(p)} turns left).`)
-    : domClash(p) ? tt('상대 영역이 펼쳐져 있습니다. 지금 펼치면 LP 2000을 내고 두 영역의 효과가 모두 사라집니다.', 'Your opponent\'s domain is up. Expanding now costs 2000 LP and cancels both domains\' effects.')
+    : domClash(p) ? tt('상대 영역이 펼쳐져 있습니다. 지금 펼치면 LP 3000을 내고 두 영역의 효과가 모두 사라지는 대신, 내 영역이 2턴 더 이어집니다. 상대 영역이 먼저 걷히면 내 영역은 효과를 되찾습니다.', 'Your opponent\'s domain is up. Expanding now costs 3000 LP and cancels both domains\' effects, but yours lasts 2 turns longer and regains its effects once theirs fades.')
     : tt('영역을 펼칠 수 있습니다 (자기 턴).', 'Ready to expand (on your turn).');
   openDlg(`<h2>${tt('영역전개', 'Domain Expansion')} · ${esc(an[L === 'en' ? 1 : 0])}</h2><p style="color:var(--muted);font-size:13px;margin-top:-4px">${esc(me.name)}${id ? ' · ' + esc(SCI_BY[id][L][0]) : ''}</p>
     <ul style="line-height:1.6;padding-left:1.2em;margin:8px 0"><li>${tt('상대 과학자는 내 영역에서 스킬을 쓸 수 없고, 이어지던 상대 스킬 효과는 취소됩니다.', 'Your opponent cannot use skills in your domain, and their ongoing skill effects are cancelled.')}</li><li>${tt('상대의 뒷면 개체와 뒷면 법칙·사건(함정) 카드가 잠시 앞면으로 보입니다.', 'Your opponent\'s face-down entities and face-down Law/Event (trap) cards are shown face-up.')}</li>${DOM_FX[id] ? `<li><b>${tt('고유 효과', 'Signature effect')}</b>: ${esc(DOM_FX[id][L === 'en' ? 'en' : 'ko'])} ${tt('(펼친 순간에 한 번, 이후 매 턴 시작마다 — 모두 3번)', '(once on expansion, then at the start of each turn: 3 times in all)')}</li>` : ''}</ul>
     <p style="font-size:13px;color:var(--muted)">${tt('영역은 내 다음 턴이 끝날 때까지 이어지고, 걷힌 뒤 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인됩니다. 7턴에 한 번 펼칠 수 있습니다.', 'A domain lasts until the end of your next turn; after it fades, your scientist\'s passive and skill are sealed for your next 2 turns. Once every 7 turns.')}</p>
-    <div class="mods">${st}</div><div class="acts">${can ? `<button class="btn pri" data-dx>${domClash(p) ? tt('영역전개 (LP 2000 · 충돌)', 'Expand (2000 LP · clash)') : tt('영역전개', 'Expand domain')}</button>` : ''}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
+    <div class="mods">${st}</div><div class="acts">${can ? `<button class="btn pri" data-dx>${domClash(p) ? tt('영역전개 (LP 3000 · 충돌)', 'Expand (3000 LP · clash)') : tt('영역전개', 'Expand domain')}</button>` : ''}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
   const b = $('dlg').querySelector('[data-dx]'); if (b) b.onclick = () => act(['dom', p]);
 }
 async function aiDomain(p) {
