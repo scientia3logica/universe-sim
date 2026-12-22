@@ -1,6 +1,6 @@
 /* 사이트 전용 조정 (GitHub Pages)
    - 아티팩트의 '코멘트' 보내기와 '관리자 코드' 화면은 Claude 저장소를 쓰는 기능이라 이 사이트에서는 숨긴다.
-   - 생명 진화 시뮬레이션(life/)으로 가는 버튼을 위쪽 메뉴와 시작 화면에 넣는다.
+   - 생명 진화 시뮬레이션(../life/)으로 가는 버튼을 위쪽 메뉴와 시작 화면에 넣는다.
    아티팩트를 새 버전으로 바꿀 때마다 index.html의 </body> 바로 앞에 이 파일을 다시 연결한다. */
 (function () {
   'use strict';
@@ -8,7 +8,7 @@
   var st = document.createElement('style');
   st.textContent = '#cmtBtn,#cmtDlg,.hmAdm{display:none!important}' +
     'a.tb.lifeGo{text-decoration:none;color:#7ff0c4;border-color:rgba(79,227,176,.55)}a.tb.lifeGo:hover{border-color:#4fe3b0}' +
-    '#lifeGoHome{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:71;display:none;' +
+    '#lifeGoHome{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 42px);z-index:71;display:none;' +
     'padding:8px 13px;border-radius:999px;border:1px solid rgba(79,227,176,.55);background:rgba(6,16,14,.75);color:#7ff0c4;' +
     'font:500 13px/1.2 "IBM Plex Sans KR",system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(8px)}' +
     '#lifeGoHome:hover{border-color:#4fe3b0;background:rgba(10,30,24,.85)}' +
@@ -17,9 +17,9 @@
 
   var label = function () { return document.documentElement.lang === 'en' ? 'Life evolution sim →' : '생명 진화 시뮬 →'; };
   var top = document.createElement('a');
-  top.className = 'tb lifeGo'; top.href = 'life/'; top.title = '생명 진화 시뮬레이션으로 이동';
+  top.className = 'tb lifeGo'; top.href = '../life/'; top.title = '생명 진화 시뮬레이션으로 이동';
   var home = document.createElement('a');
-  home.id = 'lifeGoHome'; home.href = 'life/'; home.title = top.title;
+  home.id = 'lifeGoHome'; home.href = '../life/'; home.title = top.title;
   var bar = document.getElementById('topbtns');
   if (bar) bar.insertBefore(top, bar.firstChild);
   document.body.appendChild(home);
@@ -107,19 +107,19 @@
                    st: starData(s, t, U), pl: pl, life: { level: q.life, civs: civs } };
       try { if (U.species) data.sp = U.species(s, p, t); } catch (err) {} // 종족 특징(생명 시뮬에서 형질로 옮김)
       try { localStorage.setItem(IMPORT_KEY, JSON.stringify(data)); } catch (err) { alert(EN() ? 'Browser storage is unavailable, so the conditions could not be passed.' : '브라우저 저장소를 쓸 수 없어 조건을 넘기지 못했습니다.'); return; }
-      location.href = 'life/';
+      location.href = '../life/';
     }, true);
   }
 })();
 
-/* 카드 대전 게임(duel/)으로 가는 버튼: 위쪽 메뉴(생명 시뮬 버튼 옆)와 시작 화면 왼쪽 위(생명 시뮬 버튼 아래). 언어를 ?lang= 으로 넘긴다. */
+/* 카드 대전 게임(../duel/)으로 가는 버튼: 위쪽 메뉴(생명 시뮬 버튼 옆)와 시작 화면 왼쪽 위(생명 시뮬 버튼 아래). 언어를 ?lang= 으로 넘긴다. */
 (function () {
   'use strict';
   if (window.claude) return;
   var EN = function () { return document.documentElement.lang === 'en'; };
   var st = document.createElement('style');
   st.textContent = 'a.tb.duelGo{text-decoration:none;color:#ffd08a;border-color:rgba(255,191,94,.55)}a.tb.duelGo:hover{border-color:#ffbf5e}' +
-    '#duelGoHome{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 42px);z-index:71;display:none;' +
+    '#duelGoHome{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 84px);z-index:71;display:none;' +
     'padding:8px 13px;border-radius:999px;border:1px solid rgba(255,191,94,.55);background:rgba(20,14,6,.75);color:#ffd08a;' +
     'font:500 13px/1.2 "IBM Plex Sans KR",system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(8px)}' +
     '#duelGoHome:hover{border-color:#ffbf5e;background:rgba(36,24,8,.85)}' +
@@ -131,11 +131,47 @@
   if (bar) { var life = bar.querySelector('.lifeGo'); bar.insertBefore(top, life ? life.nextSibling : bar.firstChild); }
   document.body.appendChild(home);
   var sync = function () {
-    var en = EN(), href = 'duel/?lang=' + (en ? 'en' : 'ko');
+    var en = EN(), href = '../duel/?lang=' + (en ? 'en' : 'ko');
     top.href = home.href = href;
     top.textContent = home.textContent = en ? 'Card duel →' : '카드 대전 →';
     top.title = home.title = en ? 'Cosmic Duel: a card battle game made from this simulation' : '코스믹 듀얼: 이 시뮬을 바탕으로 만든 카드 대전 게임';
   };
+  sync();
+  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+})();
+
+/* 슈퍼 홈(../, 세 가지 중 하나를 고르는 첫 화면)으로 가는 버튼: 위쪽 메뉴 맨 앞과 시작 화면 왼쪽 위.
+   슈퍼 홈에서 ?lang=en 으로 들어오면 시작 화면의 언어도 영어로 맞춘다. */
+(function () {
+  'use strict';
+  if (window.claude) return;
+  var st = document.createElement('style');
+  st.textContent = 'a.tb.superGo{text-decoration:none;color:inherit}' +
+    '#superGoHome{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:71;display:none;' +
+    'padding:8px 13px;border-radius:999px;border:1px solid rgba(160,180,220,.4);background:rgba(8,12,22,.75);color:#e8ecf5;' +
+    'font:500 13px/1.2 "IBM Plex Sans KR",system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(8px)}' +
+    '#superGoHome:hover{border-color:#e8ecf5;background:rgba(22,30,50,.85)}' +
+    'body:has(#home:not([hidden])) #superGoHome{display:inline-block}';
+  document.head.appendChild(st);
+  var top = document.createElement('a'); top.className = 'tb superGo';
+  var home = document.createElement('a'); home.id = 'superGoHome';
+  var bar = document.getElementById('topbtns');
+  if (bar) bar.insertBefore(top, bar.firstChild);
+  document.body.appendChild(home);
+  // 시작 화면에서는 아직 문서 언어가 바뀌기 전이라, 거기서 고른 언어를 본다
+  var picked = function () { var b = document.querySelector('#home:not([hidden]) #homeBody [data-lang].on'); return b ? b.getAttribute('data-lang') === 'en' : document.documentElement.lang === 'en'; };
+  var sync = function () {
+    var en = picked();
+    top.href = home.href = '../?lang=' + (en ? 'en' : 'ko');
+    top.textContent = home.textContent = en ? '⌂ Home' : '⌂ 홈';
+    top.title = home.title = en ? 'Choose between the universe sim, the life sim and the card duel' : '우주 시뮬·생명 진화 시뮬·카드 대전을 고르는 첫 화면으로 이동';
+    var l = document.getElementById('lifeGoHome'), d = document.getElementById('duelGoHome');
+    if (l) l.textContent = en ? 'Life evolution sim →' : '생명 진화 시뮬 →';
+    if (d) { d.textContent = en ? 'Card duel →' : '카드 대전 →'; d.href = '../duel/?lang=' + (en ? 'en' : 'ko'); }
+  };
+  var body = document.getElementById('homeBody');
+  if (body) new MutationObserver(sync).observe(body, { childList: true });
+  if (new URLSearchParams(location.search).get('lang') === 'en') { var b = body && body.querySelector('[data-lang="en"]'); if (b) b.click(); }
   sync();
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 })();

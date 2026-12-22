@@ -116,7 +116,7 @@
     try { Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return fake; } }); } catch (e) { console.warn('[group] storage', e); }
     var st = document.createElement('style');
     st.textContent = '#home,#coach,#setup,#bSetup,#bRestart,#bTour,#bTour2,#bTour3,#stepB,[data-tab="act"],[data-st="edit"],#bRen,#renBox,#bUse,#eSet,#wNew,#cAgain,#cOther,#ssGenome,#ssPlanet,.apl,.apl2{display:none!important}' +
-      'a[href="../"]{display:none!important}#bTL[hidden]{display:inline-flex!important}body.gvSync .ctl{opacity:.5;pointer-events:none}';
+      'a[href^="../"]{display:none!important}#bTL[hidden]{display:inline-flex!important}body.gvSync .ctl{opacity:.5;pointer-events:none}';
     document.head.appendChild(st);
     var applying = 0, ended = false, ctlCb = null, lastLocal = 0, mismatch = false, pendShown = null;
     var api = {

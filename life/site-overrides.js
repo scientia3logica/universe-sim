@@ -9,24 +9,39 @@
   var links = [];
   var mk = function () {
     var a = document.createElement('a');
-    a.className = 'btn sm'; a.href = '../';
+    a.className = 'btn sm'; a.href = '../universe/';
     a.style.cssText = 'flex:none;text-decoration:none;display:inline-flex;align-items:center;color:var(--star,#ffd27a);border-color:rgba(255,210,122,.45)';
     links.push(a); return a;
   };
+  // 슈퍼 홈(../, 세 가지 중 하나를 고르는 첫 화면)으로 가는 '⌂ 홈' 버튼: 시작 화면 왼쪽 위 맨 위와 시뮬 화면 위쪽 맨 앞
+  var supers = [];
+  var mkSuper = function () {
+    var a = document.createElement('a');
+    a.className = 'btn sm';
+    a.style.cssText = 'flex:none;text-decoration:none;display:inline-flex;align-items:center;color:inherit';
+    supers.push(a); return a;
+  };
   var sync = function () {
-    links.forEach(function (a) { a.textContent = en() ? '← Universe sim' : '← 우주 시뮬'; a.title = en() ? 'Go to the parallel universe simulation' : '평행우주 시뮬레이션으로 이동'; });
+    supers.forEach(function (a) { a.href = '../?lang=' + (en() ? 'en' : 'ko'); a.textContent = en() ? '⌂ Home' : '⌂ 홈'; a.title = en() ? 'Choose between the universe sim, the life sim and the card duel' : '우주 시뮬·생명 진화 시뮬·카드 대전을 고르는 첫 화면으로 이동'; });
+    links.forEach(function (a) { a.href = '../universe/?lang=' + (en() ? 'en' : 'ko'); a.textContent = en() ? '← Universe sim' : '← 우주 시뮬'; a.title = en() ? 'Go to the parallel universe simulation' : '평행우주 시뮬레이션으로 이동'; });
   };
   // 시작 화면(언어·튜토리얼 선택)에서만 왼쪽 위에 보이는 버튼. 시작 화면이 닫히면 함께 사라진다.
   var hm = mk();
   hm.id = 'uniGoHome';
-  hm.style.cssText += ';position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:61;' +
+  hm.style.cssText += ';position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 44px);z-index:61;' +
     'background:rgba(8,14,20,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)';
   document.body.appendChild(hm);
   var hst = document.createElement('style');
   hst.textContent = '#uniGoHome{display:none!important}body:has(#home:not([hidden]):not(.out)) #uniGoHome{display:inline-flex!important}';
   document.head.appendChild(hst);
   var s = document.getElementById('bSetup');
-  if (s && s.parentNode) s.parentNode.insertBefore(mk(), s);
+  var sh = mkSuper();
+  sh.id = 'superGoHome';
+  sh.style.cssText += ';position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:61;' +
+    'background:rgba(8,14,20,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)';
+  document.body.appendChild(sh);
+  hst.textContent += '#superGoHome{display:none!important}body:has(#home:not([hidden]):not(.out)) #superGoHome{display:inline-flex!important}';
+  if (s && s.parentNode) { s.parentNode.insertBefore(mkSuper(), s); s.parentNode.insertBefore(mk(), s); }
   // 카드 대전 게임(../duel/)으로 가는 버튼: 시작 화면 왼쪽 위('← 우주 시뮬' 아래)와 시뮬 화면 위쪽('← 우주 시뮬' 옆). 언어를 ?lang= 으로 넘긴다.
   var duels = [];
   var mkDuel = function () {
@@ -37,7 +52,7 @@
   };
   var dh = mkDuel();
   dh.id = 'duelGoHome';
-  dh.style.cssText += ';position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 44px);z-index:61;' +
+  dh.style.cssText += ';position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 88px);z-index:61;' +
     'background:rgba(8,14,20,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)';
   document.body.appendChild(dh);
   hst.textContent += '#duelGoHome{display:none!important}body:has(#home:not([hidden]):not(.out)) #duelGoHome{display:inline-flex!important}';
@@ -49,6 +64,15 @@
   };
   sync();
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+
+  // 슈퍼 홈·우주 시뮬에서 ?lang= 으로 넘어온 언어를 시작 화면에 적용한다. 새로고침 때 여기서 다시 고른 언어를 덮지 않도록 주소에서는 지운다
+  var qs = new URLSearchParams(location.search), ql = qs.get('lang');
+  if ((ql === 'en' || ql === 'ko') && qs.get('grpView') !== '1') {
+    var lb = document.querySelector('#home:not([hidden]) [data-lang="' + ql + '"]');
+    if (lb && !lb.classList.contains('on')) lb.click();
+    qs.delete('lang');
+    try { history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : '') + location.hash); } catch (e) {}
+  }
 
   var d = window.__UNI_IMPORT;
   if (!d || !d.st || !d.pl) return;
