@@ -119,6 +119,7 @@
             var a = log.b[cur.b];
             while (cur.i < a.length) {
               var op = a[cur.i];
+              if (op === 0 && g.webHold && g.webHold(a[cur.i + 1])) return false; /* 우주 거미줄 계산(작업자 스레드)을 기다림 */
               if (op === 0) { var ch = a[cur.i + 1], rd = a[cur.i + 2]; try { g.step(ch, rd); } catch (err) { S.t = Math.min(S.t + ch, g.T_END); } cur.i += 3; }
               else if (op === 1) { window.__GWALL = a[cur.i + 1]; cur.i += 2; }
               else if (op === 2) { var f = g.takeFresh(); if (f.length) { pending = pending.concat(f); if (pending.length > 60) pending = pending.slice(-60); } cur.i += 1; }
