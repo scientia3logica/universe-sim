@@ -46,7 +46,16 @@ a{color:var(--cool)}
 #domL{position:absolute;inset:-6px -8px;z-index:0;pointer-events:none;overflow:hidden;border-radius:14px}
 .dom{position:absolute;inset:0;color:var(--dc);animation:domIn .9s cubic-bezier(.2,.8,.2,1) both}
 .dom.bot{--ox:50%;--oy:100%}.dom.top{--ox:50%;--oy:0%}
-.dom svg{position:absolute;inset:0;width:100%;height:100%;opacity:.55}.dom svg .f{fill:currentColor;fill-opacity:.55}.dom svg text{fill:currentColor;stroke:none;font-family:var(--mono)}
+.dom svg{position:absolute;inset:0;width:100%;height:100%;opacity:.8}.dom svg .f{fill:currentColor;fill-opacity:.7}
+.dom svg .emb,.dom svg .spinS,.dom svg .spinF,.dom svg .breathe{transform-origin:200px 200px}
+.dom svg .spin{animation:dSpin 40s linear infinite}.dom svg .spinS{animation:dSpin 70s linear infinite}.dom svg .spinF{animation:dSpin 14s linear infinite reverse}
+.dom svg .pulse{animation:dPulse 2.6s ease-in-out infinite}.dom svg .float{animation:dFloat 4s ease-in-out infinite}.dom svg .breathe{animation:dPulse 5s ease-in-out infinite}
+.dom svg .tw{animation:dTw 2.4s ease-in-out infinite}.dom svg .bob{animation:dBob 5s ease-in-out infinite}.dom svg .driftX{animation:dDrift 6s linear infinite}
+.dom svg .rain{animation:dRain 3.5s linear infinite}.dom svg .flash{opacity:0;animation:dFlash 2.4s steps(1) infinite}
+@keyframes dSpin{to{transform:rotate(360deg)}}@keyframes dPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}@keyframes dFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes dTw{0%,100%{opacity:.25}50%{opacity:1}}@keyframes dBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}@keyframes dDrift{to{transform:translateX(100px)}}
+@keyframes dRain{from{transform:translateY(0)}to{transform:translateY(470px)}}@keyframes dFlash{0%{opacity:.9}6%{opacity:.2}10%{opacity:.85}16%,100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.dom svg *{animation:none!important}}.dom svg text{fill:currentColor;stroke:none;font-family:var(--mono)}
 .dom::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--ox) var(--oy),color-mix(in srgb,var(--dc) 34%,transparent),color-mix(in srgb,var(--dc) 10%,transparent) 70%)}
 .dom .dn{position:absolute;left:0;right:0;text-align:center;font:700 13px/1.2 var(--sans,inherit);letter-spacing:.12em;color:var(--dc);text-shadow:0 0 8px #000,0 0 2px #000;opacity:.95}
 .dom.bot .dn{bottom:38%}.dom.top .dn{top:38%}
@@ -930,11 +939,49 @@ const BETA = false;
 const betaOn = () => { if (BETA) return true; try { return localStorage.getItem('duel-mgr') === '1'; } catch (e) { return false; } };
 const DOM_HAN = { galileo: ['망원성해', '望遠星海'], kepler: ['타원천궁', '楕圓天宮'], newton: ['만유낙과원', '萬有落果園'], hubble: ['은하이산역', '銀河離散域'], chandra: ['백색왜성묘', '白色矮星墓'], rubin: ['암물질심연', '暗物質深淵'], hawking: ['불가탈암', '不可脫暗'], darwin: ['진화수림', '進化樹林'], mendel: ['완두유전원', '豌豆遺傳園'], carson: ['무조춘원', '無鳥春園'], einstein: ['시공만곡역', '時空彎曲域'], harari: ['허구신전', '虛構神殿'], mead: ['남해환초', '南海環礁'], leakey: ['인류요람곡', '人類搖籃谷'], sagan: ['우주대양', '宇宙大洋'], avogadro: ['무량분자해', '無量分子海'], boyle: ['고압진공실', '高壓眞空室'], charles: ['열기구창공', '熱氣球蒼空'], pauling: ['나선결합궁', '螺旋結合宮'], lavoisier: ['불멸천칭전', '不滅天秤殿'], franklin: ['회절암실', '回折暗室'], oparin: ['원시탕해', '原始湯海'], mendeleev: ['주기율전', '週期律殿'], miller: ['뇌우태고해', '雷雨太古海'], payne: ['분광관측대', '分光觀測臺'], leavitt: ['촉광회랑', '燭光回廊'], margulis: ['공생미생계', '共生微生界'], goodall: ['영장밀림', '靈長密林'], diamond: ['총균철진', '銃菌鐵陣'], kardashev: ['항성구각', '恒星球殼'] };
 const domArt = id => { const a = DOM_ART[id] || ['과학의 영역', 'Domain of Science', '<circle cx="50" cy="50" r="30"/>'], h = betaOn() && DOM_HAN[id]; return h ? [`${h[0]}(${h[1]})`, `${h[1]} · ${a[1]}`, a[2], a[0]] : a; };
-// 영역 그림: 큰 상징 하나 + 같은 상징의 작은 무늬. 펼친 쪽(아래/위) 끝에서 원형으로 퍼진다
+// 영역 그림: 영역마다 [주색, 보조색, 배경 무늬, 상징의 움직임]이 달라서 한눈에 구별된다.
+// 배경 무늬와 별 위치는 과학자 이름에서 만든 고정 난수로 그린다 (게임 난수는 건드리지 않는다)
+const DOM_STYLE = {
+  galileo: ['#ffd36a', '#ff7a3d', 'stars', 'pulse'], kepler: ['#8fd0ff', '#5b6bff', 'rings', 'spin'], newton: ['#ffb06a', '#ff3d6e', 'fall', 'float'],
+  hubble: ['#d0a8ff', '#ff6bd6', 'burst', 'pulse'], chandra: ['#fff1a0', '#7ab8ff', 'rings', 'pulse'], rubin: ['#b48cff', '#3a7bff', 'spiral', 'spin'],
+  hawking: ['#ffb347', '#6a3aff', 'vortex', 'spin'], darwin: ['#8fe07a', '#e0d05a', 'cells', 'float'], mendel: ['#c6f07a', '#3ad08a', 'grid', 'pulse'],
+  carson: ['#a0f0a0', '#ff9ad0', 'fall', 'float'], einstein: ['#ffffff', '#7ab8ff', 'grid', 'pulse'], harari: ['#ffc46a', '#c0602a', 'burst', 'pulse'],
+  mead: ['#7ad8ff', '#ff9ad0', 'waves', 'float'], leakey: ['#e8b87a', '#a0602a', 'strata', 'float'], sagan: ['#8ac8ff', '#ffd06a', 'stars', 'float'],
+  avogadro: ['#9ad0ff', '#e09aff', 'cells', 'spin'], boyle: ['#b0d0f0', '#ff7a7a', 'rings', 'pulse'], charles: ['#ffb0d0', '#ffd06a', 'cells', 'float'],
+  pauling: ['#c79bff', '#6ad0ff', 'spiral', 'spin'], lavoisier: ['#f0d090', '#ff8a4a', 'burst', 'float'], franklin: ['#9ad8ff', '#ffffff', 'xcross', 'pulse'],
+  oparin: ['#7ae0b0', '#e0a040', 'cells', 'float'], mendeleev: ['#c8a0ff', '#ff7ad0', 'grid', 'pulse'], miller: ['#ffe06a', '#7a9aff', 'bolt', 'pulse'],
+  payne: ['#ffd0a0', '#ff5a3a', 'strata', 'pulse'], leavitt: ['#a8c8ff', '#ffe08a', 'rings', 'pulse'], margulis: ['#7fe0b0', '#ffd07a', 'cells', 'spin'],
+  goodall: ['#c8e088', '#5ab04a', 'fall', 'float'], diamond: ['#ff9a5a', '#c03a3a', 'burst', 'pulse'], kardashev: ['#7ad8ff', '#ffd06a', 'rings', 'spin'],
+};
+const hrand = id => { let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; };
+function domBG(kind, id, k) {
+  const r = hrand(id), N = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join(''), c = `url(#dg${k})`;
+  switch (kind) {
+    case 'stars': return N(70, () => { const x = r() * 400, y = r() * 400, z = .6 + r() * 2.4; return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${z.toFixed(1)}" fill="${r() < .5 ? 'var(--c1)' : 'var(--c2)'}" class="tw" style="animation-delay:${(r() * 3).toFixed(2)}s"/>`; });
+    case 'rings': return `<g class="spinS">${N(9, i => `<circle cx="200" cy="200" r="${24 + i * 26}" stroke="${c}" stroke-width="${i % 3 ? 1.2 : 3}" stroke-dasharray="${i % 2 ? '6 10' : '2 6'}"/>`)}</g>`;
+    case 'burst': return `<g class="spinS">${N(24, i => `<path d="M200 200L${(200 + 320 * Math.cos(i * Math.PI / 12)).toFixed(0)} ${(200 + 320 * Math.sin(i * Math.PI / 12)).toFixed(0)}L${(200 + 320 * Math.cos(i * Math.PI / 12 + .09)).toFixed(0)} ${(200 + 320 * Math.sin(i * Math.PI / 12 + .09)).toFixed(0)}Z" fill="${i % 2 ? 'var(--c1)' : 'var(--c2)'}" fill-opacity=".22" stroke="none"/>`)}</g>`;
+    case 'spiral': return `<g class="spinS">${N(4, j => `<path d="${N(60, i => { const t = i / 8, a = t + j * Math.PI / 2, rr = 6 + i * 4.5; return `${i ? 'L' : 'M'}${(200 + rr * Math.cos(a)).toFixed(0)} ${(200 + rr * Math.sin(a)).toFixed(0)}`; })}" stroke="${c}" stroke-width="3" stroke-opacity=".7"/>`)}</g>`;
+    case 'vortex': return `<g class="spinF">${N(5, j => `<path d="${N(70, i => { const a = i / 6 + j * 1.256, rr = 300 - i * 4.1; return `${i ? 'L' : 'M'}${(200 + rr * Math.cos(a)).toFixed(0)} ${(200 + rr * Math.sin(a)).toFixed(0)}`; })}" stroke="${c}" stroke-width="${2 + j}" stroke-opacity=".55"/>`)}</g><circle cx="200" cy="200" r="46" fill="#000" stroke="var(--c1)" stroke-width="3"/>`;
+    case 'cells': return N(26, () => { const x = r() * 400, y = r() * 400, z = 8 + r() * 30; return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${z.toFixed(0)}" stroke="${r() < .5 ? 'var(--c1)' : 'var(--c2)'}" stroke-width="2" fill="${r() < .5 ? 'var(--c1)' : 'var(--c2)'}" fill-opacity=".12" class="bob" style="animation-delay:${(r() * 4).toFixed(2)}s"/>`; });
+    case 'grid': return `<g class="breathe">${N(11, i => `<path d="M0 ${i * 40}Q200 ${i * 40 + (i - 5) * 14} 400 ${i * 40}M${i * 40} 0Q${i * 40 + (i - 5) * 14} 200 ${i * 40} 400" stroke="${c}" stroke-width="1.5" stroke-opacity=".6"/>`)}</g>`;
+    case 'waves': return `<g class="driftX">${N(8, i => `<path d="M-200 ${50 * i + 20}${N(16, j => `q25 -${12 + i % 3 * 6} 50 0t50 0`)}" stroke="${i % 2 ? 'var(--c1)' : 'var(--c2)'}" stroke-width="3" stroke-opacity=".6"/>`)}</g>`;
+    case 'fall': return N(34, () => { const x = r() * 400, l = 10 + r() * 24; return `<path d="M${x.toFixed(0)} -30v${l.toFixed(0)}" stroke="${r() < .5 ? 'var(--c1)' : 'var(--c2)'}" stroke-width="${(1.5 + r() * 2.5).toFixed(1)}" stroke-linecap="round" class="rain" style="animation-delay:-${(r() * 4).toFixed(2)}s;animation-duration:${(2.5 + r() * 2.5).toFixed(2)}s"/>`; });
+    case 'strata': return N(10, i => `<rect x="0" y="${i * 40}" width="400" height="${40 - (i % 3) * 8}" fill="${i % 2 ? 'var(--c1)' : 'var(--c2)'}" fill-opacity="${(.06 + (i % 4) * .05).toFixed(2)}"/>`) + N(14, () => `<path d="M${(r() * 400).toFixed(0)} 0v400" stroke="var(--c2)" stroke-width="${(1 + r() * 4).toFixed(1)}" stroke-opacity=".45"/>`);
+    case 'bolt': return N(6, () => { let x = r() * 400, y = -10, d = `M${x.toFixed(0)} ${y}`; while (y < 410) { y += 30 + r() * 30; x += (r() - .5) * 70; d += `L${x.toFixed(0)} ${y.toFixed(0)}`; } return `<path d="${d}" stroke="${r() < .5 ? 'var(--c1)' : 'var(--c2)'}" stroke-width="3" class="flash" style="animation-delay:${(r() * 2).toFixed(2)}s"/>`; });
+    case 'xcross': return `<g class="breathe">${N(14, i => `<path d="M${60 + i * 10} ${40 + i * 12}l14 14M${340 - i * 10} ${40 + i * 12}l-14 14" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`)}<ellipse cx="200" cy="200" rx="185" ry="190" stroke="${c}" stroke-width="2"/></g>`;
+  }
+  return '';
+}
 function domSVG(id, k) {
-  const a = domArt(id)[2];
-  return `<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="dp${k}" width="70" height="70" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)"><g transform="scale(.6)" opacity=".5">${a}</g></pattern></defs>
-    <g fill="none" stroke="currentColor" stroke-width="1.4" font-size="9" style="--f:currentColor"><rect width="400" height="400" fill="url(#dp${k})" stroke="none" opacity=".45"/><g transform="translate(125 125) scale(1.5)" stroke-width="1.3" opacity=".7">${a}</g></g></svg>`;
+  const a = domArt(id)[2], st = DOM_STYLE[id] || ['#c79bff', '#ff7ad0', 'rings', 'pulse'];
+  return `<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="--c1:${st[0]};--c2:${st[1]}"><defs>
+    <linearGradient id="dg${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${st[0]}"/><stop offset="1" stop-color="${st[1]}"/></linearGradient>
+    <radialGradient id="dr${k}" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="${st[1]}" stop-opacity=".5"/><stop offset=".55" stop-color="${st[0]}" stop-opacity=".16"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <filter id="dfx${k}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <pattern id="dp${k}" width="64" height="64" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)"><g transform="scale(.55)" opacity=".5" stroke="${st[1]}">${a}</g></pattern></defs>
+    <rect width="400" height="400" fill="url(#dr${k})"/>
+    <g fill="none" stroke-width="1.4" font-size="9"><g class="bgk">${domBG(st[2], id, k)}</g><rect width="400" height="400" fill="url(#dp${k})" opacity=".35"/>
+    <g class="emb ${st[3]}" filter="url(#dfx${k})"><g transform="translate(110 110) scale(1.8)" stroke="url(#dg${k})" stroke-width="2.2" color="${st[0]}">${a}</g></g></g></svg>`;
 }
 const njOn = () => !!G && G.gm === 'nanjung';
 // 난중일기 모드의 승리·패배 문구: 모두 『난중일기』의 실제 대목 (현대어 번역, 날짜는 음력)
@@ -5126,7 +5173,7 @@ $('board').addEventListener('click', e => {
 
 renderTitle();
 if (!FAST) warmPics();
-if (QS.has('debug')) window.__dbg = { get G() { return G; }, FLUX, ERA_POOL, startTurn, get SNAPB() { return SNAPB; }, snapSound, attackTargets, proxySummon, CARDS, PRESETS, deckCount, deckPow, deckOK, nukeMAD, proxyReady, proxyIdx, coldAsk, inheritOpts, ENTER_SRC, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode, startReplay, loadRecs, canAttack, hurt, heal, SCI_BY, skillReady, directMode, OPS_dom: p => deployDomain(p), domTick, DOM_ART, domPulse };
+if (QS.has('debug')) window.__dbg = { get G() { return G; }, FLUX, ERA_POOL, startTurn, get SNAPB() { return SNAPB; }, snapSound, attackTargets, proxySummon, CARDS, PRESETS, deckCount, deckPow, deckOK, nukeMAD, proxyReady, proxyIdx, coldAsk, inheritOpts, ENTER_SRC, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode, startReplay, loadRecs, canAttack, hurt, heal, SCI_BY, skillReady, directMode, OPS_dom: p => deployDomain(p), domTick, DOM_ART, domPulse, domSVG };
 
 /* 자동 시험: ?autotest=N 이면 컴퓨터끼리 N판을 빠르게 두고 결과를 남긴다 */
 if (FAST) {
