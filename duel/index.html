@@ -39,8 +39,31 @@ a{color:var(--cool)}
 #top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #top h1{font-size:15px;margin:0 auto 0 4px;font-weight:600;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #top h1 span{color:var(--muted);font-weight:400;font-size:12px;margin-left:6px}
-#board{flex:1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:3px;width:100%;max-width:760px;margin:0 auto;padding-top:4px}
-.side{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
+#board{position:relative;flex:1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:3px;width:100%;max-width:760px;margin:0 auto;padding-top:4px}
+.side{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;position:relative;z-index:1}
+#mid{position:relative;z-index:1}
+/* 영역전개: 펼친 쪽에서 원형으로 빠르게 퍼지는 과학자의 그림. 카드 뒤에 깔린다 */
+#domL{position:absolute;inset:-6px -8px;z-index:0;pointer-events:none;overflow:hidden;border-radius:14px}
+.dom{position:absolute;inset:0;color:var(--dc);animation:domIn .9s cubic-bezier(.2,.8,.2,1) both}
+.dom.bot{--ox:50%;--oy:100%}.dom.top{--ox:50%;--oy:0%}
+.dom svg{position:absolute;inset:0;width:100%;height:100%;opacity:.55}.dom svg .f{fill:currentColor;fill-opacity:.55}.dom svg text{fill:currentColor;stroke:none;font-family:var(--mono)}
+.dom::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--ox) var(--oy),color-mix(in srgb,var(--dc) 34%,transparent),color-mix(in srgb,var(--dc) 10%,transparent) 70%)}
+.dom .dn{position:absolute;left:0;right:0;text-align:center;font:700 13px/1.2 var(--sans,inherit);letter-spacing:.12em;color:var(--dc);text-shadow:0 0 8px #000,0 0 2px #000;opacity:.95}
+.dom.bot .dn{bottom:38%}.dom.top .dn{top:38%}
+.dom.two{clip-path:inset(0 0 50% 0)}.dom.two.bot{clip-path:inset(50% 0 0 0)}
+.dom.nul{filter:grayscale(.85) brightness(.6);opacity:.55}
+@keyframes domIn{0%{clip-path:circle(0 at var(--ox) var(--oy));filter:brightness(2.4)}100%{clip-path:circle(150% at var(--ox) var(--oy));filter:none}}
+.dom.two{animation:none}
+.domb{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);white-space:nowrap;min-height:30px}
+.domb.rdy{color:#fff;border-color:#c79bff;background:rgba(170,110,255,.28);box-shadow:0 0 10px rgba(170,110,255,.5)}
+.domb.on{color:#fff;border-color:#ff8ad0;background:rgba(255,90,180,.25)}
+.domb.seal{color:#ff9b9b}
+.dmsee{outline:2px dashed #c79bff;outline-offset:-2px}
+.modes{display:grid;gap:12px;margin:6px 0 4px}
+.mb{display:block;width:100%;text-align:left;padding:18px 18px 16px;border-radius:14px;border:1px solid var(--line);border-left:6px solid var(--sc,#888);background:rgba(255,255,255,.045);color:var(--text);min-height:96px}
+.mb b{display:block;font-size:21px;margin-bottom:6px;color:var(--sc)}
+.mb small{display:block;font-size:14.5px;line-height:1.55;color:var(--muted)}
+.mb:hover,.mb:focus-visible{background:rgba(255,255,255,.09)}
 .info{display:flex;align-items:center;gap:8px;width:100%;font-size:12.5px;color:var(--muted)}
 .info .nm{color:var(--text);font-weight:600;font-size:13.5px;white-space:nowrap}
 .lp{flex:1;min-width:78px;max-width:260px;height:20px;border-radius:999px;background:rgba(255,255,255,.07);position:relative;overflow:hidden;border:1px solid var(--line)}
@@ -346,6 +369,7 @@ a{color:var(--cool)}
     <button class="btn sm" id="bQuit"></button>
   </div>
   <main id="board">
+    <div id="domL" aria-hidden="true"></div>
     <section class="side" id="sTop"></section>
     <div id="mid"><button id="era" type="button"></button><div id="tick" aria-live="polite"></div><button class="btn pri sm" id="bEnd"></button></div>
     <section class="side" id="sBot"></section>
@@ -810,7 +834,48 @@ const SCI_BY = {}; SCI.forEach(h => { SCI_BY[h.id] = h; });
 SCI_BY.yisunsin = { id: 'yisunsin', cd: 1592, col: '#e05a4a', hidden: true,
   ko: ['이순신', '조선 수군 장수 · 1545–1598', '충무공', '내 개체는 공격 표시든 수비 표시든 공격력과 수비력 중 더 높은 수치로 싸운다.', '필생즉사 필사즉생', '상대보다 LP가 15000 이상 뒤져 있을 때만 쓸 수 있다. 내 LP를 12로 바꾼다(신에게는 아직 열두 척의 배가 있습니다). 그렇게 잃은 LP에 상대 필드 모든 개체의 공격력 합을 더하고, 그 2배만큼 상대에게 직접 공격 피해를 준다.', '이순신'],
   en: ['Yi Sun-sin', 'Joseon naval commander · 1545–1598', 'Chungmugong', 'In Attack or Defense position, your entities fight with the higher of their ATK and DEF.', 'Those Who Seek Life Shall Die', 'Usable only while your LP is at least 15000 below your opponent\'s. Set your LP to 12 ("I still have twelve ships"). Then deal direct-attack damage equal to twice the LP you lost plus the total ATK of every entity on your opponent\'s field.', 'Yi Sun-sin'] };
-const MODES = { std: ['기본 대전', 'Standard'], nanjung: ['난중일기', 'Nanjung Ilgi'] };
+const MODES = { std: ['기본 대전', 'Standard'], nanjung: ['난중일기', 'Nanjung Ilgi'], domain: ['영역전개', 'Domain Expansion'] };
+const domMode = () => !!G && G.gm === 'domain';
+// 영역: [한국어 이름, 영어 이름, 그림(100×100 좌표의 SVG 조각)]. 그림은 각 과학자의 대표 업적
+const DOM_ART = {
+  galileo: ['별의 전령', 'Starry Messenger', '<circle cx="28" cy="50" r="16"/><path d="M14 46h28M15 55h26"/><circle cx="54" cy="50" r="2.6" class="f"/><circle cx="64" cy="48" r="2.2" class="f"/><circle cx="77" cy="51" r="2.6" class="f"/><circle cx="90" cy="49" r="2" class="f"/>'],
+  kepler: ['천구의 조화', 'Harmony of the Spheres', '<ellipse cx="50" cy="50" rx="44" ry="28"/><ellipse cx="50" cy="50" rx="30" ry="19"/><circle cx="83" cy="50" r="5" class="f"/><circle cx="6" cy="50" r="2.5" class="f"/><path d="M83 50L50 22M83 50L50 78" stroke-dasharray="2 3"/>'],
+  newton: ['만유인력의 장', 'Field of Gravitation', '<path d="M8 92Q50 4 92 92" stroke-dasharray="3 3"/><circle cx="50" cy="60" r="15"/><path d="M50 45q2-8 6-11M52 40q8-6 14 0q-8 4-14 0"/>'],
+  hubble: ['팽창하는 우주', 'Expanding Universe', '<ellipse cx="50" cy="50" rx="9" ry="4"/><ellipse cx="18" cy="22" rx="7" ry="3"/><ellipse cx="82" cy="24" rx="7" ry="3"/><ellipse cx="20" cy="80" rx="7" ry="3"/><ellipse cx="80" cy="78" rx="7" ry="3"/><path d="M42 44L26 28M58 44L74 30M42 56L28 72M58 56L72 72"/><path d="M26 28l1 6M26 28l6 1M74 30l-6 0M74 30l-1 6M28 72l6 0M28 72l0-6M72 72l-6 0M72 72l0-6"/>'],
+  chandra: ['찬드라세카르 한계', 'Chandrasekhar Limit', '<circle cx="50" cy="50" r="9" class="f"/><circle cx="50" cy="50" r="22" stroke-dasharray="4 3"/><circle cx="50" cy="50" r="38" stroke-dasharray="1 4"/><text x="50" y="88" text-anchor="middle">1.4 M☉</text>'],
+  rubin: ['평평한 회전 곡선', 'Flat Rotation Curve', '<path d="M12 10v78h80"/><path d="M12 86Q20 30 38 34T92 32"/><path d="M38 34Q60 60 92 72" stroke-dasharray="3 3"/><circle cx="30" cy="40" r="2" class="f"/><circle cx="55" cy="33" r="2" class="f"/><circle cx="78" cy="32" r="2" class="f"/>'],
+  hawking: ['사건의 지평선', 'Event Horizon', '<circle cx="50" cy="50" r="16" class="f"/><ellipse cx="50" cy="50" rx="38" ry="9" transform="rotate(-18 50 50)"/><circle cx="50" cy="50" r="22" stroke-dasharray="1 3"/><path d="M78 20l6-6M22 80l-6 6M84 50h8M8 50h8"/>'],
+  darwin: ['생명의 나무', 'Tree of Life', '<path d="M50 94V60M50 60L30 38M50 60L70 36M30 38L20 20M30 38L38 18M70 36L62 16M70 36L84 22M50 74L76 60M76 60L90 52M76 60L84 72"/><text x="10" y="12">I think</text>'],
+  mendel: ['완두콩 밭', 'Pea Garden', '<rect x="14" y="14" width="72" height="72"/><path d="M50 14v72M14 50h72"/><circle cx="32" cy="32" r="9" class="f"/><circle cx="68" cy="32" r="9" class="f"/><circle cx="32" cy="68" r="9" class="f"/><circle cx="68" cy="68" r="9"/><path d="M62 66q6-6 12 4"/>'],
+  carson: ['침묵의 봄', 'Silent Spring', '<path d="M20 80Q20 30 70 20Q78 70 20 80Z"/><path d="M20 80L64 28M36 60l-8-6M46 48l-10-4M54 38l-8-6"/><path d="M66 70l7 5 7-5M78 82l5 4 5-4"/>'],
+  einstein: ['휘어진 시공간', 'Curved Spacetime', '<path d="M2 20Q50 26 98 20M2 38Q50 56 98 38M2 56Q50 86 98 56M2 74Q50 92 98 74M20 2Q26 50 20 98M38 2Q50 50 38 98M62 2Q50 50 62 98M80 2Q74 50 80 98"/><circle cx="50" cy="52" r="9" class="f"/><text x="50" y="96" text-anchor="middle">E = mc²</text>'],
+  harari: ['허구의 질서', 'Imagined Order', '<circle cx="50" cy="50" r="30"/><circle cx="50" cy="50" r="24"/><rect x="43" y="43" width="14" height="14"/><path d="M50 8v8M50 84v8M8 50h8M84 50h8"/>'],
+  mead: ['사모아의 바다', 'Samoan Sea', '<path d="M30 60Q50 30 70 60"/><path d="M48 46v-14M48 32q-10 2-14 8M48 32q10 0 14 6"/><path d="M2 66q8-6 16 0t16 0 16 0 16 0 16 0 16 0M2 78q8-6 16 0t16 0 16 0 16 0 16 0 16 0M2 90q8-6 16 0t16 0 16 0 16 0 16 0 16 0"/>'],
+  leakey: ['인류의 요람', 'Cradle of Humankind', '<path d="M50 8Q74 40 68 72Q60 94 50 94Q40 94 32 72Q26 40 50 8Z"/><path d="M50 8L44 40L56 60L46 80M44 40L34 50M56 60L66 54"/>'],
+  sagan: ['창백한 푸른 점', 'Pale Blue Dot', '<path d="M0 30L100 52M0 44L100 62" stroke-dasharray="1 2"/><path d="M0 58L100 70"/><circle cx="62" cy="58" r="2.2" class="f"/><circle cx="62" cy="58" r="6"/>'],
+  avogadro: ['몰의 바다', 'Sea of Moles', '<g><circle cx="20" cy="20" r="5"/><circle cx="50" cy="20" r="5"/><circle cx="80" cy="20" r="5"/><circle cx="35" cy="46" r="5"/><circle cx="65" cy="46" r="5"/><circle cx="20" cy="72" r="5"/><circle cx="50" cy="72" r="5"/><circle cx="80" cy="72" r="5"/><path d="M25 20h20M55 20h20M22 25l10 16M48 25l-10 16M52 25l10 16M78 25l-10 16M40 46h20M32 51l-10 16M38 51l10 16M62 51l-10 16M68 51l10 16"/></g><text x="50" y="96" text-anchor="middle">6.022 × 10²³</text>'],
+  boyle: ['압력의 방', 'Chamber of Pressure', '<path d="M12 8v80h82"/><path d="M18 12Q22 70 90 80"/><path d="M24 40h8M30 58h8M48 70h8" /><text x="60" y="34">PV = k</text>'],
+  charles: ['열기구의 하늘', 'Balloon Sky', '<path d="M50 8C24 8 22 44 42 62h16C78 44 76 8 50 8Z"/><path d="M50 8v54M36 14q-6 24 6 48M64 14q6 24-6 48M42 62l2 14M58 62l-2 14"/><rect x="42" y="76" width="16" height="10"/><text x="70" y="94">V ∝ T</text>'],
+  pauling: ['알파 나선', 'Alpha Helix', '<path d="M50 4c22 4 22 12 0 16s-22 12 0 16 22 12 0 16-22 12 0 16 22 12 0 16"/><path d="M50 4c-22 4-22 12 0 16" stroke-dasharray="2 3"/><circle cx="72" cy="12" r="3" class="f"/><circle cx="28" cy="28" r="3" class="f"/><circle cx="72" cy="44" r="3" class="f"/><circle cx="28" cy="60" r="3" class="f"/><circle cx="72" cy="76" r="3" class="f"/>'],
+  lavoisier: ['질량 보존의 저울', 'Scale of Conservation', '<path d="M50 16v64M34 92h32M50 80l-10 12M50 80l10 12M14 28h72"/><path d="M14 28l-8 24h16zM86 28l-8 24h16z"/><path d="M4 52q10 10 20 0M76 52q10 10 20 0"/><circle cx="50" cy="16" r="3" class="f"/>'],
+  franklin: ['사진 51', 'Photo 51', '<ellipse cx="50" cy="50" rx="42" ry="44"/><path d="M28 22l6 6M34 30l6 6M40 38l5 5M55 57l5 5M60 64l6 6M66 72l6 6M72 22l-6 6M66 30l-6 6M60 38l-5 5M45 57l-5 5M40 64l-6 6M34 72l-6 6" stroke-width="3"/><path d="M50 8v8M50 84v8"/>'],
+  oparin: ['원시 수프', 'Primordial Soup', '<circle cx="30" cy="32" r="14"/><circle cx="30" cy="32" r="4" class="f"/><circle cx="66" cy="26" r="9"/><circle cx="70" cy="64" r="16"/><circle cx="66" cy="60" r="3" class="f"/><circle cx="74" cy="70" r="2.5" class="f"/><circle cx="28" cy="74" r="7"/><circle cx="48" cy="52" r="3"/><circle cx="90" cy="40" r="3"/>'],
+  mendeleev: ['주기율의 성전', 'Temple of Periods', '<path d="M6 14h10v10H6zM84 14h10v10H84zM6 26h10v10H6zM18 26h10v10H18zM50 26h10v10H50zM62 26h10v10H62zM74 26h10v10H74zM84 26h10v10H84zM6 38h10v10H6zM18 38h10v10H18zM50 38h10v10H50zM62 38h10v10H62zM74 38h10v10H74zM84 38h10v10H84zM6 50h88v10H6zM6 62h88v10H6zM30 50v22M42 50v22M54 50v22M66 50v22M78 50v22M18 50v22"/><rect x="62" y="38" width="10" height="10" class="f"/><text x="66" y="90" text-anchor="middle">?</text>'],
+  miller: ['번개 치는 플라스크', 'Lightning Flask', '<circle cx="50" cy="66" r="24"/><path d="M42 44V14h16v30"/><path d="M60 10L48 34h10L44 58" stroke-width="2.5"/><path d="M28 72q22 10 44 0"/>'],
+  payne: ['별의 스펙트럼', 'Stellar Spectrum', '<rect x="6" y="30" width="88" height="40"/><path d="M18 30v40M22 30v40M41 30v40M58 30v40M60 30v40M76 30v40M88 30v40" stroke-width="2.4"/><text x="18" y="24">H</text><text x="56" y="24">He</text>'],
+  leavitt: ['표준 촛불의 회랑', 'Hall of Candles', '<path d="M4 70L10 30L34 70L40 30L64 70L70 30L94 70"/><path d="M4 86h90" stroke-dasharray="2 3"/><text x="50" y="18" text-anchor="middle">P ∝ L</text>'],
+  margulis: ['공생의 세포', 'Symbiotic Cell', '<ellipse cx="50" cy="50" rx="44" ry="32"/><ellipse cx="38" cy="46" rx="14" ry="7"/><path d="M27 46q4-5 7 0t7 0 7 0"/><ellipse cx="66" cy="62" rx="9" ry="5"/><circle cx="66" cy="36" r="8"/><circle cx="66" cy="36" r="2.5" class="f"/>'],
+  goodall: ['곰베의 숲', 'Gombe Forest', '<path d="M26 92V54M26 54q-18-4-14-20 4-16 22-12 4-14 18-8 12 8 4 22 10 12-6 20-14 6-24-2"/><path d="M70 92L60 70h20z"/><path d="M58 60L74 80" stroke-width="2.5"/>'],
+  diamond: ['총, 균, 쇠', 'Guns, Germs, and Steel', '<path d="M8 30h40l4-4h6v8H20l-6 8H8z"/><circle cx="70" cy="66" r="12"/><path d="M70 50v4M70 78v4M54 66h4M82 66h4M59 55l3 3M78 74l3 3M81 55l-3 3M62 74l-3 3"/><path d="M14 92L40 54M36 52l8 8"/>'],
+  kardashev: ['다이슨 구', 'Dyson Sphere', '<circle cx="50" cy="50" r="10" class="f"/><path d="M50 18a32 32 0 0 1 28 16M82 50a32 32 0 0 1-16 28M50 82a32 32 0 0 1-28-16M18 50a32 32 0 0 1 16-28"/><path d="M50 6a44 44 0 0 1 40 26M94 50a44 44 0 0 1-26 40M50 94a44 44 0 0 1-40-26M6 50a44 44 0 0 1 26-40" stroke-dasharray="3 4"/>'],
+};
+const domArt = id => DOM_ART[id] || ['과학의 영역', 'Domain of Science', '<circle cx="50" cy="50" r="30"/>'];
+// 영역 그림: 큰 상징 하나 + 같은 상징의 작은 무늬. 펼친 쪽(아래/위) 끝에서 원형으로 퍼진다
+function domSVG(id, k) {
+  const a = domArt(id)[2];
+  return `<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="dp${k}" width="70" height="70" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)"><g transform="scale(.6)" opacity=".5">${a}</g></pattern></defs>
+    <g fill="none" stroke="currentColor" stroke-width="1.4" font-size="9" style="--f:currentColor"><rect width="400" height="400" fill="url(#dp${k})" stroke="none" opacity=".45"/><g transform="translate(125 125) scale(1.5)" stroke-width="1.3" opacity=".7">${a}</g></g></svg>`;
+}
 const njOn = () => !!G && G.gm === 'nanjung';
 // 난중일기 모드의 승리·패배 문구: 모두 『난중일기』의 실제 대목 (현대어 번역, 날짜는 음력)
 const NJ_W = [
@@ -2546,6 +2611,7 @@ function newGame(mode, deckA, deckB, names, net, scis, rp, gm) {
   G.eras = pickEras();
   G.sci = [P(0).sci, P(1).sci];
   G.gm = rp ? rp.gm || 'std' : MODES[gm] ? gm : 'std';
+  G.dom = [null, null];
 }
 const P = p => G.P[p];
 const viewMe = () => G.mode === 'hot' ? (G.prompting ?? G.cur) : G.mode === 'net' || G.mode === 'replay' ? G.me : 0;
@@ -2650,6 +2716,100 @@ function hurt(p, n, why) {
   if (P(p).lp <= 0) { const f = G.hit; if (f && !FAST) { const el = f.el || (f.z != null ? slotEl(f.p, 'B', f.z) : null); G.fin = { ...f, r: el && el.isConnected ? el.getBoundingClientRect() : null }; } endGame(opp(p)); }
 }
 function heal(p, n) { if (G.over || n <= 0) return; P(p).lp += n; floatAt(lpEl(p), '+' + n, 'heal'); njCheck(); }
+/* ───────── 영역전개 모드 ─────────
+   · 과학자는 7턴(전체 턴 수)에 한 번 영역을 펼칠 수 있다. 영역은 내 다음 턴이 끝날 때까지 이어진다.
+   · 영역이 걷힌 뒤 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인된다.
+   · 영역 효과: ① 상대는 스킬을 쓸 수 없고, 이미 이어지던 상대 스킬 효과는 취소 ② 내 개체는 공격력의 75%로 LP를 직접 공격할 수 있다 ③ 상대 뒷면 개체가 앞면으로 보인다
+   · 상대 영역이 펼쳐진 동안 내가 영역을 펼치면 LP 2000을 내고, 두 영역의 효과가 모두 사라진다(걷히는 시점은 그대로). */
+const domOn = q => domMode() && !!G.dom[q] && !G.dom[q].nul && G.turn <= G.dom[q].end;
+const domUp = q => domMode() && !!G.dom[q] && G.turn <= G.dom[q].end; // 상쇄됐어도 그림은 남는다
+const domSealed = q => domMode() && !!P(q).sciSeal;
+const domClash = p => domOn(opp(p));
+function domReady(p) {
+  const me = P(p);
+  if (!domMode() || G.over || G.cur !== p || !me.sci || domUp(p)) return false;
+  if (G.turn < (me.domNext || 7)) return false;
+  if (domClash(p) && me.lp <= 2000) return false;
+  return true;
+}
+const domLeft = p => Math.max(0, (P(p).domNext || 7) - G.turn);
+// 상대가 스킬로 걸어 둔 지속 효과를 지운다
+function domCancel(o) {
+  const p = opp(o), them = P(o); let n = 0;
+  if (them.red >= G.turn) { them.red = 0; n++; }
+  if (them.dot) { them.dot = false; n++; }
+  P(p).B.forEach(b => { if (b && b.su >= G.turn) { b.su = 0; b.sa = 0; n++; } });
+  them.B.forEach(b => { if (b && b.lead >= G.turn) { b.lead = 0; n++; } });
+  for (let z = 0; z < them.B.length; z++) { const b = them.B[z]; if (b && b.borrow === p) { const fz = freeB(p); them.B[z] = null; delete b.borrow; n++;
+    if (fz >= 0) { P(p).B[fz] = b; b.pc = true; } else { b.under.forEach(c => P(p).gy.push(c)); P(p).gy.push({ u: b.u, id: b.id }); } } }
+  if (n) log(`영역 안에서 ${them.name}의 스킬 효과 ${n}개가 취소되었습니다.`, `${n} of ${them.name}'s ongoing skill effects were cancelled inside the domain.`);
+}
+let domSig = '';
+function renderDom() {
+  const L0 = $('domL'); if (!L0) return;
+  if (!domMode()) { if (domSig) { L0.innerHTML = ''; domSig = ''; } return; }
+  const v = viewMe(), qs = [0, 1].filter(q => domUp(q));
+  const sig = qs.map(q => `${q}:${G.dom[q].t0}:${G.dom[q].nul ? 1 : 0}`).join('|') + '/' + v + L;
+  if (sig === domSig) return; domSig = sig;
+  L0.innerHTML = qs.map(q => { const d = G.dom[q], h = SCI_BY[d.sci], an = domArt(d.sci);
+    return `<div class="dom ${q === v ? 'bot' : 'top'}${qs.length > 1 ? ' two' : ''}${d.nul ? ' nul' : ''}" style="--dc:${h ? h.col : '#c79bff'}">${domSVG(d.sci, q)}<div class="dn">${tt('영역전개', 'Domain Expansion')} · ${esc(an[L === 'en' ? 1 : 0])}${d.nul ? tt(' · 상쇄', ' · cancelled') : ''}</div></div>`; }).join('');
+}
+// 영역 효과음 (직접 합성): 내 영역은 깊게 울려 퍼지는 낮은 화음, 상대 영역은 불안하게 갈라지는 소리
+function domSound(mine) {
+  if (FAST) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); const t = AC.currentTime + .02, out = AC.createGain(); out.gain.value = .5; out.connect(AC.destination);
+    const tone = (f0, f1, type, a, s, dur, det) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + s); o.frequency.exponentialRampToValueAtTime(f1, t + s + dur); if (det) o.detune.value = det; g.gain.setValueAtTime(.0001, t + s); g.gain.exponentialRampToValueAtTime(a, t + s + .06); g.gain.exponentialRampToValueAtTime(.0001, t + s + dur); o.connect(g).connect(out); o.start(t + s); o.stop(t + s + dur + .05); };
+    const n = AC.createBuffer(1, AC.sampleRate * 1.2 | 0, AC.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / d.length);
+    const src = AC.createBufferSource(), bp = AC.createBiquadFilter(), g2 = AC.createGain(); src.buffer = n; bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(mine ? 300 : 2400, t); bp.frequency.exponentialRampToValueAtTime(mine ? 2600 : 220, t + 1.1); g2.gain.value = .35; src.connect(bp).connect(g2).connect(out); src.start(t);
+    if (mine) { tone(55, 55, 'sine', .7, .25, 2.4); tone(110, 110, 'triangle', .25, .3, 2.2); tone(165, 165, 'sine', .18, .35, 2.0); tone(220, 440, 'sine', .08, .3, 1.6); }
+    else { tone(58, 46, 'sawtooth', .22, .2, 2.2); tone(61.7, 49, 'sawtooth', .2, .22, 2.2); tone(92.5, 70, 'square', .07, .3, 1.8); tone(880, 120, 'triangle', .1, .05, .8); }
+  } catch (e) {}
+}
+async function deployDomain(p) {
+  await rpGate();
+  if (!domReady(p)) return;
+  const me = P(p), o = opp(p), clash = domClash(p), an = domArt(me.sci), h = SCI_BY[me.sci];
+  G.dom[p] = { t0: G.turn, end: G.turn + 2, sci: me.sci, nul: false }; me.domNext = G.turn + 7;
+  domSound(p === viewMe());
+  if (clash) {
+    me.lp = Math.max(0, me.lp - 2000); floatAt(lpEl(p), '−2000', 'dmg'); G.dom[o].nul = true; G.dom[p].nul = true;
+    log(`영역 충돌! ${me.name}이(가) LP 2000을 내고 「${an[0]}」을(를) 펼쳐, 두 영역의 효과가 모두 사라집니다.`, `Domain clash! ${me.name} pays 2000 LP to expand "${an[1]}"; both domains lose their effects.`);
+    render(); banner(tt('영역 충돌', 'Domain clash'), tt('두 영역의 효과가 서로 상쇄됩니다', 'The two domains cancel each other out'));
+  } else {
+    log(`영역전개! ${me.name}: ${h.ko[0]}의 「${an[0]}」 (내 다음 턴이 끝날 때까지)`, `Domain Expansion! ${me.name}: ${h.en[0]}'s "${an[1]}" (until the end of their next turn)`);
+    domCancel(o); render(); banner(tt('영역전개', 'Domain Expansion'), `${h[L][0]} · ${an[L === 'en' ? 1 : 0]}`);
+  }
+  await wait(1100); render();
+}
+// 턴이 시작될 때: 끝난 영역을 걷고 봉인을 건다 / 봉인이 끝나면 과학자를 되돌린다
+function domTick() {
+  if (!domMode()) return;
+  for (const q of [0, 1]) { const d = G.dom[q], me = P(q); if (!d) continue;
+    if (G.turn === d.end + 1 && !me.sciSeal && me.sci) { me.sciSeal = me.sci; me.sci = null;
+      log(`${me.name}의 영역 「${domArt(d.sci)[0]}」이(가) 걷혔습니다. ${me.name}의 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인됩니다.`, `${me.name}'s domain "${domArt(d.sci)[1]}" fades. ${me.name}'s scientist passive and skill are sealed for their next 2 turns.`); }
+    if (G.turn >= d.t0 + 7) { if (me.sciSeal) { me.sci = me.sciSeal; me.sciSeal = null; log(`${me.name}의 과학자 봉인이 풀렸습니다.`, `${me.name}'s scientist is no longer sealed.`); } G.dom[q] = null; }
+  }
+}
+function showDom(p) {
+  const me = P(p), mine = p === viewMe() && !ctrl(p), can = mine && domReady(p) && !G.busy && !G.pick, id = me.sci || me.sciSeal, an = domArt(id), d = G.dom[p];
+  const st = domUp(p) ? (d.nul ? tt('영역이 펼쳐져 있지만 충돌로 효과가 상쇄된 상태입니다.', 'The domain is up, but its effects were cancelled by a clash.') : tt(`영역 전개 중 (턴 ${d.end}이 끝날 때까지).`, `Domain active (until the end of turn ${d.end}).`))
+    : me.sciSeal ? tt('영역이 걷힌 뒤라 과학자의 패시브와 스킬이 봉인되어 있습니다.', 'The domain has faded; the scientist\'s passive and skill are sealed.')
+    : domLeft(p) > 0 ? tt(`턴 ${me.domNext || 7}부터 펼칠 수 있습니다 (${domLeft(p)}턴 남음).`, `Available from turn ${me.domNext || 7} (${domLeft(p)} turns left).`)
+    : domClash(p) ? tt('상대 영역이 펼쳐져 있습니다. 지금 펼치면 LP 2000을 내고 두 영역의 효과가 모두 사라집니다.', 'Your opponent\'s domain is up. Expanding now costs 2000 LP and cancels both domains\' effects.')
+    : tt('영역을 펼칠 수 있습니다 (자기 턴).', 'Ready to expand (on your turn).');
+  openDlg(`<h2>${tt('영역전개', 'Domain Expansion')} · ${esc(an[L === 'en' ? 1 : 0])}</h2><p style="color:var(--muted);font-size:13px;margin-top:-4px">${esc(me.name)}${id ? ' · ' + esc(SCI_BY[id][L][0]) : ''}</p>
+    <ul style="line-height:1.6;padding-left:1.2em;margin:8px 0"><li>${tt('상대 과학자는 내 영역에서 스킬을 쓸 수 없고, 이어지던 상대 스킬 효과는 취소됩니다.', 'Your opponent cannot use skills in your domain, and their ongoing skill effects are cancelled.')}</li><li>${tt('내 개체는 공격력의 75%로 LP를 직접 공격할 수 있습니다.', 'Your entities can attack LP directly for 75% of their ATK.')}</li><li>${tt('상대의 뒷면 개체가 잠시 앞면으로 보입니다.', 'Your opponent\'s face-down entities are shown face-up.')}</li></ul>
+    <p style="font-size:13px;color:var(--muted)">${tt('영역은 내 다음 턴이 끝날 때까지 이어지고, 걷힌 뒤 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인됩니다. 7턴에 한 번 펼칠 수 있습니다.', 'A domain lasts until the end of your next turn; after it fades, your scientist\'s passive and skill are sealed for your next 2 turns. Once every 7 turns.')}</p>
+    <div class="mods">${st}</div><div class="acts">${can ? `<button class="btn pri" data-dx>${domClash(p) ? tt('영역전개 (LP 2000 · 충돌)', 'Expand (2000 LP · clash)') : tt('영역전개', 'Expand domain')}</button>` : ''}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
+  const b = $('dlg').querySelector('[data-dx]'); if (b) b.onclick = () => act(['dom', p]);
+}
+async function aiDomain(p) {
+  if (!domReady(p) || G.over) return;
+  const o = opp(p), me = P(p);
+  if (domClash(p)) { if (me.lp > 5000 && P(o).lp > 2000) { await deployDomain(p); await wait(400); } return; }
+  const pot = bodiesOf(p).filter(x => canAttack(p, x.z)).reduce((s, x) => s + atkOf(p, x.b) * .75, 0);
+  if (pot >= 1200 || (P(o).cd <= 1 && P(o).sci) || bodiesOf(o).some(x => x.b.down)) { await deployDomain(p); await wait(400); }
+}
 // 난중일기 모드: LP가 상대보다 10000 이상 뒤진 쪽의 과학자가 이순신으로 바뀌고, 차이가 10000 미만으로 줄면 원래 과학자로 돌아온다.
 // 두 과학자의 쿨타임은 따로 기억한다 (이순신의 스킬은 한 판에 사실상 한 번)
 function njCheck() {
@@ -3212,6 +3372,7 @@ function directMode(p, z) { // 0 불가, 1 전부, .5 절반
   const b = P(p).B[z], o = opp(p);
   if (!bodiesOf(o).length) return 1;
   if (hasFx(b, 'ftl') || b.dir) return 1;
+  if (domOn(p)) return .75; // 영역 안: 공격력의 75%로 직접 공격
   if (hasFx(b, 'comet') || hasFx(b, 'bird') || b.dirH || hasUp(p, 'wormhole')) return .5;
   return 0;
 }
@@ -3220,7 +3381,7 @@ async function attack(p, z, tz) {
   const o = opp(p), a = P(p).B[z]; if (!a) return;
   // 슈퍼보이드: 어디를 노렸든 대상은 무작위
   if (tz >= 0 && voidOn()) { const ts = attackTargets(p, z); if (ts.length) { tz = ts[Math.floor(RND() * ts.length)]; log('슈퍼보이드: 공격 대상이 무작위로 정해졌습니다.', 'Supervoid: the attack target was chosen at random.'); } }
-  const half = tz < 0 && directMode(p, z) === .5;
+  const dmF = tz < 0 ? directMode(p, z) : 1, half = dmF === .5;
   a.att++; G.hit = { p, id: a.id, el: slotEl(p, 'B', z) };
   log(tz < 0 ? `${NM(a.id)}의 직접 공격!` : `${NM(a.id)} → ${hid(o, P(o).B[tz]) || voidOn() ? tt('보이지 않는 개체', 'an unseen entity') : NM(P(o).B[tz].id)} 공격!`,
       tz < 0 ? `${NM(a.id)} attacks directly!` : `${NM(a.id)} attacks ${hid(o, P(o).B[tz]) || voidOn() ? 'an unseen entity' : NM(P(o).B[tz].id)}!`);
@@ -3240,7 +3401,7 @@ async function attack(p, z, tz) {
   { const tb = tz >= 0 && P(o).B[tz], h = P(p).sci; if (tb && h === 'leavitt' && D(tb.id).lv > D(a.id).lv) { A += 500; log('표준 촛불: 공격력 +500', 'Standard Candle: +500 ATK'); } if (tb && h === 'diamond' && D(a.id).t === 'civ' && D(tb.id).t === 'life') { A += 600; log('총, 균, 쇠: 공격력 +600', 'Guns, Germs, and Steel: +600 ATK'); } }
   // 치명타: 상대 LP에 들어가는 전투 피해는 10% 확률로 1.5배
   const crit = (n, why) => { if (n > 0 && RND() < .1) { n = Math.round(n * 1.5); floatAt(lpEl(o), tt('치명타!', 'Critical!'), 'info'); log('치명타! 피해 1.5배', 'Critical hit! Damage ×1.5'); } hurt(o, n, why); };
-  if (tz < 0) { await impact(p, z, tz); const lp0 = P(o).lp; crit(half ? Math.floor(A / 2) : A, ['직접 공격', 'direct attack']); if (P(o).lp < lp0 && !G.over) { if (hasFx(a, 'ftl')) draw(p, 1); if (a.dir) zapSet(o, NM('tunnel')); } render(); return; }
+  if (tz < 0) { await impact(p, z, tz); const lp0 = P(o).lp; crit(dmF < 1 ? Math.floor(A * dmF) : A, ['직접 공격', 'direct attack']); if (P(o).lp < lp0 && !G.over) { if (hasFx(a, 'ftl')) draw(p, 1); if (a.dir) zapSet(o, NM('tunnel')); } render(); return; }
   await impact(p, z, tz);
   const t = P(o).B[tz];
   if (t.down) { t.down = false; render(); floatAt(slotEl(o, 'B', tz), tt('공개', 'Flip'), 'info'); sagReveal(o, tz); await wait(450); }
@@ -3394,7 +3555,7 @@ async function startTurn() {
   const E = curEra();
   me.sumLeft = 1 + (E.sum || 0);
   me.B.forEach(b => { if (b) { b.att = 0; b.pc = false; b.evo = false; b.ta = 0; b.dir = false; b.dirH = false; b.xa = 0; } });
-  njCheck();
+  njCheck(); domTick();
   if (me.cd > 0 && !me.dot) me.cd--; // 세이건의 창백한 푸른 점이 이어지는 동안 쿨타임이 멈춘다
   const e0 = eraOf(G.turn - 1), e1 = eraOf(G.turn);
   if (!G.fc || G.fc.t !== G.turn) rollNext(G.turn);
@@ -3597,6 +3758,7 @@ async function aiTurn(p) {
   { const i = handIdx('inflate'); if (i >= 0 && lawPlayable(p, 'inflate') && !slip() && G.turn > 1 && faceUp(o).filter(x => x.b.pos === 'atk' && atkOf(o, x.b) > defOf(o, x.b)).length >= 2) { await playLaw(p, i); await step(); } }
   await aiSkill(p, 'battle');
   if (G.over) return;
+  await aiDomain(p);
   // 5) 전투
   for (let guard = 0; guard < 10 && !G.over && !G.noBattle; guard++) {
     const atks = bodiesOf(p).filter(x => canAttack(p, x.z)).sort((x, y) => atkOf(p, y.b) - atkOf(p, x.b));
@@ -3612,7 +3774,7 @@ async function aiTurn(p) {
       let plan = null;
       for (const t of tz) {
         const tb = P(o).B[t]; const gain = valueOf(o, tb);
-        const rk = tb.down && P(p).sci === 'rubin' && !voidOn();
+        const rk = tb.down && (P(p).sci === 'rubin' || domOn(p)) && !voidOn();
         if ((hid(o, tb) || red(o) || voidOn()) && !lv.read && !rk) { if (A > 1500) plan = plan && plan.g >= gain ? plan : { t, g: gain * .8 }; continue; }
         if (tb.pos === 'atk') { const B = atkOf(o, tb); if (A > B && (!plan || gain + (A - B) > plan.g)) plan = { t, g: gain + (A - B) }; else if (A === B && valueOf(o, tb) > valueOf(p, b) && !plan) plan = { t, g: 1 }; }
         else { const Df = defOf(o, tb); if (A > Df && (!plan || gain > plan.g)) plan = { t, g: gain }; }
@@ -3623,7 +3785,7 @@ async function aiTurn(p) {
       }
       if (hasFx(b, 'space') && terraReady(b) && dm === 0) { const tf = terraTargets(p).map(t => ({ t, g: terraGain(p, t[0], P(t[0]).B[t[2]]) })).sort((x, y) => y.g - x.g)[0]; if (tf && tf.g >= 600 && (!plan || tf.g > plan.g * .8)) { await terra(p, z, tf.t[0], tf.t[2]); did = true; await step(); continue; } }
       if (hasFx(b, 'pulsar') && !plan && dm === 0) { await pulse(p, z); did = true; await step(); continue; }
-      if (dm > 0 && (!plan || (dm === 1 && A >= P(o).lp))) { await attack(p, z, -1); did = true; await step(); continue; }
+      if (dm > 0 && (!plan || A * dm >= P(o).lp || (dm === .75 && A * dm >= plan.g * .9))) { await attack(p, z, -1); did = true; await step(); continue; }
       if (plan) { await attack(p, z, plan.t); did = true; await step(); continue; }
     }
     if (!did) break;
@@ -3824,6 +3986,7 @@ const SKILL = {
 function skillReady(p) {
   const me = P(p), S = me.sci && SKILL[me.sci];
   if (!S || me.cd > 0 || G.cur !== p || G.over) return false;
+  if (domOn(opp(p))) return false; // 상대 영역 안에서는 스킬을 쓸 수 없다
   if (S.ok && !S.ok(p)) return false;
   if (S.tg && !S.tg(p).length) return false;
   return true;
@@ -3881,6 +4044,7 @@ function render() {
   const myTurn = !ctrl(G.cur) && !G.over;
   $('bEnd').textContent = tt('턴 종료', 'End turn');
   $('bEnd').disabled = !myTurn || G.busy || !!G.pick;
+  renderDom();
   if (G.pick) markPick();
 }
 // 화면을 통째로 갈아엎지 않고 바뀐 부분만 고친다. 그대로인 카드는 그림을 다시 읽지 않아 깜빡이지 않는다
@@ -3900,8 +4064,11 @@ function sideHTML(p, top) {
   const me = P(p), mine = !top, hide = top || G.handoff;
   const lpPct = Math.max(0, Math.min(100, me.lp / Math.max(me.lp0, me.lp) * 100));
   const sc = me.sci && SCI_BY[me.sci], rdy = mine && !hide && skillReady(p) && !G.busy && !ctrl(p);
-  const sciB = sc ? `<button type="button" class="sci${rdy ? ' rdy' : ''}" data-sci="${p}" title="${esc(sc[L][0])} · ${esc(sc[L][4])}"><span>${esc(sc[L][6])}</span><i>${me.cd > 0 ? me.cd : '★'}</i></button>` : '';
-  const info = `<div class="info"><span class="nm">${esc(me.name)}${G.cur === p ? ' ◀' : ''}</span>${sciB}<div class="lp" data-lp="${p}"><i style="width:${lpPct}%"></i><b>LP ${me.lp}</b></div>
+  const sealS = !sc && me.sciSeal && SCI_BY[me.sciSeal];
+  const sciB = sc ? `<button type="button" class="sci${rdy ? ' rdy' : ''}" data-sci="${p}" title="${esc(sc[L][0])} · ${esc(sc[L][4])}"><span>${esc(sc[L][6])}</span><i>${me.cd > 0 ? me.cd : '★'}</i></button>` : sealS ? `<button type="button" class="sci" data-dom="${p}" title="${tt('봉인됨', 'Sealed')}" style="opacity:.6"><span>${esc(sealS[L][6])}</span><i>🔒</i></button>` : '';
+  const dRdy = mine && !hide && domReady(p) && !G.busy && !ctrl(p);
+  const domB = domMode() ? `<button type="button" class="domb${domUp(p) ? ' on' : me.sciSeal ? ' seal' : dRdy ? ' rdy' : ''}" data-dom="${p}">${domUp(p) ? tt('영역 중', 'Domain') : me.sciSeal ? tt('봉인', 'Sealed') : domLeft(p) > 0 ? tt(`영역 ${domLeft(p)}`, `Dom ${domLeft(p)}`) : tt('영역 ★', 'Dom ★')}</button>` : '';
+  const info = `<div class="info"><span class="nm">${esc(me.name)}${G.cur === p ? ' ◀' : ''}</span>${sciB}${domB}<div class="lp" data-lp="${p}"><i style="width:${lpPct}%"></i><b>LP ${me.lp}</b></div>
     <span class="cnt">${mine && !hide ? `<button type="button" data-deck="${p}" title="${tt('남은 덱 보기', 'See your remaining deck')}">${tt('덱', 'Deck')} ${me.deck.length}</button>` : `${tt('덱', 'Deck')} ${me.deck.length}`} · ${tt('손', 'Hand')} ${me.hand.length} · <button type="button" data-gy="${p}">${tt('버림', 'Discard')} ${me.gy.length}</button></span></div>`;
   const brow = `<div class="row brow">${me.B.map((b, z) => `<div class="slot" data-s="${p}" data-k="B" data-z="${z}">${b ? bodyHTML(p, b, z, mine) : ''}</div>`).join('')}</div>`;
   const srow = `<div class="row srow">${me.S.map((s, z) => `<div class="slot" data-s="${p}" data-k="S" data-z="${z}">${s ? (s.down ? cardHTML(s.id, { back: true, attr: 'title="' + tt('뒷면 카드', 'Face-down card') + '"' }) : cardHTML(s.id)) : ''}</div>`).join('')}</div>`;
@@ -3913,6 +4080,7 @@ function sideHTML(p, top) {
 }
 function bodyHTML(p, b, z, mine) {
   if (voidOn() && p !== viewMe()) return cardHTML(b.id, { back: true, cls: 'vd', attr: '' });
+  if (b.down && !mine && domOn(opp(p))) return cardHTML(b.id, { atk: atkOf(p, b), def: defOf(p, b), cls: 'def dmsee', attr: `title="${tt('영역: 뒷면 개체가 보입니다', 'Domain: face-down entity revealed')}"` });
   if (hid(p, b)) return cardHTML(b.id, { back: true, cls: 'def' + (b.down ? '' : ' veil'), attr: '' }) + (!mine && b.down && rubSee(p) ? `<span class="rdef" title="${tt('암흑 물질 발견', 'Dark Matter Discovery')}">${tt('수', 'DEF')} ${defOf(p, b)}</span>` : ''); // 빛의 감옥: 양쪽 모두 뒷면 + 주황 테두리 (원래 뒷면 카드는 테두리 없음, 눌러 보면 주인만 정보 확인)
   if (!mine && red(p)) return cardHTML(b.id, { atk: '???', def: '???', cls: (b.pos === 'def' ? 'def' : '') + ' redsh' }) + (b.under.length ? `<span class="under">+${b.under.length}</span>` : '');
   const ready = mine && G.cur === p && !G.busy && !ctrl(p) && canAttack(p, z);
@@ -3981,6 +4149,7 @@ const OPS = {
   proxy: (p, hi) => proxySummon(p, hi),
   terra: (p, z, q, tz) => terra(p, z, q, tz),
   skill: (p, t) => useSkill(p, t || undefined),
+  dom: p => deployDomain(p),
   flip: async (p, z) => { const b = P(p).B[z]; b.down = false; b.pos = 'atk'; b.pc = true; log(`${NM(b.id)}을(를) 뒤집었습니다.`, `Flipped ${NM(b.id)} face-up.`); render(); floatIn(p, z); await wait(300); await enter(p, z, 'flip'); },
   pos: async (p, z) => { const b = P(p).B[z]; b.pos = b.pos === 'atk' ? 'def' : 'atk'; b.pc = true; render(); },
 };
@@ -4083,7 +4252,7 @@ function finale() {
   if (!f) { const x = faceUp(w).sort((a, b) => atkOf(w, b.b) - atkOf(w, a.b))[0]; if (x) { const el = slotEl(w, 'B', x.z); f = { p: w, id: x.b.id, r: el && el.getBoundingClientRect() }; } }
   const head = yw === true ? tt('승리!', 'Victory!') : yw === false ? tt('패배', 'Defeat') : tt(`${P(w).name} 승리!`, `${P(w).name} wins!`);
   // 내가 이기면 내 과학자의 승리 명언, 지면 내 과학자의 패배 명언 (2인 대전·관전은 이긴 쪽 승리 명언)
-  const qp = yw === false ? 1 - w : w, h = njOn() ? SCI_BY.yisunsin : SCI_BY[P(qp).sci], q = njOn() ? (xs => xs[Math.floor(Math.random() * xs.length)])(yw !== false ? NJ_W : NJ_L) : pickQuote(P(qp).sci, yw !== false);
+  const qp = yw === false ? 1 - w : w, qs = P(qp).sci || P(qp).sciSeal || G.sci[qp], h = njOn() ? SCI_BY.yisunsin : SCI_BY[qs], q = njOn() ? (xs => xs[Math.floor(Math.random() * xs.length)])(yw !== false ? NJ_W : NJ_L) : pickQuote(qs, yw !== false);
   const ov = document.createElement('div'); ov.id = 'fin'; ov.className = win ? 'win' : 'lose';
   ov.innerHTML = `<div class="ftx"><b class="fh">${esc(head)}</b>${q ? `<p class="fq">“${esc(q[L === 'en' ? 1 : 0])}”</p><span class="fw">— ${q[2] ? tt(`${esc(h[L][0])}에게서 영감을 받은 한 줄`, `inspired by ${esc(h[L][0])}`) : (q[3] ? tt('이순신, 『난중일기』', 'Yi Sun-sin, Nanjung Ilgi (War Diary)') : esc(h[L][0]))}${q[3] ? `<small class="fsrc">${esc(L === 'en' ? q[4] : q[3])}</small>` : qSrc(q) ? `<small class="fsrc">${esc(qSrc(q))}</small>` : ''}</span>` : ''}</div>`;
   document.body.appendChild(ov);
@@ -4173,7 +4342,7 @@ function saveRec() {
 }
 const recWhen = r => { const d = new Date(r.at), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
 const recSci = id => SCI_BY[id] ? SCI_BY[id][L][6] : '-';
-const recMode = r => (({ ai: tt('컴퓨터 대전', 'vs Computer'), hot: tt('2인 대전', '2 players'), net: tt('온라인', 'Online') })[r.mode] || r.mode) + (r.gm === 'nanjung' ? ' · ' + tt('난중일기', 'Nanjung Ilgi') : '');
+const recMode = r => (({ ai: tt('컴퓨터 대전', 'vs Computer'), hot: tt('2인 대전', '2 players'), net: tt('온라인', 'Online') })[r.mode] || r.mode) + (MODES[r.gm] && r.gm !== 'std' ? ' · ' + MODES[r.gm][L === 'en' ? 1 : 0] : '');
 function recTitle(r) { return `${esc(r.names[0])} (${esc(r.decks[0][L])} · ${esc(recSci(r.scis[0]))}) vs ${esc(r.names[1])} (${esc(r.decks[1][L])} · ${esc(recSci(r.scis[1]))})`; }
 function recText(r) {
   const h = [`${tt('코스믹 듀얼 기보', 'Cosmic Duel game record')}${r.name ? ' 「' + r.name + '」' : ''} · ${recWhen(r)} · ${recMode(r)}`, `${r.names[0]} (${r.decks[0][L]} · ${recSci(r.scis[0])}) vs ${r.names[1]} (${r.decks[1][L]} · ${recSci(r.scis[1])})`,
@@ -4518,14 +4687,15 @@ function renderTitle() {
 function setLang(l) { L = l; try { localStorage.setItem('duel-lang', L); } catch (e) {} renderTitle(); if (G) { render(); const tk = $('tick'); if (tk && G.log.length) tk.textContent = G.log[G.log.length - 1][L]; } if (!$('gal').hidden) renderGal(); }
 // 게임 시작 전 모드 고르기
 function pickMode(go, onCancel) {
-  openDlg(`<h2>${tt('모드 선택', 'Choose a mode')}</h2><div class="scis">
-    <button type="button" class="sb" data-gm="std" style="--sc:#7ab8ff"><b>${tt('기본 대전', 'Standard')}</b><small>${tt('고른 과학자 그대로 끝까지 싸웁니다.', 'Fight to the end with the scientists you chose.')}</small></button>
-    <button type="button" class="sb" data-gm="nanjung" style="--sc:#e05a4a"><b>${tt('난중일기', 'Nanjung Ilgi')}</b><small>${tt('LP가 상대보다 10000 이상 뒤지면 과학자가 이순신으로 바뀌고, 차이가 10000 미만이 되면 원래대로 돌아옵니다. 승리·패배 문구는 모두 『난중일기』의 대목입니다.', 'Fall 10000 LP behind and your scientist becomes Yi Sun-sin until the gap closes below 10000. Every victory and defeat line comes from his War Diary.')}</small></button>
+  openDlg(`<h2 style="font-size:24px">${tt('모드 선택', 'Choose a mode')}</h2><div class="modes">
+    <button type="button" class="mb" data-gm="std" style="--sc:#7ab8ff"><b>${tt('기본 대전', 'Standard')}</b><small>${tt('고른 과학자 그대로 끝까지 싸웁니다.', 'Fight to the end with the scientists you chose.')}</small></button>
+    <button type="button" class="mb" data-gm="nanjung" style="--sc:#ff7a68"><b>${tt('난중일기', 'Nanjung Ilgi')}</b><small>${tt('LP가 상대보다 10000 이상 뒤지면 과학자가 이순신으로 바뀌고, 차이가 10000 미만이 되면 원래대로 돌아옵니다. 승리·패배 문구는 모두 『난중일기』의 대목입니다.', 'Fall 10000 LP behind and your scientist becomes Yi Sun-sin until the gap closes below 10000. Every victory and defeat line comes from his War Diary.')}</small></button>
+    <button type="button" class="mb" data-gm="domain" style="--sc:#c79bff"><b>${tt('영역전개', 'Domain Expansion')}</b><small>${tt('7턴에 한 번, 과학자가 자기 업적을 담은 영역을 펼칩니다. 영역 안에서는 상대가 스킬을 못 쓰고, 내 개체는 공격력 75%로 직접 공격하며, 상대 뒷면 개체가 보입니다. 영역이 걷히면 내 턴 2번 동안 과학자가 봉인됩니다.', 'Once every 7 turns your scientist expands a domain drawn from their life\'s work. Inside it your opponent cannot use skills, your entities attack LP directly for 75% ATK, and their face-down entities are revealed. Afterwards your scientist is sealed for 2 of your turns.')}</small></button>
     </div><div class="acts"><button class="btn" data-cx>${tt('취소', 'Cancel')}</button></div>`);
   $('dlg').querySelectorAll('[data-gm]').forEach(b => b.onclick = () => go(b.dataset.gm));
   $('dlg').querySelector('[data-cx]').onclick = () => { closeDlg(); if (onCancel) onCancel(); };
 }
-const gmTag = () => njOn() ? ' · ' + tt('난중일기', 'Nanjung Ilgi') : '';
+const gmTag = () => G && G.gm && G.gm !== 'std' ? ' · ' + MODES[G.gm][L === 'en' ? 1 : 0] : '';
 function start(mode, dA, dB, sA, sB, gm) {
   closeDlg(); $('title').hidden = true; $('app').hidden = false;
   const names = mode === 'hot' ? [tt('플레이어 1', 'Player 1'), tt('플레이어 2', 'Player 2')] : [tt('나', 'You'), tt('컴퓨터', 'Computer')];
@@ -4533,6 +4703,7 @@ function start(mode, dA, dB, sA, sB, gm) {
   renderTitle(); render();
   log(tt('대전 시작!', 'Duel start!'), 'Duel start!');
   G.log[G.log.length - 1] = { ko: `대전 시작! ${dA.ko[0]}(${SCI_BY[sA].ko[0]}) vs ${dB.ko[0]}(${SCI_BY[sB].ko[0]})`, en: `Duel start! ${dA.en[0]} (${SCI_BY[sA].en[0]}) vs ${dB.en[0]} (${SCI_BY[sB].en[0]})`, t: 0 };
+  if (domMode()) log('영역전개 모드: 7턴에 한 번 과학자 배지 옆 「영역」 버튼으로 영역을 펼칠 수 있습니다.', 'Domain Expansion mode: once every 7 turns, use the Domain button beside your scientist to expand a domain.');
   if (njOn()) log('난중일기 모드: LP가 상대보다 10000 이상 뒤지면 과학자가 이순신으로 바뀝니다.', 'Nanjung Ilgi mode: fall 10000 LP behind and your scientist becomes Yi Sun-sin.');
   banner(tt('대전 시작', 'Duel start') + gmTag(), `${SCI_BY[sA][L][6]} vs ${SCI_BY[sB][L][6]}`);
   setTimeout(() => startTurn(), FAST ? 0 : 1200);
@@ -4863,6 +5034,7 @@ $('board').addEventListener('click', e => {
   if (!G) return;
   const gy = e.target.closest('[data-gy]'); if (gy) return showGy(+gy.dataset.gy);
   const dk = e.target.closest('[data-deck]'); if (dk) return showDeck(+dk.dataset.deck);
+  const db = e.target.closest('[data-dom]'); if (db) { if (G.pick) return; return showDom(+db.dataset.dom); }
   const sb = e.target.closest('[data-sci]'); if (sb) { if (G.pick) return; return showSci(+sb.dataset.sci); }
   const h = e.target.closest('[data-h]');
   if (h) { if (G.pick) return; const p = viewMe(), i = +h.dataset.h; return showDetail(P(p).hand[i].id, handActions(p, i), ''); }
@@ -4878,7 +5050,7 @@ $('board').addEventListener('click', e => {
 
 renderTitle();
 if (!FAST) warmPics();
-if (QS.has('debug')) window.__dbg = { get G() { return G; }, FLUX, ERA_POOL, startTurn, get SNAPB() { return SNAPB; }, snapSound, attackTargets, proxySummon, CARDS, PRESETS, deckCount, deckPow, deckOK, nukeMAD, proxyReady, proxyIdx, coldAsk, inheritOpts, ENTER_SRC, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode, startReplay, loadRecs, canAttack, hurt, heal, SCI_BY, skillReady };
+if (QS.has('debug')) window.__dbg = { get G() { return G; }, FLUX, ERA_POOL, startTurn, get SNAPB() { return SNAPB; }, snapSound, attackTargets, proxySummon, CARDS, PRESETS, deckCount, deckPow, deckOK, nukeMAD, proxyReady, proxyIdx, coldAsk, inheritOpts, ENTER_SRC, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode, startReplay, loadRecs, canAttack, hurt, heal, SCI_BY, skillReady, directMode, OPS_dom: p => deployDomain(p), domTick, DOM_ART };
 
 /* 자동 시험: ?autotest=N 이면 컴퓨터끼리 N판을 빠르게 두고 결과를 남긴다 */
 if (FAST) {
