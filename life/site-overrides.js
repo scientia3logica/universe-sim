@@ -1,18 +1,12 @@
 /* 사이트 전용 조정 (생명 진화 시뮬레이션)
-   - 평행우주 시뮬레이션으로 돌아가는 '← 우주 시뮬' 버튼: 시작 화면(언어 선택) 왼쪽 위와 시뮬 화면 위쪽(설정으로 버튼 옆).
+   - 슈퍼 홈(../)으로 가는 '⌂ 홈' 버튼: 시작 화면(언어 선택) 왼쪽 위와 시뮬 화면 위쪽(설정으로 버튼 옆).
+     다른 시뮬·게임으로 바로 가는 버튼은 홈이 생겨서 뺐다(2026-12-23 사용자 요청).
      항성 설계(첫 설정) 화면에는 넣지 않는다(사용자 요청).
    - 우주 시뮬에서 조건을 가져왔으면, 시작 화면이 닫힌 뒤 안내를 띄운다(site-preload.js 가 남긴 window.__UNI_IMPORT).
    아티팩트를 새 버전으로 바꿀 때마다 life/index.html 의 </body> 바로 앞에 이 파일을 다시 연결한다. */
 (function () {
   'use strict';
   var en = function () { return document.documentElement.lang === 'en'; };
-  var links = [];
-  var mk = function () {
-    var a = document.createElement('a');
-    a.className = 'btn sm'; a.href = '../universe/';
-    a.style.cssText = 'flex:none;text-decoration:none;display:inline-flex;align-items:center;color:var(--star,#ffd27a);border-color:rgba(255,210,122,.45)';
-    links.push(a); return a;
-  };
   // 슈퍼 홈(../, 세 가지 중 하나를 고르는 첫 화면)으로 가는 '⌂ 홈' 버튼: 시작 화면 왼쪽 위 맨 위와 시뮬 화면 위쪽 맨 앞
   var supers = [];
   var mkSuper = function () {
@@ -23,16 +17,10 @@
   };
   var sync = function () {
     supers.forEach(function (a) { a.href = '../?lang=' + (en() ? 'en' : 'ko'); a.textContent = en() ? '⌂ Home' : '⌂ 홈'; a.title = en() ? 'Choose between the universe sim, the life sim and the card duel' : '우주 시뮬·생명 진화 시뮬·카드 대전을 고르는 첫 화면으로 이동'; });
-    links.forEach(function (a) { a.href = '../universe/?lang=' + (en() ? 'en' : 'ko'); a.textContent = en() ? '← Universe sim' : '← 우주 시뮬'; a.title = en() ? 'Go to the parallel universe simulation' : '평행우주 시뮬레이션으로 이동'; });
   };
   // 시작 화면(언어·튜토리얼 선택)에서만 왼쪽 위에 보이는 버튼. 시작 화면이 닫히면 함께 사라진다.
-  var hm = mk();
-  hm.id = 'uniGoHome';
-  hm.style.cssText += ';position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 44px);z-index:61;' +
-    'background:rgba(8,14,20,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)';
-  document.body.appendChild(hm);
   var hst = document.createElement('style');
-  hst.textContent = '#uniGoHome{display:none!important}body:has(#home:not([hidden]):not(.out)) #uniGoHome{display:inline-flex!important}';
+  hst.textContent = '#superGoHome{display:none!important}body:has(#home:not([hidden]):not(.out)) #superGoHome{display:inline-flex!important}';
   document.head.appendChild(hst);
   var s = document.getElementById('bSetup');
   var sh = mkSuper();
@@ -40,28 +28,7 @@
   sh.style.cssText += ';position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:61;' +
     'background:rgba(8,14,20,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)';
   document.body.appendChild(sh);
-  hst.textContent += '#superGoHome{display:none!important}body:has(#home:not([hidden]):not(.out)) #superGoHome{display:inline-flex!important}';
-  if (s && s.parentNode) { s.parentNode.insertBefore(mkSuper(), s); s.parentNode.insertBefore(mk(), s); }
-  // 카드 대전 게임(../duel/)으로 가는 버튼: 시작 화면 왼쪽 위('← 우주 시뮬' 아래)와 시뮬 화면 위쪽('← 우주 시뮬' 옆). 언어를 ?lang= 으로 넘긴다.
-  var duels = [];
-  var mkDuel = function () {
-    var a = document.createElement('a');
-    a.className = 'btn sm';
-    a.style.cssText = 'flex:none;text-decoration:none;display:inline-flex;align-items:center;color:#ffd08a;border-color:rgba(255,191,94,.5)';
-    duels.push(a); return a;
-  };
-  var dh = mkDuel();
-  dh.id = 'duelGoHome';
-  dh.style.cssText += ';position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 88px);z-index:61;' +
-    'background:rgba(8,14,20,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)';
-  document.body.appendChild(dh);
-  hst.textContent += '#duelGoHome{display:none!important}body:has(#home:not([hidden]):not(.out)) #duelGoHome{display:inline-flex!important}';
-  if (s && s.parentNode) s.parentNode.insertBefore(mkDuel(), s);
-  var sync0 = sync;
-  sync = function () {
-    sync0();
-    duels.forEach(function (a) { var e = en(); a.href = '../duel/?lang=' + (e ? 'en' : 'ko'); a.textContent = e ? 'Card duel →' : '카드 대전 →'; a.title = e ? 'Cosmic Duel: a card battle game made from these simulations' : '코스믹 듀얼: 우주·생명 시뮬을 바탕으로 만든 카드 대전 게임'; });
-  };
+  if (s && s.parentNode) s.parentNode.insertBefore(mkSuper(), s);
   sync();
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 

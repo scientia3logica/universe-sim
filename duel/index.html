@@ -4816,7 +4816,7 @@ function renderTitle() {
   $('tRec').textContent = tt(`기보 (${loadRecs().length})`, `Game records (${loadRecs().length})`);
   $('tGal').textContent = tt(`카드 도감 · 덱 만들기 (${RAW.length}종, 덱 ${saved.length}/10)`, `Card gallery · Deck builder (${RAW.length} cards, ${saved.length}/10 decks)`);
   $('tFoot').textContent = tt('평행우주 시뮬레이션과 생명 진화 시뮬레이션의 천체·법칙·생물·문명을 카드로 옮긴 독자적인 게임입니다.', 'An original game that turns the stars, laws, species and civilizations of the parallel-universe and life-evolution simulations into cards.');
-  $('simLinks').innerHTML = ONSITE ? `<a class="btn sm" href="../?lang=${L}">${tt('⌂ 홈', '⌂ Home')}</a><a class="btn sm" href="../universe/?lang=${L}">${tt('← 우주 시뮬', '← Universe sim')}</a><a class="btn sm" href="../life/">${tt('← 생명 시뮬', '← Life sim')}</a>` : '';
+  $('simLinks').innerHTML = ONSITE ? `<a class="btn sm" href="../?lang=${L}">${tt('⌂ 홈', '⌂ Home')}</a>` : '';
   $('gTitle').innerHTML = `${tt('코스믹 듀얼', 'Cosmic Duel')}<span>${G ? esc(deckById(G.decks[0].id)[L][0]) + ' vs ' + esc(G.decks[1][L][0]) : ''}</span>`;
   $('bLog').textContent = tt('기록', 'Log'); $('bRules').textContent = tt('규칙', 'Rules'); $('bQuit').textContent = G && !G.over && G.mode !== 'replay' ? tt('기권', 'Surrender') : tt('나가기', 'Quit');
   $('bLang').textContent = L === 'en' ? '한국어' : 'EN';

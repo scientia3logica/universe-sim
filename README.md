@@ -11,7 +11,7 @@ Set the laws of physics yourself and watch one universe's life from the Big Bang
 - 넓은 화면은 세로 3칸, 세로 화면은 가로 3줄. 칸 전체가 링크이고, 마우스를 올린 칸이 넓어집니다. 은하와 계통수는 캔버스로 그리고, 카드는 코스믹 듀얼 도감의 실제 카드 화면(`home/card-*-ko|en.webp`)입니다. 카드 이름이나 그림을 바꾸면 이 그림도 다시 찍습니다.
 - 언어는 `?lang=` → 생명 시뮬에서 고른 언어(`evo-lang`) → 브라우저 언어 순서로 정하고, 세 곳 모두에 `?lang=`으로 넘깁니다.
 - 세 곳은 같은 출처라 브라우저 저장소를 그대로 함께 씁니다(우주 시뮬을 `universe/`로 옮겨도 저장된 설정 유지). 단체 실행의 옛 주소(`/?grpView=…`, `/?grpHost=…`)는 `universe/`로 넘깁니다.
-- 세 곳의 시작 화면과 위쪽 메뉴에 '⌂ 홈' 버튼이 있습니다.
+- 세 곳의 시작 화면과 위쪽 메뉴에 '⌂ 홈' 버튼이 있습니다. 서로 바로 오가는 버튼은 두지 않고(2026-12-23 삭제), 행성 값을 넘기는 '생명 시뮬로 가져가기'만 남겼습니다.
 - `update-sw.js`는 예전 서비스 워커를 지우는 파일이라 맨 위에 그대로 둡니다.
 
 ## 배포 (GitHub Pages)
@@ -69,8 +69,8 @@ Settings → Pages → Source: **Deploy from a branch**, Branch: **main** / **(r
 - `ui.js`·`ui.en.js` 연결 고리(아티팩트를 새 버전으로 바꿀 때 다시 넣기): `startSim`의 `window.__GSTART(S)` · `frame()`의 `&&!window.__GVIEW` · `afterSteps`를 `__GREC.a(afterSteps0)`로 감싼 것 · `showDecision`·`showChallengeResult`·`checkExplain`의 관전 틀 조건(`__GVIEW`, `__GNOPAUSE`) · 끝 부분의 `window.__GRPL={...}`와 `__GRP_READY` 호출 · `life/index.html`의 `sound.js` 앞 `<script src="group.js">`.
 
 ## 사이트 전용 조정
-- `universe/site-overrides.js` — 우주 시뮬에서 Claude 저장소를 쓰는 '코멘트'·'관리자 코드'를 숨기고, 위쪽 메뉴와 시작 화면에 '⌂ 홈'·'생명 진화 시뮬 →'·'카드 대전 →' 버튼을 넣습니다.
-- `life/site-overrides.js` — 생명 진화 시뮬의 시작 화면(언어 선택)과 시뮬 화면에 '⌂ 홈'·'← 우주 시뮬'·'카드 대전 →' 버튼을 넣습니다.
+- `universe/site-overrides.js` — 우주 시뮬에서 Claude 저장소를 쓰는 '코멘트'·'관리자 코드'를 숨기고, 위쪽 메뉴와 시작 화면에 '⌂ 홈' 버튼을 넣습니다.
+- `life/site-overrides.js` — 생명 진화 시뮬의 시작 화면(언어 선택)과 시뮬 화면에 '⌂ 홈' 버튼을 넣습니다.
 
 - 우주 시뮬의 행성 정보 창에는 살아 있는 보통 별의 행성마다 생명 시뮬로 가는 버튼이 붙습니다. 행성 정보에 생명이 살고 있다고 표시된 행성은 **'🧬 생명 거주 행성을 생명 시뮬로 가져가기'**로 강조되고, 그 밖의 행성은 '이 조건으로 항성/행성 생성'입니다. 누르면 아래 값을 브라우저 저장소(`uni-life-import`)에 적고 `life/`를 엽니다.
   - 모항성: 질량·금속 함량, 이 우주에서의 주계열 수명, 지금까지 지난 나이(수명 중 몇 %), 진화 단계·광도·온도·반지름

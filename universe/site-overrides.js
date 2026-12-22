@@ -1,31 +1,14 @@
 /* 사이트 전용 조정 (GitHub Pages)
    - 아티팩트의 '코멘트' 보내기와 '관리자 코드' 화면은 Claude 저장소를 쓰는 기능이라 이 사이트에서는 숨긴다.
-   - 생명 진화 시뮬레이션(../life/)으로 가는 버튼을 위쪽 메뉴와 시작 화면에 넣는다.
+   - 슈퍼 홈(../)으로 가는 '⌂ 홈' 버튼을 넣는다. 다른 시뮬·게임으로 바로 가는 버튼은 홈이 생겨서 뺐다(2026-12-23 사용자 요청).
+   - 행성 정보 창에 '생명 시뮬로 가져가기' 버튼을 넣는다(행성 값을 넘기는 기능).
    아티팩트를 새 버전으로 바꿀 때마다 index.html의 </body> 바로 앞에 이 파일을 다시 연결한다. */
 (function () {
   'use strict';
   if (window.claude) return;
   var st = document.createElement('style');
-  st.textContent = '#cmtBtn,#cmtDlg,.hmAdm{display:none!important}' +
-    'a.tb.lifeGo{text-decoration:none;color:#7ff0c4;border-color:rgba(79,227,176,.55)}a.tb.lifeGo:hover{border-color:#4fe3b0}' +
-    '#lifeGoHome{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 42px);z-index:71;display:none;' +
-    'padding:8px 13px;border-radius:999px;border:1px solid rgba(79,227,176,.55);background:rgba(6,16,14,.75);color:#7ff0c4;' +
-    'font:500 13px/1.2 "IBM Plex Sans KR",system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(8px)}' +
-    '#lifeGoHome:hover{border-color:#4fe3b0;background:rgba(10,30,24,.85)}' +
-    'body:has(#home:not([hidden])) #lifeGoHome{display:inline-block}';
+  st.textContent = '#cmtBtn,#cmtDlg,.hmAdm{display:none!important}';
   document.head.appendChild(st);
-
-  var label = function () { return document.documentElement.lang === 'en' ? 'Life evolution sim →' : '생명 진화 시뮬 →'; };
-  var top = document.createElement('a');
-  top.className = 'tb lifeGo'; top.href = '../life/'; top.title = '생명 진화 시뮬레이션으로 이동';
-  var home = document.createElement('a');
-  home.id = 'lifeGoHome'; home.href = '../life/'; home.title = top.title;
-  var bar = document.getElementById('topbtns');
-  if (bar) bar.insertBefore(top, bar.firstChild);
-  document.body.appendChild(home);
-  var sync = function () { top.textContent = label(); home.textContent = label(); };
-  sync();
-  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
   /* 행성 정보 창에 '생명 시뮬로 가져가기' 버튼 (살아 있는 보통 별의 행성):
      지금 보고 있는 행성과 그 모항성의 값을 생명 진화 시뮬 설정으로 넘기고 life/ 를 연다.
@@ -112,34 +95,6 @@
   }
 })();
 
-/* 카드 대전 게임(../duel/)으로 가는 버튼: 위쪽 메뉴(생명 시뮬 버튼 옆)와 시작 화면 왼쪽 위(생명 시뮬 버튼 아래). 언어를 ?lang= 으로 넘긴다. */
-(function () {
-  'use strict';
-  if (window.claude) return;
-  var EN = function () { return document.documentElement.lang === 'en'; };
-  var st = document.createElement('style');
-  st.textContent = 'a.tb.duelGo{text-decoration:none;color:#ffd08a;border-color:rgba(255,191,94,.55)}a.tb.duelGo:hover{border-color:#ffbf5e}' +
-    '#duelGoHome{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 84px);z-index:71;display:none;' +
-    'padding:8px 13px;border-radius:999px;border:1px solid rgba(255,191,94,.55);background:rgba(20,14,6,.75);color:#ffd08a;' +
-    'font:500 13px/1.2 "IBM Plex Sans KR",system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(8px)}' +
-    '#duelGoHome:hover{border-color:#ffbf5e;background:rgba(36,24,8,.85)}' +
-    'body:has(#home:not([hidden])) #duelGoHome{display:inline-block}';
-  document.head.appendChild(st);
-  var top = document.createElement('a'); top.className = 'tb duelGo';
-  var home = document.createElement('a'); home.id = 'duelGoHome';
-  var bar = document.getElementById('topbtns');
-  if (bar) { var life = bar.querySelector('.lifeGo'); bar.insertBefore(top, life ? life.nextSibling : bar.firstChild); }
-  document.body.appendChild(home);
-  var sync = function () {
-    var en = EN(), href = '../duel/?lang=' + (en ? 'en' : 'ko');
-    top.href = home.href = href;
-    top.textContent = home.textContent = en ? 'Card duel →' : '카드 대전 →';
-    top.title = home.title = en ? 'Cosmic Duel: a card battle game made from this simulation' : '코스믹 듀얼: 이 시뮬을 바탕으로 만든 카드 대전 게임';
-  };
-  sync();
-  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-})();
-
 /* 슈퍼 홈(../, 세 가지 중 하나를 고르는 첫 화면)으로 가는 버튼: 위쪽 메뉴 맨 앞과 시작 화면 왼쪽 위.
    슈퍼 홈에서 ?lang=en 으로 들어오면 시작 화면의 언어도 영어로 맞춘다. */
 (function () {
@@ -165,9 +120,6 @@
     top.href = home.href = '../?lang=' + (en ? 'en' : 'ko');
     top.textContent = home.textContent = en ? '⌂ Home' : '⌂ 홈';
     top.title = home.title = en ? 'Choose between the universe sim, the life sim and the card duel' : '우주 시뮬·생명 진화 시뮬·카드 대전을 고르는 첫 화면으로 이동';
-    var l = document.getElementById('lifeGoHome'), d = document.getElementById('duelGoHome');
-    if (l) l.textContent = en ? 'Life evolution sim →' : '생명 진화 시뮬 →';
-    if (d) { d.textContent = en ? 'Card duel →' : '카드 대전 →'; d.href = '../duel/?lang=' + (en ? 'en' : 'ko'); }
   };
   var body = document.getElementById('homeBody');
   if (body) new MutationObserver(sync).observe(body, { childList: true });

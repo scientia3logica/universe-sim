@@ -93,7 +93,7 @@
     LANG = Q.get('lang') === 'en' ? 'en' : 'ko';
     var st = document.createElement('style');
     st.textContent = '#topbtns [data-panel="xt"],#tbIv,.ivb,#ivp,.shb,#mkGo,#mkPlace,#endAnim,.end3d,#end3dGo,#endRestart,#endLaws,[data-nav="reset"],[data-nav="laws"],[data-nav="now"],' +
-      '.lifeMk,a.lifeGo,#lifeGoHome,a.duelGo,#duelGoHome,a.superGo,#superGoHome,#cmtBtn,#home,#coach,#laws,#modes,#xtScr{display:none!important}' +
+      '.lifeMk,a.superGo,#superGoHome,#cmtBtn,#home,#coach,#laws,#modes,#xtScr{display:none!important}' +
       'body.gvSync #bottom .ctrl{opacity:.5;pointer-events:none}';
     document.head.appendChild(st);
     var pending = [], applying = 0, ended = false, ctlCb = null, lastLocal = 0, idMap = null, mismatch = false;
