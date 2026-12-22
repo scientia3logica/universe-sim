@@ -2897,6 +2897,8 @@ async function deployDomain(p) {
 function domTick() {
   if (!domMode()) return;
   for (const q of [0, 1]) { const d = G.dom[q], me = P(q); if (!d) continue;
+    if (G.turn === d.end + 1) { const od = G.dom[opp(q)], om = P(opp(q)); // 내 영역이 걷히면, 충돌로 상쇄됐던 상대 영역은 효과를 되찾는다
+      if (od && od.nul && G.turn <= od.end) { od.nul = false; log(`${me.name}의 영역이 걷혀 ${om.name}의 영역 「${domArt(od.sci)[0]}」이(가) 효과를 되찾았습니다.`, `${me.name}'s domain has faded, so ${om.name}'s domain "${domArt(od.sci)[1]}" regains its effects.`); banner(tt('영역 회복', 'Domain restored'), domArt(od.sci)[L === 'en' ? 1 : 0]); } }
     if (G.turn === d.end + 1 && !me.sciSeal && me.sci) { me.sciSeal = me.sci; me.sci = null;
       log(`${me.name}의 영역 「${domArt(d.sci)[0]}」이(가) 걷혔습니다. ${me.name}의 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인됩니다.`, `${me.name}'s domain "${domArt(d.sci)[1]}" fades. ${me.name}'s scientist passive and skill are sealed for their next 2 turns.`); }
     if (G.turn >= d.t0 + 7) { if (me.sciSeal) { me.sci = me.sciSeal; me.sciSeal = null; log(`${me.name}의 과학자 봉인이 풀렸습니다.`, `${me.name}'s scientist is no longer sealed.`); } G.dom[q] = null; }
