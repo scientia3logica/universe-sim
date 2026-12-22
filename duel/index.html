@@ -869,6 +869,57 @@ const DOM_ART = {
   diamond: ['총, 균, 쇠', 'Guns, Germs, and Steel', '<path d="M8 30h40l4-4h6v8H20l-6 8H8z"/><circle cx="70" cy="66" r="12"/><path d="M70 50v4M70 78v4M54 66h4M82 66h4M59 55l3 3M78 74l3 3M81 55l-3 3M62 74l-3 3"/><path d="M14 92L40 54M36 52l8 8"/>'],
   kardashev: ['다이슨 구', 'Dyson Sphere', '<circle cx="50" cy="50" r="10" class="f"/><path d="M50 18a32 32 0 0 1 28 16M82 50a32 32 0 0 1-16 28M50 82a32 32 0 0 1-28-16M18 50a32 32 0 0 1 16-28"/><path d="M50 6a44 44 0 0 1 40 26M94 50a44 44 0 0 1-26 40M50 94a44 44 0 0 1-40-26M6 50a44 44 0 0 1 26-40" stroke-dasharray="3 4"/>'],
 };
+// 영역마다 하나씩 붙는 고유 효과. run: 펼칠 때 한 번 / atk·def: 영역 동안 내 개체 / oatk: 영역 동안 상대 개체
+const cel = b => D(b.id).t === 'cel', tOf = b => D(b.id).t;
+const DOM_FX = {
+  galileo: { ko: '내 천체 개체 공격력 +500.', en: 'Your Celestial entities gain 500 ATK.', atk: (p, b) => cel(b) ? 500 : 0 },
+  kepler: { ko: '영역 동안 내 턴마다 내 천체 개체가 한 번 더 공격할 수 있다.', en: 'On each of your turns in the domain, your Celestial entities may attack once more.', turn: p => P(p).B.forEach(b => { if (b && cel(b)) b.xa = Math.max(b.xa || 0, 1); }) },
+  newton: { ko: '상대 개체 공격력 −300 (끌어당기는 중력).', en: 'Enemy entities lose 300 ATK (the pull of gravity).', oatk: () => -300 },
+  hubble: { ko: '펼칠 때 상대 앞면 개체 중 공격력이 가장 높은 1장을 손으로 되돌린다 (우주가 밀어낸다).', en: 'On expansion, return your opponent\'s highest-ATK face-up entity to their hand (the universe pushes it away).',
+    run: async p => { const o = opp(p), x = faceUp(o).sort((a, b) => atkOf(o, b.b) - atkOf(o, a.b))[0]; if (!x) return; P(o).B[x.z] = null; x.b.under.forEach(c => P(o).gy.push(c)); P(o).hand.push({ u: x.b.u, id: x.b.id }); log(`팽창하는 우주: ${NM(x.b.id)}이(가) 손으로 밀려났습니다.`, `Expanding Universe: ${NM(x.b.id)} is pushed back to the hand.`); } },
+  chandra: { ko: '펼칠 때 공격력 2800 이상인 상대 앞면 개체를 모두 파괴한다 (한계를 넘은 별은 무너진다).', en: 'On expansion, destroy every enemy face-up entity with 2800 or more ATK (stars past the limit collapse).',
+    run: async p => { const o = opp(p); for (const x of faceUp(o).filter(x => atkOf(o, x.b) >= 2800)) if (!G.over && P(o).B[x.z] === x.b) { log(`찬드라세카르 한계: ${NM(x.b.id)} 붕괴`, `Chandrasekhar Limit: ${NM(x.b.id)} collapses`); await destroy(o, x.z, 'effect'); } } },
+  rubin: { ko: '내 개체 공격력·수비력 +300 (보이지 않는 헤일로).', en: 'Your entities gain 300 ATK and DEF (an unseen halo).', atk: () => 300, def: () => 300 },
+  hawking: { ko: '펼칠 때 상대 필드의 개체 1장마다 상대에게 400 피해 (호킹 복사).', en: 'On expansion, deal 400 damage per entity on your opponent\'s field (Hawking radiation).',
+    run: async p => { const o = opp(p), n = bodiesOf(o).length; if (n) hurt(o, 400 * n, ['호킹 복사', 'Hawking radiation']); } },
+  darwin: { ko: '내 생명 개체 공격력 +400.', en: 'Your Life entities gain 400 ATK.', atk: (p, b) => tOf(b) === 'life' ? 400 : 0 },
+  mendel: { ko: '펼칠 때 내 필드에서 공격력이 가장 높은 개체를 1장 복제해 손에 넣는다.', en: 'On expansion, add a copy of your highest-ATK entity to your hand.',
+    run: async p => { const x = faceUp(p).sort((a, b) => atkOf(p, b.b) - atkOf(p, a.b))[0]; if (!x) return; P(p).hand.push(mkInst(x.b.id)); log(`완두콩 밭: ${NM(x.b.id)}을(를) 복제해 손에 넣었습니다.`, `Pea Garden: a copy of ${NM(x.b.id)} was added to the hand.`); } },
+  carson: { ko: '상대 생명 개체 공격력 −500.', en: 'Enemy Life entities lose 500 ATK.', oatk: (o, b) => tOf(b) === 'life' ? -500 : 0 },
+  einstein: { ko: '상대 개체의 공격력과 수비력이 뒤바뀐다.', en: 'Enemy entities have their ATK and DEF swapped.' },
+  harari: { ko: '내 문명 개체 공격력 +500.', en: 'Your Civilization entities gain 500 ATK.', atk: (p, b) => tOf(b) === 'civ' ? 500 : 0 },
+  mead: { ko: '펼칠 때 LP 1500 회복.', en: 'On expansion, gain 1500 LP.', run: async p => heal(p, 1500) },
+  leakey: { ko: '펼칠 때 버림 더미에서 공격력이 가장 높은 생명 개체 1장을 불러낸다.', en: 'On expansion, summon the highest-ATK Life entity from your discard pile.',
+    run: async p => callOut(p, 'gy', id => D(id).t === 'life', tt('인류의 요람', 'Cradle of Humankind')) },
+  sagan: { ko: '영역 동안 내가 받는 피해가 절반이 된다.', en: 'While the domain lasts, damage you take is halved.' },
+  avogadro: { ko: '펼칠 때 카드 2장을 뽑는다.', en: 'On expansion, draw 2 cards.', run: async p => draw(p, 2) },
+  boyle: { ko: '내 수비 표시 개체 수비력 +800.', en: 'Your Defense-position entities gain 800 DEF.', def: (p, b) => b.pos === 'def' ? 800 : 0 },
+  charles: { ko: '내 원자·분자 개체 공격력 +600.', en: 'Your Atom/Molecule entities gain 600 ATK.', atk: (p, b) => tOf(b) === 'mol' ? 600 : 0 },
+  pauling: { ko: '내 개체 수비력 +500 (수소 결합).', en: 'Your entities gain 500 DEF (hydrogen bonds).', def: () => 500 },
+  lavoisier: { ko: '펼칠 때 내 버림 더미 카드 1장마다 LP 200 회복 (질량은 사라지지 않는다).', en: 'On expansion, gain 200 LP per card in your discard pile (mass is never lost).', run: async p => heal(p, 200 * P(p).gy.length) },
+  franklin: { ko: '펼칠 때 상대의 뒷면 법칙·사건 카드 1장을 파괴한다.', en: 'On expansion, destroy 1 of your opponent\'s face-down Law/Event cards.', run: async p => { zapSet(opp(p), tt('사진 51', 'Photo 51')); } },
+  oparin: { ko: '펼칠 때 덱에서 레벨 3 이하 생명 개체 1장(공격력 최고)을 불러낸다.', en: 'On expansion, summon the highest-ATK Level 3 or lower Life entity from your deck.',
+    run: async p => callOut(p, 'deck', id => D(id).t === 'life' && D(id).lv <= 3, tt('원시 수프', 'Primordial Soup')) },
+  mendeleev: { ko: '펼칠 때 덱에서 공격력이 가장 높은 원자·분자 카드 1장을 손에 넣는다.', en: 'On expansion, add the highest-ATK Atom/Molecule card from your deck to your hand.',
+    run: async p => { takeBest(p, 'deck', id => D(id).t === 'mol', tt('주기율의 성전', 'Temple of Periods')); } },
+  miller: { ko: '펼칠 때 상대 앞면 개체 모두 공격력 −300 (영구).', en: 'On expansion, all enemy face-up entities permanently lose 300 ATK.',
+    run: async p => { const o = opp(p); faceUp(o).forEach(x => { x.b.ba = (x.b.ba || 0) - 300; floatAt(slotEl(o, 'B', x.z), '−300', 'dmg'); }); } },
+  payne: { ko: '내 별 개체 공격력 +500.', en: 'Your star entities gain 500 ATK.', atk: (p, b) => isStar(b.id) ? 500 : 0 },
+  leavitt: { ko: '펼칠 때 상대 앞면 개체 중 레벨이 가장 높은 1장의 공격력 −1000 (영구).', en: 'On expansion, the highest-Level enemy face-up entity permanently loses 1000 ATK.',
+    run: async p => { const o = opp(p), x = faceUp(o).sort((a, b) => D(b.b.id).lv - D(a.b.id).lv)[0]; if (!x) return; x.b.ba = (x.b.ba || 0) - 1000; floatAt(slotEl(o, 'B', x.z), '−1000', 'dmg'); log(`표준 촛불의 회랑: ${NM(x.b.id)} 공격력 −1000`, `Hall of Candles: ${NM(x.b.id)} −1000 ATK`); } },
+  margulis: { ko: '내 개체 공격력 +200 × (내 다른 개체 수).', en: 'Your entities gain 200 ATK for each other entity you control.', atk: p => 200 * Math.max(0, bodiesOf(p).length - 1) },
+  goodall: { ko: '내 생명 개체 수비력 +600.', en: 'Your Life entities gain 600 DEF.', def: (p, b) => tOf(b) === 'life' ? 600 : 0 },
+  diamond: { ko: '펼칠 때 레벨 3 이하인 상대 앞면 생명 개체를 모두 파괴한다 (균).', en: 'On expansion, destroy every enemy face-up Life entity of Level 3 or lower (germs).',
+    run: async p => { const o = opp(p); for (const x of faceUp(o).filter(x => D(x.b.id).t === 'life' && D(x.b.id).lv <= 3)) if (!G.over && P(o).B[x.z] === x.b) await destroy(o, x.z, 'effect'); } },
+  kardashev: { ko: '펼칠 때 내 앞면 별 개체 1장마다 상대에게 600 피해 (다이슨 구).', en: 'On expansion, deal 600 damage per face-up star entity you control (Dyson sphere).',
+    run: async p => { const n = faceUp(p).filter(x => isStar(x.b.id)).length; if (n) hurt(opp(p), 600 * n, ['다이슨 구', 'Dyson Sphere']); } },
+};
+const domSci = q => domOn(q) ? G.dom[q].sci : null;
+// 영역이 개체 수치에 주는 변화 (상대 영역의 약화 포함)
+function domStat(p, b, k) { if (!domMode() || !G.dom) return 0; let v = 0;
+  const a = DOM_FX[domSci(p)], z = DOM_FX[domSci(opp(p))];
+  if (a && a[k]) v += a[k](p, b); if (z && z['o' + k]) v += z['o' + k](p, b); return v; }
+const domSwap = p => domSci(opp(p)) === 'einstein';
 const domArt = id => DOM_ART[id] || ['과학의 영역', 'Domain of Science', '<circle cx="50" cy="50" r="30"/>'];
 // 영역 그림: 큰 상징 하나 + 같은 상징의 작은 무늬. 펼친 쪽(아래/위) 끝에서 원형으로 퍼진다
 function domSVG(id, k) {
@@ -2634,7 +2685,7 @@ function atkOf(p, b) { const a = atkRaw(p, b); return P(p).sci === 'yisunsin' ? 
 // 충무공(이순신): 공격력과 수비력 중 높은 쪽으로 싸운다
 function defOf(p, b) { const d = defRaw(p, b); return P(p).sci === 'yisunsin' ? Math.max(d, atkRaw(p, b)) : d; }
 function atkRaw(p, b) {
-  const c = D(b.id), bs = baseAD(b); let v = (b.res >= G.turn ? Math.max(...bs) : b.swap ? bs[1] : bs[0]) + (b.ba || 0) + (b.ta || 0) - 500 * (b.rush || 0);
+  const c = D(b.id), bs = baseAD(b); let v = (b.res >= G.turn ? Math.max(...bs) : !!b.swap !== domSwap(p) ? bs[1] : bs[0]) + (b.ba || 0) + (b.ta || 0) - 500 * (b.rush || 0);
   if (b.lead >= G.turn) v += b.leadV || 0;
   const E = curEra(); if (E && E.atk) v += E.atk(c);
   if (c.t === 'life') v += 300 * countUp(p, 'sun', 1);
@@ -2661,10 +2712,11 @@ function atkRaw(p, b) {
   if (b.su >= G.turn) v += b.sa || 0;
   { const h = P(p).sci; if (h === 'galileo' && c.t === 'cel') v += 200; else if (h === 'kardashev' && c.t === 'civ') v += 300 + (faceUp(p).some(x => isStar(x.b.id)) ? 300 : 0); else if (h === 'hawking' && COMPACT.includes(b.id)) v += 200; else if (h === 'darwin' && b.under && b.under.length) v += 300; else if (h === 'harari' && c.t === 'civ') v += 200; else if (h === 'mendel') v += (c.lv <= 4 ? 200 : 0) + (countUp(p, b.id) >= 2 ? 300 : 0); else if (h === 'carson' && c.t === 'life') v += 200; else if (h === 'sagan' && (c.t === 'cel' || c.t === 'life') && sagUp(p)) v += 200; else if (h === 'newton' && b.pos === 'atk') v += 100; else if (h === 'payne' && isStar(b.id)) v += 200; else if (h === 'charles' && c.t === 'mol') v += 300; else if (h === 'pauling' && faceUp(p).filter(x => D(x.b.id).t === 'mol').length >= 2) v += 200; else if (h === 'mendeleev' && c.t === 'mol') v += 300; else if (h === 'goodall' && GOOD.includes(b.id)) v += 400; }
   if (lawUp(opp(p), 'hubble')) v -= 300;
+  v += domStat(p, b, 'atk');
   return Math.max(0, v);
 }
 function defRaw(p, b) {
-  const c = D(b.id), bs = baseAD(b); let v = (b.res >= G.turn ? Math.max(...bs) : b.swap ? bs[0] : bs[1]) + (b.bd || 0) - 300 * (b.rush || 0);
+  const c = D(b.id), bs = baseAD(b); let v = (b.res >= G.turn ? Math.max(...bs) : !!b.swap !== domSwap(p) ? bs[0] : bs[1]) + (b.bd || 0) - 300 * (b.rush || 0);
   if (b.lead >= G.turn) v += b.leadV || 0;
   { const E = curEra(); if (E && E.def) v += E.def(c); }
   if (c.t === 'life') v += 300 * countUp(p, 'coral') + 300 * countUp(p, 'water');
@@ -2676,6 +2728,7 @@ function defRaw(p, b) {
   if (lawUp(p, 'dark')) v += 300;
   if (c.t === 'cel' && lawUp(p, 'strong')) v += 500;
   { const h = P(p).sci; if (h === 'kepler' && c.t === 'cel') v += 400; else if (h === 'leakey' && (c.t === 'life' || c.t === 'civ') && b.under && b.under.length) v += 400; else if (h === 'mendeleev' && c.t === 'mol') v += 300; else if (h === 'boyle' && b.pos === 'def') v += 300; else if (h === 'margulis' && c.t === 'life' && faceUp(p).filter(x => D(x.b.id).t === 'life').length >= 2) v += 300; }
+  v += domStat(p, b, 'def');
   return Math.max(0, v);
 }
 const valueOf = (p, b) => b.down ? 1500 : atkOf(p, b) + defOf(p, b) * .4 + D(b.id).lv * 120 + (b.under ? b.under.length * 250 : 0);
@@ -2708,7 +2761,7 @@ const BATTLE_WHY = ['전투', '반동', '관통', '직접 공격', '작용 반�
 function hurt(p, n, why) {
   if (G.over || n <= 0) return;
   if (why && BATTLE_WHY.includes(why[0]) && countUp(p, 'water')) { const cut = Math.min(n, 300 * countUp(p, 'water')); n -= cut; floatAt(lpEl(p), tt('열 완충 −', 'Buffer −') + cut, 'info'); if (n <= 0) return; }
-  if (P(p).dot) n = Math.ceil(n / 2);
+  if (P(p).dot || domSci(p) === 'sagan') n = Math.ceil(n / 2);
   n = Math.round(n); P(p).lp = Math.max(0, P(p).lp - n); G.stats.dmg[opp(p)] += n;
   floatAt(lpEl(p), '−' + n, 'dmg');
   if (why) log(`${P(p).name}: ${n} 피해 (${why[0]})`, `${P(p).name}: ${n} damage (${why[1]})`);
@@ -2719,7 +2772,7 @@ function heal(p, n) { if (G.over || n <= 0) return; P(p).lp += n; floatAt(lpEl(p
 /* ───────── 영역전개 모드 ─────────
    · 과학자는 7턴(전체 턴 수)에 한 번 영역을 펼칠 수 있다. 영역은 내 다음 턴이 끝날 때까지 이어진다.
    · 영역이 걷힌 뒤 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인된다.
-   · 영역 효과: ① 상대는 스킬을 쓸 수 없고, 이미 이어지던 상대 스킬 효과는 취소 ② 내 개체는 공격력의 75%로 LP를 직접 공격할 수 있다 ③ 상대 뒷면 개체가 앞면으로 보인다
+   · 영역 효과: ① 상대는 스킬을 쓸 수 없고, 이미 이어지던 상대 스킬 효과는 취소 ② 상대 뒷면 개체·법칙·사건 카드가 앞면으로 보인다 ③ 과학자별 고유 효과(DOM_FX)
    · 상대 영역이 펼쳐진 동안 내가 영역을 펼치면 LP 2000을 내고, 두 영역의 효과가 모두 사라진다(걷히는 시점은 그대로). */
 const domOn = q => domMode() && !!G.dom[q] && !G.dom[q].nul && G.turn <= G.dom[q].end;
 const domUp = q => domMode() && !!G.dom[q] && G.turn <= G.dom[q].end; // 상쇄됐어도 그림은 남는다
@@ -2778,12 +2831,14 @@ async function deployDomain(p) {
   } else {
     log(`영역전개! ${me.name}: ${h.ko[0]}의 「${an[0]}」 (내 다음 턴이 끝날 때까지)`, `Domain Expansion! ${me.name}: ${h.en[0]}'s "${an[1]}" (until the end of their next turn)`);
     domCancel(o); render(); banner(tt('영역전개', 'Domain Expansion'), `${h[L][0]} · ${an[L === 'en' ? 1 : 0]}`);
+    const fx = DOM_FX[me.sci]; if (fx) { log(`「${an[0]}」 고유 효과: ${fx.ko}`, `"${an[1]}" effect: ${fx.en}`); await wait(700); if (fx.run && !G.over) await fx.run(p); if (fx.turn) fx.turn(p); }
   }
   await wait(1100); render();
 }
 // 턴이 시작될 때: 끝난 영역을 걷고 봉인을 건다 / 봉인이 끝나면 과학자를 되돌린다
 function domTick() {
   if (!domMode()) return;
+  { const fx = DOM_FX[domSci(G.cur)]; if (fx && fx.turn) fx.turn(G.cur); }
   for (const q of [0, 1]) { const d = G.dom[q], me = P(q); if (!d) continue;
     if (G.turn === d.end + 1 && !me.sciSeal && me.sci) { me.sciSeal = me.sci; me.sci = null;
       log(`${me.name}의 영역 「${domArt(d.sci)[0]}」이(가) 걷혔습니다. ${me.name}의 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인됩니다.`, `${me.name}'s domain "${domArt(d.sci)[1]}" fades. ${me.name}'s scientist passive and skill are sealed for their next 2 turns.`); }
@@ -2798,7 +2853,7 @@ function showDom(p) {
     : domClash(p) ? tt('상대 영역이 펼쳐져 있습니다. 지금 펼치면 LP 2000을 내고 두 영역의 효과가 모두 사라집니다.', 'Your opponent\'s domain is up. Expanding now costs 2000 LP and cancels both domains\' effects.')
     : tt('영역을 펼칠 수 있습니다 (자기 턴).', 'Ready to expand (on your turn).');
   openDlg(`<h2>${tt('영역전개', 'Domain Expansion')} · ${esc(an[L === 'en' ? 1 : 0])}</h2><p style="color:var(--muted);font-size:13px;margin-top:-4px">${esc(me.name)}${id ? ' · ' + esc(SCI_BY[id][L][0]) : ''}</p>
-    <ul style="line-height:1.6;padding-left:1.2em;margin:8px 0"><li>${tt('상대 과학자는 내 영역에서 스킬을 쓸 수 없고, 이어지던 상대 스킬 효과는 취소됩니다.', 'Your opponent cannot use skills in your domain, and their ongoing skill effects are cancelled.')}</li><li>${tt('내 개체는 공격력의 75%로 LP를 직접 공격할 수 있습니다.', 'Your entities can attack LP directly for 75% of their ATK.')}</li><li>${tt('상대의 뒷면 개체가 잠시 앞면으로 보입니다.', 'Your opponent\'s face-down entities are shown face-up.')}</li></ul>
+    <ul style="line-height:1.6;padding-left:1.2em;margin:8px 0"><li>${tt('상대 과학자는 내 영역에서 스킬을 쓸 수 없고, 이어지던 상대 스킬 효과는 취소됩니다.', 'Your opponent cannot use skills in your domain, and their ongoing skill effects are cancelled.')}</li><li>${tt('상대의 뒷면 개체와 뒷면 법칙·사건(함정) 카드가 잠시 앞면으로 보입니다.', 'Your opponent\'s face-down entities and face-down Law/Event (trap) cards are shown face-up.')}</li>${DOM_FX[id] ? `<li><b>${tt('고유 효과', 'Signature effect')}</b>: ${esc(DOM_FX[id][L === 'en' ? 'en' : 'ko'])}</li>` : ''}</ul>
     <p style="font-size:13px;color:var(--muted)">${tt('영역은 내 다음 턴이 끝날 때까지 이어지고, 걷힌 뒤 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인됩니다. 7턴에 한 번 펼칠 수 있습니다.', 'A domain lasts until the end of your next turn; after it fades, your scientist\'s passive and skill are sealed for your next 2 turns. Once every 7 turns.')}</p>
     <div class="mods">${st}</div><div class="acts">${can ? `<button class="btn pri" data-dx>${domClash(p) ? tt('영역전개 (LP 2000 · 충돌)', 'Expand (2000 LP · clash)') : tt('영역전개', 'Expand domain')}</button>` : ''}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
   const b = $('dlg').querySelector('[data-dx]'); if (b) b.onclick = () => act(['dom', p]);
@@ -2807,8 +2862,7 @@ async function aiDomain(p) {
   if (!domReady(p) || G.over) return;
   const o = opp(p), me = P(p);
   if (domClash(p)) { if (me.lp > 5000 && P(o).lp > 2000) { await deployDomain(p); await wait(400); } return; }
-  const pot = bodiesOf(p).filter(x => canAttack(p, x.z)).reduce((s, x) => s + atkOf(p, x.b) * .75, 0);
-  if (pot >= 1200 || (P(o).cd <= 1 && P(o).sci) || bodiesOf(o).some(x => x.b.down)) { await deployDomain(p); await wait(400); }
+  if (bodiesOf(p).length || bodiesOf(o).length || (P(o).cd <= 1 && P(o).sci)) { await deployDomain(p); await wait(400); }
 }
 // 난중일기 모드: LP가 상대보다 10000 이상 뒤진 쪽의 과학자가 이순신으로 바뀌고, 차이가 10000 미만으로 줄면 원래 과학자로 돌아온다.
 // 두 과학자의 쿨타임은 따로 기억한다 (이순신의 스킬은 한 판에 사실상 한 번)
@@ -3372,7 +3426,6 @@ function directMode(p, z) { // 0 불가, 1 전부, .5 절반
   const b = P(p).B[z], o = opp(p);
   if (!bodiesOf(o).length) return 1;
   if (hasFx(b, 'ftl') || b.dir) return 1;
-  if (domOn(p)) return .75; // 영역 안: 공격력의 75%로 직접 공격
   if (hasFx(b, 'comet') || hasFx(b, 'bird') || b.dirH || hasUp(p, 'wormhole')) return .5;
   return 0;
 }
@@ -3785,7 +3838,7 @@ async function aiTurn(p) {
       }
       if (hasFx(b, 'space') && terraReady(b) && dm === 0) { const tf = terraTargets(p).map(t => ({ t, g: terraGain(p, t[0], P(t[0]).B[t[2]]) })).sort((x, y) => y.g - x.g)[0]; if (tf && tf.g >= 600 && (!plan || tf.g > plan.g * .8)) { await terra(p, z, tf.t[0], tf.t[2]); did = true; await step(); continue; } }
       if (hasFx(b, 'pulsar') && !plan && dm === 0) { await pulse(p, z); did = true; await step(); continue; }
-      if (dm > 0 && (!plan || A * dm >= P(o).lp || (dm === .75 && A * dm >= plan.g * .9))) { await attack(p, z, -1); did = true; await step(); continue; }
+      if (dm > 0 && (!plan || A * dm >= P(o).lp)) { await attack(p, z, -1); did = true; await step(); continue; }
       if (plan) { await attack(p, z, plan.t); did = true; await step(); continue; }
     }
     if (!did) break;
@@ -4071,7 +4124,7 @@ function sideHTML(p, top) {
   const info = `<div class="info"><span class="nm">${esc(me.name)}${G.cur === p ? ' ◀' : ''}</span>${sciB}${domB}<div class="lp" data-lp="${p}"><i style="width:${lpPct}%"></i><b>LP ${me.lp}</b></div>
     <span class="cnt">${mine && !hide ? `<button type="button" data-deck="${p}" title="${tt('남은 덱 보기', 'See your remaining deck')}">${tt('덱', 'Deck')} ${me.deck.length}</button>` : `${tt('덱', 'Deck')} ${me.deck.length}`} · ${tt('손', 'Hand')} ${me.hand.length} · <button type="button" data-gy="${p}">${tt('버림', 'Discard')} ${me.gy.length}</button></span></div>`;
   const brow = `<div class="row brow">${me.B.map((b, z) => `<div class="slot" data-s="${p}" data-k="B" data-z="${z}">${b ? bodyHTML(p, b, z, mine) : ''}</div>`).join('')}</div>`;
-  const srow = `<div class="row srow">${me.S.map((s, z) => `<div class="slot" data-s="${p}" data-k="S" data-z="${z}">${s ? (s.down ? cardHTML(s.id, { back: true, attr: 'title="' + tt('뒷면 카드', 'Face-down card') + '"' }) : cardHTML(s.id)) : ''}</div>`).join('')}</div>`;
+  const srow = `<div class="row srow">${me.S.map((s, z) => `<div class="slot" data-s="${p}" data-k="S" data-z="${z}">${s ? (s.down && !mine && domOn(opp(p)) ? cardHTML(s.id, { cls: 'dmsee', attr: 'title="' + tt('영역: 뒷면 카드가 보입니다', 'Domain: face-down card revealed') + '"' }) : s.down ? cardHTML(s.id, { back: true, attr: 'title="' + tt('뒷면 카드', 'Face-down card') + '"' }) : cardHTML(s.id)) : ''}</div>`).join('')}</div>`;
   const fr = Math.min(me.fresh || 0, me.hand.length), f0 = me.hand.length - fr;
   if (top) return info + `<div class="ohand">${me.hand.map((_, i) => i >= f0 ? `<i class="drawn" style="animation-delay:${(i - f0) * 90}ms"></i>` : '<i></i>').join('')}</div>` + srow + brow;
   const myTurn = G.cur === p && !G.busy && !G.over && !ctrl(p);
@@ -4690,7 +4743,7 @@ function pickMode(go, onCancel) {
   openDlg(`<h2 style="font-size:24px">${tt('모드 선택', 'Choose a mode')}</h2><div class="modes">
     <button type="button" class="mb" data-gm="std" style="--sc:#7ab8ff"><b>${tt('기본 대전', 'Standard')}</b><small>${tt('고른 과학자 그대로 끝까지 싸웁니다.', 'Fight to the end with the scientists you chose.')}</small></button>
     <button type="button" class="mb" data-gm="nanjung" style="--sc:#ff7a68"><b>${tt('난중일기', 'Nanjung Ilgi')}</b><small>${tt('LP가 상대보다 10000 이상 뒤지면 과학자가 이순신으로 바뀌고, 차이가 10000 미만이 되면 원래대로 돌아옵니다. 승리·패배 문구는 모두 『난중일기』의 대목입니다.', 'Fall 10000 LP behind and your scientist becomes Yi Sun-sin until the gap closes below 10000. Every victory and defeat line comes from his War Diary.')}</small></button>
-    <button type="button" class="mb" data-gm="domain" style="--sc:#c79bff"><b>${tt('영역전개', 'Domain Expansion')}</b><small>${tt('7턴에 한 번, 과학자가 자기 업적을 담은 영역을 펼칩니다. 영역 안에서는 상대가 스킬을 못 쓰고, 내 개체는 공격력 75%로 직접 공격하며, 상대 뒷면 개체가 보입니다. 영역이 걷히면 내 턴 2번 동안 과학자가 봉인됩니다.', 'Once every 7 turns your scientist expands a domain drawn from their life\'s work. Inside it your opponent cannot use skills, your entities attack LP directly for 75% ATK, and their face-down entities are revealed. Afterwards your scientist is sealed for 2 of your turns.')}</small></button>
+    <button type="button" class="mb" data-gm="domain" style="--sc:#c79bff"><b>${tt('영역전개', 'Domain Expansion')}</b><small>${tt('7턴에 한 번, 과학자가 자기 업적을 담은 영역을 펼칩니다. 영역 안에서는 상대가 스킬을 못 쓰고, 상대 뒷면 카드(개체·함정)가 보이며, 과학자마다 고유 효과가 하나씩 붙습니다. 영역이 걷히면 내 턴 2번 동안 과학자가 봉인됩니다.', 'Once every 7 turns your scientist expands a domain drawn from their life\'s work. Inside it your opponent cannot use skills, their face-down cards (entities and traps) are revealed, and each domain adds its own signature effect. Afterwards your scientist is sealed for 2 of your turns.')}</small></button>
     </div><div class="acts"><button class="btn" data-cx>${tt('취소', 'Cancel')}</button></div>`);
   $('dlg').querySelectorAll('[data-gm]').forEach(b => b.onclick = () => go(b.dataset.gm));
   $('dlg').querySelector('[data-cx]').onclick = () => { closeDlg(); if (onCancel) onCancel(); };
