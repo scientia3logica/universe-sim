@@ -516,7 +516,7 @@ function buildSimUI(){
  $('bCol').onclick=()=>{colorMode=colorMode==='troph'?'species':'troph';buildSimUI();};
  $('mlegend').innerHTML=(colorMode==='troph'?'<span><i style="background:rgb(60,220,90)"></i>광합성</span><span><i style="background:rgb(255,150,40)"></i>화학합성</span><span><i style="background:rgb(240,70,120)"></i>섭취·포식</span>':'<span>점 색 = 종(가까운 친척일수록 비슷한 색)</span>')+'<span>점 크기 = 몸 크기 · 지도를 누르면 그곳 정보</span>'+(hiSp>=0?`<button class="chip" id="bUnhi" style="min-height:30px;padding:3px 10px">강조 해제</button>`:'');
  const u=$('bUnhi');if(u)u.onclick=()=>{hiSp=-1;buildSimUI();};
- const TABS=[['species','종'],['fav','즐겨찾기'],['tree','계통수'],['charts','기록'],['eco','생태계'],['events','사건'],['civ','문명'],['goals','목표'],['planet','행성·항성'],['act','개입'],['about','원리']];
+ const TABS=[['species','종'],['fav','즐겨찾기'],['tree','계통수'],['charts','기록'],['eco','생태계'],['fb','피드백'],['events','사건'],['civ','문명'],['goals','목표'],['planet','행성·항성'],['act','개입'],['about','원리']];
  $('tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab${k===tab?' on':''}" role="tab" aria-selected="${k===tab}" data-tab="${k}">${n}</button>`).join('');
  $('tabs').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
  $('speed').value=speedIdx;updSpd();renderHUD();renderPanel(true);
@@ -660,6 +660,7 @@ function renderPanel(force){
  else if(tab==='tree'){if(force||running)paneTree(P,force);}
  else if(tab==='charts'){if(force||running)paneCharts(P,force);}
  else if(tab==='eco'){if(force||running)paneEco(P,force);}
+ else if(tab==='fb'){if(window.EVO_FB&&(force||running))EVO_FB.pane(P,force);}
  else if(tab==='events')paneEvents(P);
  else if(tab==='planet')panePlanet(P,force);
  else if(tab==='act'){if(force)paneAct(P);else updSelList();}
@@ -835,11 +836,9 @@ function corr(a,b){let n=0,sa=0,sb=0;for(let i=0;i<a.length;i++)if(Number.isFini
 const TLN=['','생산자','1차 소비자','2차 소비자','3차 소비자','4차 이상'];
 let pyrMode='bio';try{if(localStorage.getItem('evo-pyr')==='flw')pyrMode='flw';}catch(_){} // 피라미드는 한 번에 하나만 보여 줍니다
 function paneEco(P,force){const e=S.eco;
- if(!e||!e.S){P.innerHTML='<p class="note">아직 분석할 생태계가 없습니다. 잠시 진행한 뒤 다시 보세요.</p>';if(e&&e.links&&S.tip&&S.tip.hot){P.insertAdjacentHTML('beforeend','<h4>티핑포인트</h4><div id="ecoTip"></div><div id="ecoBal" hidden></div>');balTip();}return;}
+ if(!e||!e.S){P.innerHTML='<p class="note">아직 분석할 생태계가 없습니다. 잠시 진행한 뒤 다시 보세요.</p>';return;}
  if(force||!$('cvWeb')){
   P.innerHTML=`<div class="ecok" id="ecoK"></div>
-  <details class="fbk" data-fb="tip" open><summary>티핑포인트 — 양의 되먹임</summary><p class="note" style="margin-top:0">문턱을 넘으면 변화가 스스로를 키워 다른 상태로 굴러떨어집니다. 되돌아오려면 넘어간 문턱보다 훨씬 좋은 조건이 필요합니다(이력 현상). 그림의 점이 지금 위치입니다.</p><div id="ecoTip"></div></details>
-  <details class="fbk" data-fb="bal" open><summary>스스로 균형 잡기 — 음의 되먹임</summary><p class="note" style="margin-top:0">한쪽으로 치우치면 거꾸로 밀어내는 고리입니다. 생태계가 출렁여도 원래 상태로 돌아오게 합니다.</p><div id="ecoBal"></div></details>
   <h4>먹이 그물</h4><p class="note" style="margin-top:0">위로 갈수록 높은 영양 단계 · 원 크기 = 생물량 · 선 굵기 = 최근에 실제로 먹은 양(아래 종 → 위 종). 원을 누르면 종 정보(이름은 큰 종·핵심종만 표시).</p>
   <div class="fig" style="aspect-ratio:4/3;max-height:480px"><canvas id="cvWeb"></canvas></div><div class="ecoleg">${Object.entries(E.ROLES).map(([k,[n,c]])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i class="key"></i>핵심종</span></div>
   <h4>생태 피라미드</h4><div class="seg" id="pyrMode" role="group" aria-label="생태 피라미드" style="margin:0 0 8px">${[['bio','생물량','지금 살아 있는 양'],['flw','에너지','최근에 흐른 양']].map(([m,n,d])=>`<button type="button" data-m="${m}">${n} <small>${d}</small></button>`).join('')}</div><div data-pyr="bio" id="ecoPyr"></div>
@@ -854,17 +853,13 @@ function paneEco(P,force){const e=S.eco;
   <p><b>균등도 J</b> = H / ln S. 1에 가까우면 모든 종이 비슷하게 흔하고, 0에 가까우면 한두 종이 독차지합니다.</p>
   <p><b>먹이 관계 밀도</b> — 종 하나가 평균 몇 개의 먹이 관계로 이어져 있는지. 촘촘할수록 한 먹이가 사라져도 다른 먹이로 버틸 수 있습니다.</p>
   <p><b>핵심종</b> — 생물량은 적은데 먹이 관계로 많은 종과 이어진 종. 사라지면 몸집에 비해 훨씬 큰 연쇄 반응이 일어납니다(예: 해달이 사라지면 성게가 늘고 다시마 숲이 무너집니다).</p>
-  <p><b>음의 되먹임과 양의 되먹임</b> — 온도조절기처럼 "너무 뜨거우면 끕니다"는 고리가 음의 되먹임(균형), 마이크 하울링처럼 "커질수록 더 커집니다"는 고리가 양의 되먹임(티핑)입니다. 실제 생태계는 둘이 함께 작동합니다.</p>
-  <p><b>이력 현상</b> — 상태가 지금 조건뿐 아니라 지나온 길에도 달려 있는 현상. 그림에서 위쪽 길(좋은 상태)은 오른쪽 문턱에서 끊기고, 아래쪽 길(나쁜 상태)은 왼쪽 문턱까지 이어집니다. 그래서 같은 조건이라도 어느 길에 있느냐에 따라 상태가 다르고, 한 번 떨어지면 조건을 문턱 조금 아래로 되돌리는 것만으로는 회복되지 않습니다.</p>
   <p><b>생태계 안정성</b> — 같은 일을 하는 종이 여럿일수록(기능 중복성), 종들이 고르게 퍼질수록, 먹이 관계가 촘촘할수록 높게 매긴 점수입니다. 높을수록 사건이 닥쳐도 생태계 기능(생산·분해·포식)이 유지될 가능성이 큽니다.</p></div></details>`;
-  {let fo={};try{fo=JSON.parse(localStorage.getItem('evo-fb')||'{}')||{};}catch(_){}P.querySelectorAll('details.fbk').forEach(d=>{if(fo[d.dataset.fb]===0)d.open=false;d.ontoggle=()=>{fo[d.dataset.fb]=d.open?1:0;try{localStorage.setItem('evo-fb',JSON.stringify(fo));}catch(_){}if(d.open)balTip();};});}
   {const show=()=>{P.querySelectorAll('#pyrMode button').forEach(x=>{const on=x.dataset.m===pyrMode;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);});P.querySelectorAll('[data-pyr]').forEach(x=>{x.hidden=x.dataset.pyr!==pyrMode;});};
    P.querySelectorAll('#pyrMode button').forEach(x=>{x.onclick=()=>{pyrMode=x.dataset.m;try{localStorage.setItem('evo-pyr',pyrMode);}catch(_){}show();};});show();}
   const cv=$('cvWeb');cv.onclick=ev=>{const r=cv.getBoundingClientRect();const x=ev.clientX-r.left,y=ev.clientY-r.top;let best=null,bd=1e9;for(const nd of webNodes){const d=Math.hypot(nd.x-x,nd.y-y);if(d<Math.max(16,nd.r+6)&&d<bd){bd=d;best=nd;}}if(best)showSpecies(best.id);};}
  const st=e.stab,grade=st>0.75?['매우 안정','#4fe3b0']:st>0.55?['안정','#9ff0c8']:st>0.35?['보통','#ffd27a']:st>0.18?['불안정','#ffb36b']:['매우 불안정','#ff7a6b'];
  $('ecoK').innerHTML=[['생태계 안정성',`<b style="color:${grade[1]}">${Math.round(st*100)}점</b> <small>${grade[0]}</small>`,st],['다양성 H',`<b>${fx(e.H,2)}</b> <small>실효 ${fx(Math.exp(e.H),0)}종</small>`,Math.min(1,e.H/4.5)],['균등도',`<b>${Math.round(e.J*100)}%</b>`,e.J],['먹이사슬 길이',`<b>${fx(e.xTL,1)}</b> <small>단계</small>`,Math.min(1,(e.xTL-1)/3.5)],['먹이 관계 밀도',`<b>${fx(e.conn,1)}</b> <small>종당</small>`,Math.min(1,e.conn/4)],['평균 영양 단계',`<b>${fx(e.mTL,2)}</b>`,Math.min(1,(e.mTL-1)/2)]].map(([t,v,f])=>`<div class="ek"><small>${t}</small><div>${v}</div><div class="bar"><b style="width:${Math.round(clamp(f,0,1)*100)}%"></b></div></div>`).join('');
  drawWeb(e);
- balTip();
  // 피라미드: 소수 영양 단계는 위아래 정수 단계로 나눠 담습니다
  const lv=[0,0,0,0,0,0];let mix=0;for(const m of e.list){if(m.wH>0.2&&m.wH<0.8){mix+=m.bio;continue;}const t=clamp(m.TL,1,5),f=Math.floor(t),w=t-f;lv[f]+=m.bio*(1-w);if(f<5)lv[f+1]+=m.bio*w;}
  const PC=['','#7ddc6a','#6cc6ff','#c9a7ff','#ff6b8a','#ff6b8a'],pct=f=>f<0.001&&f>0?'<0.1':fx(f*100,f<0.1?1:0),bar=(l,c,v,mx,f)=>`<div class="pyr"><span class="pl">${l}</span><div class="pb"><b style="width:${v>0?Math.max(0.6,v/mx*100):0}%;background:${c}"></b></div><span class="pv">${pct(f)}%</span></div>`;
@@ -892,54 +887,6 @@ function ecoDiag(e){const d=[];const top=e.list.slice().sort((a,b)=>b.bio-a.bio)
  if(e.hab.land<0.01&&S.oceanFrac<0.97)d.push(['warn','아직 육지가 거의 비어 있습니다. 육지에 오르려면 서식지·건조 내성·자외선 저항이 필요합니다.']);
  const T=S.tip;if(T.cold&&T.cold.on)d.push(['bad','행성이 눈덩이 상태입니다. 바다가 얼음에 덮여 빛이 닿지 않아 생물 대부분이 살 곳을 잃었습니다.']);if(T.hot&&T.hot.on)d.push(['bad','폭주 온실로 바다가 사라졌습니다. 되돌릴 수 없습니다.']);if(T.eux.on)d.push(['bad','바다가 황화 상태입니다. 산소가 필요한 바다 생물이 크게 고통받고, 황화수소가 땅 위 생물에게도 번집니다.']);if(T.col.on)d.push(['bad','생태계가 붕괴 상태입니다. 영양분 순환이 끊겨 생산력이 20% 줄어 있습니다.']);if(T.soil.state==='desert')d.push(['bad','육지가 사막화되었습니다. 흙이 사라져 식물이 절반의 힘밖에 못 냅니다.']);
  if(!d.length)d.push(['good','뚜렷한 약점이 보이지 않습니다.']);return d;}
-function balTip(){const g=S.reg,T=S.tip,e=S.eco,rk=E.tipRisk(S);const top=e.list.slice().sort((a,b)=>b.n-a.n)[0];const shTop=top?top.n/Math.max(1,S.agents.length):0;
- const hasPred=e.links.length>0;
- const B=[['포식–피식 조절',hasPred?Math.min(1,g.refuge*1.6):0,hasPred?`드문 먹이 보호 ${Math.round(g.refuge*100)}%`:'포식이 없어 쉬는 중','먹이가 줄어듭니다 → 드문 먹이는 찾기 어려워집니다 → 포식자가 굶주립니다 → 먹이가 회복됩니다','포식자는 흔한 먹이를 주로 먹고, 드문 먹이는 찾기 어렵습니다(홀링 3형 반응). 그래서 포식자가 먹이를 완전히 없애기 어렵습니다.'],
-  ['흔한 종 견제',Math.min(1,g.jc*80),`가장 흔한 종 ${Math.round(shTop*100)}% · 병사율 ${fx(g.jc*100,2)}%/단계`,'한 종이 너무 흔해집니다 → 전용 병원체·천적이 퍼집니다 → 그 종이 줄어듭니다 → 다른 종이 자리를 얻습니다','종이 셋 이상일 때, 개체군의 15%를 넘게 차지하는 종은 넘는 만큼 병으로 더 죽습니다(얀젠–코넬 효과). 열대우림에 수많은 나무 종이 공존하는 이유 중 하나입니다.'],
-  ['영양분 재순환',clamp(g.rec,0,1),`재순환 ${Math.round(g.rec*100)}% → 생산력 ×${fx(g.nut*(T.col.on?0.8:1),2)}`,'생산자가 늘어납니다 → 죽은 유기물이 쌓입니다 → 분해자가 늘어 영양분을 되돌립니다 → 생산자가 그만큼만 더 자랍니다','죽은 유기물 중 분해자가 되돌린 비율입니다. 높을수록 생산자가 쓸 영양분(인·질소)이 많아집니다. 분해자가 사라지면 영양분이 묻혀 버립니다.'],
-  ['생물 풍화 온도조절',Math.min(1,S.humMean),`토양 발달 ${Math.round(S.humMean*100)}% → 풍화 ×${fx(g.bw,2)}`,'행성이 따뜻해집니다 → 뿌리·토양이 암석을 더 빨리 녹입니다 → CO₂가 바다에 묻힙니다 → 행성이 식습니다','육상 식물의 뿌리와 토양은 규산염 암석의 풍화를 빠르게 해 CO₂를 줄입니다. 지구에서는 데본기 숲이 퍼진 뒤 CO₂가 크게 줄고 빙하기가 왔습니다.']];
- $('ecoBal').innerHTML=B.map(([n,v,val,loop,d])=>`<div class="bal"><div class="gh"><span class="sgn neg">−</span><b>${n}</b><span class="mut">${val}</span></div><div class="bar"><b style="width:${Math.round(v*100)}%;background:var(--acc)"></b></div><div class="loop">${loop.split(' → ').map(x=>`<span>${esc(x)}</span>`).join('<i>→</i>')}</div><small>${d}</small></div>`).join('');
- const st=(r,pre)=>pre?['대기','mut']:r.on?['넘어감','bad']:r.v>0.85?['위험','bad']:r.v>0.6?['주의','warn']:['안전','good'];
- const so=T.soil,eu=T.eux,co=T.col;
- const tc=T.cold,th=T.hot,Cd=t=>Math.round(t-273.15)+0+'°C',pp=m=>fx(Math.max(m,0.001)*100,m<0.1?1:0)+'%',mc=tc?E.tipMargin(tc):null,mh=th?E.tipMargin(th,1):null,up=tc&&tc.melt>0?Math.max(0,tc.melt/tc.now-1):null;
- const tOff=tc&&!tc.ok&&!tc.on&&!th.on,tSt=()=>{if(th.on)return ['폭주 온실 · 되돌릴 수 없음','tip'];if(tc.on)return ['눈덩이 상태','bad'];if(tOff)return ['대기','mut'];const h=rk.hot.v>rk.cold.v,v=Math.max(rk.hot.v,rk.cold.v);return v>0.6?[(h?'더운 쪽':'추운 쪽')+' '+(v>0.85?'위험':'주의'),v>0.85?'bad':'warn']:['안전','good'];};
- const L=[...(tc?[{k:'temp',n:'온도 (눈덩이 행성 ↔ 폭주 온실)',st:tSt(),temp:1,mc,mh,up,on:th.on?1:tc.on?-1:0,off:tOff,
-   val:th.on?'폭주 온실로 넘어가 바다가 모두 사라짐':tOff?'바다가 없어서 일어나지 않음':[`지금 ${Cd(tc.Ts)}`,tc.on?(up==null?'햇빛이 2.5배로 늘어도 녹지 않음':`햇빛이 ${pp(up)} 늘면 녹음`):'햇빛이 '+(mc==null?'60% 줄어도 얼지 않음':`${pp(mc)} 줄면 눈덩이`),...(tc.on?[]:[mh==null?'2.5배로 늘어도 끓지 않음':`${pp(mh)} 늘면 폭주 온실`]),...(th.moist>0.01?[`바다가 새는 중 (잃은 물 ${Math.round(Math.min(1,th.moist)*100)}%)`]:[])].join(' · '),
-   d:'왼쪽: 얼음이 햇빛을 반사해 적도까지 얼고, 처음 밝기로 돌아와도 녹지 않습니다(지구, 약 7억 년 전). 오른쪽: 수증기가 열을 가둬 바다가 끓어 사라지고, 되돌릴 수 없습니다(금성으로 추정). 온실기체가 줄면 왼쪽, 늘면 오른쪽으로 갑니다.'}]:[]),
-  {k:'goe',n:'대산화 사건',r:rk.goe,pre:false,st:T.goe.done?['넘어감 · 되돌릴 수 없음','tip']:null,lab:['환원 대기','산화 대기'],irr:1,xT:0.62,xR:0,x:T.goe.done?0.9:Math.min(0.6,S.atm.O2/E.TIP.goe*0.62),
-   val:T.goe.done?`${E.fmtYears(T.goe.y)}에 일어남`:`산소 ${fmtP(S.atm.O2)} / 문턱 1 mbar`,
-   d:'산소 광합성으로 산소가 쌓이다가 화산 기체 같은 환원성 물질이 감당할 수 있는 양을 넘으면, 오존층이 생겨 산소가 더 오래 남고, 메탄이 사라져 행성이 식습니다. 지구에서는 약 24억 년 전에 일어났고, 이후 산소 없는 대기로 돌아간 적이 없습니다.'},
-  {k:'soil',n:'토양–식생 (녹화 ↔ 사막화)',r:rk.soil,pre:so.state==='none',lab:['녹지','사막'],xT:0.55,xR:0.2,x:so.state==='none'?0.05:clamp(1-so.gf/Math.max(1e-6,so.peak),0,1),
-   val:so.state==='none'?`토양 발달 ${Math.round(S.humMean*100)}% — 아직 녹지 체계가 없음`:`녹지 ${Math.round(so.gf*100)}% (최고 ${Math.round(so.peak*100)}%)`,
-   d:'식물은 흙을 만들고 흙은 식물을 키웁니다. 식생이 일정 수준 아래로 줄면(더위·추위·충돌) 비가 흙을 씻어 내고, 맨땅에선 식물이 절반의 힘밖에 못 내 다시 자리 잡기 어렵습니다. 사하라가 약 5천 년 전 초원에서 사막으로 빠르게 바뀐 것이 대표적인 예입니다.'},
-  {k:'eux',n:'해양 황화',r:rk.eux,pre:!eu.armed,lab:['산소 바다','황화 바다'],xT:1/1.6,xR:0.28/1.6,x:clamp((eu.on?eu.D/1.8:eu.D)/1.6,0,1),
-   val:eu.armed?`산소 부족 지수 ${fx(eu.D,2)} (문턱 ${eu.on?'0.5 아래로 회복':'1'})`:`산소가 적은 시대 — 깊은 바다는 원래 무산소(정상). 대기 산소가 50 mbar를 넘으면 감시 시작 (지금 ${fmtP(S.atm.O2)})`,
-   d:'영양분이 넘치고 수온이 빨리 오르면 바닷속 산소 소비가 공급을 넘습니다. 그러면 황산염 환원균이 황화수소를 뿜고, 황화수소가 산소를 더 빼앗아 스스로 지속됩니다. 페름기 말 대멸종(약 2.5억 년 전)의 유력한 원인 중 하나입니다.'},
-  {k:'col',n:'생태계 붕괴',r:rk.col,pre:!co.armed,lab:['건강','붕괴'],xT:0.8,xR:0.55,x:clamp(1-co.R,0,1),
-   val:co.armed?`회복력 ${Math.round(co.R*100)}점 (붕괴 20 · 회복 45)`:`생태계가 아직 성숙하지 않음 (회복력 ${Math.round(co.R*100)}점, 50점이 되면 감시 시작)`,
-   d:'종이 갑자기 줄거나 같은 일을 하는 종이 사라지면 회복력이 빠르게 떨어집니다. 바닥나면 영양분 순환이 끊겨 생산력이 20% 줄고, 회복력은 아주 천천히(수천만 년) 돌아옵니다. 대멸종 뒤 생태계가 회복되는 데 1천만 년 가까이 걸렸던 것과 같습니다.'}];
- $('ecoTip').innerHTML=L.map(o=>{const [t,c]=o.st||st(o.r,o.pre);return `<div class="tipc"><div class="gh"><b>${o.n}</b><span class="tbad ${c}">${t}</span></div><div class="tipb"><canvas class="fold" data-k="${o.k}" width="10" height="10"></canvas><div><div class="mut" style="font-size:12.5px">${esc(o.val)}</div><small>${o.d}</small></div></div></div>`;}).join('');
- L.forEach(o=>{const cv=$('ecoTip').querySelector(`[data-k="${o.k}"]`);(o.temp?drawTemp:drawFold)(cv,o);});}
-// 온도 티핑포인트: 가로는 햇빛(왼쪽이 어두움), 세로는 기온. 아래 가지 = 눈덩이, 가운데 = 온화한 바다, 위 = 폭주 온실
-function drawTemp(cv,o){const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);const pl=6,pr=6,X=x=>pl+x*(W-pl-pr),Y=y=>12+(1-y)*(H-26),xc=0.27,xm=0.5,xh=0.73,xb=0.6;
- const mid=x=>{const u=(x-xc)/(xh-xc);return 0.5+(u-0.5)*0.1-0.09*Math.pow(1-u,6)+0.09*Math.pow(u,6);},lo=x=>0.06+0.05*x/xm+0.05*Math.pow(x/xm,6),hi=x=>0.88+0.06*(x-xb)/(1-xb);
- const line=(f,a,b,c)=>{ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=40;i++){const x=a+(b-a)*i/40;i?ctx.lineTo(X(x),Y(f(x))):ctx.moveTo(X(x),Y(f(x)));}ctx.stroke();};
- const arr=(x,a,b)=>{const s=b>a?1:-1,ya=Y(a)-3*s,yb=Y(b)+7*s;ctx.strokeStyle=ctx.fillStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(x),ya);ctx.lineTo(X(x),yb);ctx.stroke();ctx.beginPath();ctx.moveTo(X(x)-3,yb);ctx.lineTo(X(x)+3,yb);ctx.lineTo(X(x),yb-5*s);ctx.fill();};
- line(lo,0,xm,'#7cc0ff');line(mid,xc,xh,'#4fe3b0');line(hi,xb,1,'#ff7a6b');arr(xc,mid(xc),lo(xc));arr(xm,lo(xm),mid(xm));arr(xh,mid(xh),hi(xh));
- ctx.font='10px IBM Plex Sans KR, sans-serif';ctx.textAlign='left';ctx.fillStyle='#7cc0ff';ctx.fillText('눈덩이',pl,H-3);ctx.textAlign='right';ctx.fillStyle='#ff7a6b';ctx.fillText('폭주 온실',W-pr,H-3);if(o.off)return;
- // 지금 위치: 두 문턱까지 남은 햇빛의 비율로 나눕니다
- const a=o.mc==null?0.6:o.mc,b=o.mh==null?1.5:o.mh,x=o.on>0?0.9:o.on<0?(o.up==null?0.04:clamp(xm-o.up*0.6,0.04,xm)):xc+(xh-xc)*clamp(a/Math.max(1e-6,a+b),0,1),y=(o.on>0?hi:o.on<0?lo:mid)(x);
- ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X(x),Y(y),4.5,0,7);ctx.fill();ctx.stroke();}
-function drawFold(cv,o){const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);const pl=6,pr=6,pt=12,pb=14;const X=x=>pl+x*(W-pl-pr),hi=pt+6,lo=H-pb-6;
- const up=x=>hi+Math.pow(x/Math.max(0.01,o.xT),3)*(H*0.18),dn=x=>lo-Math.pow((1-x)/Math.max(0.01,1-o.xR),3)*(H*0.18);
- ctx.lineWidth=2;ctx.strokeStyle='#4fe3b0';ctx.beginPath();for(let i=0;i<=40;i++){const x=o.xT*i/40;i?ctx.lineTo(X(x),up(x)):ctx.moveTo(X(x),up(x));}ctx.stroke();
- ctx.strokeStyle=o.irr?'#c9a7ff':'#ff7a6b';ctx.beginPath();for(let i=0;i<=40;i++){const x=o.xR+(1-o.xR)*i/40;i?ctx.lineTo(X(x),dn(x)):ctx.moveTo(X(x),dn(x));}ctx.stroke();
- if(!o.irr){ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(o.xT),up(o.xT));ctx.bezierCurveTo(X(o.xT),H/2,X(o.xR),H/2,X(o.xR),dn(o.xR));ctx.stroke();ctx.setLineDash([]);}
- ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(o.xT),up(o.xT)+3);ctx.lineTo(X(o.xT),dn(o.xT)-5);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.moveTo(X(o.xT)-3,dn(o.xT)-7);ctx.lineTo(X(o.xT)+3,dn(o.xT)-7);ctx.lineTo(X(o.xT),dn(o.xT)-2);ctx.fill();
- if(!o.irr&&o.xR>0){ctx.beginPath();ctx.moveTo(X(o.xR),dn(o.xR)-3);ctx.lineTo(X(o.xR),up(o.xR)+5);ctx.stroke();ctx.beginPath();ctx.moveTo(X(o.xR)-3,up(o.xR)+7);ctx.lineTo(X(o.xR)+3,up(o.xR)+7);ctx.lineTo(X(o.xR),up(o.xR)+2);ctx.fill();}
- ctx.font='10px IBM Plex Sans KR, sans-serif';ctx.fillStyle='#4fe3b0';ctx.textAlign='left';ctx.fillText(o.lab[0],pl,pt-2);ctx.fillStyle=o.irr?'#c9a7ff':'#ff7a6b';ctx.textAlign='right';ctx.fillText(o.lab[1],W-pr,H-2);
- const on=o.r.on||(o.irr&&o.x>o.xT);const x=clamp(o.x,0,1);const y=on?dn(Math.max(x,o.xR)):up(Math.min(x,o.xT));
- ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X(on?Math.max(x,o.xR):Math.min(x,o.xT)),y,4.5,0,7);ctx.fill();ctx.stroke();}
 let webNodes=[];
 function drawWeb(e){const cv=$('cvWeb');if(!cv)return;const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);
  const keyS=new Set(e.key);let nodes=e.list.slice().sort((a,b)=>b.bio-a.bio).slice(0,16);for(const id of e.key)if(!nodes.some(n=>n.id===id))nodes.push(e.sp[id]);
@@ -1059,7 +1006,7 @@ function damFx(){const old=document.getElementById('damfx');if(old)old.remove();
 function damGoal(P){if(!S||!S.ms.damgod)return;const d=S.dam,sp=d&&S.species[d.sp],alive=E.damAlive(S);
  P.insertAdjacentHTML('beforeend','<h4>비밀 마일스톤</h4><div class="achs"><div class="ach done" style="border-color:#7ddc6a;background:rgba(20,40,24,.6)"><b>{ 숲의 신 탄생 }</b><small>뭍의 식물 종에게 숲의 이름을 붙였습니다</small><small>'+(alive?esc("@@ — 살아 있는 동안 사막화·해양 황화·생태계 붕괴를 막습니다".replace('@@',E.spName(sp))):esc("숲의 신은 사라졌습니다. 다시 깨우려면 뭍의 식물 종에게 그 이름을 붙이세요"))+'</small><span>'+E.fmtYears(S.ms.damgod.y)+'</span></div></div>');}
 function damHelp(out){if(!S||!E.damAlive(S))return;const rk=E.tipRisk(S),TN={"soil":"사막화","eux":"해양 황화","col":"생태계 붕괴"};
- for(const k of ['eux','col','soil'])if(rk[k].held){for(let i=out.length-1;i>=0;i--)if(out[i].id==='t_risk_'+k)out.splice(i,1);out.push({id:'t_dam_'+k,lv:'warn',t:"@@: 숲의 신 담이 막는 중".replace('@@',TN[k]),x:"원래라면 이미 티핑포인트를 넘었을 수치입니다. 담이 멸종하거나 이름이 바뀌면 곧바로 넘어갈 수 있으니 원인을 줄여 두세요.",b:[["생태계 탭",()=>hlpTab('eco')],["개입 탭",()=>hlpTab('act')]]});}}
+ for(const k of ['eux','col','soil'])if(rk[k].held){for(let i=out.length-1;i>=0;i--)if(out[i].id==='t_risk_'+k)out.splice(i,1);out.push({id:'t_dam_'+k,lv:'warn',t:"@@: 숲의 신 담이 막는 중".replace('@@',TN[k]),x:"원래라면 이미 티핑포인트를 넘었을 수치입니다. 담이 멸종하거나 이름이 바뀌면 곧바로 넘어갈 수 있으니 원인을 줄여 두세요.",b:[["피드백 탭",()=>hlpTab('fb')],["개입 탭",()=>hlpTab('act')]]});}}
 function paneGoals(P){paneGoals0(P);damGoal(P);}
 function paneGoals0(P){
  const c=CH(S.cfg.ch);const sc=S.score;const nxt=E.RANKS.find(r=>r[0]>sc);const done=E.ACH.filter(a=>S.ach[a.k]).length;
@@ -1369,7 +1316,7 @@ const EXPL={
  civ_multi:['여러 문명의 시대','한 행성에 두 개 이상의 문명이 함께 살게 되었습니다.','문명이 넓게 퍼지면 바다와 먼 거리가 말과 풍습을 갈라놓아 따로 독립합니다. 서로 만난 문명들은 우호를 맺어 기술을 나누고 동맹이 되기도 하지만, 국경이 길고 공격성이 높으면 전쟁으로 번집니다.','문명 탭에서 문명마다의 외교 관계를 볼 수 있습니다. 지도의 선은 빨강이 교전, 초록이 동맹, 파랑 점선이 우호, 주황 점이 단절, 굵은 보라가 종속 관계입니다.'],
  civ_sub:['종속국의 등장','한 문명이 다른 문명 아래에 들어갔습니다.','피보호국은 스스로 다스리면서 종주국의 보호를 받습니다. 괴뢰국은 외교와 전쟁을 종주국이 정하고 조공을 바칩니다. 종속국의 기술은 모두 종주국에 넘어가서, 종속국의 시대가 앞서면 종주국도 따라갑니다. 종주국은 기술을 나눠 주지 않을 수도 있습니다. 시간이 지나면 피보호국이 괴뢰국으로, 괴뢰국이 합병으로 이어질 수 있고, 종주국이 약해지거나 사이가 나빠지면 독립하거나 독립 전쟁이 벌어집니다.','문명 탭의 목록에서 종속국은 종주국 바로 아래에 나오고, 접거나 펼 수 있습니다.'],
  civ_war:['문명 사이의 전쟁','사이가 나빠진 두 문명이 싸우기 시작했습니다.','인구와 기술, 동맹의 힘이 약한 쪽이 더 많은 개체군과 국경의 땅을 잃습니다. 차이가 크면 합병되거나 괴뢰국·피보호국이 되고, 핵무기를 가진 문명끼리는 함께 무너질 수도 있습니다.','개입 탭의 "평화 조약"으로 고른 문명의 전쟁을 끝낼 수 있습니다.'],
- tip_hot:['폭주 온실','바다가 모두 사라졌습니다.','더워지면 수증기가 늘고, 수증기가 열을 가둬 더 더워지는 양의 되먹임입니다. 들어오는 햇빛이 행성이 내보낼 수 있는 열의 한계를 넘으면 바다가 끓을 때까지 멈추지 않습니다. 물이 자외선에 쪼개져 우주로 달아나므로 되돌릴 수 없습니다. 금성이 겪었다고 추정하는 일입니다.','다음에는 생태계 탭에서 폭주 온실까지 남은 햇빛을 지켜보다가, 온실기체를 줄이거나 구름을 늘려 보세요.'],
+ tip_hot:['폭주 온실','바다가 모두 사라졌습니다.','더워지면 수증기가 늘고, 수증기가 열을 가둬 더 더워지는 양의 되먹임입니다. 들어오는 햇빛이 행성이 내보낼 수 있는 열의 한계를 넘으면 바다가 끓을 때까지 멈추지 않습니다. 물이 자외선에 쪼개져 우주로 달아나므로 되돌릴 수 없습니다. 금성이 겪었다고 추정하는 일입니다.','다음에는 피드백 탭에서 폭주 온실까지 남은 햇빛을 지켜보다가, 온실기체를 줄이거나 구름을 늘려 보세요.'],
  snow:['티핑포인트: 눈덩이 행성','표면 대부분이 얼어붙었습니다.','얼음이 햇빛을 반사해 더 추워지는 양의 되먹임이 문턱을 넘었습니다. 처음 밝기로 돌아와도 녹지 않습니다. 풍화가 멈춘 사이 화산 CO₂가 수백만 년 동안 쌓여야 녹습니다. 지구도 약 7억 년 전에 이런 시기를 겪었습니다.','개입 탭의 "메탄 분출"이나 "온난화" 사건으로 녹이는 것을 도울 수 있습니다.'],
  mass:['대멸종','짧은 시간에 개체군의 절반 이상이 사라졌습니다.','대멸종은 비극이지만 빈자리를 남겨, 살아남은 생물들이 빠르게 다양해지는 계기가 됩니다(공룡이 사라진 뒤 포유류처럼).','사건 탭에서 원인을 확인하고, 생태계 탭에서 회복력을 지켜보세요.'],
  tip_green:['육지 녹화','식물과 토양이 서로를 키우는 체계가 자리 잡았습니다.','식물이 흙을 만들고 흙이 식물을 키우는 양의 되먹임입니다. 뿌리가 암석 풍화를 빠르게 해 CO₂가 줄고 행성이 식습니다.','기록 탭에서 "토양 · CO₂ · 기온" 조합을 눌러 보세요.'],
@@ -1445,8 +1392,8 @@ function hlpSim0(){const out=[];if(!S)return out;const T=S.tip,F=S.fx;
   out.push({id:'x_crash',lv:'bad',t:'개체군이 빠르게 줄고 있습니다',x:`최근 5천만 년 동안 ${Math.round((1-b0.n/a0.n)*100)}% 줄었습니다.${top?` 가장 큰 압박은 ${E.SNAMES[top[0]]}입니다.`:''}`,b:[['생태계 탭',()=>hlpTab('eco')],['개입 탭',()=>hlpTab('act')]]});}
  // 티핑포인트
  const rk=E.tipRisk(S),TN={cold:'눈덩이 행성',hot:'폭주 온실',soil:'사막화',eux:'해양 황화',col:'생태계 붕괴'};
- for(const k of ['hot','cold','eux','col','soil']){const r=rk[k];if(r.on)out.push({id:'t_on_'+k,lv:'tip',t:`${TN[k]} 상태입니다`,x:{cold:'얼음이 햇빛을 반사해 스스로 유지됩니다. 화산 CO₂가 쌓이면 녹지만 오래 걸립니다. 메탄 분출이나 온난화 사건으로 도울 수 있습니다.',hot:'바다가 끓어 사라졌고, 물이 우주로 달아나 되돌릴 수 없습니다.',eux:'산소를 늘리고 온난화·영양분 유입을 줄이면 회복이 빨라집니다. 넘어간 문턱보다 훨씬 좋은 조건이 필요합니다.',col:'생산자와 분해자를 살리면 영양분 순환이 다시 이어집니다. 회복력은 수천만 년에 걸쳐 천천히 돌아옵니다.',soil:'온화한 기후나 영양분 대방출 같은 이로운 사건이 식물이 다시 자리 잡도록 돕습니다.'}[k],b:[['생태계 탭',()=>hlpTab('eco')],['개입 탭',()=>hlpTab('act')]]});
-  else if(r.v>0.6)out.push({id:'t_risk_'+k,lv:'warn',t:`${TN[k]} 티핑포인트에 다가가는 중 (${Math.round(Math.min(1,r.v)*100)}%)`,x:({cold:'얼음이 스스로 번지기 직전입니다. 온실기체를 늘리면 멀어집니다. ',hot:'수증기가 스스로 열을 가두기 직전입니다. 온실기체를 줄이거나 구름을 늘리면 멀어집니다. '}[k]||'')+'넘으면 스스로 굴러가 되돌리기 어렵습니다. 생태계 탭의 그림에서 지금 위치를 볼 수 있습니다.',b:[['생태계 탭',()=>hlpTab('eco')]]});}
+ for(const k of ['hot','cold','eux','col','soil']){const r=rk[k];if(r.on)out.push({id:'t_on_'+k,lv:'tip',t:`${TN[k]} 상태입니다`,x:{cold:'얼음이 햇빛을 반사해 스스로 유지됩니다. 화산 CO₂가 쌓이면 녹지만 오래 걸립니다. 메탄 분출이나 온난화 사건으로 도울 수 있습니다.',hot:'바다가 끓어 사라졌고, 물이 우주로 달아나 되돌릴 수 없습니다.',eux:'산소를 늘리고 온난화·영양분 유입을 줄이면 회복이 빨라집니다. 넘어간 문턱보다 훨씬 좋은 조건이 필요합니다.',col:'생산자와 분해자를 살리면 영양분 순환이 다시 이어집니다. 회복력은 수천만 년에 걸쳐 천천히 돌아옵니다.',soil:'온화한 기후나 영양분 대방출 같은 이로운 사건이 식물이 다시 자리 잡도록 돕습니다.'}[k],b:[['피드백 탭',()=>hlpTab('fb')],['개입 탭',()=>hlpTab('act')]]});
+  else if(r.v>0.6)out.push({id:'t_risk_'+k,lv:'warn',t:`${TN[k]} 티핑포인트에 다가가는 중 (${Math.round(Math.min(1,r.v)*100)}%)`,x:({cold:'얼음이 스스로 번지기 직전입니다. 온실기체를 늘리면 멀어집니다. ',hot:'수증기가 스스로 열을 가두기 직전입니다. 온실기체를 줄이거나 구름을 늘리면 멀어집니다. '}[k]||'')+'넘으면 스스로 굴러가 되돌리기 어렵습니다. 피드백 탭의 그림에서 지금 위치를 볼 수 있습니다.',b:[['피드백 탭',()=>hlpTab('fb')]]});}
  if(S.clim.ice>0.8&&!rk.cold.on)out.push({id:'x_snow',lv:'warn',t:'행성이 거의 얼어붙었습니다',x:'얼음이 햇빛을 반사해 스스로 유지됩니다. 화산 CO₂가 쌓이면 녹지만 수백만 년이 걸립니다. 메탄 분출이나 온난화 사건으로 도울 수 있습니다.',b:[['개입 탭',()=>hlpTab('act')]]});
  else if(S.clim.Ts-273.15>60)out.push({id:'x_hot',lv:'warn',t:'행성이 매우 뜨겁습니다',x:`표면 평균 ${fx(S.clim.Ts-273.15,0)}°C. 별이 나이 들며 밝아지는 중일 수 있습니다. 빙하기·냉각 사건이나 온도 내성 강화가 도움이 됩니다.`,b:[['개입 탭',()=>hlpTab('act')]]});
  for(const k of ['dust','cold','heat','anox','acid','uv']){if(F[k]>0.3){out.push({id:'f_'+k,lv:'info',t:`${E.FXN[k][0]} 진행 중`,x:`세기 ${Math.round(F[k]*100)}% · 약 ${E.fmtYears(E.fxLeft(k,F[k]))} 뒤 사라집니다. 화면 위쪽 칩에서도 볼 수 있습니다.`,b:[]});break;}}
@@ -1527,12 +1474,13 @@ const TOUR=[
  /* ── 옆 패널 ── */
  {page:'sim',pre:()=>setTab('species'),sel:'#side',t:'종 목록',h:'살아있는 모든 종이 나옵니다. <b>개체군 수·출현 시간·몸 크기·이름</b>으로 오름/내림차순 정렬하고, 미생물·식물형·동물형·군체 등으로 걸러 보고, 이름으로 검색할 수 있습니다. 즐겨찾기한 종에는 ★가 붙습니다.',wait:()=>S.alive.length>=3,wt:'종이 갈라지기를 기다리는 중… (시뮬레이션이 진행됩니다)'},
  {page:'sim',pre:()=>{tourSp=null;const top=TOUR_SP();if(top)showSpecies(top.id);},sel:'#sheet',t:'종 상세 ① 개요',h:'종을 누르면 이 창이 열립니다. <b>개요</b>에는 어떤 생물인지 설명, 지구의 비슷한 생물, 분포 지도(<b>지도에서 강조</b> 버튼), 개체군 추이, 먹이 관계, 계보가 있습니다. <b>형질</b> 탭에서 44개 형질의 값을, <b>유전체</b> 탭에서 DNA 코드를 봅니다. 유전체 탭의 <b>이 유전체로 새 행성 시작</b>은 이 종을 첫 생명으로 삼아 새로 설정합니다.<br><br>이름 옆 ✎로 <b>이름을 바꿀 수</b> 있습니다.'},
- {page:'sim',pre:()=>{const top=TOUR_SP();if(top)showSpecies(top.id);},sel:'#bFav',t:'종 즐겨찾기 ☆',h:'<b>☆ 즐겨찾기</b>를 눌러 보세요. 즐겨찾기한 종에서 새 종이 갈라지거나, 멸종하거나, 그 종이 나오는 사건이 생기면 지도 위쪽에 2초 동안 크게 알려 줍니다(한 번에 3개, 좁은 화면은 2개). 문명이 생기면 문명을 이룬 종은 자동으로 들어갑니다. 즐겨찾기는 이번 시뮬 동안만 유지됩니다.'},
+ {page:'sim',pre:()=>{const top=TOUR_SP();if(top)showSpecies(top.id);},sel:'#bFav',t:'종 즐겨찾기 ☆',h:'<b>☆ 즐겨찾기</b>를 눌러 보세요. 즐겨찾기한 종에서 새 종이 갈라지거나, 멸종하거나, 그 종이 나오는 사건이 생기면 지도 위쪽에 2초 동안 크게 알려 줍니다(한 번에 3개, 좁은 화면은 2개). 즐겨찾기는 이번 시뮬 동안만 유지됩니다.'},
  {page:'sim',pre:()=>{const top=TOUR_SP();if(top){showSpecies(top.id);const b=document.querySelector('#spTabs [data-st="edit"]');if(b)b.click();}},sel:'#sheet',t:'종 상세 ② 조작',h:'<b>조작</b> 탭에서는 이 종에 직접 손을 댑니다.<br>· <b>유전자 직접 편집</b>: 레버로 형질을 고친 뒤 <b>이 종 전체에 적용</b>(신의 힘 40)하거나 <b>절반을 새 종으로 분리</b>(30)해 비교 실험을 합니다. 적용하기 전에는 원래와의 유전 거리만 미리 보여 줍니다.<br>· <b>인공 선택</b>(25): 형질 하나와 방향(↑/↓), 세기를 정하면 그 계통이 세대마다 그쪽으로 밀립니다. 진행 중인 선택은 개입 탭에서 멈출 수 있습니다.<br><br>도전 과제 중에는 한 번에 조금씩만 바뀝니다.'},
  {page:'sim',pre:()=>{closeSheet();setTab('fav');},sel:'#side',t:'즐겨찾기 탭',h:'즐겨찾기한 종의 목록(× 로 해제)과 그 종들의 최근 사건이 모여 있습니다. 종을 누르면 상세 창이 열립니다.<br><br>첫 생명처럼 새 종이 아주 많이 갈라지는 종을 즐겨찾기하면 알림이 자주 뜰 수 있습니다.'},
  {page:'sim',pre:()=>{closeSheet();setTab('tree');},sel:'#side',t:'계통수',h:'가로축이 시간입니다. <b>살아있는 종의 계통</b>은 지금 사는 종들이 어떻게 갈라져 왔는지만 보여 주고, <b>전체 계통</b>은 멸종한 종(회색)까지 보여 줍니다. 선을 누르면 그 종이 열립니다.'},
  {page:'sim',pre:()=>setTab('charts'),sel:'#side',t:'기록 그래프',h:'환경·생물·생태계 지표와 모든 형질 중 최대 3개를 골라 시간에 따라 한 그래프에서 비교합니다. 그래프를 누르면 그 시점의 값을 읽고, 두 지표가 얼마나 함께 움직였는지(상관계수)도 알려 줍니다.'},
- {page:'sim',pre:()=>setTab('eco'),sel:'#side',t:'생태계',h:'생태계가 스스로 균형을 잡는 고리 4개와, 넘으면 되돌리기 어려운 티핑포인트 5가지(온도·대산화·사막화·해양 황화·생태계 붕괴)의 현재 위치를 보여 줍니다. 아래에는 먹이 그물, 에너지 피라미드, 핵심종, 진단이 있습니다.'},
+ {page:'sim',pre:()=>setTab('eco'),sel:'#side',t:'생태계',h:'먹이 그물, 생태 피라미드, 기능 그룹, 서식 공간, 핵심종, 진단이 있습니다. 생태계가 얼마나 안정한지도 점수로 보여 줍니다.'},
+ {page:'sim',pre:()=>setTab('fb'),sel:'#side',t:'피드백',h:'위에는 넘으면 되돌리기 어려운 <b>양의 되먹임</b> 5가지(온도·대산화·사막화·해양 황화·생태계 붕괴), 아래에는 스스로 균형을 잡는 <b>음의 되먹임</b> 4가지가 있습니다. 그림의 흰 점이 지금 위치이고, 화살표 옆 숫자가 문턱입니다.'},
  {page:'sim',pre:()=>setTab('events'),sel:'#side',t:'사건 기록',h:'지금까지 일어난 모든 일을 최근 순으로 봅니다. 이정표(대산화·다세포·상륙 등), 재난과 멸종, 문명의 일이 색으로 구분되고, <b>내가 한 개입은 파란색</b>, <b>선택 사건의 결정은 보라색</b>으로 남습니다.'},
  {page:'sim',pre:()=>setTab('civ'),sel:'#side',t:'문명',h:'아직 문명이 없으면 <b>가장 가까운 후보</b> 종과 문명 조건까지의 진행 막대(신경 복잡도 85%, 사회성 75%, 몸 크기 1 cm, 개체군 5개, 다세포 진핵)가 나옵니다. 지구에서는 생명 탄생 후 약 38억 년이 걸렸습니다.<br><br>문명이 생기면 시간이 1단계 = 500년으로 늦춰지고 수렵·채집 → 농업 혁명 → 고대 문명 → 산업 혁명 → 정보 시대 → 우주 시대 → 항성 간 문명으로 나아갑니다. 단계마다 선택이 주어지고, 1000년 안에 무너질 위험(전쟁·기후·핵전쟁)과 연대기가 나옵니다. 불을 쓰려면 육지와 0.1 bar 이상의 산소가 필요해서, 물속 문명은 \'육상 진화 시도\'로 몸을 뭍에 맞게 바꿔 가며 올라옵니다.<br><br>널리 퍼진 문명은 여러 문명으로 갈라져 교전부터 동맹까지 여섯 단계의 외교를 벌이고, 피보호국·괴뢰국·합병으로 얽힙니다. 설정의 시뮬레이션 단계에서 <b>문명을 향한 진화</b>를 켜면 그 세계에는 반드시 문명이 생깁니다.'},
  {page:'sim',pre:()=>setTab('goals'),sel:'#side',t:'목표 · 로드맵 · 업적 · 신의 힘',h:'<b>진화 로드맵</b>은 산소·진핵세포·다세포·포식·상륙·큰 몸·항온·지성 같은 다음 단계까지의 진행도와 필요한 조건을 보여 줍니다. 도전 과제 중이면 목표 카드와 남은 시간도 여기 있습니다.<br><br>업적 '+E.ACH.length+'가지를 달성하면 점수와 칭호가 올라갑니다(떠도는 관찰자 → 생명의 창조주). <b>신의 힘</b>은 개입에 드는 자원으로, 1억 년마다 10씩 차오르고 업적을 달성하면 점수의 절반만큼 더 생깁니다(최대 200). 선택 사건의 적극적인 선택지에도 힘이 들고, 일부는 <b>실패할 확률</b>이 있습니다.'},
@@ -1596,11 +1544,11 @@ window.__GRPL={get S(){return S;},get running(){return running;},set running(v){
 if(window.__GRP_READY)window.__GRP_READY(window.__GRPL);
 /* 타임랩스(timelapse.js)가 쓰는 연결 고리 */
 window.EVO_UI={get S(){return S;},get running(){return running;},set running(v){running=!!v;updPlay();},get tourI(){return tourI;},
- openSheet,closeSheet,unlockSheet(){sheetLock=false;},renderPanel,renderHUD,toast,showEnding,paneEco,paneTree,paneCiv,line,stack,MET,SHC,fmtP,fx,esc,
+ openSheet,closeSheet,unlockSheet(){sheetLock=false;},renderPanel,renderHUD,toast,showEnding,paneEco,paneFb:(P,f)=>{if(window.EVO_FB)EVO_FB.pane(P,f);},paneTree,paneCiv,line,stack,MET,SHC,fmtP,fx,esc,
  withView(v,fn){const o=S,tm=treeMode,cc=E.civCandidate;S=v;treeMode='alive';if('cand' in v)E.civCandidate=()=>v.cand;try{return fn();}finally{S=o;treeMode=tm;E.civCandidate=cc;}}};
 /* 유전체 맞춤(tailor.js)이 쓰는 연결 고리 */
 /* 즐겨찾기(favs.js)가 쓰는 연결 고리 */
-window.EVO_FV={get S(){return S;},get tab(){return tab;},E,esc,fx,spRow,bindSp,showSpecies,toast,renderPanel,setTab};
+window.EVO_FV={fit,fmtP,clamp,get S(){return S;},get tab(){return tab;},E,esc,fx,spRow,bindSp,showSpecies,toast,renderPanel,setTab};
 window.EVO_TL={get cfg(){return cfg;},get S(){return S;},get step(){return step;},get tourI(){return tourI;},get sheetLock(){return sheetLock;},get editFor(){return editFor;},set editFor(v){editFor=v;},set lastTexT(v){lastTexT=v;},
  E,G,GI,NG,$,esc,fmtGene,CH,chEditClamp,spMean,costTag,glossify,openSheet,closeSheet,toast,save,changed,renderStage,goStep,noPower,renderHUD,renderPanel,afterSteps,hlpShow,HLP,STAR_PRE,PLANET_PRE,GENOME_PRE,applyPlanetPreset,genomeFromPreset,starL,PLANET_G,STAR_P,clamp};
 }

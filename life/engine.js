@@ -1067,7 +1067,7 @@ function tempTip(s){const c=s.tip.cold,h=s.tip.hot;c.ok=h.ok=!s.evap&&s.oceanFra
  else{const r=tipEdge(s,TF.dn,frozen);c.S=r.S;c.T=r.T;}
  const r=tipEdge(s,TF.up,boil);h.S=r.S;h.T=r.T;}
 function tempTick(s){const T=s.tip,c=T.cold,h=T.hot;const ice=s.clim.ice;
- c.Ts=h.Ts=s.clim.TsBase;c.now=h.now=s.S;h.moist=s.moist;
+ c.Ts=h.Ts=s.clim.TsBase;c.now=h.now=s.S;s.reg.wr=s.b.F>0?s.b.W/Math.max(0.05*degas(s),s.b.F):1;h.moist=s.moist;
  let re=false;
  if(!c.on&&ice>iceUp&&!s.evap){c.on=true;c.y=s.years;c.n++;c.w=0;re=true;if(!s.ms.snow)s.ms.snow={t:s.t,y:s.years};logEv(s,'tip','티핑포인트: 눈덩이 행성 — 얼음이 햇빛을 반사해 더 추워지는 고리가 멈추지 않아 표면 대부분이 얼어붙었습니다','snow');}
  else if(c.on&&(ice<iceDn||s.evap)){c.on=false;c.y=s.years;re=true;if(!s.evap)logEv(s,'good','눈덩이 행성이 녹았습니다 — 쌓인 온실기체와 햇빛이 얼음을 이겨 바다가 다시 열렸습니다');}

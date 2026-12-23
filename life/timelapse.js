@@ -185,7 +185,7 @@
     ov.innerHTML = `<div class="tlg">
       <section class="tlq"><h5>${esc(T('행성 서식 지도', 'Planet habitat map'))}</h5><div class="tlfig"><canvas id="tlMap"></canvas></div></section>
       <section class="tlq tlch">${[0, 1].map(j => `<div class="tlc"><div class="tlch1"><select id="tlS${j}" aria-label="${esc(T('그래프', 'Chart'))} ${j + 1}">${chartOpts(chSel[j])}</select><span class="tlleg" id="tlL${j}"></span></div><div class="tlcv"><canvas id="tlC${j}"></canvas></div></div>`).join('')}</section>
-      <section class="tlq"><h5>${esc(T('생태계', 'Ecosystem'))}</h5><div class="pane tlsc" id="tlEco"></div></section>
+      <section class="tlq"><h5>${esc(T('생태계', 'Ecosystem'))}</h5><div class="pane tlsc" id="tlEco"><div id="tlEcoA"></div><h5>${esc(T('피드백', 'Feedback'))}</h5><div id="tlEcoB"></div></div></section>
       <section class="tlq"><h5 id="tlBRh"></h5><div class="pane tlsc" id="tlBR"></div></section>
     </div>
     <div class="tlbar"><button type="button" class="btn sm" id="tlPlay"></button><button type="button" class="btn sm" id="tlRe" aria-label="${esc(T('처음부터', 'From the start'))}">⟲</button>
@@ -325,11 +325,11 @@
   function drawEco(f, full) {
     const P = $('tlEco'); if (!P) return;
     if (!full && V.drawn.eco === f.eco && V.drawn.ecoReg === f.reg) return;
-    const first = !V.drawn.ecoInit || !P.firstChild;
+    const first = !V.drawn.ecoInit || !$('tlEcoA').firstChild;
     V.drawn.eco = f.eco; V.drawn.ecoReg = f.reg;
     const U = window.EVO_UI;
     const st = P.scrollTop;
-    try { U.withView(viewOf(f), () => U.paneEco(P, first || (full && !$('cvWeb')))); V.drawn.ecoInit = true; } catch (e) { console.error(e); }
+    try { U.withView(viewOf(f), () => { const re = first || (full && !$('cvWeb')); U.paneEco($('tlEcoA'), re); U.paneFb($('tlEcoB'), re); }); V.drawn.ecoInit = true; } catch (e) { console.error(e); }
     P.scrollTop = st;
   }
   function treeView(f) {

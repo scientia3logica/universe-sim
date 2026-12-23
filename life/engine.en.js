@@ -1067,7 +1067,7 @@ function tempTip(s){const c=s.tip.cold,h=s.tip.hot;c.ok=h.ok=!s.evap&&s.oceanFra
  else{const r=tipEdge(s,TF.dn,frozen);c.S=r.S;c.T=r.T;}
  const r=tipEdge(s,TF.up,boil);h.S=r.S;h.T=r.T;}
 function tempTick(s){const T=s.tip,c=T.cold,h=T.hot;const ice=s.clim.ice;
- c.Ts=h.Ts=s.clim.TsBase;c.now=h.now=s.S;h.moist=s.moist;
+ c.Ts=h.Ts=s.clim.TsBase;c.now=h.now=s.S;s.reg.wr=s.b.F>0?s.b.W/Math.max(0.05*degas(s),s.b.F):1;h.moist=s.moist;
  let re=false;
  if(!c.on&&ice>iceUp&&!s.evap){c.on=true;c.y=s.years;c.n++;c.w=0;re=true;if(!s.ms.snow)s.ms.snow={t:s.t,y:s.years};logEv(s,'tip','Tipping point: snowball planet — ice kept reflecting sunlight and cooling the planet further until most of the surface froze','snow');}
  else if(c.on&&(ice<iceDn||s.evap)){c.on=false;c.y=s.years;re=true;if(!s.evap)logEv(s,'good','The snowball has melted — built-up greenhouse gas and sunlight overcame the ice, and the seas opened again');}

@@ -1,7 +1,7 @@
 /* 즐겨찾기: 우주 시뮬의 즐겨찾기와 같은 방식.
    종 정보 창의 '☆ 즐겨찾기'로 종을 즐겨찾기에 넣으면, 그 종의 사건(새 종 갈라짐·멸종·그 종이 나오는 사건·그 종이 이룬 문명의 사건)을
    지도 위쪽에 2초 동안 크게 알려 주고, 옆 패널의 '즐겨찾기' 탭에서 목록과 최근 사건을 봅니다.
-   문명이 생기면 문명을 이룬 종이 자동으로 즐겨찾기에 들어갑니다. 즐겨찾기는 한 번의 시뮬(실행) 동안만 유지됩니다.
+   즐겨찾기는 한 번의 시뮬(실행) 동안만 유지됩니다.
    ui.js(또는 ui.en.js)의 window.EVO_FV 연결 고리를 쓴다. */
 (function(){
 'use strict';
@@ -54,8 +54,7 @@ function note(k,sp,title,detail){const S=U.S,F=st();const e={k,sp,title,detail,y
 
 /* ---------- 시뮬 한 묶음이 끝날 때마다 (afterSteps 맨 앞) ---------- */
 function after(newEv){const S=U.S;if(!S)return;const F=st();
- // 문명을 이룬 종은 자동으로 즐겨찾기 (우주 시뮬에서 인류가 자동으로 들어가는 것과 같은 방식)
- const CV=S.civs||[];for(const c of CV)if(c.sp!=null&&!c.parent){const key=c.name+'|'+c.born;if(!F.civ[key]){F.civ[key]=1;if(add(c.sp)){U.toast({kind:'civ',y:S.years,text:L(`★ ${c.name}을(를) 이룬 종 ${nm(c.sp)} · 자동으로 즐겨찾기에 추가했습니다`,`★ ${nm(c.sp)}, the species behind ${c.name} · added to favorites automatically`)});if(U.tab==='fav')U.renderPanel(true);}}}
+ const CV=S.civs||[];
  if(!F.ids.length){F.seen=S.species.length;return;}
  const fav=new Set(F.ids);
  // 새 종이 갈라짐
@@ -86,7 +85,7 @@ function pane(P){const S=U.S,F=st();const tot=S.agents.length;
  const kindCls={bad:'bad',civ:'civ',spec:'good',ev:'event',auto:'ach'};
  P.innerHTML=`<h4>${L('즐겨찾기','Favorites')} ${list.length?L(`${list.length}종 · 살아있는 종 ${alive.length}`,`${list.length} species · ${alive.length} alive`):''}</h4>`+
   (list.length?alive.map(row).join('')+(gone.length?`<h4>${L('멸종한 즐겨찾기 종','Extinct favorites')}</h4>`+gone.map(row).join(''):'')
-   :`<p class="note">${L('아직 즐겨찾기한 종이 없습니다. \'종\' 탭이나 지도에서 종을 누른 뒤 정보 창의 "☆ 즐겨찾기"를 누르세요. 즐겨찾기한 종에서 새 종이 갈라지거나 멸종하는 등 사건이 생기면 지도 위쪽에 2초간 알려 드립니다. 문명이 생기면 문명을 이룬 종은 자동으로 들어갑니다.','No favorites yet. Tap a species in the Species tab or on the map, then press "☆ Favorite" in its panel. When something happens to a favorite (a new species splits from it, it goes extinct and so on), it is shown at the top of the map for 2 seconds. When a civilization appears, its species is added automatically.')}</p>`)+
+   :`<p class="note">${L('아직 즐겨찾기한 종이 없습니다. \'종\' 탭이나 지도에서 종을 누른 뒤 정보 창의 "☆ 즐겨찾기"를 누르세요. 즐겨찾기한 종에서 새 종이 갈라지거나 멸종하는 등 사건이 생기면 지도 위쪽에 2초간 알려 드립니다.','No favorites yet. Tap a species in the Species tab or on the map, then press "☆ Favorite" in its panel. When something happens to a favorite (a new species splits from it, it goes extinct and so on), it is shown at the top of the map for 2 seconds.')}</p>`)+
   `<h4>${L('즐겨찾기한 종의 최근 사건','Recent events for your favorites')}</h4>`+
   (log.length?`<ul class="ev">${log.map(e=>`<li class="${kindCls[e.k]||'event'}"><span class="tm">${esc(E.fmtYears(e.y))}</span><span><b>${esc(e.title)}</b> · ${esc(e.detail)}</span></li>`).join('')}</ul>`:`<p class="note">${L('아직 기록된 사건이 없습니다.','No events recorded yet.')}</p>`);
  U.bindSp(P);
