@@ -58,7 +58,7 @@
     }
     const f = {
       t: S.t, y: S.years, key: !!key, tex: rec.tex, pos, col, dust: S.fx ? S.fx.dust || 0 : 0,
-      eco: S.eco, reg: cloneObj(S.reg), tip: cloneObj(S.tip), humMean: S.humMean, O2: S.atm.O2, oceanFrac: S.oceanFrac, n,
+      eco: S.eco, reg: cloneObj(S.reg), flw: S.flw ? { lv: S.flw.lv.slice(), det: S.flw.det } : null, tip: cloneObj(S.tip), humMean: S.humMean, O2: S.atm.O2, oceanFrac: S.oceanFrac, n,
       Ts: S.clim.Ts, P: S.P,
       civ: S.civ ? Object.assign({}, S.civ, { log: S.civ.log.slice(-40), risk: Object.assign({}, S.civ.risk || {}) }) : null,
       civs: (S.civs || []).map(c => ({ id: c.id, col: c.col, name: c.name, stage: c.stage, pop: c.pop, block: c.block, parent: c.parent, parentName: c.parentName, lord: c.lord, sub: c.sub, taught: c.taught })),
@@ -319,7 +319,7 @@
   // 그 장면 시점의 S를 흉내 내는 가벼운 보기 객체
   function viewOf(f) {
     const S = V.S;
-    return { eco: f.eco, reg: f.reg, tip: f.tip, humMean: f.humMean, atm: { O2: f.O2 }, oceanFrac: f.oceanFrac, agents: { length: f.n },
+    return { eco: f.eco, reg: f.reg, flw: f.flw, tip: f.tip, humMean: f.humMean, atm: { O2: f.O2 }, oceanFrac: f.oceanFrac, agents: { length: f.n },
       species: S.species, years: f.y, t: f.t, clim: { Ts: f.Ts }, P: f.P, civ: f.civ, civs: f.civs, dip: f.dip, civHist: f.civHist, civWin: f.civWin, cand: f.cand || null, alive: Array.from(f.alive) };
   }
   function drawEco(f, full) {

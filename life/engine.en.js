@@ -551,6 +551,8 @@ E.step=function(s){
   a.dc=a.B*p.wC*(ocean?0.3+0.7*p.V.depth:0.5)*p.gainMul*0.7*(C.chem[c]>0?1:0);
   a.dh=a.B*p.detr*p.gainMul*0.5;
   sumP[c]+=a.dpw;sumC[c]+=a.dc;sumH[c]+=a.dh;}
+ /* Energy flow record (display only, no effect on evolution): energy newly gained at each trophic level this step. 1 = photo-/chemosynthesis, 2 = from dead organic matter and producers, 3+ = predation */
+ const fw=[0,0,0,0,0,0],fwM=s.eco?s.eco.sp:{};let fwD=0;
  let gP=0,gPox=0,gPoxL=0,gCan=0,gAer=0,gTot=0,gDet=0,refN=0,refS=0,jcD=0;
  for(let i=0;i<n;i++){const a=A[i],p=a.ph,c=a.c,V=p.V,ocean1=C.ocean[c]===1;
   const ap=a.dp>0?(sumP[c]>cpE[c]?Math.min(a.dp,cpE[c]*a.dpw/sumP[c]):a.dp):0;
@@ -562,6 +564,7 @@ E.step=function(s){
   let selF=1;if(a.sel>=0&&selM[a.sel]){const se=selM[a.sel];selF=clamp(1+se.str*se.dir*(a.g[se.gi]-se.mean)*8,0.35,1.8);}
   const nfx=p.nfixG>0.005?1+0.3*p.nfixG*nN2*(1-0.7*o2a*(1-0.6*p.multi))*(C.ocean[c]?Math.min(1.2,s.phF||1):1):1; // 질소 고정: 산소는 효소를 망가뜨리고, 인이 부족하면 소용이 적다
   const gain=((ap*effP+ac*0.9)*nfx+ah*(p.euk?0.8:1.05)*p.forage)*a.via*aerF*sym*selF*(o2a>0.3?p.mito:1);
+  {const k=a.via*aerF*sym*selF*(o2a>0.3?p.mito:1),d=ah*(p.euk?0.8:1.05)*p.forage*k;fw[1]+=(ap*effP+ac*0.9)*nfx*k;fw[2]+=d;fwD+=d;}
   const stressed=a.via<0.5?1:0;
   const cost=p.cost*a.B*(1-0.45*p.dorm*stressed);
   const leak=0.02*a.B;
@@ -583,7 +586,7 @@ E.step=function(s){
    const nb=s.species[b.sp].n,fR=a.sp===b.sp?1:nb*nb/(nb*nb+9); // 균형 ① 드문 먹이는 찾기 어렵다(홀링 3형 반응)
    refN++;refS+=1-fR;
    const pr=0.62/(1+Math.exp(-(p.atk*(1+packs)-def)*5))*fR;
-   if(r()<pr){const take=Math.min(b.B*0.6,a.B*0.8);b.B-=take;const aerF=p.aerT===2?0.2+2.2*o2a:p.aerT===1?Math.max(1,0.75*(0.2+2.2*o2a)):1;const eff=lerp(0.3,0.15,clamp((p.ls+5)/3,0,1))*Math.min(1.3,aerF)*Math.min(1.3,p.forage);a.B+=take*eff-take*b.ph.V.toxin*0.5;C.D[c]+=take*0.25;gTot+=take*eff; // 먹은 것이 몸이 되는 비율: 단세포 포식자 약 30%, 큰 동물 10~20%(Straile 1997)
+   if(r()<pr){const take=Math.min(b.B*0.6,a.B*0.8);b.B-=take;const aerF=p.aerT===2?0.2+2.2*o2a:p.aerT===1?Math.max(1,0.75*(0.2+2.2*o2a)):1;const eff=lerp(0.3,0.15,clamp((p.ls+5)/3,0,1))*Math.min(1.3,aerF)*Math.min(1.3,p.forage);a.B+=take*eff-take*b.ph.V.toxin*0.5;{const q=fwM[b.sp],l=clamp(q?q.TL:1+b.ph.wH,1,4),k=Math.floor(l),w=l-k;fw[k+1]+=take*eff*(1-w);if(w>0)fw[k+2]+=take*eff*w;}C.D[c]+=take*0.25;gTot+=take*eff; // 먹은 것이 몸이 되는 비율: 단세포 포식자 약 30%, 큰 동물 10~20%(Straile 1997)
     if(a.sp!==b.sp){const sa=s.species[a.sp],sb=s.species[b.sp];sa.eats[b.sp]=(sa.eats[b.sp]||0)+1;sb.eatenBy[a.sp]=(sb.eatenBy[a.sp]||0)+1;(sa.fl||(sa.fl={}))[b.sp]=(sa.fl[b.sp]||0)+take;}}
   }}
  // 사망·번식·이동
@@ -643,6 +646,7 @@ E.step=function(s){
  let lost=0;for(let c=0;c<N;c++){lost+=C.D[c]*0.15;C.D[c]*=0.85;}
  {const R0=s.reg,rec=gDet/(gDet+lost+1e-9);R0.rec+=(rec-R0.rec)*0.3;R0.nut=0.8+0.4*R0.rec;R0.refuge+=((refN?refS/refN:0)-R0.refuge)*0.3;R0.jc+=(jcD/Math.max(1,n)-R0.jc)*0.3;R0.bw=1+1.5*s.humMean;}
  tipTick(s,lfill,tk);
+ {const F=s.flw||(s.flw={lv:fw.slice(),det:fwD});for(let i=1;i<6;i++)F.lv[i]+=(fw[i]-F.lv[i])*0.1;F.det+=(fwD-F.det)*0.1;}
  s.lastDead=dead;
  countSpecies(s);
  // 대기 화학
