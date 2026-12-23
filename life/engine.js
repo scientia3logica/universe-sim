@@ -328,7 +328,7 @@ E.init=function(cfg,opts){
  s.starAge=cfg.star.age0;
  updateClimate(s,true);
  s.humMean=0;s.reg={refuge:0,jc:0,rec:0.5,nut:1,bw:1};
- s.tip={goe:{done:cfg.planet.o2>0.3,y:null},eux:{on:false,e:0,D:0,y:null,n:0,armed:false},col:{on:false,R:0,armed:false,Smax:1,y:null,n:0},soil:{gf:0,peak:0,state:'none',y:null,n:0}};s.Tbase=s.clim.Ts;
+ s.tip={goe:{done:cfg.planet.o2>0.3,y:null},eux:{on:false,e:0,D:0,y:null,n:0,armed:false},col:{on:false,R:0,armed:false,Smax:1,y:null,n:0},soil:{gf:0,peak:0,state:'none',y:null,n:0},cold:{on:s.clim.ice>0.85,S:0,T:0,melt:0,y:null,n:0,w:0},hot:{on:s.evap,S:0,T:0,y:null,n:0,w:0}};s.Tbase=s.clim.Ts;tempTick(s);
  s.wNorm=1;s.wNorm=degas(s)/Math.max(1e-9,weathF(s,s.atm.CO2)); // 시작 상태를 탄소 순환의 정상 상태로 봅니다(이 행성의 풍화되기 쉬운 정도가 정해집니다)
  // 첫 생명
  const g0=normShare(new Float32Array(cfg.genome));
@@ -451,6 +451,7 @@ E.logEv=logEv;
 
 /* ---------- 기후 갱신 ---------- */
 // CO₂가 c일 때 이 행성의 기후 모형에 넣을 값
+const ch4Mv=s=>s.climM==null?0:Math.abs(Math.log((s.atm.CH4+1e-6)/(s.climM+1e-6))); // 마지막 기후 계산 뒤 메탄이 변한 정도
 function climIn(s,c){const p=s.p,star=s.star;return {S:s.S,P:s.P+c-s.atm.CO2,pCO2:c,pCH4:s.atm.CH4,pH2O:s.atm.H2O,cloud:s.live.cloud,oc:s.evap?null:s._oc,ocean:s.evap?0:s.oceanFrac,ecc:p.ecc,tilt:p.tilt,lock:p.lock>0.5,rot:p.rot,g:s.pb.g,R:s.pb.R,Tstar:star.T,Porb:Math.sqrt(Math.pow(p.a,3)/s.st.mass)*8766,T:s.ebmT};}
 function updateClimate(s){
  const st=s.st,p=s.p,C=s.cell,W=s.W,H=s.H,N=W*H,fx=s.fx;
@@ -469,11 +470,11 @@ function updateClimate(s){
  const run=()=>E.globalClimate(climIn(s,s.atm.CO2));
  let gc=run();s.ebmT=gc.T; // 앞 단계의 온도에서 이어 풀기 때문에 눈덩이 상태에는 이력(되돌리기 어려움)이 생깁니다
  const Tb=E.boilT(P);
- if(!s.evap&&s.oceanFrac>0.02&&(gc.runaway||gc.Ts>Tb-5||s.moist>=1)){const dry=s.moist>=1;s.evap=true;s.atm.H2O+=(dry?1:260)*s.oceanFrac*Math.pow(p.mass,0.5);s.P=P+s.atm.H2O;for(let c=0;c<N;c++)C.ocean[c]=0;logEv(s,'bad',dry?'촉촉한 온실 — 뜨거운 성층권으로 올라간 수증기가 자외선에 쪼개져 바다가 우주로 모두 사라졌습니다':'폭주 온실 효과 — 바다가 모두 끓어 증발했습니다');s.ebmT=null;gc=run();s.ebmT=gc.T;}
+ if(!s.evap&&s.oceanFrac>0.02&&(gc.runaway||gc.Ts>Tb-5||s.moist>=1)){const dry=s.moist>=1;s.evap=true;s.atm.H2O+=(dry?1:260)*s.oceanFrac*Math.pow(p.mass,0.5);s.P=P+s.atm.H2O;for(let c=0;c<N;c++)C.ocean[c]=0;logEv(s,'tip',dry?'티핑포인트: 촉촉한 온실 — 뜨거운 성층권으로 올라간 수증기가 자외선에 쪼개져 바다가 우주로 모두 사라졌습니다':'티핑포인트: 폭주 온실 — 수증기가 열을 가두고 그 열이 물을 더 증발시키는 고리가 멈추지 않아 바다가 모두 끓어 증발했습니다','tip_hot');s.ebmT=null;gc=run();s.ebmT=gc.T;}
  // 짧은 사건의 온도 변화: 바다는 열용량이 커서 육지보다 덜 변합니다(K–Pg 먼지 겨울 약 −26°C: Brugger 외 2017)
  const off=(1-0.7*(fx.mild||0)),tL=-26*fx.dust-6*fx.cold*off+5*fx.heat*off,tO=-9*fx.dust-5*fx.cold*off+4*fx.heat*off;
  s.clim={Ts:gc.Ts+tO*s.oceanFrac+tL*(1-s.oceanFrac),A:gc.A,tau:gc.tau,ice:gc.ice,Teq:gc.Teq,Tb,TsBase:gc.Ts,T:gc.T,runaway:gc.runaway};
- s.climC=s.atm.CO2; // 이 온도를 계산할 때의 CO₂(탄소 순환의 음적 풀이에 씁니다)
+ s.climC=s.atm.CO2;s.climM=s.atm.CH4; // 이 온도를 계산할 때의 CO₂(탄소 순환의 음적 풀이에 씁니다)
  const sqP=Math.sqrt(P);
  const tilt=p.tilt*Math.PI/180;
  if(!s._q||s._qk!==p.tilt+'|'+p.ecc+'|'+lock){
@@ -667,17 +668,17 @@ E.step=function(s){
  {const ns=Math.min(40,Math.max(1,Math.ceil(tk*2))),h=tk/ns;for(let i=0;i<ns;i++){let x=o;for(let q=0;q<6;q++){const rt=Math.sqrt(Math.max(1e-12,x)),lo=net<0?net*x/(x+2e-4):net,f=x-o-h*(lo-Kw*rt-eux0*x),d=1+h*(Kw*0.5/rt+eux0+(net<0?-net*2e-4/((x+2e-4)*(x+2e-4)):0));x=Math.max(1e-9,x-f/d);if(!(x>1e-9))break;}o=Math.min(x,3);}}
  at.O2=o<=2e-9&&net<0?0:o;s.b.Fb=Fb;s.b.Fr=Fr;s.b.Fw=Kw*Math.sqrt(at.O2);
  if(!s.tip.goe.done&&at.O2>E.TIP.goe){s.tip.goe.done=true;s.tip.goe.y=s.years;logEv(s,'tip','티핑포인트: 대산화 사건 — 산소가 환원성 기체를 이기자 오존층이 생기고 산소가 스스로 불어나기 시작했습니다. 메탄이 사라져 행성이 식습니다(되돌릴 수 없음)','tip_goe');}
+ // CH₄: 메탄 생성균의 방출과 대기 수명의 균형. 산소가 생기면 수명이 수만 년에서 약 10년으로 줄어듭니다 / 메탄은 CO₂보다 빨리 균형에 이르므로 먼저 풉니다. 순서가 바뀌면 한 단계가 길 때 기온이 위아래로 튑니다
+ {const fO=x=>1/(1+Math.pow(x/1e-4,0.9)),m=(s.ch40*Math.min(1,fO(at.O2)/fO(s.o20||0))+1.2e-3*Math.min(1.5,gCan/capN/G.can)*fO(at.O2))*Math.min(1,s.oceanFrac*3+0.1);at.CH4+=(m-at.CH4)*(1-Math.exp(-tk*3))*Math.min(1,Math.sqrt(3/tk));}
  // CO₂: 화산 + 옛 유기물 산화 − 규산염 풍화 − 유기물 매장. 완화 시간이 한 단계보다 짧아 음적으로 풉니다
- {const F=degas(s)+1.375*(Math.min(s.b.Fw,1.2*Fb)-Fb)*0.5;const c0=Math.max(1e-7,at.CO2);let lo=Math.log(c0)-1.2,hi=Math.log(c0)+1.2;
+ {const F=degas(s)+1.375*(Math.min(s.b.Fw,1.2*Fb)-Fb)*0.5;const c0=Math.max(1e-7,at.CO2);const cl=1.2+0.2*Math.min(10,tk);let lo=Math.log(c0)-cl,hi=Math.log(c0)+cl;
   const g=(x,T)=>{const c=Math.exp(x);return (c-c0)*carbBuf(s,Math.sqrt(c*c0))-tk*(Math.max(0.05*degas(s),F)-weathF(s,c,T));};const lo0=lo,hi0=hi;
   if(g(lo)>0)hi=lo;else if(g(hi)<0)lo=hi;else for(let i=0;i<26;i++){const m=(lo+hi)/2;if(g(m)>0)hi=m;else lo=m;}
   // 수증기 되먹임이 센 뜨거운 행성은 CO₂가 조금만 변해도 기온이 크게 뜁니다. 그때는 풍화와 기후를 함께 풀어, 한 단계마다 기온이 위아래로 튀는 계산 오차를 막습니다
-  if(!s.evap&&Math.abs((lo+hi)/2-Math.log(Math.max(1e-7,s.climC||c0)))>0.02){const Tc=x=>E.globalClimate(climIn(s,Math.exp(x))).Ts,x1=(lo+hi)/2,T1=Tc(x1);
+  if(!s.evap&&(ch4Mv(s)>0.05||Math.abs((lo+hi)/2-Math.log(Math.max(1e-7,s.climC||c0)))>0.02)){const Tc=x=>E.globalClimate(climIn(s,Math.exp(x))).Ts,x1=(lo+hi)/2,T1=Tc(x1);
    if(Math.abs(T1-s.clim.TsBase-LAM*(x1-Math.log(Math.max(1e-7,s.climC||c0))))>1){lo=lo0;hi=hi0;if(g(x1,T1)>0)hi=x1;else lo=x1;
     for(let i=0;i<9;i++){const m=(lo+hi)/2;if(g(m,Tc(m))>0)hi=m;else lo=m;}}}
   at.CO2=Math.max(1e-7,Math.exp((lo+hi)/2));s.b.F=F;s.b.W=weathF(s,at.CO2);}
- // CH₄: 메탄 생성균의 방출과 대기 수명의 균형. 산소가 생기면 수명이 수만 년에서 약 10년으로 줄어듭니다
- {const fO=x=>1/(1+Math.pow(x/1e-4,0.9)),m=(s.ch40*Math.min(1,fO(at.O2)/fO(s.o20||0))+1.2e-3*Math.min(1.5,gCan/capN/G.can)*fO(at.O2))*Math.min(1,s.oceanFrac*3+0.1);at.CH4+=(m-at.CH4)*(1-Math.exp(-tk*3));}
  /* 대기 유출. 별의 X선·극자외선(XUV)이 상층 대기를 데워, 행성의 탈출 속도가 정하는 문턱(우주 해안선 ∝ v⁴: Zahnle & Catling 2017)을 넘으면
   에너지 제한 유출이 켜집니다. 문턱은 원자선 냉각 계산(Nakayama 외 2022, 지구의 약 1000배까지 버팀)을 따릅니다. 자기장이 없으면 항성풍이 이온을 조금씩 쓸어 갑니다 */
  {const X=PH.xuv(s.starB.M,s.star.L,s.starAge)*(1+0.5*s.st.flare)/(s.p.a*s.p.a),v=s.pb.vesc/11.2,Xc=900*Math.pow(v,4)*(1+4*at.CO2/Math.max(1e-6,s.P)),el=0.0057*X/(v*v),hyd=el*Math.exp(-8*Math.max(0,Xc/Math.max(1e-9,X)-1)),ion=2e-6*Math.min(200,X)*(1-s.rad.mshield)/(v*v);
@@ -702,7 +703,8 @@ E.step=function(s){
  funTick(s);
  civTick(s);
  let active=false;for(const kk in fx)if(fx[kk]>0)active=true;
- if(s.t%4===0||s.flareFlag||active||s._wasActive||Math.abs(Math.log(s.atm.CO2/s.climC))>0.04){const ph0=s.star.phase;updateClimate(s);s.flareFlag=false;if(s.star.phase!==ph0)logEv(s,'star','모항성이 '+s.star.phase+' 단계에 들어섰습니다');}
+ if(s.t%4===0||s.flareFlag||active||s._wasActive||Math.abs(Math.log(s.atm.CO2/s.climC))>0.04||ch4Mv(s)>0.2){const ph0=s.star.phase;updateClimate(s);s.flareFlag=false;if(s.star.phase!==ph0)logEv(s,'star','모항성이 '+s.star.phase+' 단계에 들어섰습니다');}
+ tempTick(s);
  s._wasActive=active;
  if(s.engulfed&&!s.over){s.over={kind:'engulf',text:s.engulfed==='inside'?'행성이 모항성의 표면보다 안쪽에 있어 증발했습니다':'적색거성으로 부푼 모항성이 행성을 삼켰습니다'};logEv(s,'bad',s.over.text);}
  if(s.snDone&&!s.over){s.over={kind:'sn',text:'모항성이 초신성으로 폭발했습니다 — 충격파와 방사선이 행성의 대기와 생명을 날려 버렸습니다'};logEv(s,'bad',s.over.text);}
@@ -885,10 +887,10 @@ const IEV={
   ch:[{l:'그대로 맞습니다',d:'강한 자외선·입자 폭풍. 얕은 곳과 육지의 생물이 큰 피해.',run:s=>EV.flare.run(s)},
       {l:'깊은 물로 피신시킵니다',d:'바다 개체군의 수심 선호를 높인 뒤 맞습니다.',run:s=>{const k=shiftGenes(s,a=>s.cell.ocean[a.c],[['depth',0.2]]);return '개체군 '+k+'개가 피신했습니다. '+EV.flare.run(s);}},
       {l:'대기를 두껍게 만듭니다',d:'질소 0.3 bar를 더해 방사선을 막습니다. 행성이 조금 따뜻해집니다.',run:s=>{s.atm.N2+=0.3;updateClimate(s);return '두꺼워진 대기가 일부를 막았습니다. '+EV.flare.run(s);}}]},
- tipwarn:{t:'티핑포인트 경고',rate:()=>1.5,cond:s=>{const T=s.tip;if(T.eux.armed&&!T.eux.on&&T.eux.D>0.7)return {k:'eux'};if(T.col.armed&&!T.col.on&&T.col.R<0.28)return {k:'col'};if(T.soil.state==='green'&&T.soil.gf<0.6*T.soil.peak)return {k:'soil'};return null;},
-  text:c=>({eux:'바다의 산소 부족 지수가 문턱에 다가가고 있습니다. 넘어가면 황화수소가 산소를 더 빼앗아 스스로 지속되고, 되돌리려면 지금보다 훨씬 좋은 조건이 필요합니다.',col:'생태계 회복력이 바닥나고 있습니다. 무너지면 영양분 순환이 끊겨 수천만 년 동안 회복이 더딥니다.',soil:'육지의 식생이 줄어 흙이 씻겨 나가기 시작했습니다. 문턱을 넘으면 식물이 다시 자리 잡기 어려운 사막이 됩니다.'})[c.k],
+ tipwarn:{t:'티핑포인트 경고',rate:()=>1.5,cond:s=>{const T=s.tip,mc=T.cold&&!T.cold.on?E.tipMargin(T.cold):null,mh=T.hot&&!T.hot.on?E.tipMargin(T.hot,1):null;if(mc!=null&&mc<0.04)return {k:'cold'};if(mh!=null&&mh<0.04)return {k:'hot'};if(T.eux.armed&&!T.eux.on&&T.eux.D>0.7)return {k:'eux'};if(T.col.armed&&!T.col.on&&T.col.R<0.28)return {k:'col'};if(T.soil.state==='green'&&T.soil.gf<0.6*T.soil.peak)return {k:'soil'};return null;},
+  text:(s,c)=>({eux:'바다의 산소 부족 지수가 문턱에 다가가고 있습니다. 넘어가면 황화수소가 산소를 더 빼앗아 스스로 지속되고, 되돌리려면 지금보다 훨씬 좋은 조건이 필요합니다.',col:'생태계 회복력이 바닥나고 있습니다. 무너지면 영양분 순환이 끊겨 수천만 년 동안 회복이 더딥니다.',soil:'육지의 식생이 줄어 흙이 씻겨 나가기 시작했습니다. 문턱을 넘으면 식물이 다시 자리 잡기 어려운 사막이 됩니다.',cold:'행성이 눈덩이 문턱에 바짝 다가갔습니다. 넘어가면 얼음이 햇빛을 반사해 더 추워지고, 처음 밝기로 돌아와도 녹지 않습니다.',hot:'행성이 폭주 온실 문턱에 바짝 다가갔습니다. 넘어가면 수증기가 열을 가둬 바다가 모두 끓고, 다시는 되돌릴 수 없습니다.'})[c.k],
   ch:[{l:'지켜봅니다',d:'자연이 스스로 버티는지 봅니다. 넘어가면 되돌리기 어렵습니다.',run:()=>'개입하지 않았습니다'},
-      {l:'원인을 줄입니다',d:'바다: 영양분 유입을 막고 산소를 조금 공급합니다 · 생태계: 생산자와 분해자를 살립니다 · 육지: 흙을 붙잡아 줍니다.',cost:25,run:(s,c)=>{if(c.k==='eux'){s.fx.bloom=0;s.fx.heat*=0.4;s.atm.O2+=0.01;s.tip.eux.D*=0.6;return '영양분 유입을 막고 산소를 공급했습니다';}if(c.k==='col'){let k=0;for(const a of s.agents)if(a.ph.wP+a.ph.wC>0.5||a.ph.detr>0.3){a.B=Math.min(a.ph.Bmax,a.B*2+0.3);k++;}s.reg.nut=1.2;s.tip.col.R=Math.min(0.5,s.tip.col.R+0.12);return '생산자·분해자 개체군 '+k+'개를 살렸습니다';}const C=s.cell;for(let i=0;i<C.hum.length;i++)if(!C.ocean[i])C.hum[i]=Math.min(1,C.hum[i]+0.25);s.fx.mild=Math.min(1,s.fx.mild+0.5);return '흙을 붙잡아 사막화를 늦췄습니다';}}]},
+      {l:'원인을 줄입니다',d:'바다: 영양분 유입을 막고 산소를 조금 공급합니다 · 생태계: 생산자와 분해자를 살립니다 · 육지: 흙을 붙잡아 줍니다 · 추위: 화산 CO₂로 데웁니다 · 더위: 온실기체를 절반으로 줄이고 구름을 늘립니다.',cost:25,run:(s,c)=>{if(c.k==='cold'){s.atm.CO2+=0.02*s.P+0.004;s.fx.cold=0;return '화산이 CO₂를 뿜어 행성이 데워지기 시작했습니다';}if(c.k==='hot'){s.atm.CO2*=0.5;s.atm.CH4*=0.5;s.live.cloud=Math.min(1,s.live.cloud+0.1);s.fx.heat*=0.4;return '온실기체를 절반으로 줄이고 구름을 늘려 행성을 식혔습니다';}if(c.k==='eux'){s.fx.bloom=0;s.fx.heat*=0.4;s.atm.O2+=0.01;s.tip.eux.D*=0.6;return '영양분 유입을 막고 산소를 공급했습니다';}if(c.k==='col'){let k=0;for(const a of s.agents)if(a.ph.wP+a.ph.wC>0.5||a.ph.detr>0.3){a.B=Math.min(a.ph.Bmax,a.B*2+0.3);k++;}s.reg.nut=1.2;s.tip.col.R=Math.min(0.5,s.tip.col.R+0.12);return '생산자·분해자 개체군 '+k+'개를 살렸습니다';}const C=s.cell;for(let i=0;i<C.hum.length;i++)if(!C.ocean[i])C.hum[i]=Math.min(1,C.hum[i]+0.25);s.fx.mild=Math.min(1,s.fx.mild+0.5);return '흙을 붙잡아 사막화를 늦췄습니다';}}]},
  gift:{t:'풍요의 기회',rate:()=>0.3,cond:s=>s.agents.length>40?{}:null,
   text:()=>'행성에 드문 풍요의 시기가 찾아왔습니다. 이 기회를 누구에게 줄 것인가?',
   ch:[{l:'생산자에게',d:'광합성·화학합성 생물이 에너지를 크게 얻고, 수천만 년 동안 영양분이 풍부해집니다.',run:s=>{let k=0;for(const a of s.agents)if(a.ph.wP+a.ph.wC>0.5){a.B=Math.min(a.ph.Bmax,a.B*2+0.3);k++;}s.fx.bloom=Math.min(1,s.fx.bloom+0.5);return '생산자 개체군 '+k+'개가 번성했습니다';}},
@@ -1048,6 +1050,36 @@ E.rename=function(s,spId,name){const sp=s.species[spId];const nm=(name||'').trim
 /* ---------- 티핑포인트 ----------
  양의 되먹임이 있는 상태는 문턱을 넘으면 스스로 굴러가고, 되돌리려면 넘어간 문턱보다 훨씬 좋은 조건이 필요합니다(이력 현상). */
 E.TIP={soilVc:0.4,soilG:1e7,soilE:1e6,euxOn:1,euxOff:0.5,colOn:0.2,colOff:0.45,goe:0.001};
+/* ---------- 온도 티핑포인트 ----------
+ 지금 대기에서 햇빛만 조금씩 줄이거나 늘려 기후 모형을 다시 풀어, 눈덩이(추운 쪽)와 폭주 온실(더운 쪽)로 넘어가는 햇빛 세기를 찾습니다.
+ cold.S·hot.S는 문턱의 햇빛(지구=1, 없으면 0), cold.T·hot.T는 넘어가기 직전의 평균 기온, cold.melt는 얼어붙은 뒤 다시 녹는 햇빛입니다. */
+const iceUp=0.85,iceDn=0.5; // 얼음 면적이 85%를 넘으면 눈덩이, 50% 아래로 내려오면 녹은 것으로 봅니다
+function tipEdge(s,fs,hit){const base=climIn(s,s.atm.CO2),S0=s.S,at=(f,T)=>E.globalClimate(Object.assign({},base,{S:S0*f,T}));
+ let f0=1,r0={T:base.T,Ts:s.clim.TsBase};
+ for(const f of fs){const r=at(f,r0.T);if(!hit(r)){f0=f;r0=r;continue;}
+  let a=f0,b=f;for(let i=0;i<5;i++){const m=(a+b)/2,q=at(m,r0.T);if(hit(q))b=m;else{a=m;r0=q;}}
+  return {S:S0*(a+b)/2,T:r0.Ts};}
+ return {S:0,T:0};}
+const TF={dn:[0.97,0.93,0.88,0.82,0.74,0.64,0.52,0.4],up:[1.03,1.08,1.14,1.22,1.34,1.5,1.75,2.1,2.5]};
+function tempTip(s){const c=s.tip.cold,h=s.tip.hot;c.ok=h.ok=!s.evap&&s.oceanFrac>0.02;if(!c.ok||c.on)c.S=0;if(!h.ok)h.S=0;if(!c.ok)return;
+ const Tb=s.clim.Tb,frozen=r=>r.ice>iceUp,boil=r=>r.runaway||r.Ts>Tb-5;
+ if(c.on){const m=tipEdge(s,TF.up,r=>r.ice<iceDn||boil(r));c.melt=m.S;}
+ else{const r=tipEdge(s,TF.dn,frozen);c.S=r.S;c.T=r.T;}
+ const r=tipEdge(s,TF.up,boil);h.S=r.S;h.T=r.T;}
+function tempTick(s){const T=s.tip,c=T.cold,h=T.hot;const ice=s.clim.ice;
+ c.Ts=h.Ts=s.clim.TsBase;c.now=h.now=s.S;h.moist=s.moist;
+ let re=false;
+ if(!c.on&&ice>iceUp&&!s.evap){c.on=true;c.y=s.years;c.n++;c.w=0;re=true;if(!s.ms.snow)s.ms.snow={t:s.t,y:s.years};logEv(s,'tip','티핑포인트: 눈덩이 행성 — 얼음이 햇빛을 반사해 더 추워지는 고리가 멈추지 않아 표면 대부분이 얼어붙었습니다','snow');}
+ else if(c.on&&(ice<iceDn||s.evap)){c.on=false;c.y=s.years;re=true;if(!s.evap)logEv(s,'good','눈덩이 행성이 녹았습니다 — 쌓인 온실기체와 햇빛이 얼음을 이겨 바다가 다시 열렸습니다');}
+ if(!h.on&&s.evap){h.on=true;h.y=s.years;re=true;}
+ const k=[s.S,s.atm.CO2,s.atm.CH4,s.P,1+s.live.cloud],q=c.k;
+ const mv=q?Math.max(...k.map((v,i)=>Math.abs(Math.log(Math.max(1e-9,v)/Math.max(1e-9,q[i])))/[0.002,0.05,0.2,0.02,0.01][i])):1e9; // 마지막으로 잰 뒤 조건이 얼마나 바뀌었나
+ if(re||(s.t%10===0&&mv>1)||(s.t%3===0&&mv>4)){tempTip(s);c.k=k;}
+ for(const [o,m,txt] of [[c,E.tipMargin(c),'눈덩이 문턱이 가깝습니다 — 햇빛이 @@%만 줄거나 온실기체가 더 줄면 얼음이 스스로 번져 행성이 얼어붙습니다'],[h,E.tipMargin(h,1),'폭주 온실 문턱이 가깝습니다 — 햇빛이 @@%만 늘거나 온실기체가 더 늘면 수증기가 열을 가둬 바다가 끓습니다']]){if(m==null||o.on)continue;
+  if(m<0.03&&!o.w&&s.t>0){o.w=1;logEv(s,'bad',txt.replace('@@',(m*100).toFixed(1)),'tipnear');}else if(m>0.06)o.w=0;}
+}
+// 문턱까지 남은 햇빛의 비율(0.05 = 5%만 바뀌면 넘어감). 문턱이 아주 멀면 null
+E.tipMargin=(o,hot)=>o.S>0&&o.now>0?Math.max(0,(o.S/o.now-1)*(hot?1:-1)):null;
 function tipTick(s,lfill,tk){const C=s.cell,N=s.W*s.H,dt=s.cfg.tick,T=s.tip,TP=E.TIP;
  const dam=E.damAlive(s);if(s.dam&&!dam&&!s.dam.gone){s.dam.gone=true;s.dam.h={};const dsp=s.species[s.dam.sp];logEv(s,'bad',dsp&&dsp.died>=0?"숲의 신 담이 멸종했습니다 — 티핑포인트를 막아 주던 보호가 끝났습니다":"숲의 신이 이름을 잃었습니다 — 티핑포인트를 막아 주던 보호가 끝났습니다",'damgone');}
  // ① 토양–식생: 식물이 흙을 만들고, 흙이 식물을 키웁니다. 식생이 문턱 아래로 줄면 흙이 씻겨 나갑니다
@@ -1078,7 +1110,10 @@ function tipTick(s,lfill,tk){const C=s.cell,N=s.W*s.H,dt=s.cfg.tick,T=s.tip,TP=E
  if(co.armed&&!co.on&&co.R<TP.colOn){if(dam)damHold(s,'col',true);else{co.on=true;co.y=s.years;co.n++;logEv(s,'tip','티핑포인트: 생태계 붕괴 — 기능 그룹이 무너져 영양분 순환이 끊겼습니다. 회복에 수천만 년이 걸릴 수 있습니다','tip_col');}}
  else if(co.on&&co.R>TP.colOff){co.on=false;co.y=s.years;logEv(s,'good','생태계가 회복됐습니다 — 먹이그물과 영양분 순환이 다시 이어졌습니다');}
 }
-E.tipRisk=function(s){const T=s.tip,TP=E.TIP;const dh=E.damAlive(s)&&s.dam.h||{};return {
+E.tipRisk=function(s){const T=s.tip,TP=E.TIP;const dh=E.damAlive(s)&&s.dam.h||{};
+ const tm=(o,h)=>{const m=o&&!o.on?E.tipMargin(o,h):null;return m==null?0:Math.max(0,1-m/0.12);};return {
+ cold:{v:tm(T.cold),on:!!(T.cold&&T.cold.on)},
+ hot:{v:T.hot&&T.hot.on?1:Math.max(tm(T.hot,1),Math.min(1,T.hot&&T.hot.moist||0)),on:!!(T.hot&&T.hot.on)},
  goe:{v:T.goe.done?1:Math.min(1,s.atm.O2/TP.goe),on:T.goe.done},
  soil:{held:!!dh.soil,v:T.soil.state==='green'?Math.max(0,1-(T.soil.gf/Math.max(1e-6,T.soil.peak)-0.45)/0.55):0,on:T.soil.state==='desert'},
  eux:{held:!!dh.eux,v:T.eux.armed?Math.min(1.5,T.eux.D/(T.eux.on?TP.euxOff:TP.euxOn)):0,on:T.eux.on},

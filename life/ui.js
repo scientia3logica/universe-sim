@@ -645,7 +645,7 @@ function renderHUD(){
 const st=S.star;$('hSub').innerHTML=(S.civ?`<b class="civc">${esc(S.civ.name)} ${Math.round(S.years-S.civ.born).toLocaleString()}년째 · ${esc(E.CIV_ST[S.civ.stage].n)}</b>${S.civs.length>1?` 외 ${S.civs.length-1}개 문명`:''}${S.civ.landTry?LT_BADGE:''} · `:'')+`생명 탄생 후 · 항성 <b>${esc(st.phase)}</b> 나이 ${fmtGyr(S.starAge)} · 광도 ${fx(st.L,st.L<0.1?4:2)} L☉`;
  $('hEra').textContent=S.era?'시대 · '+S.era:'';
  const c=CH(S.cfg.ch);const hg=$('hGoal');if(c){hg.hidden=false;hg.innerHTML=S.chRes?(S.chRes.res==='win'?`<b>도전 성공</b> · ${esc(c.n)}`:`<b class="bad">도전 실패</b> · ${esc(c.n)}`):`<b>도전 · ${esc(c.n)}</b> ${esc(c.g)} · 남은 시간 ${E.fmtYears(Math.max(0,c.limit-S.years))}`;}else hg.hidden=true;
- {const F=S.fx,el=$('hFx');const on=Object.keys(E.FXN).filter(k=>F[k]>0.03);const T=S.tip,tp=[T.eux.on&&'해양 황화',T.col.on&&'생태계 붕괴',T.soil.state==='desert'&&'사막화'].filter(Boolean);el.innerHTML=tp.map(t=>`<span class="fxc tip">⚠ ${t} 상태</span>`).join('')+on.map(k=>`<span class="fxc ${E.FXN[k][1]}">${esc(E.FXN[k][0])} ${Math.round(F[k]*100)}% · ${E.fmtYears(E.fxLeft(k,F[k]))}</span>`).join('');el.hidden=!on.length&&!tp.length;}
+ {const F=S.fx,el=$('hFx');const on=Object.keys(E.FXN).filter(k=>F[k]>0.03);const T=S.tip,tp=[T.cold&&T.cold.on&&'눈덩이 행성',T.hot&&T.hot.on&&'폭주 온실',T.eux.on&&'해양 황화',T.col.on&&'생태계 붕괴',T.soil.state==='desert'&&'사막화'].filter(Boolean);el.innerHTML=tp.map(t=>`<span class="fxc tip">⚠ ${t} 상태</span>`).join('')+on.map(k=>`<span class="fxc ${E.FXN[k][1]}">${esc(E.FXN[k][0])} ${Math.round(F[k]*100)}% · ${E.fmtYears(E.fxLeft(k,F[k]))}</span>`).join('');el.hidden=!on.length&&!tp.length;}
  const T=S.clim.Ts-273.15;const k=[...(S.civ?[['문명',E.CIV_ST[S.civ.stage].n]]:[]),...(S.cfg.power?[['신의 힘',Math.floor(S.power)+' / '+E.POWER_MAX]]:[]),['점수',S.score.toLocaleString()],['개체군',S.agents.length.toLocaleString()],['살아있는 종',S.alive.length],['표면 기온',fx(T,1)+'°C'],['산소',fmtP(S.atm.O2)],['CO₂',fmtP(S.atm.CO2)],['기압',fx(S.P,2)+' bar']];
  const kk={'문명':'civ','신의 힘':'power','점수':'score','개체군':'n','살아있는 종':'sp','표면 기온':'T','산소':'O2','CO₂':'CO2','기압':'P'};
  $('kpis').innerHTML=k.map(([a,b])=>{const c=kk[a],e=earthCmp(c);return `<button type="button" class="kpi" data-kpi="${c}" aria-label="${a} 설명"><small>${a}${trend(c)}</small><b>${b}</b>${e?`<em>${e}</em>`:''}</button>`;}).join('');
@@ -890,7 +890,7 @@ function ecoDiag(e){const d=[];const top=e.list.slice().sort((a,b)=>b.bio-a.bio)
  const red=Object.entries(e.nr).filter(([k,v])=>v===1&&e.fr[k]>0.05).map(([k])=>E.ROLES[k][0]);
  if(red.length)d.push(['warn',`${red.join(', ')} 역할을 한 종이 혼자 맡고 있습니다. 그 종이 사라지면 그 기능 자체가 사라집니다.`]);
  if(e.hab.land<0.01&&S.oceanFrac<0.97)d.push(['warn','아직 육지가 거의 비어 있습니다. 육지에 오르려면 서식지·건조 내성·자외선 저항이 필요합니다.']);
- const T=S.tip;if(T.eux.on)d.push(['bad','바다가 황화 상태입니다. 산소가 필요한 바다 생물이 크게 고통받고, 황화수소가 땅 위 생물에게도 번집니다.']);if(T.col.on)d.push(['bad','생태계가 붕괴 상태입니다. 영양분 순환이 끊겨 생산력이 20% 줄어 있습니다.']);if(T.soil.state==='desert')d.push(['bad','육지가 사막화되었습니다. 흙이 사라져 식물이 절반의 힘밖에 못 냅니다.']);
+ const T=S.tip;if(T.cold&&T.cold.on)d.push(['bad','행성이 눈덩이 상태입니다. 바다가 얼음에 덮여 빛이 닿지 않아 생물 대부분이 살 곳을 잃었습니다.']);if(T.hot&&T.hot.on)d.push(['bad','폭주 온실로 바다가 사라졌습니다. 되돌릴 수 없습니다.']);if(T.eux.on)d.push(['bad','바다가 황화 상태입니다. 산소가 필요한 바다 생물이 크게 고통받고, 황화수소가 땅 위 생물에게도 번집니다.']);if(T.col.on)d.push(['bad','생태계가 붕괴 상태입니다. 영양분 순환이 끊겨 생산력이 20% 줄어 있습니다.']);if(T.soil.state==='desert')d.push(['bad','육지가 사막화되었습니다. 흙이 사라져 식물이 절반의 힘밖에 못 냅니다.']);
  if(!d.length)d.push(['good','뚜렷한 약점이 보이지 않습니다.']);return d;}
 function balTip(){const g=S.reg,T=S.tip,e=S.eco,rk=E.tipRisk(S);const top=e.list.slice().sort((a,b)=>b.n-a.n)[0];const shTop=top?top.n/Math.max(1,S.agents.length):0;
  const hasPred=e.links.length>0;
@@ -901,7 +901,14 @@ function balTip(){const g=S.reg,T=S.tip,e=S.eco,rk=E.tipRisk(S);const top=e.list
  $('ecoBal').innerHTML=B.map(([n,v,val,loop,d])=>`<div class="bal"><div class="gh"><span class="sgn neg">−</span><b>${n}</b><span class="mut">${val}</span></div><div class="bar"><b style="width:${Math.round(v*100)}%;background:var(--acc)"></b></div><div class="loop">${loop.split(' → ').map(x=>`<span>${esc(x)}</span>`).join('<i>→</i>')}</div><small>${d}</small></div>`).join('');
  const st=(r,pre)=>pre?['대기','mut']:r.on?['넘어감','bad']:r.v>0.85?['위험','bad']:r.v>0.6?['주의','warn']:['안전','good'];
  const so=T.soil,eu=T.eux,co=T.col;
- const L=[{k:'goe',n:'대산화 사건',r:rk.goe,pre:false,st:T.goe.done?['넘어감 · 되돌릴 수 없음','tip']:null,lab:['환원 대기','산화 대기'],irr:1,xT:0.62,xR:0,x:T.goe.done?0.9:Math.min(0.6,S.atm.O2/E.TIP.goe*0.62),
+ const tc=T.cold,th=T.hot,Cd=t=>Math.round(t-273.15)+0+'°C',pp=m=>fx(Math.max(m,0.001)*100,m<0.1?1:0)+'%',mc=tc?E.tipMargin(tc):null,mh=th?E.tipMargin(th,1):null,up=tc&&tc.melt>0?Math.max(0,tc.melt/tc.now-1):null;
+ const L=[...(tc?[{k:'cold',n:'온도 ↓ 눈덩이 행성',r:rk.cold,pre:!tc.ok&&!tc.on,lab:['열린 바다','눈덩이'],xT:0.62,xR:0.15,x:tc.on?(up==null?0.95:clamp(0.15+up*0.8,0.15,0.95)):mc==null?0.05:clamp(0.62-mc*2.4,0.04,0.62),
+   val:tc.on?(up==null?`얼어붙음 · 햇빛이 2.5배로 늘어도 녹지 않음`:`얼어붙음 · 햇빛이 ${pp(up)} 늘거나 온실기체가 그만큼 쌓여야 녹음`):!tc.ok?'바다가 없어서 일어나지 않음':mc==null?`문턱이 아주 멂 · 햇빛이 60% 줄어도 얼지 않음 (지금 ${Cd(tc.Ts)})`:`햇빛이 ${pp(mc)} 줄면 넘어감 · 지금 ${Cd(tc.Ts)}, 문턱 약 ${Cd(tc.T)}`,
+   d:'얼음은 햇빛을 반사합니다. 추워져 얼음이 늘면 더 많이 반사해 더 추워지고, 얼음이 위도 30~40도까지 내려오면 멈추지 않고 적도까지 업니다. 한번 얼면 처음 밝기로 돌아와도 녹지 않고, 화산 CO₂가 수백만 년 넘게 쌓여야 녹습니다. 지구도 약 7억 년 전에 겪었습니다. 남은 햇빛은 지금 대기가 그대로일 때의 값이고, 온실기체가 줄어도 문턱이 다가옵니다.'},
+  {k:'hot',n:'온도 ↑ 폭주 온실',r:rk.hot,pre:!th.ok&&!th.on,st:th.on?['넘어감 · 되돌릴 수 없음','tip']:null,lab:['온화한 바다','끓는 행성'],irr:1,xT:0.62,xR:0,x:th.on?0.9:mh==null?0.05:clamp(0.62-mh*2.4,0.04,0.61),
+   val:(th.on?'바다가 모두 사라짐':!th.ok?'바다가 없어서 일어나지 않음':mh==null?`문턱이 아주 멂 · 햇빛이 2.5배가 되어도 끓지 않음 (지금 ${Cd(th.Ts)})`:`햇빛이 ${pp(mh)} 늘면 넘어감 · 지금 ${Cd(th.Ts)}, 문턱 약 ${Cd(th.T)}`)+(!th.on&&th.moist>0.01?` · 바다가 새는 중 (잃은 물 ${Math.round(Math.min(1,th.moist)*100)}%)`:''),
+   d:'더워지면 바다에서 수증기가 늘고, 수증기는 강한 온실기체라 더 더워집니다. 문턱을 넘으면 행성이 우주로 내보낼 수 있는 열의 한계보다 들어오는 햇빛이 많아져 바다가 끓을 때까지 멈추지 않습니다. 문턱 전이라도 평균 65°C를 넘으면 바다가 우주로 천천히 새어 나갑니다. 금성이 이렇게 물을 잃었다는 설명이 유력합니다.'}]:[]),
+  {k:'goe',n:'대산화 사건',r:rk.goe,pre:false,st:T.goe.done?['넘어감 · 되돌릴 수 없음','tip']:null,lab:['환원 대기','산화 대기'],irr:1,xT:0.62,xR:0,x:T.goe.done?0.9:Math.min(0.6,S.atm.O2/E.TIP.goe*0.62),
    val:T.goe.done?`${E.fmtYears(T.goe.y)}에 일어남`:`산소 ${fmtP(S.atm.O2)} / 문턱 1 mbar`,
    d:'산소 광합성으로 산소가 쌓이다가 화산 기체 같은 환원성 물질이 감당할 수 있는 양을 넘으면, 오존층이 생겨 산소가 더 오래 남고, 메탄이 사라져 행성이 식습니다. 지구에서는 약 24억 년 전에 일어났고, 이후 산소 없는 대기로 돌아간 적이 없습니다.'},
   {k:'soil',n:'토양–식생 (녹화 ↔ 사막화)',r:rk.soil,pre:so.state==='none',lab:['녹지','사막'],xT:0.55,xR:0.2,x:so.state==='none'?0.05:clamp(1-so.gf/Math.max(1e-6,so.peak),0,1),
@@ -1354,7 +1361,8 @@ const EXPL={
  civ_multi:['여러 문명의 시대','한 행성에 두 개 이상의 문명이 함께 살게 되었습니다.','문명이 넓게 퍼지면 바다와 먼 거리가 말과 풍습을 갈라놓아 따로 독립합니다. 서로 만난 문명들은 우호를 맺어 기술을 나누고 동맹이 되기도 하지만, 국경이 길고 공격성이 높으면 전쟁으로 번집니다.','문명 탭에서 문명마다의 외교 관계를 볼 수 있습니다. 지도의 선은 빨강이 교전, 초록이 동맹, 파랑 점선이 우호, 주황 점이 단절, 굵은 보라가 종속 관계입니다.'],
  civ_sub:['종속국의 등장','한 문명이 다른 문명 아래에 들어갔습니다.','피보호국은 스스로 다스리면서 종주국의 보호를 받습니다. 괴뢰국은 외교와 전쟁을 종주국이 정하고 조공을 바칩니다. 종속국의 기술은 모두 종주국에 넘어가서, 종속국의 시대가 앞서면 종주국도 따라갑니다. 종주국은 기술을 나눠 주지 않을 수도 있습니다. 시간이 지나면 피보호국이 괴뢰국으로, 괴뢰국이 합병으로 이어질 수 있고, 종주국이 약해지거나 사이가 나빠지면 독립하거나 독립 전쟁이 벌어집니다.','문명 탭의 목록에서 종속국은 종주국 바로 아래에 나오고, 접거나 펼 수 있습니다.'],
  civ_war:['문명 사이의 전쟁','사이가 나빠진 두 문명이 싸우기 시작했습니다.','인구와 기술, 동맹의 힘이 약한 쪽이 더 많은 개체군과 국경의 땅을 잃습니다. 차이가 크면 합병되거나 괴뢰국·피보호국이 되고, 핵무기를 가진 문명끼리는 함께 무너질 수도 있습니다.','개입 탭의 "평화 조약"으로 고른 문명의 전쟁을 끝낼 수 있습니다.'],
- snow:['눈덩이 행성','표면 대부분이 얼어붙었습니다.','얼음이 햇빛을 반사해 더 추워지는 양의 되먹임입니다. 풍화가 멈춘 사이 화산 CO₂가 수백만 년 동안 쌓여야 녹습니다. 지구도 약 7억 년 전에 이런 시기를 겪었습니다.','개입 탭의 "메탄 분출"이나 "온난화" 사건으로 녹이는 것을 도울 수 있습니다.'],
+ tip_hot:['폭주 온실','바다가 모두 사라졌습니다.','더워지면 수증기가 늘고, 수증기가 열을 가둬 더 더워지는 양의 되먹임입니다. 들어오는 햇빛이 행성이 내보낼 수 있는 열의 한계를 넘으면 바다가 끓을 때까지 멈추지 않습니다. 물이 자외선에 쪼개져 우주로 달아나므로 되돌릴 수 없습니다. 금성이 겪었다고 추정하는 일입니다.','다음에는 생태계 탭에서 폭주 온실까지 남은 햇빛을 지켜보다가, 온실기체를 줄이거나 구름을 늘려 보세요.'],
+ snow:['티핑포인트: 눈덩이 행성','표면 대부분이 얼어붙었습니다.','얼음이 햇빛을 반사해 더 추워지는 양의 되먹임이 문턱을 넘었습니다. 처음 밝기로 돌아와도 녹지 않습니다. 풍화가 멈춘 사이 화산 CO₂가 수백만 년 동안 쌓여야 녹습니다. 지구도 약 7억 년 전에 이런 시기를 겪었습니다.','개입 탭의 "메탄 분출"이나 "온난화" 사건으로 녹이는 것을 도울 수 있습니다.'],
  mass:['대멸종','짧은 시간에 개체군의 절반 이상이 사라졌습니다.','대멸종은 비극이지만 빈자리를 남겨, 살아남은 생물들이 빠르게 다양해지는 계기가 됩니다(공룡이 사라진 뒤 포유류처럼).','사건 탭에서 원인을 확인하고, 생태계 탭에서 회복력을 지켜보세요.'],
  tip_green:['육지 녹화','식물과 토양이 서로를 키우는 체계가 자리 잡았습니다.','식물이 흙을 만들고 흙이 식물을 키우는 양의 되먹임입니다. 뿌리가 암석 풍화를 빠르게 해 CO₂가 줄고 행성이 식습니다.','기록 탭에서 "토양 · CO₂ · 기온" 조합을 눌러 보세요.'],
  tip_desert:['사막화','식생이 무너지자 흙이 씻겨 나갔습니다.','흙이 없으면 식물이 절반의 힘밖에 못 내 다시 자리 잡기 어렵습니다. 조건이 문턱보다 훨씬 좋아져야 회복됩니다(이력 현상).','온화한 기후나 영양분 대방출 같은 이로운 사건이 회복을 돕습니다.'],
@@ -1428,10 +1436,10 @@ function hlpSim0(){const out=[];if(!S)return out;const T=S.tip,F=S.fx;
   const top=Object.entries(parts).filter(([q])=>E.SNAMES[q]).sort((x,y)=>y[1]-x[1])[0];
   out.push({id:'x_crash',lv:'bad',t:'개체군이 빠르게 줄고 있습니다',x:`최근 5천만 년 동안 ${Math.round((1-b0.n/a0.n)*100)}% 줄었습니다.${top?` 가장 큰 압박은 ${E.SNAMES[top[0]]}입니다.`:''}`,b:[['생태계 탭',()=>hlpTab('eco')],['개입 탭',()=>hlpTab('act')]]});}
  // 티핑포인트
- const rk=E.tipRisk(S),TN={soil:'사막화',eux:'해양 황화',col:'생태계 붕괴'};
- for(const k of ['eux','col','soil']){const r=rk[k];if(r.on)out.push({id:'t_on_'+k,lv:'tip',t:`${TN[k]} 상태입니다`,x:{eux:'산소를 늘리고 온난화·영양분 유입을 줄이면 회복이 빨라집니다. 넘어간 문턱보다 훨씬 좋은 조건이 필요합니다.',col:'생산자와 분해자를 살리면 영양분 순환이 다시 이어집니다. 회복력은 수천만 년에 걸쳐 천천히 돌아옵니다.',soil:'온화한 기후나 영양분 대방출 같은 이로운 사건이 식물이 다시 자리 잡도록 돕습니다.'}[k],b:[['생태계 탭',()=>hlpTab('eco')],['개입 탭',()=>hlpTab('act')]]});
-  else if(r.v>0.6)out.push({id:'t_risk_'+k,lv:'warn',t:`${TN[k]} 티핑포인트에 다가가는 중 (${Math.round(Math.min(1,r.v)*100)}%)`,x:'넘으면 스스로 굴러가 되돌리기 어렵습니다. 생태계 탭의 그림에서 지금 위치를 볼 수 있습니다.',b:[['생태계 탭',()=>hlpTab('eco')]]});}
- if(S.clim.ice>0.8)out.push({id:'x_snow',lv:'warn',t:'행성이 거의 얼어붙었습니다',x:'얼음이 햇빛을 반사해 스스로 유지됩니다. 화산 CO₂가 쌓이면 녹지만 수백만 년이 걸립니다. 메탄 분출이나 온난화 사건으로 도울 수 있습니다.',b:[['개입 탭',()=>hlpTab('act')]]});
+ const rk=E.tipRisk(S),TN={cold:'눈덩이 행성',hot:'폭주 온실',soil:'사막화',eux:'해양 황화',col:'생태계 붕괴'};
+ for(const k of ['hot','cold','eux','col','soil']){const r=rk[k];if(r.on)out.push({id:'t_on_'+k,lv:'tip',t:`${TN[k]} 상태입니다`,x:{cold:'얼음이 햇빛을 반사해 스스로 유지됩니다. 화산 CO₂가 쌓이면 녹지만 오래 걸립니다. 메탄 분출이나 온난화 사건으로 도울 수 있습니다.',hot:'바다가 끓어 사라졌고, 물이 우주로 달아나 되돌릴 수 없습니다.',eux:'산소를 늘리고 온난화·영양분 유입을 줄이면 회복이 빨라집니다. 넘어간 문턱보다 훨씬 좋은 조건이 필요합니다.',col:'생산자와 분해자를 살리면 영양분 순환이 다시 이어집니다. 회복력은 수천만 년에 걸쳐 천천히 돌아옵니다.',soil:'온화한 기후나 영양분 대방출 같은 이로운 사건이 식물이 다시 자리 잡도록 돕습니다.'}[k],b:[['생태계 탭',()=>hlpTab('eco')],['개입 탭',()=>hlpTab('act')]]});
+  else if(r.v>0.6)out.push({id:'t_risk_'+k,lv:'warn',t:`${TN[k]} 티핑포인트에 다가가는 중 (${Math.round(Math.min(1,r.v)*100)}%)`,x:({cold:'얼음이 스스로 번지기 직전입니다. 온실기체를 늘리면 멀어집니다. ',hot:'수증기가 스스로 열을 가두기 직전입니다. 온실기체를 줄이거나 구름을 늘리면 멀어집니다. '}[k]||'')+'넘으면 스스로 굴러가 되돌리기 어렵습니다. 생태계 탭의 그림에서 지금 위치를 볼 수 있습니다.',b:[['생태계 탭',()=>hlpTab('eco')]]});}
+ if(S.clim.ice>0.8&&!rk.cold.on)out.push({id:'x_snow',lv:'warn',t:'행성이 거의 얼어붙었습니다',x:'얼음이 햇빛을 반사해 스스로 유지됩니다. 화산 CO₂가 쌓이면 녹지만 수백만 년이 걸립니다. 메탄 분출이나 온난화 사건으로 도울 수 있습니다.',b:[['개입 탭',()=>hlpTab('act')]]});
  else if(S.clim.Ts-273.15>60)out.push({id:'x_hot',lv:'warn',t:'행성이 매우 뜨겁습니다',x:`표면 평균 ${fx(S.clim.Ts-273.15,0)}°C. 별이 나이 들며 밝아지는 중일 수 있습니다. 빙하기·냉각 사건이나 온도 내성 강화가 도움이 됩니다.`,b:[['개입 탭',()=>hlpTab('act')]]});
  for(const k of ['dust','cold','heat','anox','acid','uv']){if(F[k]>0.3){out.push({id:'f_'+k,lv:'info',t:`${E.FXN[k][0]} 진행 중`,x:`세기 ${Math.round(F[k]*100)}% · 약 ${E.fmtYears(E.fxLeft(k,F[k]))} 뒤 사라집니다. 화면 위쪽 칩에서도 볼 수 있습니다.`,b:[]});break;}}
  // 다음 볼거리
@@ -1516,7 +1524,7 @@ const TOUR=[
  {page:'sim',pre:()=>{closeSheet();setTab('fav');},sel:'#side',t:'즐겨찾기 탭',h:'즐겨찾기한 종의 목록(× 로 해제)과 그 종들의 최근 사건이 모여 있습니다. 종을 누르면 상세 창이 열립니다.<br><br>첫 생명처럼 새 종이 아주 많이 갈라지는 종을 즐겨찾기하면 알림이 자주 뜰 수 있습니다.'},
  {page:'sim',pre:()=>{closeSheet();setTab('tree');},sel:'#side',t:'계통수',h:'가로축이 시간입니다. <b>살아있는 종의 계통</b>은 지금 사는 종들이 어떻게 갈라져 왔는지만 보여 주고, <b>전체 계통</b>은 멸종한 종(회색)까지 보여 줍니다. 선을 누르면 그 종이 열립니다.'},
  {page:'sim',pre:()=>setTab('charts'),sel:'#side',t:'기록 그래프',h:'환경·생물·생태계 지표와 모든 형질 중 최대 3개를 골라 시간에 따라 한 그래프에서 비교합니다. 그래프를 누르면 그 시점의 값을 읽고, 두 지표가 얼마나 함께 움직였는지(상관계수)도 알려 줍니다.'},
- {page:'sim',pre:()=>setTab('eco'),sel:'#side',t:'생태계',h:'생태계가 스스로 균형을 잡는 고리 4개와, 넘으면 되돌리기 어려운 티핑포인트 4개(대산화·사막화·해양 황화·생태계 붕괴)의 현재 위치를 보여 줍니다. 아래에는 먹이 그물, 에너지 피라미드, 핵심종, 진단이 있습니다.'},
+ {page:'sim',pre:()=>setTab('eco'),sel:'#side',t:'생태계',h:'생태계가 스스로 균형을 잡는 고리 4개와, 넘으면 되돌리기 어려운 티핑포인트 6개(눈덩이 행성·폭주 온실·대산화·사막화·해양 황화·생태계 붕괴)의 현재 위치를 보여 줍니다. 아래에는 먹이 그물, 에너지 피라미드, 핵심종, 진단이 있습니다.'},
  {page:'sim',pre:()=>setTab('events'),sel:'#side',t:'사건 기록',h:'지금까지 일어난 모든 일을 최근 순으로 봅니다. 이정표(대산화·다세포·상륙 등), 재난과 멸종, 문명의 일이 색으로 구분되고, <b>내가 한 개입은 파란색</b>, <b>선택 사건의 결정은 보라색</b>으로 남습니다.'},
  {page:'sim',pre:()=>setTab('civ'),sel:'#side',t:'문명',h:'아직 문명이 없으면 <b>가장 가까운 후보</b> 종과 문명 조건까지의 진행 막대(신경 복잡도 85%, 사회성 75%, 몸 크기 1 cm, 개체군 5개, 다세포 진핵)가 나옵니다. 지구에서는 생명 탄생 후 약 38억 년이 걸렸습니다.<br><br>문명이 생기면 시간이 1단계 = 500년으로 늦춰지고 수렵·채집 → 농업 혁명 → 고대 문명 → 산업 혁명 → 정보 시대 → 우주 시대 → 항성 간 문명으로 나아갑니다. 단계마다 선택이 주어지고, 1000년 안에 무너질 위험(전쟁·기후·핵전쟁)과 연대기가 나옵니다. 불을 쓰려면 육지와 0.1 bar 이상의 산소가 필요해서, 물속 문명은 \'육상 진화 시도\'로 몸을 뭍에 맞게 바꿔 가며 올라옵니다.<br><br>널리 퍼진 문명은 여러 문명으로 갈라져 교전부터 동맹까지 여섯 단계의 외교를 벌이고, 피보호국·괴뢰국·합병으로 얽힙니다. 설정의 시뮬레이션 단계에서 <b>문명을 향한 진화</b>를 켜면 그 세계에는 반드시 문명이 생깁니다.'},
  {page:'sim',pre:()=>setTab('goals'),sel:'#side',t:'목표 · 로드맵 · 업적 · 신의 힘',h:'<b>진화 로드맵</b>은 산소·진핵세포·다세포·포식·상륙·큰 몸·항온·지성 같은 다음 단계까지의 진행도와 필요한 조건을 보여 줍니다. 도전 과제 중이면 목표 카드와 남은 시간도 여기 있습니다.<br><br>업적 '+E.ACH.length+'가지를 달성하면 점수와 칭호가 올라갑니다(떠도는 관찰자 → 생명의 창조주). <b>신의 힘</b>은 개입에 드는 자원으로, 1억 년마다 10씩 차오르고 업적을 달성하면 점수의 절반만큼 더 생깁니다(최대 200). 선택 사건의 적극적인 선택지에도 힘이 들고, 일부는 <b>실패할 확률</b>이 있습니다.'},
