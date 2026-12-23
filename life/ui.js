@@ -903,9 +903,9 @@ function balTip(){const g=S.reg,T=S.tip,e=S.eco,rk=E.tipRisk(S);const top=e.list
  const so=T.soil,eu=T.eux,co=T.col;
  const tc=T.cold,th=T.hot,Cd=t=>Math.round(t-273.15)+0+'°C',pp=m=>fx(Math.max(m,0.001)*100,m<0.1?1:0)+'%',mc=tc?E.tipMargin(tc):null,mh=th?E.tipMargin(th,1):null,up=tc&&tc.melt>0?Math.max(0,tc.melt/tc.now-1):null;
  const tOff=tc&&!tc.ok&&!tc.on&&!th.on,tSt=()=>{if(th.on)return ['폭주 온실 · 되돌릴 수 없음','tip'];if(tc.on)return ['눈덩이 상태','bad'];if(tOff)return ['대기','mut'];const h=rk.hot.v>rk.cold.v,v=Math.max(rk.hot.v,rk.cold.v);return v>0.6?[(h?'더운 쪽':'추운 쪽')+' '+(v>0.85?'위험':'주의'),v>0.85?'bad':'warn']:['안전','good'];};
- const L=[...(tc?[{k:'temp',n:'온도 (눈덩이 행성 ↔ 폭주 온실)',st:tSt(),wide:1,mc,mh,up,on:th.on?1:tc.on?-1:0,off:tOff,now:tOff?'':Cd(tc.Ts),pc:mc==null?'':'−'+pp(mc),ph:mh==null?'':'+'+pp(mh),pu:up==null?'':'+'+pp(up),
-   val:th.on?['폭주 온실로 넘어가 바다가 모두 사라졌습니다.']:tOff?['바다가 없어서 어느 쪽으로도 넘어가지 않습니다.']:[tc.on?(up==null?'← 얼어붙음: 햇빛이 2.5배로 늘어도 녹지 않습니다.':`← 얼어붙음: 햇빛이 ${pp(up)} 늘거나 온실기체가 그만큼 쌓여야 녹습니다.`):mc==null?'← 눈덩이: 햇빛이 60% 줄어도 얼지 않습니다.':`← 눈덩이: 햇빛이 ${pp(mc)} 줄면 넘어갑니다 (문턱 약 ${Cd(tc.T)}).`,mh==null?'→ 폭주 온실: 햇빛이 2.5배가 되어도 끓지 않습니다.':`→ 폭주 온실: 햇빛이 ${pp(mh)} 늘면 넘어갑니다 (문턱 약 ${Cd(th.T)}).`,...(th.moist>0.01?[`→ 바다가 새는 중입니다 (잃은 물 ${Math.round(Math.min(1,th.moist)*100)}%).`]:[])],
-   d:'<b>왼쪽</b>: 얼음은 햇빛을 반사합니다. 얼음이 위도 30~40도까지 내려오면 스스로 번져 적도까지 업니다. 처음 밝기로 돌아와도 녹지 않고, 화산 CO₂가 수백만 년 넘게 쌓여야 녹습니다. 지구도 약 7억 년 전에 겪었습니다.<br><b>오른쪽</b>: 더워지면 수증기가 늘고, 수증기가 열을 가둬 더 더워집니다. 들어오는 햇빛이 행성이 내보낼 수 있는 열의 한계를 넘으면 바다가 끓을 때까지 멈추지 않습니다. 그 전이라도 평균 65°C를 넘으면 바다가 우주로 천천히 새어 나갑니다. 금성이 이렇게 물을 잃었다는 설명이 유력합니다.<br>햇빛 여유는 지금 대기가 그대로일 때의 값입니다. 온실기체가 줄면 왼쪽으로, 늘면 오른쪽으로 움직입니다.'}]:[]),
+ const L=[...(tc?[{k:'temp',n:'온도 (눈덩이 행성 ↔ 폭주 온실)',st:tSt(),temp:1,mc,mh,up,on:th.on?1:tc.on?-1:0,off:tOff,
+   val:th.on?'폭주 온실로 넘어가 바다가 모두 사라짐':tOff?'바다가 없어서 일어나지 않음':[`지금 ${Cd(tc.Ts)}`,tc.on?(up==null?'햇빛이 2.5배로 늘어도 녹지 않음':`햇빛이 ${pp(up)} 늘면 녹음`):'햇빛이 '+(mc==null?'60% 줄어도 얼지 않음':`${pp(mc)} 줄면 눈덩이`),...(tc.on?[]:[mh==null?'2.5배로 늘어도 끓지 않음':`${pp(mh)} 늘면 폭주 온실`]),...(th.moist>0.01?[`바다가 새는 중 (잃은 물 ${Math.round(Math.min(1,th.moist)*100)}%)`]:[])].join(' · '),
+   d:'왼쪽: 얼음이 햇빛을 반사해 적도까지 얼고, 처음 밝기로 돌아와도 녹지 않습니다(지구, 약 7억 년 전). 오른쪽: 수증기가 열을 가둬 바다가 끓어 사라지고, 되돌릴 수 없습니다(금성으로 추정). 온실기체가 줄면 왼쪽, 늘면 오른쪽으로 갑니다.'}]:[]),
   {k:'goe',n:'대산화 사건',r:rk.goe,pre:false,st:T.goe.done?['넘어감 · 되돌릴 수 없음','tip']:null,lab:['환원 대기','산화 대기'],irr:1,xT:0.62,xR:0,x:T.goe.done?0.9:Math.min(0.6,S.atm.O2/E.TIP.goe*0.62),
    val:T.goe.done?`${E.fmtYears(T.goe.y)}에 일어남`:`산소 ${fmtP(S.atm.O2)} / 문턱 1 mbar`,
    d:'산소 광합성으로 산소가 쌓이다가 화산 기체 같은 환원성 물질이 감당할 수 있는 양을 넘으면, 오존층이 생겨 산소가 더 오래 남고, 메탄이 사라져 행성이 식습니다. 지구에서는 약 24억 년 전에 일어났고, 이후 산소 없는 대기로 돌아간 적이 없습니다.'},
@@ -918,23 +918,18 @@ function balTip(){const g=S.reg,T=S.tip,e=S.eco,rk=E.tipRisk(S);const top=e.list
   {k:'col',n:'생태계 붕괴',r:rk.col,pre:!co.armed,lab:['건강','붕괴'],xT:0.8,xR:0.55,x:clamp(1-co.R,0,1),
    val:co.armed?`회복력 ${Math.round(co.R*100)}점 (붕괴 20 · 회복 45)`:`생태계가 아직 성숙하지 않음 (회복력 ${Math.round(co.R*100)}점, 50점이 되면 감시 시작)`,
    d:'종이 갑자기 줄거나 같은 일을 하는 종이 사라지면 회복력이 빠르게 떨어집니다. 바닥나면 영양분 순환이 끊겨 생산력이 20% 줄고, 회복력은 아주 천천히(수천만 년) 돌아옵니다. 대멸종 뒤 생태계가 회복되는 데 1천만 년 가까이 걸렸던 것과 같습니다.'}];
- $('ecoTip').innerHTML=L.map(o=>{const [t,c]=o.st||st(o.r,o.pre);return `<div class="tipc"><div class="gh"><b>${o.n}</b><span class="tbad ${c}">${t}</span></div>${o.wide?`<canvas class="fold foldw" data-k="${o.k}" width="10" height="10"></canvas>${o.val.map(v=>`<div class="mut" style="font-size:12.5px">${esc(v)}</div>`).join('')}<small style="margin-top:5px">${o.d}</small></div>`:`<div class="tipb"><canvas class="fold" data-k="${o.k}" width="10" height="10"></canvas><div><div class="mut" style="font-size:12.5px">${esc(o.val)}</div><small>${o.d}</small></div></div></div>`}`;}).join('');
- L.forEach(o=>{const cv=$('ecoTip').querySelector(`[data-k="${o.k}"]`);(o.wide?drawTemp:drawFold)(cv,o);});}
+ $('ecoTip').innerHTML=L.map(o=>{const [t,c]=o.st||st(o.r,o.pre);return `<div class="tipc"><div class="gh"><b>${o.n}</b><span class="tbad ${c}">${t}</span></div><div class="tipb"><canvas class="fold" data-k="${o.k}" width="10" height="10"></canvas><div><div class="mut" style="font-size:12.5px">${esc(o.val)}</div><small>${o.d}</small></div></div></div>`;}).join('');
+ L.forEach(o=>{const cv=$('ecoTip').querySelector(`[data-k="${o.k}"]`);(o.temp?drawTemp:drawFold)(cv,o);});}
 // 온도 티핑포인트: 가로는 햇빛(왼쪽이 어두움), 세로는 기온. 아래 가지 = 눈덩이, 가운데 = 온화한 바다, 위 = 폭주 온실
-function drawTemp(cv,o){const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);const pl=8,pr=8,X=x=>pl+x*(W-pl-pr),Y=y=>18+(1-y)*(H-36),xc=0.27,xm=0.5,xh=0.73,xb=0.6;
- const bg=ctx.createLinearGradient(0,0,W,0);bg.addColorStop(0,'rgba(110,180,255,.22)');bg.addColorStop(xc,'rgba(110,180,255,.03)');bg.addColorStop(xh,'rgba(255,122,107,.03)');bg.addColorStop(1,'rgba(255,122,107,.24)');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
- const mid=x=>{const u=(x-xc)/(xh-xc);return 0.5+(u-0.5)*0.1-0.09*Math.pow(1-u,6)+0.09*Math.pow(u,6);},lo=x=>0.06+0.05*x/xm+0.05*Math.pow(x/xm,6),hi=x=>0.9+0.06*(x-xb)/(1-xb);
- const line=(f,a,b,c)=>{ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.beginPath();for(let i=0;i<=50;i++){const x=a+(b-a)*i/50;i?ctx.lineTo(X(x),Y(f(x))):ctx.moveTo(X(x),Y(f(x)));}ctx.stroke();};
- const arr=(x,a,b,c)=>{const s=b>a?1:-1,ya=Y(a)-5*s,yb=Y(b)+6*s;ctx.strokeStyle=ctx.fillStyle=c;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(X(x),ya);ctx.lineTo(X(x),yb);ctx.stroke();ctx.beginPath();ctx.moveTo(X(x)-4,yb+6*s);ctx.lineTo(X(x)+4,yb+6*s);ctx.lineTo(X(x),yb-1*s);ctx.fill();};
- if(o.off)ctx.globalAlpha=0.35;
- line(lo,0,xm,'#7cc0ff');line(mid,xc,xh,'#4fe3b0');line(hi,xb,1,'#ff7a6b');
- arr(xc,mid(xc),lo(xc),'rgba(140,200,255,.9)');arr(xm,lo(xm),mid(xm),'rgba(255,255,255,.35)');arr(xh,mid(xh),hi(xh),'rgba(255,150,135,.95)');
- ctx.font='600 11px IBM Plex Sans KR, sans-serif';ctx.textAlign='left';ctx.fillStyle='#9fd0ff';ctx.fillText('눈덩이 행성',pl,13);ctx.textAlign='center';ctx.fillStyle='#4fe3b0';ctx.fillText('온화한 바다',X(0.5),13);ctx.textAlign='right';ctx.fillStyle='#ff9a8d';ctx.fillText('폭주 온실',W-pr,13);
- ctx.font='11px IBM Plex Mono, monospace';if(!o.on&&o.pc){ctx.textAlign='right';ctx.fillStyle='#9fd0ff';ctx.fillText(o.pc,X(xc)-7,Y(0.3));}if(o.on<=0&&o.ph&&!o.on){ctx.textAlign='left';ctx.fillStyle='#ff9a8d';ctx.fillText(o.ph,X(xh)+8,Y(0.7));}if(o.on<0&&o.pu){ctx.textAlign='left';ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillText(o.pu,X(xm)+8,Y(0.28));}
- ctx.font='10px IBM Plex Sans KR, sans-serif';ctx.fillStyle='rgba(255,255,255,.5)';ctx.textAlign='left';ctx.fillText('← 햇빛·온실기체 감소',pl,H-4);ctx.textAlign='right';ctx.fillText('햇빛·온실기체 증가 →',W-pr,H-4);ctx.globalAlpha=1;if(o.off)return;
+function drawTemp(cv,o){const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);const pl=6,pr=6,X=x=>pl+x*(W-pl-pr),Y=y=>12+(1-y)*(H-26),xc=0.27,xm=0.5,xh=0.73,xb=0.6;
+ const mid=x=>{const u=(x-xc)/(xh-xc);return 0.5+(u-0.5)*0.1-0.09*Math.pow(1-u,6)+0.09*Math.pow(u,6);},lo=x=>0.06+0.05*x/xm+0.05*Math.pow(x/xm,6),hi=x=>0.88+0.06*(x-xb)/(1-xb);
+ const line=(f,a,b,c)=>{ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=40;i++){const x=a+(b-a)*i/40;i?ctx.lineTo(X(x),Y(f(x))):ctx.moveTo(X(x),Y(f(x)));}ctx.stroke();};
+ const arr=(x,a,b)=>{const s=b>a?1:-1,ya=Y(a)-3*s,yb=Y(b)+7*s;ctx.strokeStyle=ctx.fillStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(x),ya);ctx.lineTo(X(x),yb);ctx.stroke();ctx.beginPath();ctx.moveTo(X(x)-3,yb);ctx.lineTo(X(x)+3,yb);ctx.lineTo(X(x),yb-5*s);ctx.fill();};
+ line(lo,0,xm,'#7cc0ff');line(mid,xc,xh,'#4fe3b0');line(hi,xb,1,'#ff7a6b');arr(xc,mid(xc),lo(xc));arr(xm,lo(xm),mid(xm));arr(xh,mid(xh),hi(xh));
+ ctx.font='10px IBM Plex Sans KR, sans-serif';ctx.textAlign='left';ctx.fillStyle='#7cc0ff';ctx.fillText('눈덩이',pl,H-3);ctx.textAlign='right';ctx.fillStyle='#ff7a6b';ctx.fillText('폭주 온실',W-pr,H-3);if(o.off)return;
  // 지금 위치: 두 문턱까지 남은 햇빛의 비율로 나눕니다
  const a=o.mc==null?0.6:o.mc,b=o.mh==null?1.5:o.mh,x=o.on>0?0.9:o.on<0?(o.up==null?0.04:clamp(xm-o.up*0.6,0.04,xm)):xc+(xh-xc)*clamp(a/Math.max(1e-6,a+b),0,1),y=(o.on>0?hi:o.on<0?lo:mid)(x);
- ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X(x),Y(y),5.5,0,7);ctx.fill();ctx.stroke();ctx.font='600 12px IBM Plex Sans KR, sans-serif';ctx.textAlign=x>0.8?'right':x<0.12?'left':'center';ctx.fillText(o.now,X(x)+(x>0.8?6:x<0.12?-4:0),Y(y)+(o.on>0?20:-11));}
+ ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X(x),Y(y),4.5,0,7);ctx.fill();ctx.stroke();}
 function drawFold(cv,o){const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);const pl=6,pr=6,pt=12,pb=14;const X=x=>pl+x*(W-pl-pr),hi=pt+6,lo=H-pb-6;
  const up=x=>hi+Math.pow(x/Math.max(0.01,o.xT),3)*(H*0.18),dn=x=>lo-Math.pow((1-x)/Math.max(0.01,1-o.xR),3)*(H*0.18);
  ctx.lineWidth=2;ctx.strokeStyle='#4fe3b0';ctx.beginPath();for(let i=0;i<=40;i++){const x=o.xT*i/40;i?ctx.lineTo(X(x),up(x)):ctx.moveTo(X(x),up(x));}ctx.stroke();
