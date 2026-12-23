@@ -2772,7 +2772,7 @@ function newGame(mode, deckA, deckB, names, net, scis, rp, gm) {
 const P = p => G.P[p];
 const viewMe = () => G.mode === 'hot' ? (G.prompting ?? G.cur) : G.mode === 'net' || G.mode === 'replay' ? G.me : 0;
 // 리플레이용: 이 화면의 사람이 내린 결정(행동·선택·사건 발동 여부)을 순서대로 적어 둔다
-const recIn = m => { if (G && G.rec && G.mode !== 'replay' && G.mode !== 'auto') G.rec.push(JSON.parse(JSON.stringify(m))); };
+const recIn = m => { if (G && G.rec && G.mode !== 'replay' && G.mode !== 'auto') { G.rec.push(JSON.parse(JSON.stringify(m))); if (G.specT) specPub(); } };
 const ctrl = p => P(p).ai || P(p).remote; // 이 화면에서 직접 조작하지 않는 쪽
 const bodiesOf = p => P(p).B.map((b, z) => ({ b, z })).filter(x => x.b);
 const faceUp = p => bodiesOf(p).filter(x => !x.b.down);
@@ -3832,7 +3832,7 @@ async function endTurn() {
 }
 const cardWorth = id => isBody(id) ? D(id).a + D(id).lv * 80 : 1400;
 function surrender(p) {
-  if (!G || G.over) return; G.surr = p;
+  if (!G || G.over) return; G.surr = p; if (G.specT) specPub();
   log(`${P(p).name}: 기권했습니다.`, `${P(p).name} surrendered.`);
   banner(tt('기권', 'Surrender'), tt(`${P(p).name} 기권`, `${P(p).name} surrendered`));
   endGame(opp(p)); render(); if (G.mode === 'net' && NET.wait) NET.wait();
@@ -4217,7 +4217,7 @@ function showSci(p) {
 function render() {
   { const q = $('bQuit'), lb = G && !G.over && G.mode !== 'replay' ? tt('기권', 'Surrender') : tt('나가기', 'Quit'); if (q && q.textContent !== lb) q.textContent = lb; }
   if (!G) return;
-  { const rp = G.mode === 'replay', sp = $('bSpd'), pv = $('bPrev'), nx = $('bNext'); sp.hidden = pv.hidden = nx.hidden = !rp;
+  { const rp = G.mode === 'replay', sp = $('bSpd'), pv = $('bPrev'), nx = $('bNext'); sp.hidden = pv.hidden = nx.hidden = !rp || !!G.spec;
     if (rp) { const ff = G.rpFF != null; sp.textContent = G.rpManual ? tt('▶ 자동', '▶ Auto') : `▶ ×${RSPD}`; pv.textContent = tt('◀ 이전 수', '◀ Prev'); nx.textContent = G.rpWait ? tt(`다음 수 ▶ (${G.rpStep}수째)`, `Next ▶ (move ${G.rpStep})`) : tt('다음 수 ▶', 'Next ▶'); pv.disabled = ff || (G.rpStep || 0) <= 1; nx.disabled = ff || !!G.over; } }
   const me = viewMe(), op = opp(me);
   setHTML($('sTop'), sideHTML(op, true));
@@ -4435,7 +4435,7 @@ function showGy(p) {
   $('dlg').querySelectorAll('[data-v]').forEach(b => b.onclick = () => showDetail(b.dataset.v, [], ''));
 }
 // 내 관점의 승패: 컴퓨터 대전·온라인은 내 자리, 리플레이는 사람 쪽 자리(한쪽만 컴퓨터일 때) 기준. 2인 대전·관전은 null
-const winView = w => G.mode === 'ai' ? w === 0 : G.mode === 'net' || (G.mode === 'replay' && G.src === 'net') ? w === G.me : !!P(0).ai !== !!P(1).ai ? !P(w).ai : null;
+const winView = w => G.spec ? null : G.mode === 'ai' ? w === 0 : G.mode === 'net' || (G.mode === 'replay' && G.src === 'net') ? w === G.me : !!P(0).ai !== !!P(1).ai ? !P(w).ai : null;
 // 엔딩: 막타를 친 카드가 트럼프 카드처럼 회전하며 날아가고, 이긴 쪽 과학자의 명언이 떠오른다
 function finale() {
   const w = G.winner, yw = winView(w), win = yw !== false, g = G;
@@ -4505,12 +4505,12 @@ function overBody() {
   return `${G.mode === 'hot' || rpl ? '' : `<p class="fsub">${sub}</p>`}
     ${G.surr != null ? `<p class="fst">${tt(`${esc(P(G.surr).name)} 기권`, `${esc(P(G.surr).name)} surrendered`)}</p>` : ''}
     <p class="fst">${tt('턴', 'Turns')} ${G.turn} · ${esc(P(0).name)} LP ${P(0).lp} · ${esc(P(1).name)} LP ${P(1).lp}</p>
-    <p class="fnote">${rpl ? tt('리플레이가 끝났습니다.', 'End of replay.') : tt('이 경기는 기보로 저장됐습니다 (처음 화면 → 기보, ▶ 리플레이).', 'This game was saved to Game records (title screen → Game records, ▶ Replay).')}</p>
-    <div class="acts">${G.mode === 'net' || rpl ? '' : `<button class="btn pri" data-again>${tt('같은 덱으로 다시', 'Rematch with the same decks')}</button>`}<button class="btn" data-menu>${tt('처음 화면으로', 'Back to the title')}</button></div>`;
+    <p class="fnote">${G.spec ? tt('관전이 끝났습니다.', 'Spectating has ended.') : rpl ? tt('리플레이가 끝났습니다.', 'End of replay.') : tt('이 경기는 기보로 저장됐습니다 (처음 화면 → 기보, ▶ 리플레이).', 'This game was saved to Game records (title screen → Game records, ▶ Replay).')}</p>
+    <div class="acts">${G.mode === 'net' || G.spec ? overActs() : `${rpl ? '' : `<button class="btn pri" data-again>${tt('같은 덱으로 다시', 'Rematch with the same decks')}</button>`}<button class="btn" data-menu>${tt('처음 화면으로', 'Back to the title')}</button>`}</div>`;
 }
 function wireOver(root, close) {
   const ag = root.querySelector('[data-again]'); if (ag) ag.onclick = () => { close(); const e = G.mode === 'ai' ? pickAIDeck(G.decks[0]) : G.decks[1]; start(G.mode, G.decks[0], e, G.sci[0], G.mode === 'ai' ? sciFor(e.list, G.sci[0]) : G.sci[1], G.gm); };
-  root.querySelector('[data-menu]').onclick = () => { close(); toTitle(); };
+  wireOverActs(root, close);
 }
 function showOver() {
   const w = G.winner, youWin = winView(w);
@@ -5028,7 +5028,7 @@ if (QS.has('icetest')) (async () => {
 const NET = { peer: null, conn: null, q: [], wait: null, closing: false };
 const MQ_LIB = [QS.get('mqlib'), 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js', 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'].filter(Boolean);
 const BROKERS = QS.get('broker') ? [QS.get('broker')] : ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
-const MQ_ROOT = 'cosmicduel/v2/';
+const MQ_ROOT = 'cosmicduel/v3/'; // v3: 여러 명이 들어오는 방(로비)
 function loadLib() {
   if (window.mqtt) return Promise.resolve();
   return MQ_LIB.reduce((pr, url) => pr.catch(() => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = url; sc.onload = () => window.mqtt ? ok() : no(); sc.onerror = no; document.head.appendChild(sc); })), Promise.reject());
@@ -5041,23 +5041,22 @@ function mqConnect(url) {
     c.once('connect', () => done()); c.once('error', e => done(e || new Error('broker')));
   });
 }
-// 상대와 주고받는 통로: PeerJS 연결과 같은 모양(open·send·on·close)으로 감싼다
-function mqChan(client, code, side, me) {
-  const H = {}, inT = MQ_ROOT + code + '/' + side, outT = MQ_ROOT + code + '/' + (side === 'h' ? 'j' : 'h');
-  const ch = { open: true, peer: null, seq: 0, last: -1, seen: Date.now(), on: (e, f) => { H[e] = f; } };
+// 두 플레이어 사이의 통로: 한 판마다 따로 만든다(주제 이름에 판 번호가 들어가 지난 판의 늦은 메시지와 섞이지 않는다)
+function mqChan(client, inT, outT, me, peer) {
+  const H = {};
+  const ch = { open: true, peer, seq: 0, last: -1, seen: Date.now(), on: (e, f) => { H[e] = f; } };
   const emit = (e, x) => { if (H[e]) H[e](x); };
-  ch.send = m => { if (!ch.open) return; client.publish(outT, JSON.stringify({ f: me, to: ch.peer, n: ch.seq++, m }), { qos: 1 }); };
-  ch.recv = raw => { // mqtt 메시지 → 상대가 보낸 것만, 순서대로, 한 번씩
+  ch.send = m => { if (!ch.open) return; client.publish(outT, JSON.stringify({ f: me, to: peer, n: ch.seq++, m }), { qos: 1 }); };
+  ch.recv = raw => { // 상대가 보낸 것만, 순서대로, 한 번씩
     let x; try { x = JSON.parse(raw); } catch (e) { return; }
-    if (!x || x.f === me || (ch.peer && x.f !== ch.peer) || (x.to && x.to !== me)) return;
-    if (typeof x.n !== 'number' && ch.peer) return; // 참가 인사(hello)는 짝이 정해지기 전에만 받는다
-    ch.seen = Date.now(); if (typeof x.n === 'number') { if (x.n <= ch.last) return; ch.last = x.n; }
-    if (!ch.peer) ch.peer = x.f;
+    if (!x || x.f !== peer || (x.to && x.to !== me) || typeof x.n !== 'number') return;
+    ch.seen = Date.now(); if (x.n <= ch.last) return; ch.last = x.n;
     if (x.m && x.m.t === 'ping') return; emit('data', x.m);
   };
-  ch.close = () => { if (!ch.open) return; ch.open = false; clearInterval(ch.hb); emit('close'); };
-  ch.hb = setInterval(() => { if (!ch.open) return; ch.send({ t: 'ping' }); if (ch.peer && Date.now() - ch.seen > 40000) { ch.open = false; clearInterval(ch.hb); emit('close'); } }, 8000);
-  client.on('message', (t, buf) => { if (t === inT) ch.recv(buf.toString()); });
+  const onMsg = (t, buf) => { if (t === inT) ch.recv(buf.toString()); };
+  ch.close = () => { if (!ch.open) return; ch.open = false; clearInterval(ch.hb); try { client.removeListener('message', onMsg); client.unsubscribe(inT); } catch (e) {} emit('close'); };
+  ch.hb = setInterval(() => { if (!ch.open) return; ch.send({ t: 'ping' }); if (Date.now() - ch.seen > 40000) ch.close(); }, 8000);
+  client.on('message', onMsg);
   client.subscribe(inT, { qos: 1 });
   return ch;
 }
@@ -5067,6 +5066,7 @@ function netRecv(t) {
     const Q = G && G.mode === 'replay' ? G.rq : NET.q;
     const take = () => { const m = Q.shift(); if (m && m.t !== t) { console.warn('[duel] 순서가 어긋난 메시지', t, m); if (G && G.mode === 'replay') G.desync = true; } if (m) recIn(m); res(m); };
     if (Q.length) take();
+    else if (G && G.mode === 'replay' && G.spec) { const sp = G.spec; if (sp.ended) { specEnd(sp); res(null); } else { RSPD = 1; G.rqWait = () => { G.rqWait = null; take(); }; } } // 관전: 따라잡았으면 제 속도로, 다음 수를 기다린다
     else if (G && G.mode === 'replay') { replayEnd(); res(null); }
     else NET.wait = () => { NET.wait = null; take(); };
   });
@@ -5077,17 +5077,23 @@ function netOnData(m) {
   if (m.t === 'surr') { if (G && G.mode === 'net' && !G.over) surrender(opp(G.me)); return; }
   NET.q.push(m); if (NET.wait) NET.wait();
 }
+// 대전이 끝난 뒤(또는 끊긴 뒤)의 버튼: 방에 있으면 '방으로 돌아가기'도 준다
+const overActs = () => (NET.lob ? `<button class="btn pri" data-lobby>${tt('방으로 돌아가기', 'Back to the room')}</button>` : '') + `<button class="btn${NET.lob ? '' : ' pri'}" data-menu>${tt('처음 화면으로', 'Back to the title')}</button>`;
+function wireOverActs(root, close) {
+  const lb = root.querySelector('[data-lobby]'); if (lb) lb.onclick = () => { close(); lobBack(); };
+  root.querySelector('[data-menu]').onclick = () => { close(); toTitle(); };
+}
 function netLost(left) {
   if (NET.closing) return;
   const wasGame = G && G.mode === 'net' && !G.over;
   netClose();
-  if (wasGame) { G.over = true; G.busy = true; if (NET.wait) NET.wait(); openDlg(`<h2>${left ? tt('상대가 대전을 나갔습니다', 'Your opponent left the duel') : tt('상대와 연결이 끊어졌습니다', 'Lost the connection to your opponent')}</h2><div class="acts"><button class="btn pri" data-menu>${tt('처음 화면으로', 'Back to the title')}</button></div>`, false); $('dlg').querySelector('[data-menu]').onclick = () => { closeDlg(); toTitle(); }; }
+  if (wasGame) { G.netGone = 1; if (G.specT) specPub(); G.over = true; G.busy = true; if (NET.wait) NET.wait(); openDlg(`<h2>${left ? tt('상대가 대전을 나갔습니다', 'Your opponent left the duel') : tt('상대와 연결이 끊어졌습니다', 'Lost the connection to your opponent')}</h2><div class="acts">${overActs()}</div>`, false); wireOverActs($('dlg'), closeDlg); }
 }
+// 한 판의 통로만 닫는다. 방(로비)에 있으면 중계 서버 연결은 방이 계속 쓴다
 function netClose() {
-  NET.closing = true; mqDrop();
-  try { if (NET.conn && NET.conn.open) NET.conn.send({ t: 'bye' }); } catch (e) {}
-  try { if (NET.room && NET.peer) NET.peer.publish(NET.room, '', { retain: true, qos: 1 }); } catch (e) {}
-  setTimeout(() => { try { NET.conn && NET.conn.close(); } catch (e) {} try { NET.peer && NET.peer.end(); } catch (e) {} NET.conn = NET.peer = NET.room = null; NET.q = []; NET.closing = false; }, 400);
+  NET.closing = true; const conn = NET.conn;
+  try { if (conn && conn.open) conn.send({ t: 'bye' }); } catch (e) {}
+  setTimeout(() => { try { conn && conn.close(); } catch (e) {} if (NET.conn === conn) { NET.conn = null; NET.q = []; } NET.closing = false; if (!NET.lob && !NET.conn && NET.peer) { try { NET.peer.end(); } catch (e) {} NET.peer = null; } }, 400);
 }
 function bindConn(conn) {
   NET.conn = conn; NET.q = []; NET.closing = false;
@@ -5098,29 +5104,39 @@ function bindConn(conn) {
 const mkCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[Math.floor(Math.random() * A.length)]; return c; };
 const deckMsg = d => ({ name: d[L][0], list: d.list });
 const deckFromMsg = m => ({ id: 'net', col: '#ffffff', ko: [String(m.name || '상대 덱').slice(0, 24), ''], en: [String(m.name || 'Opponent deck').slice(0, 24), ''], list: m.list });
+const deckMsgOK = m => !!(m && m.list && typeof m.list === 'object' && Object.keys(m.list).every(k => CARDS[k]) && deckOK(m.list));
 function netFail(err) {
   const blocked = !ONSITE && location.protocol !== 'file:';
   const msg = blocked ? tt('이 화면(Claude 아티팩트)에서는 브라우저끼리 직접 연결하는 기능이 막혀 있어 온라인 대전을 할 수 없습니다. 사이트나 오프라인 사본에서 열어 주세요.', 'Direct browser-to-browser connections are blocked in this view (Claude artifact), so online duels cannot run here. Open the game on the website or the offline copy.')
     : err && err.type === 'peer-unavailable' ? tt('그 코드의 방을 찾지 못했습니다. 코드를 확인하거나, 방을 만든 사람이 창을 열어 두었는지 확인해 주세요.', 'No room with that code. Check the code, and that the host still has the page open.')
     : tt('연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.', 'Could not connect. Check your internet connection and try again.') + (err && err.type ? ` (${esc(err.type)})` : '');
-  netClose();
+  lobLeave(); netClose();
   openDlg(`<h2>${tt('온라인 대전', 'Online duel')}</h2><p>${msg}</p>${blocked ? `<p><a href="https://scientia3logica.github.io/universe-sim/duel/" target="_blank" rel="noopener">scientia3logica.github.io/universe-sim/duel/</a></p>` : ''}<div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
 }
+// 방에서 쓰는 이름
+const cleanName = n => String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
+function nick() {
+  let n = cleanName(localStorage.getItem('duel-nick'));
+  if (!n) { n = tt('플레이어', 'Player') + ' ' + (100 + Math.floor(Math.random() * 900)); try { localStorage.setItem('duel-nick', n); } catch (e) {} }
+  return n;
+}
 function openNet() {
-  const d = deckById(myDeckId); mqWarm();
+  mqWarm();
   openDlg(`<h2>${tt('온라인 대전', 'Online duel')}</h2>
-    <p>${tt('한 사람이 방을 만들고, 다른 사람이 그 5자리 코드로 참가합니다. 각자 시작 화면에서 고른 덱으로 싸웁니다.', 'One player creates a room and the other joins with its 5-character code. Each player uses the deck chosen on the title screen.')} ${tt('모드는 방을 만든 사람이 고릅니다.', 'The player who creates the room chooses the mode.')}</p>
-    <p style="color:var(--muted);font-size:13.5px">${tt('내 덱', 'My deck')}: <b style="color:var(--text)">${esc(d[L][0])}</b> · ${tt('내 과학자', 'My scientist')}: <b style="color:var(--text)">${esc(SCI_BY[mySci][L][0])}</b></p>
+    <p>${tt('한 사람이 방을 만들고, 다른 사람들이 그 5자리 코드로 들어옵니다. 방에는 여러 명이 들어올 수 있고, 방장이 그중 대전할 두 사람을 고릅니다. 고른 두 사람은 30초 안에 덱과 과학자를 고르고, 둘 다 준비 완료를 누르면 바로 대전이 시작됩니다.', 'One player creates a room and the others join with its 5-character code. Several people can be in a room, and the host picks two of them to duel. Those two get 30 seconds to choose a deck and a scientist, and the duel starts as soon as both are ready.')} ${tt('모드는 방장이 고릅니다.', 'The host chooses the mode.')}</p>
+    <label style="display:block;margin:10px 0 4px;color:var(--muted);font-size:13.5px">${tt('내 이름', 'My name')}</label>
+    <input id="netNick" maxlength="16" autocomplete="off" value="${esc(nick())}" style="width:100%;box-sizing:border-box;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#121a2c;color:var(--text);font:600 16px var(--sans,inherit);padding:0 12px;margin-bottom:12px">
     <div class="acts"><button class="btn pri" data-host>${tt('방 만들기 (모드 선택)', 'Create a room (choose mode)')}</button>
-    <div style="display:flex;gap:8px"><input id="netCode" maxlength="5" autocomplete="off" placeholder="${tt('코드 5자리', '5-char code')}" style="flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#121a2c;color:var(--text);font:600 18px var(--mono);letter-spacing:.2em;text-transform:uppercase;padding:0 12px"><button class="btn" data-join>${tt('참가하기', 'Join')}</button></div>
+    <div style="display:flex;gap:8px"><input id="netCode" maxlength="5" autocomplete="off" placeholder="${tt('코드 5자리', '5-char code')}" style="flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#121a2c;color:var(--text);font:600 18px var(--mono);letter-spacing:.2em;text-transform:uppercase;text-align:center"><button class="btn" data-join>${tt('참가', 'Join')}</button></div>
     <button class="btn" data-x>${tt('닫기', 'Close')}</button></div>
-    <p class="foot" style="margin-top:10px">${tt('공개 중계 서버를 거쳐 서로의 행동만 주고받습니다. 방을 만든 사람이 창을 닫으면 코드가 없어집니다.', 'Moves are exchanged through a public relay server. The code disappears when the host closes the page.')}</p>`);
-  $('dlg').querySelector('[data-host]').onclick = () => pickMode(gm => netHost(d, gm), () => mqDrop());
-  $('dlg').querySelector('[data-join]').onclick = () => netJoin(d, ($('netCode').value || '').trim().toUpperCase());
+    <p class="foot" style="margin-top:10px">${tt('공개 중계 서버를 거쳐 서로의 행동만 주고받습니다. 방장이 창을 닫으면 방이 없어집니다.', 'Moves are exchanged through a public relay server. The room disappears when the host closes the page.')}</p>`);
+  const saveNick = () => { const v = cleanName($('netNick').value); if (v) try { localStorage.setItem('duel-nick', v); } catch (e) {} };
+  $('dlg').querySelector('[data-host]').onclick = () => { saveNick(); pickMode(gm => lobHost(gm), () => mqDrop()); };
+  $('dlg').querySelector('[data-join]').onclick = () => { saveNick(); lobJoin(($('netCode').value || '').trim().toUpperCase()); };
   $('netCode').onkeydown = e => { if (e.key === 'Enter') $('dlg').querySelector('[data-join]').click(); };
   $('dlg').querySelector('[data-x]').onclick = () => { mqDrop(); closeDlg(); };
 }
-function netWaitDlg(html) { openDlg(html + `<div class="acts"><button class="btn" data-cancel>${tt('취소', 'Cancel')}</button></div>`, false); $('dlg').querySelector('[data-cancel]').onclick = () => { netClose(); closeDlg(); }; }
+function netWaitDlg(html) { openDlg(html + `<div class="acts"><button class="btn" data-cancel>${tt('취소', 'Cancel')}</button></div>`, false); $('dlg').querySelector('[data-cancel]').onclick = () => { lobLeave(); netClose(); closeDlg(); }; }
 // 온라인 창을 여는 순간 모든 중계 서버에 동시에 접속해 둔다(버튼을 누를 때쯤엔 이미 연결돼 있다)
 function mqWarm() {
   if (NET.pool) return NET.pool;
@@ -5135,31 +5151,26 @@ async function mqFirst() { // 가장 먼저 연결된 중계 서버
   const c = await new Promise(res => { let left = pool.length; pool.forEach(pr => pr.then(c => { if (c) res(c); else if (--left === 0) res(null); })); });
   mqDrop(c); return c;
 }
-async function netHost(d, gm) {
+/* ── 방(로비) ──
+   방장이 방 코드 주제(…/lob)를 열고, 들어온 사람은 2초마다 '있음'(hi)을 알린다. 방장은 참가자 목록(roster)을 2초마다 다시 알린다.
+   방장이 두 사람을 고르면(prep) 그 두 사람은 30초 동안 덱·과학자를 고르고 고를 때마다 방장에게 알린다(choice).
+   두 사람이 모두 '준비 완료'(choice.ready)를 누르거나 시간이 끝나면 방장이 마지막 선택으로 대전을 연다(go): 씨앗·덱·과학자·모드를 모두에게 알리고, 두 사람은 그 판만의 통로로 대전한다.
+   방장은 대전하지 않아도 되고, 대전 중이 아닌 다른 두 사람으로 다음 대전을 열 수도 있다. */
+const PREP_MS = 30000; // 준비 시간 30초. 두 사람이 모두 '준비 완료'를 누르면 바로 시작한다
+async function lobHost(gm) {
   netWaitDlg(`<h2>${tt('방 만드는 중…', 'Creating a room…')}</h2>`);
   try { await loadLib(); } catch (e) { mqDrop(); return netFail({ type: 'library' }); }
   const client = await mqFirst(); if (!client) return netFail({ type: 'network' });
-  const code = mkCode(), me = 'h' + Math.random().toString(36).slice(2, 8), room = MQ_ROOT + code + '/room';
-  NET.peer = client; NET.room = room;
-  client.publish(room, JSON.stringify({ t: 'room', ts: Date.now(), h: me }), { retain: true, qos: 1 });
-  const ch = mqChan(client, code, 'h', me);
-  netWaitDlg(`<h2>${tt('방 코드', 'Room code')}</h2><p style="font:700 40px/1.2 var(--mono);letter-spacing:.18em;color:var(--accent);margin:10px 0">${code}</p><p>${tt('상대에게 이 코드를 알려 주세요. 상대가 참가하면 바로 시작합니다. 창을 닫지 마세요.', 'Give this code to your opponent. The duel starts as soon as they join. Keep this page open.')}</p>`);
-  ch.on('data', async m => {
-    if (!m || m.t !== 'hello' || ch.bound) return;
-    ch.bound = true; ch.peer = m.from; ch.on('data', null); bindConn(ch);
-    client.publish(room, '', { retain: true, qos: 1 }); NET.room = null; // 방이 찼으니 '방 있음' 표시를 지운다
-    if (!m.deck || !m.deck.list || !Object.keys(m.deck.list).every(k => CARDS[k]) || !deckOK(m.deck.list)) { netSend({ t: 'reject' }); return netFail({ type: 'bad-deck' }); }
-    const seed = Math.floor(Math.random() * 2 ** 31), scis = [mySci, SCI_BY[m.sci] ? m.sci : randSci(mySci)];
-    netSend({ t: 'start', seed, decks: [deckMsg(d), m.deck], scis, gm });
-    startNet(0, seed, deckFromMsg(deckMsg(d)), deckFromMsg(m.deck), scis, gm);
-  });
+  const code = mkCode(), me = 'h' + Math.random().toString(36).slice(2, 8);
+  client.publish(MQ_ROOT + code + '/room', JSON.stringify({ t: 'room', ts: Date.now(), h: me }), { retain: true, qos: 1 });
+  lobEnter(client, code, me, me, gm);
 }
-async function netJoin(d, code) {
+async function lobJoin(code) {
   if (!/^[A-Z0-9]{5}$/.test(code)) { $('netCode').focus(); return; }
   netWaitDlg(`<h2>${tt('참가하는 중…', 'Joining…')}</h2><p style="font:600 22px var(--mono);letter-spacing:.18em">${esc(code)}</p>`);
   try { await loadLib(); } catch (e) { mqDrop(); return netFail({ type: 'library' }); }
   const room = MQ_ROOT + code + '/room', me = 'j' + Math.random().toString(36).slice(2, 8);
-  let any = false;
+  let any = false, host = null;
   // 모든 중계 서버에서 동시에 방을 찾는다: 방 표시는 '보관 메시지'라 구독하자마자 바로 도착한다
   const client = await new Promise(res => {
     const pool = mqWarm(); let left = pool.length, done = false;
@@ -5167,36 +5178,249 @@ async function netJoin(d, code) {
     pool.forEach(pr => pr.then(c => {
       if (!c) { if (--left === 0) fin(null); return; } any = true;
       const tm = setTimeout(() => { if (--left === 0) fin(null); }, 2500);
-      c.on('message', (t, buf) => { if (t === room && buf.length) { clearTimeout(tm); c.unsubscribe(room); fin(c); } });
+      c.on('message', (t, buf) => { if (t === room && buf.length && !done) { let x = null; try { x = JSON.parse(buf.toString()); } catch (e) {} if (!x || !x.h) return; clearTimeout(tm); c.unsubscribe(room); host = x.h; fin(c); } });
       c.subscribe(room, { qos: 1 });
     }));
   });
   mqDrop(client);
   if (!client) return netFail({ type: any ? 'peer-unavailable' : 'network' });
-  NET.peer = client;
-  const ch = mqChan(client, code, 'j', me);
-  ch.on('data', m => {
-    if (!m || ch.started) return;
-    if (m.t !== 'start') return netFail({ type: m.t === 'reject' ? 'rejected' : 'room-full' });
-    ch.started = true; clearTimeout(to); bindConn(ch);
-    startNet(1, m.seed, deckFromMsg(m.decks[0]), deckFromMsg(m.decks[1]), Array.isArray(m.scis) ? m.scis : ['galileo', mySci], m.gm);
-  });
-  const hello = () => { if (!ch.started && ch.open) client.publish(MQ_ROOT + code + '/h', JSON.stringify({ f: me, m: { t: 'hello', from: me, deck: deckMsg(d), sci: mySci } }), { qos: 1 }); };
-  hello(); const rh = setInterval(() => { if (ch.started || !ch.open) clearInterval(rh); else hello(); }, 1500);
-  const to = setTimeout(() => { clearInterval(rh); if (!ch.started) netFail({ type: 'timeout' }); }, 25000);
+  lobEnter(client, code, me, host, null);
 }
-function startNet(me, seed, dA, dB, scis, gm) {
+function lobEnter(client, code, me, host, gm) {
+  NET.peer = client;
+  const lob = NET.lob = { client, code, me, host, isHost: me === host, gm, topic: MQ_ROOT + code + '/lob', mem: {}, sel: [], prep: null, choices: {}, matches: {}, seenHost: Date.now(), joined: me === host };
+  lob.mem[me] = { name: nick(), t: Date.now() };
+  lob.onMsg = (t, buf) => { if (t === lob.topic && NET.lob === lob) lobRecv(buf.toString()); };
+  client.on('message', lob.onMsg); client.subscribe(lob.topic, { qos: 1 });
+  lob.hb = setInterval(lobTick, 2000); lobTick();
+  if (lob.isHost) lobShow(); else netWaitDlg(`<h2>${tt('방에 들어가는 중…', 'Entering the room…')}</h2><p style="font:600 22px var(--mono);letter-spacing:.18em">${esc(code)}</p>`);
+  // 방장이 응답하지 않으면 방이 없는 것으로 본다
+  if (!lob.isHost) setTimeout(() => { if (NET.lob === lob && !lob.joined) netFail({ type: 'peer-unavailable' }); }, 9000);
+}
+const lobPub = m => { const lob = NET.lob; if (lob) lob.client.publish(lob.topic, JSON.stringify({ f: lob.me, m }), { qos: 1 }); };
+const inNetGame = () => !!(G && G.mode === 'net' && !G.over);
+function lobTick() {
+  const lob = NET.lob; if (!lob) return;
+  lobPub({ t: 'hi', name: nick(), busy: inNetGame() ? 1 : 0 });
+  if (lob.isHost) {
+    const now = Date.now(); lob.mem[lob.me] = { name: nick(), t: now, busy: inNetGame() };
+    for (const id in lob.mem) if (id !== lob.me && now - lob.mem[id].t > 12000) { delete lob.mem[id]; lob.sel = lob.sel.filter(x => x !== id); }
+    for (const k in lob.matches) { const x = lob.matches[k]; if (now - x.t > 15000 && !(lob.mem[x.a] && lob.mem[x.a].busy) && !(lob.mem[x.b] && lob.mem[x.b].busy)) delete lob.matches[k]; } // 끝난 대전은 목록에서 뺀다
+    lobPub({ t: 'roster', list: Object.entries(lob.mem).map(([id, x]) => [id, x.name, x.busy ? 1 : 0]), gm: lob.gm, matches: Object.entries(lob.matches).map(([k, x]) => [k, x.names[0], x.names[1], x.a, x.b]) });
+  } else if (Date.now() - lob.seenHost > 15000) lobGone(false);
+  lobRefresh();
+}
+function lobRecv(raw) {
+  let x; try { x = JSON.parse(raw); } catch (e) { return; }
+  const lob = NET.lob; if (!lob || !x || !x.m || typeof x.f !== 'string') return;
+  const m = x.m, f = x.f, fromHost = f === lob.host;
+  if (fromHost) lob.seenHost = Date.now();
+  if (m.t === 'hi' && lob.isHost) { const nw = !lob.mem[f]; lob.mem[f] = { name: cleanName(m.name) || '?', t: Date.now(), busy: !!m.busy }; if (nw) lobRefresh(); }
+  else if (m.t === 'bye' && lob.isHost) { delete lob.mem[f]; lob.sel = lob.sel.filter(x => x !== f); lobRefresh(); }
+  else if (m.t === 'roster' && fromHost && !lob.isHost && Array.isArray(m.list)) {
+    lob.mem = {}; m.list.forEach(r => { if (Array.isArray(r) && typeof r[0] === 'string') lob.mem[r[0]] = { name: cleanName(r[1]) || '?', busy: !!r[2] }; });
+    lob.gm = m.gm; lob.matches = {}; if (Array.isArray(m.matches)) m.matches.forEach(r => { if (Array.isArray(r)) lob.matches[String(r[0]).replace(/[^A-Z0-9]/g, '')] = { names: [cleanName(r[1]), cleanName(r[2])], a: r[3], b: r[4] }; });
+    if (!lob.joined && lob.mem[lob.me]) { lob.joined = true; if (!busyView()) lobShow(); } else lobRefresh();
+  }
+  else if (m.t === 'close' && fromHost) lobGone(true);
+  else if (m.t === 'prep' && fromHost) { lob.prep = { a: m.a, b: m.b, end: Date.now() + (+m.ms || PREP_MS), gm: m.gm }; lob.choices = {}; lobPrep(); }
+  else if (m.t === 'choice' && lob.prep && (f === lob.prep.a || f === lob.prep.b)) {
+    lob.choices[f] = m;
+    if (f !== lob.me) { const o = $('dlg').querySelector('#lobOpp'); if (o) o.textContent = m.ready ? tt(`${lobName(f)}: 준비 완료`, `${lobName(f)}: ready`) : ''; }
+    if (lob.isHost) { const ca = lob.choices[lob.prep.a], cb = lob.choices[lob.prep.b]; if (ca && cb && ca.ready && cb.ready) { clearTimeout(lob.fin); lobFinish(); } }
+  }
+  else if (m.t === 'cancel' && fromHost) { const was = lob.prep; lob.prep = null; if (was && !busyView()) { lobShow(); if (m.why) floatMsg(m.why === 'deck' ? tt('덱을 받지 못해 대전을 취소했습니다.', 'The duel was cancelled: a deck did not arrive.') : tt('대전이 취소되었습니다.', 'The duel was cancelled.')); } }
+  else if (m.t === 'go' && fromHost) lobGo(m);
+}
+const floatMsg = s => { const p = $('dlg').querySelector('#lobMsg'); if (p) p.textContent = s; };
+const lobName = id => { const x = NET.lob && NET.lob.mem[id]; return x ? x.name : '?'; };
+function lobRows() {
+  const lob = NET.lob; if (!lob) return '';
+  return Object.entries(lob.mem).map(([id, x]) => {
+    const tag = [id === lob.host ? tt('방장', 'Host') : '', id === lob.me ? tt('나', 'You') : '', x.busy ? tt('대전 중', 'In a duel') : ''].filter(Boolean).join(' · ');
+    const pick = lob.isHost ? `<input type="checkbox" data-sel="${esc(id)}" ${lob.sel.includes(id) ? 'checked' : ''} ${x.busy ? 'disabled' : ''} style="width:20px;height:20px">` : '';
+    return `<label style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:6px 0;${x.busy ? 'opacity:.6' : ''}">${pick}<b style="flex:1">${esc(x.name)}</b><span style="color:var(--muted);font-size:13px">${tag}</span></label>`;
+  }).join('');
+}
+function lobShow() {
+  const lob = NET.lob; if (!lob) return;
+  lob.prepOpen = false;
+  const gmT = lob.gm && MODES[lob.gm] ? MODES[lob.gm][L === 'en' ? 1 : 0] : '';
+  openDlg(`<h2>${tt('방', 'Room')} <span style="font:700 30px/1.2 var(--mono);letter-spacing:.16em;color:var(--accent)">${esc(lob.code)}</span></h2>
+    <p style="color:var(--muted);font-size:13.5px">${gmT ? tt('모드', 'Mode') + ': <b style="color:var(--text)">' + esc(gmT) + '</b> · ' : ''}${lob.isHost ? tt('이 코드를 알려 주면 여러 명이 들어올 수 있습니다. 대전할 두 사람을 고르세요(나를 빼도 됩니다).', 'Share this code; several people can join. Pick the two who will duel (you can leave yourself out).') : tt('방장이 대전할 두 사람을 고르면, 그 두 사람은 30초 안에 덱과 과학자를 고르고, 둘 다 준비되면 바로 대전을 시작합니다.', 'When the host picks two players, they get 30 seconds to choose a deck and a scientist, and the duel starts once both are ready.')}</p>
+    <div id="lobList">${lobRows()}</div><div id="lobWatch">${lobMatchRows()}</div><p id="lobMsg" style="color:var(--accent);min-height:1.2em;font-size:13.5px"></p>
+    <div class="acts">${lob.isHost ? `<button class="btn pri" data-go disabled>${tt('고른 두 사람으로 대전 준비', 'Start with the two selected')}</button>` : ''}<button class="btn" data-leave>${lob.isHost ? tt('방 닫기', 'Close the room') : tt('방 나가기', 'Leave the room')}</button></div>`, false);
+  $('dlg').querySelector('[data-leave]').onclick = () => { lobLeave(); closeDlg(); };
+  const go = $('dlg').querySelector('[data-go]'); if (go) go.onclick = () => lobStartPrep();
+  lobWire();
+}
+function lobWire() {
+  const lob = NET.lob, root = $('dlg'); if (!lob) return;
+  root.querySelectorAll('[data-sel]').forEach(cb => cb.onchange = () => { const id = cb.dataset.sel; lob.sel = lob.sel.filter(x => x !== id); if (cb.checked) { lob.sel.push(id); if (lob.sel.length > 2) lob.sel.shift(); } lobRefresh(); });
+  root.querySelectorAll('[data-watch]').forEach(b => b.onclick = () => lobWatch(b.dataset.watch));
+  const go = root.querySelector('[data-go]'); if (go) go.disabled = !(lob.sel.length === 2 && !lob.prep && lob.sel.every(id => lob.mem[id] && !lob.mem[id].busy));
+}
+function lobRefresh() {
+  const el = $('dlg').querySelector('#lobList'); if (!el || !NET.lob) return;
+  el.innerHTML = lobRows(); const w = $('dlg').querySelector('#lobWatch'); if (w) w.innerHTML = lobMatchRows(); lobWire();
+}
+function lobMatchRows() {
+  const lob = NET.lob; if (!lob) return ''; const xs = Object.entries(lob.matches).filter(([k, x]) => x.a !== lob.me && x.b !== lob.me);
+  if (!xs.length) return '';
+  return `<p style="color:var(--muted);font-size:13.5px;margin:12px 0 4px">${tt('진행 중인 대전', 'Duels in progress')}</p>` + xs.map(([k, x]) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:6px 0"><b style="flex:1">${esc(x.names[0])} vs ${esc(x.names[1])}</b><button class="btn sm" data-watch="${esc(k)}">${tt('관전', 'Watch')}</button></div>`).join('');
+}
+function lobStartPrep() {
+  const lob = NET.lob; if (!lob || !lob.isHost || lob.prep || lob.sel.length !== 2) return;
+  const [a, b] = lob.sel; lob.sel = [];
+  lobPub({ t: 'prep', a, b, ms: PREP_MS, gm: lob.gm });
+  clearTimeout(lob.fin); lob.fin = setTimeout(lobFinish, PREP_MS + 2000); // 마지막 선택이 도착할 여유 2초
+}
+function lobFinish() {
+  const lob = NET.lob; if (!lob || !lob.isHost || !lob.prep) return;
+  const { a, b } = lob.prep, ca = lob.choices[a], cb = lob.choices[b];
+  if (!ca || !cb || !deckMsgOK(ca.deck) || !deckMsgOK(cb.deck)) { lobPub({ t: 'cancel', why: 'deck' }); return; }
+  const sc = (c, other) => SCI_BY[c.sci] && !SCI_BY[c.sci].hidden ? c.sci : randSci(other);
+  const sa = sc(ca, null), sb = sc(cb, sa);
+  lobPub({ t: 'go', a, b, mid: mkCode(), seed: Math.floor(Math.random() * 2 ** 31), decks: [ca.deck, cb.deck], scis: [sa, sb], gm: lob.gm, names: [lobName(a), lobName(b)] });
+}
+// 고른 두 사람: 30초 동안 덱·과학자 고르기 / 나머지: 기다리기
+function lobPrep() {
+  const lob = NET.lob, pr = lob && lob.prep; if (!pr) return;
+  const mine = lob.me === pr.a || lob.me === pr.b;
+  if (!mine && busyView()) return; // 다른 대전을 하거나 보는 중이면 화면을 바꾸지 않는다
+  if (mine) specStop();
+  if (mine && G) { if (G.mode === 'net' && NET.conn) netClose(); G.over = true; G = null; $('app').hidden = true; $('title').hidden = false; }
+  const vs = `<b>${esc(lobName(pr.a))}</b> vs <b>${esc(lobName(pr.b))}</b>`;
+  if (!mine) {
+    openDlg(`<h2>${tt('대전 준비 중', 'Getting ready')}</h2><p>${vs}</p><p>${tt('두 사람이 덱과 과학자를 고르고 있습니다. 둘 다 준비 완료를 누르면 바로 시작합니다.', 'The two players are choosing decks and scientists. The duel starts as soon as both are ready.')} <b id="lobCnt"></b></p><div id="lobList" hidden></div><div class="acts"><button class="btn" data-leave>${lob.isHost ? tt('방 닫기', 'Close the room') : tt('방 나가기', 'Leave the room')}</button></div>`, false);
+    $('dlg').querySelector('[data-leave]').onclick = () => { lobLeave(); closeDlg(); };
+  } else {
+    const decks = [...PRESETS.map(d => d.id), ...saved.filter(d => deckOK(d.list)).map(d => d.id)];
+    const dOpt = decks.map(id => `<option value="${esc(id)}" ${id === myDeckId ? 'selected' : ''}>${esc(deckById(id)[L][0])}</option>`).join('');
+    const sOpt = SCI.filter(h => !h.hidden).map(h => `<option value="${h.id}" ${h.id === mySci ? 'selected' : ''}>${esc(h[L][0])}</option>`).join('');
+    const sel = 'width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#121a2c;color:var(--text);font:600 15px inherit;padding:0 10px;margin:4px 0 12px';
+    openDlg(`<h2>${tt('덱과 과학자를 고르세요', 'Choose your deck and scientist')}</h2><p>${vs} · <b id="lobCnt" style="color:var(--accent);font-size:20px"></b></p>
+      <label style="color:var(--muted);font-size:13.5px">${tt('덱', 'Deck')}</label><select id="lobDeck" style="${sel}">${dOpt}</select>
+      <label style="color:var(--muted);font-size:13.5px">${tt('과학자', 'Scientist')}</label><select id="lobSci" style="${sel}">${sOpt}</select>
+      <p style="color:var(--muted);font-size:13px">${tt('둘 다 준비 완료를 누르면 바로 시작합니다. 시간이 끝나면 그때 고른 것으로 대전합니다.', 'The duel starts as soon as both of you are ready. If time runs out, whatever is selected is used.')}</p>
+      <p id="lobOpp" style="color:var(--accent);min-height:1.2em;font-size:13.5px"></p>
+      <div class="acts"><button class="btn pri" data-ready>${tt('준비 완료', 'Ready')}</button></div>`, false);
+    let ready = false;
+    const send = () => { const d = deckById($('lobDeck').value), s = $('lobSci').value; lobPub({ t: 'choice', deck: deckMsg(d), sci: s, ready: ready ? 1 : 0 }); };
+    $('lobDeck').onchange = send; $('lobSci').onchange = send; send(); lob.sendChoice = send;
+    const rb = $('dlg').querySelector('[data-ready]');
+    rb.onclick = () => { ready = !ready; $('lobDeck').disabled = $('lobSci').disabled = ready; rb.textContent = ready ? tt('준비 취소 (상대를 기다리는 중)', 'Cancel ready (waiting for opponent)') : tt('준비 완료', 'Ready'); rb.classList.toggle('pri', !ready); send(); };
+  }
+  lob.prepOpen = true;
+  clearInterval(lob.cnt);
+  lob.cnt = setInterval(() => {
+    const c = $('dlg').querySelector('#lobCnt'), left = Math.max(0, Math.ceil((pr.end - Date.now()) / 1000));
+    if (NET.lob !== lob || lob.prep !== pr) { clearInterval(lob.cnt); return; }
+    if (c) c.textContent = tt(`${left}초`, `${left}s`);
+    if (left <= 0) { clearInterval(lob.cnt); if (mine && lob.sendChoice && $('dlg').querySelector('#lobDeck')) lob.sendChoice(); if (c) c.textContent = tt('곧 시작합니다…', 'Starting…'); }
+  }, 250);
+}
+function lobGo(m) {
+  const lob = NET.lob; if (!lob) return;
+  lob.prep = null; clearInterval(lob.cnt); lob.sendChoice = null;
+  const idx = lob.me === m.a ? 0 : lob.me === m.b ? 1 : -1, mid = String(m.mid).replace(/[^A-Z0-9]/g, '');
+  if (lob.isHost) lob.matches[mid] = { a: m.a, b: m.b, t: Date.now(), names: (m.names || []).map(cleanName) };
+  if (idx < 0) { if (!busyView()) { lobShow(); floatMsg(tt(`${lobName(m.a)} vs ${lobName(m.b)} 대전이 시작되었습니다.`, `${lobName(m.a)} vs ${lobName(m.b)} has started.`)); } return; }
+  if (!Array.isArray(m.decks) || !deckMsgOK(m.decks[0]) || !deckMsgOK(m.decks[1])) return;
+  specStop(); const peer = idx ? m.a : m.b, base = MQ_ROOT + lob.code + '/p/' + mid + '/';
+  bindConn(mqChan(lob.client, base + lob.me, base + peer, lob.me, peer));
+  const scis = Array.isArray(m.scis) ? m.scis.map((s, i) => SCI_BY[s] ? s : (i ? 'darwin' : 'galileo')) : ['galileo', 'darwin'];
+  const names = Array.isArray(m.names) ? m.names.map((n, i) => (cleanName(n) || '?') + (i === idx ? tt(' (나)', ' (you)') : '')) : null;
+  startNet(idx, m.seed, deckFromMsg(m.decks[0]), deckFromMsg(m.decks[1]), scis, m.gm, names);
+  G.netNames = Array.isArray(m.names) ? m.names.map(n => cleanName(n) || '?') : [P(0).name, P(1).name];
+  if (idx === 0) { G.specT = base + 'spec'; specPub(); } // 먼저 시작하는 쪽이 관전용으로 판의 모든 수를 흘린다
+}
+/* ── 관전 ──
+   대전은 같은 씨앗과 두 사람의 결정만으로 똑같이 재현된다(리플레이와 같은 원리). 플레이어 1은 지금까지의 모든 결정을
+   판마다 따로 있는 관전 주제(…/p/판번호/spec)에 '보관 메시지'로 계속 덮어 쓴다. 그래서 늦게 들어온 관전자도 처음부터 빠르게 따라잡는다. */
+function specPub() {
+  const g = G; if (!g || !g.specT || !NET.lob) return; const c = NET.lob.client;
+  clearTimeout(g.specTm); g.specTm = setTimeout(() => {
+    const snap = { rp: { v: 1, seed: g.seed, lists: [0, 1].map(q => ({ ...g.decks[q].list })), lp0: [g.P[0].lp0, g.P[1].lp0], hn: g.hn, ai: [false, false], diff: ['normal', 'normal'], me: 0, mode: 'net', gm: g.gm },
+      names: g.netNames, decks: [0, 1].map(q => ({ ko: g.decks[q].ko[0], en: g.decks[q].en[0] })), scis: g.sci.slice(), inputs: g.rec, surr: g.surr, gone: g.netGone ? 1 : 0 };
+    try { c.publish(g.specT, JSON.stringify(snap), { retain: true, qos: 1 }); } catch (e) {}
+  }, 60);
+}
+const busyView = () => inNetGame() || !!(G && G.spec && !G.over);
+function lobWatch(mid) {
+  const lob = NET.lob; if (!lob) return; specStop();
+  const T = MQ_ROOT + lob.code + '/p/' + String(mid).replace(/[^A-Z0-9]/g, '') + '/spec', sp = NET.spec = { T, n: 0 };
+  sp.on = (t, buf) => { if (t !== T || NET.spec !== sp || !buf.length) return; let x; try { x = JSON.parse(buf.toString()); } catch (e) { return; } if (x && x.rp && Array.isArray(x.inputs)) specFeed(sp, x); };
+  lob.client.on('message', sp.on); lob.client.subscribe(T, { qos: 1 });
+  openDlg(`<h2>${tt('관전 연결 중…', 'Connecting to watch…')}</h2><div class="acts"><button class="btn" data-cancel>${tt('취소', 'Cancel')}</button></div>`, false);
+  $('dlg').querySelector('[data-cancel]').onclick = () => { specStop(); lobShow(); };
+}
+function specFeed(sp, x) {
+  if (!sp.g) {
+    if (!Array.isArray(x.rp.lists) || !x.rp.lists.every(l => deckMsgOK({ list: l }))) return;
+    closeDlg(); $('title').hidden = true; $('gal').hidden = true; $('app').hidden = false;
+    const dk = q => ({ id: 'sp' + q, ko: [String((x.decks[q] || {}).ko || ''), ''], en: [String((x.decks[q] || {}).en || ''), ''], list: x.rp.lists[q] });
+    const names = (Array.isArray(x.names) ? x.names : ['?', '?']).map(n => cleanName(n) || '?'), scis = (x.scis || []).map((s, i) => SCI_BY[s] ? s : (i ? 'darwin' : 'galileo'));
+    RSPD = x.inputs.length ? 2000 : 1; // 늦게 들어왔으면 지금까지의 수를 빠르게 다시 둔다
+    newGame('replay', dk(0), dk(1), names, null, scis, x.rp); G.rq = []; G.spec = sp; sp.g = G;
+    renderTitle(); render();
+    G.log.push({ ko: `관전: ${names[0]} vs ${names[1]}`, en: `Spectating: ${names[0]} vs ${names[1]}`, t: 0 });
+    banner(tt('관전', 'Spectating'), `${esc(names[0])} vs ${esc(names[1])}`);
+    const g = G; setTimeout(() => { if (G === g) startTurn(); }, x.inputs.length ? 0 : 900);
+  }
+  const g = sp.g; if (G !== g) return;
+  x.inputs.slice(sp.n).forEach(m => g.rq.push(m)); sp.n = Math.max(sp.n, x.inputs.length);
+  if ((x.surr != null || x.gone) && !sp.ended) { sp.ended = true; sp.surr = x.surr; sp.gone = x.gone; }
+  if (g.rqWait) { if (g.rq.length) g.rqWait(); else if (sp.ended) { g.rqWait = null; specEnd(sp); } }
+}
+function specEnd(sp) { // 기권·끊김은 '수'가 아니라서 남은 수를 모두 둔 뒤에 적용한다
+  if (!G || G.over) return;
+  if (sp.surr != null) { surrender(sp.surr); return; }
+  G.over = true; G.busy = true; render();
+  openDlg(`<h2>${tt('대전이 중간에 끊어졌습니다', 'The duel was cut off')}</h2><div class="acts">${overActs()}</div>`, false); wireOverActs($('dlg'), closeDlg);
+}
+function specStop() {
+  const sp = NET.spec; if (!sp) return; NET.spec = null;
+  try { const c = NET.peer; if (c) { c.removeListener('message', sp.on); c.unsubscribe(sp.T); } } catch (e) {}
+  if (sp.g && sp.g.rqWait) sp.g.rqWait = null;
+}
+function lobBack() { // 대전·관전이 끝난 뒤 방으로
+  specStop(); netClose(); if (G) G.over = true; G = null; $('app').hidden = true; $('title').hidden = false; renderTitle();
+  if (NET.lob) { if (NET.lob.prep) lobPrep(); else lobShow(); } else toTitle();
+}
+function lobGone(closed) { // 방장이 방을 닫았거나 연락이 끊겼다
+  const lob = NET.lob; if (!lob) return;
+  lobStop(lob);
+  if (busyView()) return; // 대전·관전은 그대로 이어 간다(끝나면 처음 화면으로)
+  if (!NET.conn && !NET.spec && NET.peer) { try { NET.peer.end(); } catch (e) {} NET.peer = null; }
+  openDlg(`<h2>${closed ? tt('방장이 방을 닫았습니다', 'The host closed the room') : tt('방장과 연결이 끊어졌습니다', 'Lost the connection to the host')}</h2><div class="acts"><button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
+}
+function lobStop(lob) {
+  clearInterval(lob.hb); clearInterval(lob.cnt); clearTimeout(lob.fin);
+  try { lob.client.removeListener('message', lob.onMsg); lob.client.unsubscribe(lob.topic); } catch (e) {}
+  if (NET.lob === lob) NET.lob = null;
+}
+function lobLeave() {
+  specStop(); const lob = NET.lob; if (!lob) return;
+  try {
+    lobPub({ t: lob.isHost ? 'close' : 'bye' });
+    if (lob.isHost) lob.client.publish(MQ_ROOT + lob.code + '/room', '', { retain: true, qos: 1 }); // '방 있음' 표시를 지운다
+  } catch (e) {}
+  lobStop(lob);
+  const c = lob.client; setTimeout(() => { if (!NET.conn || NET.peer !== c) { try { c.end(); } catch (e) {} if (NET.peer === c) NET.peer = null; } }, 400);
+}
+function startNet(me, seed, dA, dB, scis, gm, nm) {
   closeDlg(); $('title').hidden = true; $('gal').hidden = true; $('app').hidden = false;
-  const names = me === 0 ? [tt('나', 'You'), tt('상대', 'Opponent')] : [tt('상대', 'Opponent'), tt('나', 'You')];
+  const names = nm || (me === 0 ? [tt('나', 'You'), tt('상대', 'Opponent')] : [tt('상대', 'Opponent'), tt('나', 'You')]);
   newGame('net', dA, dB, names, { seed, me }, scis, null, gm);
   renderTitle(); render();
   G.log.push({ ko: `온라인 대전 시작! ${dA.ko[0]} vs ${dB.ko[0]}`, en: `Online duel start! ${dA.en[0]} vs ${dB.en[0]}`, t: 0 });
   banner(tt('온라인 대전 시작', 'Online duel start') + gmTag(), `${SCI_BY[P(me).sci][L][6]} vs ${SCI_BY[P(1 - me).sci][L][6]} · ` + (me === 0 ? tt('내가 먼저 시작합니다', 'You go first') : tt('상대가 먼저 시작합니다', 'Your opponent goes first')));
   setTimeout(() => startTurn(), 1400);
 }
-addEventListener('pagehide', () => { try { if (NET.conn && NET.conn.open) NET.conn.send({ t: 'bye' }); } catch (e) {} });
+addEventListener('pagehide', () => { try { if (NET.conn && NET.conn.open) NET.conn.send({ t: 'bye' }); } catch (e) {} try { lobLeave(); } catch (e) {} });
 
-function toTitle() { netClose(); if (G) G.over = true; G = null; $('app').hidden = true; $('title').hidden = false; $('pick').hidden = true; renderTitle(); }
+function toTitle() { netClose(); lobLeave(); if (G) G.over = true; G = null; $('app').hidden = true; $('title').hidden = false; $('pick').hidden = true; renderTitle(); }
 
 /* ───────── 이벤트 연결 ───────── */
 $('tLang').onclick = () => setLang(L === 'en' ? 'ko' : 'en');
@@ -5217,6 +5441,7 @@ $('bLog').onclick = () => G && showLog();
 $('bSpd').onclick = rpAuto; $('bPrev').onclick = rpStepPrev; $('bNext').onclick = rpStepNext;
 $('tRec').onclick = () => showRecs();
 $('bQuit').onclick = () => {
+  if (G && G.spec) { lobBack(); return; }
   if (!G || G.over || G.mode === 'replay') { toTitle(); return; }
   const who = G.mode === 'hot' ? viewMe() : G.mode === 'net' ? G.me : 0;
   openDlg(`<h2>${tt('기권할까요?', 'Surrender?')}</h2><p>${G.mode === 'hot' ? tt(`${esc(P(who).name)}이(가) 기권하고, ${esc(P(opp(who)).name)}의 승리로 끝납니다.`, `${esc(P(who).name)} surrenders and ${esc(P(opp(who)).name)} wins.`) : tt('상대의 승리로 대전이 끝나고, 기보에도 기권패로 남습니다.', 'The duel ends as your opponent\'s win, and the record shows a loss by surrender.')}</p><div class="acts"><button class="btn bad" data-q>${tt('기권', 'Surrender')}</button><button class="btn" data-x>${tt('계속하기', 'Keep playing')}</button></div>`);
