@@ -61,7 +61,7 @@
       eco: S.eco, reg: cloneObj(S.reg), tip: cloneObj(S.tip), humMean: S.humMean, O2: S.atm.O2, oceanFrac: S.oceanFrac, n,
       Ts: S.clim.Ts, P: S.P,
       civ: S.civ ? Object.assign({}, S.civ, { log: S.civ.log.slice(-40), risk: Object.assign({}, S.civ.risk || {}) }) : null,
-      civs: (S.civs || []).map(c => ({ id: c.id, col: c.col, name: c.name, stage: c.stage, pop: c.pop, block: c.block, parent: c.parent, parentName: c.parentName })),
+      civs: (S.civs || []).map(c => ({ id: c.id, col: c.col, name: c.name, stage: c.stage, pop: c.pop, block: c.block, parent: c.parent, parentName: c.parentName, lord: c.lord, sub: c.sub })),
       dip: Object.assign({}, ...Object.entries(S.dip || {}).map(([k, d]) => ({ [k]: Object.assign({}, d, { loss: Object.assign({}, d.loss) }) }))),
       civHist: S.civHist || null, civWin: S.civWin || null,
       alive: Int32Array.from(S.alive), spn: Int32Array.from(S.alive, id => S.species[id].n)

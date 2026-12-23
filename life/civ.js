@@ -1,7 +1,8 @@
 /* 문명(한국어·영어 공용): 여러 문명 · 분열 · 외교 · 전쟁, 그리고 '문명을 향한 진화' 스위치
    boot.js 가 engine.js 보다 먼저 불러오고, 엔진 끝에서 EVO_CIV(E, X)로 연결합니다. X는 엔진 내부 함수 모음입니다.
    - s.civs: 지금 있는 문명 목록(최대 8). 개체군 a.civ 는 문명 번호(없으면 0)입니다. s.civ 는 화면과 개입이 다루는 대표 문명입니다.
-   - s.dip['1-2']: 두 문명의 관계 {rel -100~100, st 상태}. 상태: none 중립 · trade 교역 · ally 동맹 · cold 적대 · war 전쟁 · truce 휴전
+   - s.dip['1-2']: 두 문명의 관계 {rel -100~100, st 상태}. 상태 6단계: war 교전 · sever 단절 · cold 적대 · none 중립 · friend 우호 · ally 동맹. 전쟁이 끝나면 truce(이때까지 휴전)가 붙습니다
+   - c.lord · c.sub: 종속 관계. prot 피보호국 → puppet 괴뢰국 → 합병(문명 목록에서 사라짐)
    - s.cfg.civ: '문명을 향한 진화'. 켜면 기한 안에 문명이 저절로 나오지 않을 때 한 계통을 조금씩 이끌어 반드시 문명을 세웁니다. */
 (function(){
 'use strict';
@@ -25,7 +26,9 @@ E.CIV_REQ={neural:0.85,social:0.75,size:0.01,n:5};
 E.CIV_MAX=8;
 // 문명 색(지도 빛무리·이름표·외교 표). 첫 문명은 예전과 같은 금색입니다
 E.CIV_COL=[[255,210,122],[108,198,255],[255,134,200],[127,232,196],[201,167,255],[255,154,110],[200,224,110],[150,170,255]];
-E.DIP={none:[L('중립','Neutral'),'#8fa2b0'],trade:[L('교역','Trade'),'#6cc6ff'],ally:[L('동맹','Alliance'),'#4fe3b0'],cold:[L('적대','Hostile'),'#ffb36b'],war:[L('전쟁','War'),'#ff6b6b'],truce:[L('휴전','Truce'),'#c9d36b']};
+E.DIP={war:[L('교전','At war'),'#ff5d5d'],sever:[L('단절','Severed'),'#ff9a5a'],cold:[L('적대','Hostile'),'#ffc46b'],none:[L('중립','Neutral'),'#8fa2b0'],friend:[L('우호','Friendly'),'#6cc6ff'],ally:[L('동맹','Alliance'),'#4fe3b0']};
+E.DIPL=['war','sever','cold','none','friend','ally']; // 외교 단계(나쁨 → 좋음)
+E.SUB={prot:[L('피보호국','Protectorate'),'#b9a4ff'],puppet:[L('괴뢰국','Puppet state'),'#e58bff']}; // 종속 관계: 문명 c.lord(종주국 번호)·c.sub. 마지막 단계인 합병은 한 문명으로 합쳐집니다
 const CSYL=EN?['a','ba','ka','da','ra','ma','sa','ta','ha','na','e','o','u','i','ru','ki','so','mi','ne','te']:['아','바','카','다','라','마','사','타','하','나','에','오','우','이','루','키','소','미','네','테'];
 function civName(s){const r=s.rng;for(let t=0;;t++){let n='';const k=2+(r()<0.5?1:0);for(let i=0;i<k;i++)n+=CSYL[Math.floor(r()*CSYL.length)];if(EN)n=n[0].toUpperCase()+n.slice(1);n+=L(' 문명',' Civilization');
   if(t>30||!(s.civs||[]).concat(s.civHist||[]).some(c=>c.name===n))return n;}}
@@ -73,10 +76,24 @@ function both(s,a,b,kind,txt,key){a.log.push({y:s.years,txt});b.log.push({y:s.ye
 const TAU=m=>m>=3?250:m>=1?2500:9000; // 관계가 바뀌는 데 걸리는 시간(년): 통신과 교통이 빨라질수록 짧아집니다
 const TWAR=m=>m>=3?30:m>=1?150:600;
 function setSt(s,d,st){d.st=st;d.since=s.years;}
-function startWar(s,a,b,d,why){d.rel=Math.min(d.rel,-55);setSt(s,d,'war');d.wars=(d.wars||0)+1;d.loss={[a.id]:0,[b.id]:0};a.wars=(a.wars||0)+1;b.wars=(b.wars||0)+1;d.nukeTry=0;
- both(s,a,b,'bad',L(`전쟁 — ${WA(a.name)} ${SJ(b.name)} 싸우기 시작했습니다(${why})`,`War — ${a.name} and ${b.name} have gone to war (${why})`),'civ_war');}
+const lvOf=(r,o)=>{const h=st=>o===st?5:0;return r<-40+h('sever')?'sever':r<-18+h('cold')?'cold':r>42-h('ally')*2?'ally':r>16-h('friend')*2?'friend':'none';}; // 관계 점수 → 단계(지금 단계는 조금 더 오래 유지)
+const lordOf=(s,c)=>c.lord&&s.civM[c.lord]||null,vassals=(s,c)=>civs(s).filter(o=>o.lord===c.id);
+const bound=(a,b)=>a.lord===b.id||b.lord===a.id;
+E.civLord=lordOf;E.civVassals=vassals;
+function truce(s,d,rel){d.rel=rel;setSt(s,d,lvOf(rel,''));const a=s.civM[d.a],b=s.civM[d.b];d.truce=s.years+TAU(Math.max(a.stage,b.stage))*1.5;}
+function subject(s,w,l,kind,txt){ // l이 w의 피보호국·괴뢰국이 됩니다. l이 거느리던 문명은 풀려납니다
+ for(const o of vassals(s,l)){o.lord=0;o.sub=null;}l.lord=w.id;l.sub=kind;l.subY=s.years;s.civSubs=(s.civSubs||0)+1;
+ const d=dip(s,w,l);if(d&&d.st==='war')truce(s,d,-15);both(s,w,l,'civ',txt,'civ_sub');}
+function release(s,v,txt,kind){const w=lordOf(s,v);v.lord=0;v.sub=null;v.subY=s.years;if(w&&txt)both(s,w,v,kind||'civ',txt);}
+function startWar(s,a,b,d,why,deep){if(bound(a,b))release(s,a.lord===b.id?a:b);d.rel=Math.min(d.rel,-55);setSt(s,d,'war');d.truce=0;d.wars=(d.wars||0)+1;d.loss={[a.id]:0,[b.id]:0};a.wars=(a.wars||0)+1;b.wars=(b.wars||0)+1;d.nukeTry=0;
+ both(s,a,b,'bad',L(`전쟁 — ${WA(a.name)} ${SJ(b.name)} 싸우기 시작했습니다(${why})`,`War — ${a.name} and ${b.name} have gone to war (${why})`),'civ_war');
+ if(deep)return; // 종주국·괴뢰국은 반드시, 동맹은 때때로 함께 싸웁니다
+ for(const c of [a,b]){const e=c===a?b:a;for(const o of civs(s).slice()){if(o===c||o===e||bound(o,e))continue;const q=dip(s,o,e),m=dip(s,o,c);if(!q||q.st==='war')continue;
+  if(o.lord===c.id&&o.sub==='puppet')startWar(s,o,e,q,L(`${c.name}의 괴뢰국으로 참전`,`dragged in as a puppet of ${c.name}`),1);
+  else if(c.lord===o.id)startWar(s,o,e,q,L(`${OB(c.name)} 지키려고 참전`,`stepping in to protect ${c.name}`),1);
+  else if(m&&m.st==='ally'&&q.st!=='ally'&&!(q.truce>s.years)&&s.rng()<0.35)startWar(s,o,e,q,L(`${c.name}의 동맹으로 참전`,`joining as an ally of ${c.name}`),1);}}}
 const might=c=>Math.pow(Math.max(1,c.pop),0.6)*Math.pow(1.8,c.stage); // 머릿수보다 기술의 차이가 큽니다
-const power=(s,c)=>{let p=might(c);for(const o of mates(s,c,'ally'))p+=0.4*might(o);return p;};
+const power=(s,c)=>{let p=might(c);for(const o of civs(s)){if(o===c)continue;if(o.lord===c.id)p+=(o.sub==='puppet'?0.6:0.3)*might(o);else if(c.lord===o.id)p+=0.6*might(o);else if((dip(s,c,o)||{}).st==='ally')p+=0.4*might(o);}return p;}; // 동맹·종속국·종주국의 힘을 더합니다
 // 이웃 관계: 3×3칸 안에 함께 사는 개체군 수로 국경의 길이를 잽니다
 function borders(s){const L0=civs(s),W=s.W,H=s.H,N=W*H,K=L0.length,ix={};L0.forEach((c,i)=>ix[c.id]=i);const cnt=new Uint16Array(N*K);
  for(const a of s.agents)if(a.civ&&ix[a.civ]!=null)cnt[a.c*K+ix[a.civ]]++;
@@ -86,9 +103,9 @@ function assimilate(s,B,tk){ // 국경에서 소수가 된 개체군은 이웃 �
  const L0=civs(s),p=Math.min(0.5,tk/600);for(const a of s.agents){if(!a.civ)continue;const i=B.ix[a.civ];if(i==null||L0[i].pop<8)continue;const own=B.near(a.c,i);let bj=-1,bn=0;for(let j=0;j<B.K;j++)if(j!==i&&L0[j].stage>=L0[i].stage){const v=B.near(a.c,j);if(v>bn){bn=v;bj=j;}}
   if(bj>=0&&bn>=own*3&&s.rng()<p){L0[i].pop--;L0[bj].pop++;a.civ=L0[bj].id;}}}
 function annex(s,w,l,how){for(const a of s.agents)if(a.civ===l.id)a.civ=w.id;w.pop+=l.pop;w.annexed=(w.annexed||0)+1;hist(s,l,{by:w.name});
- both(s,w,l,how==='war'?'bad':'civ',how==='war'?L(`${SJ(w.name)} ${OB(l.name)} 정복했습니다 — 개체군 ${l.pop}개가 합쳐졌습니다`,`${w.name} conquered ${l.name} — ${l.pop} populations were absorbed`):L(`${WA(w.name)} ${SJ(l.name)} 하나로 합쳤습니다`,`${w.name} and ${l.name} merged into one`));
+ both(s,w,l,how==='war'?'bad':'civ',how==='sub'?L(`합병 — ${SJ(w.name)} 괴뢰국 ${OB(l.name)} 한 나라로 합쳤습니다(개체군 ${l.pop}개)`,`Annexation — ${w.name} absorbed its puppet state ${l.name} (${l.pop} populations)`):how==='war'?L(`합병 — ${SJ(w.name)} ${OB(l.name)} 정복했습니다. 개체군 ${l.pop}개가 합쳐졌습니다`,`Annexation — ${w.name} conquered ${l.name}: ${l.pop} populations were absorbed`):L(`${WA(w.name)} ${SJ(l.name)} 하나로 합쳤습니다`,`${w.name} and ${l.name} merged into one`));
  drop(s,l);}
-function drop(s,c){s.civs=civs(s).filter(o=>o!==c);if(s.dip)for(const k in s.dip)if(k.split('-').includes(String(c.id)))delete s.dip[k];sync(s);}
+function drop(s,c){s.civs=civs(s).filter(o=>o!==c);if(s.dip)for(const k in s.dip)if(k.split('-').includes(String(c.id)))delete s.dip[k];for(const o of s.civs)if(o.lord===c.id){o.lord=0;o.sub=null;o.subY=s.years;}sync(s);}
 function diplomacy(s,tk){ // 정체로 지질 시간(1단계 > 1000년)이 흐르는 동안에는 국제 정세를 따로 계산하지 않습니다
  const L0=civs(s);if(L0.length<2||tk>1000)return;s.dip=s.dip||{};const B=borders(s);assimilate(s,B,tk);
  const K=B.K,bd=new Float32Array(K*K);for(const a of s.agents){if(!a.civ)continue;const i=B.ix[a.civ];if(i==null)continue;for(let j=0;j<K;j++)if(j!==i&&B.near(a.c,j)>0)bd[i*K+j]++;}
@@ -104,7 +121,7 @@ function diplomacy(s,tk){ // 정체로 지질 시간(1단계 > 1000년)이 흐�
   if(s.rng()<1-Math.exp(-tk/(tau*4)))d.tmp=(s.rng()+s.rng()+s.rng()-1.5)*66; // 지도자·종교·유행이 바뀌며 서로를 보는 눈도 달라집니다
   const soc=((a.soc==null?0.8:a.soc)+(b.soc==null?0.8:b.soc))/2,ag=((a.aggr||0)+(b.aggr||0))/2;let foe=0;for(const o of list)if(o!==a&&o!==b&&s.civM[o.id]&&(dip(s,a,o)||{}).st==='war'&&(dip(s,b,o)||{}).st==='war')foe=1;
   const peace=(a.peaceUntil>s.years||b.peaceUntil>s.years)?35:0;
-  const want=8+d.tmp+(kin?12:0)+40*(soc-0.75)-70*(ag-0.3)-Math.min(18,border*1.5)+(d.st==='trade'?12:d.st==='ally'?20:0)+foe*25-(mx-mn)*5+peace;
+  const want=8+d.tmp+(kin?12:0)+40*(soc-0.75)-70*(ag-0.3)-Math.min(18,border*1.5)+(d.st==='friend'?10:d.st==='ally'?18:0)+foe*25-(mx-mn)*5+peace;
   d.want=want;if(d.st!=='war'){d.rel+=(want-d.rel)*(1-Math.exp(-tk/tau))+(s.rng()+s.rng()-1)*16*Math.sqrt(Math.min(1,tk/tau));d.rel=clamp(d.rel,-100,100);}
   if(d.st==='war'){ // 전쟁: 힘(인구 × 기술 + 동맹)이 약한 쪽이 더 잃고, 국경의 땅을 빼앗깁니다
    const tw=TWAR(mx),pa=power(s,a),pb=power(s,b),f=1-Math.exp(-tk/tw*0.22),qa=pb/(pa+pb),qb=1-qa;
@@ -112,25 +129,42 @@ function diplomacy(s,tk){ // 정체로 지질 시간(1단계 > 1000년)이 흐�
    const w=pa>=pb?a:b,l=w===a?b:a,wi=B.ix[w.id];for(const q of s.agents)if(q.civ===l.id&&B.near(q.c,wi)>0&&s.rng()<Math.min(0.4,tk/tw*0.25)){q.civ=w.id;w.pop++;l.pop--;}
    if(!d.nukeTry&&(a.nukes&&a.stage>=4||b.nukes&&b.stage>=4)){d.nukeTry=1;if(s.rng()<0.12+0.35*ag*(a.nukes&&b.nukes?0.6:1)){
      const n=kill(s,a,0.5)+kill(s,b,0.5);s.fx.dust=Math.min(1,s.fx.dust+0.6);s.fx.uv=Math.max(s.fx.uv,0.4);for(const c of [a,b]){c.collapsedFrom=c.stage;c.stage=Math.max(0,c.stage-3);c.since=s.years;c.collapses++;c.lastCollapse=s.years;}
-     both(s,a,b,'bad',L(`핵전쟁 — ${WA(a.name)} ${SJ(b.name)} 핵무기를 썼습니다. 개체군 ${n}개를 잃고 두 문명이 함께 무너졌습니다`,`Nuclear war — ${a.name} and ${b.name} used nuclear weapons. ${n} populations were lost and both civilizations collapsed`));d.rel=-30;setSt(s,d,'truce');updateClimate(s);continue;}}
+     both(s,a,b,'bad',L(`핵전쟁 — ${WA(a.name)} ${SJ(b.name)} 핵무기를 썼습니다. 개체군 ${n}개를 잃고 두 문명이 함께 무너졌습니다`,`Nuclear war — ${a.name} and ${b.name} used nuclear weapons. ${n} populations were lost and both civilizations collapsed`));truce(s,d,-30);updateClimate(s);continue;}}
    if(s.rng()<1-Math.exp(-tk/tw)||l.pop<3){const ratio=Math.max(pa,pb)/Math.min(pa,pb);
-    if(l.pop>0&&(l.pop<3||ratio>2.5&&s.rng()<0.4)){annex(s,w,l,'war');continue;}
-    d.rel=-18;setSt(s,d,'truce');both(s,a,b,'event',ratio>1.4?L(`휴전 — ${SJ(w.name)} ${WA(l.name)}의 전쟁에서 이겨 국경의 땅을 얻었습니다(잃은 개체군 ${d.loss[a.id]+d.loss[b.id]}개)`,`Truce — ${w.name} won its war with ${l.name} and gained border land (${d.loss[a.id]+d.loss[b.id]} populations lost)`):L(`휴전 — ${WA(a.name)} ${SJ(b.name)} 승부를 내지 못하고 평화 협정을 맺었습니다(잃은 개체군 ${d.loss[a.id]+d.loss[b.id]}개)`,`Truce — ${a.name} and ${b.name} fought to a draw and signed a peace treaty (${d.loss[a.id]+d.loss[b.id]} populations lost)`));}
+    if(l.pop>0&&(l.pop<3||ratio>2)){const u=s.rng(),own=lordOf(s,w); // 크게 지면: 합병되거나, 괴뢰국·피보호국이 되거나, 땅만 잃습니다
+     if(l.pop<3||u<0.22){annex(s,w,l,'war');continue;}
+     if(!own&&u<0.62){subject(s,w,l,'puppet',L(`괴뢰국 — 전쟁에서 진 ${SJ(l.name)} ${w.name}의 괴뢰국이 되었습니다. 외교와 전쟁을 ${SJ(w.name)} 정합니다`,`Puppet state — defeated in war, ${l.name} became a puppet of ${w.name}, which now decides its diplomacy and wars`));continue;}
+     if(!own&&u<0.75){subject(s,w,l,'prot',L(`피보호국 — 전쟁에서 진 ${SJ(l.name)} 자치를 지키는 대신 ${w.name}의 보호를 받아들였습니다`,`Protectorate — defeated in war, ${l.name} kept self-rule but accepted the protection of ${w.name}`));continue;}}
+    truce(s,d,-28);for(const [x,y] of [[a,b],[b,a]])for(const v of vassals(s,x)){const q=dip(s,v,y);if(q&&q.st==='war')truce(s,q,-28);}both(s,a,b,'event',ratio>1.4?L(`휴전 — ${SJ(w.name)} ${WA(l.name)}의 전쟁에서 이겨 국경의 땅을 얻었습니다(잃은 개체군 ${d.loss[a.id]+d.loss[b.id]}개)`,`Truce — ${w.name} won its war with ${l.name} and gained border land (${d.loss[a.id]+d.loss[b.id]} populations lost)`):L(`휴전 — ${WA(a.name)} ${SJ(b.name)} 승부를 내지 못하고 평화 협정을 맺었습니다(잃은 개체군 ${d.loss[a.id]+d.loss[b.id]}개)`,`Truce — ${a.name} and ${b.name} fought to a draw and signed a peace treaty (${d.loss[a.id]+d.loss[b.id]} populations lost)`));}
    continue;}
-  if(d.st==='truce'&&age<tau*1.5)continue;
-  const pw=mn>=0&&d.rel<-34?1-Math.exp(-tk/(tau*2)*(border>0||mx>=3?1:0.25)*(d.st==='cold'?1:0.3)):0;
-  if(!peace&&pw>0&&s.rng()<pw){const who=a.pop>=b.pop?a:b;startWar(s,a,b,d,border>0?L('국경 다툼','a border dispute'):mx>=3?L('자원과 바닷길 다툼','a struggle over resources and sea routes'):L('해묵은 원한','an old grudge'));
-   for(const c of [a,b]){const e=c===a?b:a;for(const o of mates(s,c,'ally')){const q=dip(s,o,e);if(o!==e&&q&&q.st!=='war'&&q.st!=='ally'&&q.st!=='truce'&&s.rng()<0.35)startWar(s,o,e,q,L(`${c.name}의 동맹으로 참전`,`joining as an ally of ${c.name}`));}}
-   continue;}
-  if(age<tau*0.5)continue; // 관계의 이름은 너무 자주 바뀌지 않습니다
-  const r=d.rel,o=d.st;let n=o;
-  if(o==='ally')n=r<15?(r<-22?'cold':r<4?'none':'trade'):'ally';else if(r>45&&mn>=1)n='ally';
-  else if(o==='trade')n=r<-22?'cold':r<4?'none':'trade';else if(r>18&&mn>=1)n='trade';
-  else if(o==='cold')n=r>-10?'none':'cold';else n=r<-22?'cold':'none';
-  if(n!==o){setSt(s,d,n);
-   const T={ally:['event',L(`동맹 — ${WA(a.name)} ${SJ(b.name)} 서로를 지키기로 약속했습니다`,`Alliance — ${a.name} and ${b.name} pledged to defend each other`)],trade:['event',L(`교역 — ${WA(a.name)} ${SJ(b.name)} 물건과 지식을 주고받기 시작했습니다`,`Trade — ${a.name} and ${b.name} began exchanging goods and knowledge`)],cold:[null,L(`긴장 — ${WA(a.name)} ${b.name}의 사이가 나빠졌습니다`,`Tension — relations between ${a.name} and ${b.name} have soured`)]}[n];
-   if(o==='ally'&&n!=='ally')both(s,a,b,'event',L(`동맹이 깨졌습니다 — ${WA(a.name)} ${b.name}`,`Alliance broken — ${a.name} and ${b.name}`));else if(T)both(s,a,b,T[0],T[1]);}
+  if(bound(a,b)){subTie(s,a,b,d,tk,tau);continue;}
+  const pupA=a.sub==='puppet'&&lordOf(s,a),pupB=b.sub==='puppet'&&lordOf(s,b); // 괴뢰국의 외교는 종주국을 따라갑니다
+  for(const [v,w,o] of [[a,pupA,b],[b,pupB,a]])if(w&&w!==o){const q=dip(s,w,o);if(q)d.rel+=(clamp(q.rel,-60,60)-d.rel)*(1-Math.exp(-tk/tau*2));}
+  const inTruce=d.truce>s.years,pw=!inTruce&&!pupA&&!pupB&&d.rel<-34?1-Math.exp(-tk/(tau*2)*(border>0||mx>=3?1:0.25)*(d.st==='sever'?1.3:d.st==='cold'?0.8:0.3)):0;
+  if(!peace&&pw>0&&s.rng()<pw){const who=a.pop>=b.pop?a:b;startWar(s,a,b,d,border>0?L('국경 다툼','a border dispute'):mx>=3?L('자원과 바닷길 다툼','a struggle over resources and sea routes'):L('해묵은 원한','an old grudge'));continue;}
+  // 스스로 보호를 청함: 힘 차이가 크고 사이가 나쁘지 않은데, 다른 문명에게 위협받는 약한 문명
+  if(mn>=1&&d.rel>8&&!a.lord&&!b.lord){const wa=might(a),wb=might(b),w=wa>=wb?a:b,l=w===a?b:a,q=Math.max(wa,wb)/Math.min(wa,wb);if(q>2&&!vassals(s,l).length){let thr=q>4?0.5:0;for(const o of list)if(o!==w&&o!==l&&s.civM[o.id]){const z=(dip(s,l,o)||{}).st;if(z==='war')thr=3;else if(z==='sever'||z==='cold')thr=Math.max(thr,1);}
+   if(thr&&s.rng()<1-Math.exp(-tk*thr/(tau*4))){subject(s,w,l,'prot',L(`피보호국 — ${SJ(l.name)} 스스로 ${w.name}의 보호를 청했습니다. 나라 안의 일은 스스로 정하고, 공격받으면 ${SJ(w.name)} 함께 싸웁니다`,`Protectorate — ${l.name} asked ${w.name} for protection. It keeps self-rule, and ${w.name} will fight anyone who attacks it`));
+    for(const o of list)if(o!==w&&s.civM[o.id]&&(dip(s,l,o)||{}).st==='war'){const z=dip(s,w,o);if(z&&z.st!=='war'&&z.st!=='ally'&&!bound(w,o))startWar(s,w,o,z,L(`${OB(l.name)} 지키려고 참전`,`stepping in to protect ${l.name}`),1);}continue;}}}
+  if(age<tau*0.4)continue; // 관계의 이름은 너무 자주 바뀌지 않습니다
+  const o=d.st;let n=lvOf(d.rel,o);if(n==='ally'&&mn<1)n='friend';const LV=E.DIPL,x=LV.indexOf(o),y=LV.indexOf(n);if(y>x+1)n=LV[x+1];else if(y<x-1&&x>1)n=LV[x-1]; // 한 단계씩 오르내립니다
+  if(n!==o){setSt(s,d,n);const up=LV.indexOf(n)>x;
+   const T={ally:['event',L(`동맹 — ${WA(a.name)} ${SJ(b.name)} 서로를 지키기로 약속했습니다`,`Alliance — ${a.name} and ${b.name} pledged to defend each other`)],friend:up?['event',L(`우호 — ${WA(a.name)} ${SJ(b.name)} 물건과 지식을 주고받는 사이가 되었습니다`,`Friendship — ${a.name} and ${b.name} began exchanging goods and knowledge`)]:['event',L(`동맹이 깨졌습니다 — ${WA(a.name)} ${b.name}`,`Alliance broken — ${a.name} and ${b.name}`)],
+    none:[null,up?L(`긴장이 풀렸습니다 — ${WA(a.name)} ${b.name}`,`Tension eased — ${a.name} and ${b.name}`):L(`사이가 식었습니다 — ${WA(a.name)} ${b.name}`,`Relations cooled — ${a.name} and ${b.name}`)],cold:[null,up?L(`국교 회복 — ${WA(a.name)} ${SJ(b.name)} 다시 사절을 주고받지만 아직 적대합니다`,`Ties restored — ${a.name} and ${b.name} exchange envoys again but remain hostile`):L(`적대 — ${WA(a.name)} ${b.name}의 사이가 나빠졌습니다`,`Hostility — relations between ${a.name} and ${b.name} have soured`)],
+    sever:['event',L(`단절 — ${WA(a.name)} ${SJ(b.name)} 사절을 돌려보내고 왕래를 끊었습니다`,`Severed — ${a.name} and ${b.name} expelled envoys and cut all ties`)]}[n];
+   both(s,a,b,T[0],T[1]);}
  }}
+
+// 종주국과 종속국 사이: 피보호국 → 괴뢰국 → 합병으로 묶이거나, 종주국이 약해지거나 사이가 나빠지면 독립합니다
+function subTie(s,a,b,d,tk,tau){const v=a.lord===b.id?a:b,w=v===a?b:a,pup=v.sub==='puppet',q=might(w)/might(v),age=s.years-v.subY,H=k=>s.rng()<1-Math.exp(-tk/(tau*k));
+ if(!pup&&d.rel<20)d.rel+=(20-d.rel)*(1-Math.exp(-tk/tau));setSt2(s,d);if(age<tau*1.5)return;
+ const weak=q<1.2||s.years-(w.lastCollapse||-1e12)<tau;
+ if((weak||d.rel<-30)&&H(weak?1.5:4)){
+  if(pup&&!weak||pup&&s.rng()<0.4){release(s,v,L(`독립 전쟁 — 괴뢰국이던 ${SJ(v.name)} ${w.name}에 맞서 일어났습니다`,`War of independence — the puppet state ${v.name} rose against ${w.name}`),'bad');startWar(s,v,w,d,L('독립 전쟁','a war of independence'));}
+  else release(s,v,L(`독립 — ${SJ(v.name)} ${w.name}의 ${pup?'지배':'보호'}에서 벗어나 온전히 홀로 섰습니다`,`Independence — ${v.name} left the ${pup?'control':'protection'} of ${w.name}`));return;}
+ if(!pup&&q>2.5&&H(9)){v.sub='puppet';v.subY=s.years;both(s,w,v,'civ',L(`괴뢰국 — ${SJ(w.name)} 피보호국 ${v.name}의 외교와 군대까지 손에 넣었습니다`,`Puppet state — ${w.name} took over the diplomacy and army of its protectorate ${v.name}`),'civ_sub');}
+ else if(pup&&q>3&&d.rel>-25&&H(10))annex(s,w,v,'sub');}
+function setSt2(s,d){const n=lvOf(d.rel,d.st);if(n!==d.st&&s.years-d.since>TAU(1)*0.1)setSt(s,d,n);}
 
 /* ---------- 분열: 멀리 떨어진 무리가 독립합니다 ---------- */
 const SPLIT=[0.08,0.9,1.1,1.2,0.6,0.15]; // 1000년당 갈라질 비율(농업·고대에는 넓은 땅을 다스리기 어렵고, 근대에는 독립 운동이 잦습니다)
@@ -150,7 +184,9 @@ function trySplit(s,c,mem,tk,force){
  const r=s.rng,d=add(s,{sp:bs,T0:c.T0,stage:c.stage,emit:c.emit,growth:clamp(c.growth*(0.75+0.6*r()),0.4,3),nukes:c.nukes&&r()<0.4,wild:c.wild,parent:c.id,parentName:c.name,asked:Object.assign({},c.asked),landTry:c.landTry,landY:c.landY,peak:ns,pop:ns});
  mem.forEach((a,i)=>{if(side[i]===small)a.civ=d.id;});c.pop=mem.length-ns;c.splitY=s.years;c.splits=(c.splits||0)+1;s.civSplits=(s.civSplits||0)+1;
  both(s,c,d,'civ',L(`분열 — ${c.name}에서 ${SJ(d.name)} 갈라져 나왔습니다(개체군 ${ns}개). ${why}`,`Split — ${d.name} broke away from ${c.name} (${ns} populations): ${why}`),'civ_multi');
- s.anim.push({k:'era',txt:d.name+L(' 독립',' breaks away')});return d;}
+ if(c.stage>=2&&!c.lord&&s.rng()<0.35){s.dip=s.dip||{};s.dip[PK(c.id,d.id)]={a:c.id,b:d.id,rel:25,st:'friend',since:s.years,met:s.years,tmp:0,border:0};const pu=s.rng()<0.35; // 멀리 떨어진 식민지가 완전히 갈라서지 않고 종속국으로 남기도 합니다
+  subject(s,c,d,pu?'puppet':'prot',pu?L(`괴뢰국 — ${NS(d.name)} 따로 나라를 세웠지만 외교와 군대는 여전히 ${SJ(c.name)} 쥐고 있습니다`,`Puppet state — ${d.name} has its own government, but ${c.name} still controls its diplomacy and army`):L(`피보호국 — ${NS(d.name)} 스스로 다스리되 ${c.name}의 보호를 받기로 했습니다`,`Protectorate — ${d.name} rules itself under the protection of ${c.name}`));}
+ s.anim.push({k:'era',txt:d.name+(d.sub?' · '+E.SUB[d.sub][0]:L(' 독립',' breaks away'))});return d;}
 E.civSplit=(s,id)=>{const c=civById(s,id);return c?trySplit(s,c,E.civMembers(s,c),s.cfg.tick,true):null;};
 
 // 수중 농업 문명의 육상 진화 시도: 농업 혁명 단계의 물속 문명은 물가에 밭을 일구며 몸이 뭍에 맞게 조금씩 바뀝니다.
@@ -213,7 +249,7 @@ function civOne(s,c,mem,tk,total,occ){
  else if(c.stage>=1&&s.atm.O2<0.1)block=L('대기 산소가 0.1 bar보다 적어 불이 잘 붙지 않습니다(금속을 녹이려면 불이 필요)','Atmospheric oxygen below 0.1 bar makes fire hard to sustain (smelting metal needs fire)');
  c.block=block;if(block){if(!c.landTry||s.years-(c.landY||s.years)>3e5)c.blockT=(c.blockT||0)+tk;}else c.blockT=0;
  // 기술 전파: 교역·동맹 상대가 더 앞서 있으면 따라잡기가 빨라집니다. 전쟁 중에는 발전이 더딥니다
- let sp=1;for(const o of mates(s,c,'trade'))if(o.stage>c.stage)sp+=0.6;for(const o of mates(s,c,'ally'))if(o.stage>c.stage)sp+=1;const wars=mates(s,c,'war').length;if(wars)sp*=0.6;c.tech=sp;
+ let sp=1;for(const o of mates(s,c,'friend'))if(o.stage>c.stage)sp+=0.6;for(const o of mates(s,c,'sever'))sp*=0.93;{const w=lordOf(s,c);if(w){if(w.stage>c.stage)sp+=0.8;if(c.sub==='puppet')sp*=0.85;}for(const v of vassals(s,c))sp+=v.sub==='puppet'?0.1:0.05;} /* 종속국은 앞선 종주국에게 배우고, 괴뢰국은 조공을 바쳐 종주국의 발전을 돕습니다 */for(const o of mates(s,c,'ally'))if(o.stage>c.stage)sp+=1;const wars=mates(s,c,'war').length;if(wars)sp*=0.6;c.tech=sp;
  if(!block&&c.stage<6&&!s.pending){const p=1-Math.exp(-tk/CIV_ST[c.stage].dur*Math.sqrt(c.growth)*sp);if(s.rng()<p){advance(s,c);
    if(c.stage===6){civLog(s,c,'big',L(`${SJ(c.name)} 다른 별에 닿았습니다 — 이 행성의 생명은 이제 은하로 퍼져 나갑니다`,`${c.name} has reached another star — life from this planet now spreads into the galaxy`));s.civWin=s.civWin||{y:s.years,name:c.name};
     hist(s,c,{win:true});for(const a of mem)a.civ=0;drop(s,c);return;}}}
@@ -363,7 +399,7 @@ Object.assign(EV,{
   run(s){const c=s.civ;if(!c)return null;if(c.block)return L(`${NS(c.name)} 지금 더 나아갈 수 없습니다 — ${c.block}`,`${c.name} cannot advance right now — ${c.block}`);if(c.stage>=5)return null;advance(s,c);sync(s);pace(s);
    return L(c.name+'에 기술을 전해 주었습니다 — ',c.name+' received new knowledge — ')+CIV_ST[c.stage].n;}},
  civPeace:{n:L('평화 조약','Peace accord'),d:L('앞으로 3,000년 동안 전쟁·핵전쟁으로 무너질 위험이 5분의 1로 줄어듭니다. 다른 문명과 싸우고 있다면 전쟁을 끝내고 사이가 좋아집니다','For the next 3,000 years the risk of collapse from war and nuclear war drops to one fifth. Ends any wars with other civilizations and improves relations'),kind:'good',civ:1,rate:()=>0,need,
-  run(s){const c=s.civ;if(!c)return null;c.peaceUntil=s.years+3000;let k=0;for(const o of civs(s)){const d=o!==c&&dip(s,c,o);if(!d)continue;if(d.st==='war'){setSt(s,d,'truce');k++;}d.rel=clamp(Math.max(d.rel,-20)+35,-100,100);}
+  run(s){const c=s.civ;if(!c)return null;c.peaceUntil=s.years+3000;let k=0;for(const o of civs(s)){const d=o!==c&&dip(s,c,o);if(!d)continue;if(d.st==='war'){truce(s,d,-20);k++;}d.rel=clamp(Math.max(d.rel,-20)+35,-100,100);}
    return L(`${SJ(c.name)} 평화 조약을 맺었습니다 — ${k?`전쟁 ${k}개가 끝났고, `:''}3,000년 동안 전쟁 위험이 크게 줄어듭니다`,`${c.name} signed a peace accord — ${k?`${k} war(s) ended, and `:''}war risk is greatly reduced for 3,000 years`);}},
  civGreen:{n:L('청정 에너지 전환','Clean energy transition'),d:L('온실가스 배출을 지금의 30% 이하로 줄이고, 대기 CO₂의 4분의 1을 거둬들여 땅속에 묻습니다','Cuts greenhouse emissions to 30% or less and pulls a quarter of atmospheric CO₂ back underground'),kind:'good',civ:1,rate:()=>0,need,
   run(s){const c=s.civ;if(!c)return null;c.emit=Math.min(c.emit,0.3);s.atm.CO2=Math.max(1e-7,s.atm.CO2*0.75);return L(`${SJ(c.name)} 청정 에너지로 바꾸고 대기 CO₂의 25%를 거둬들였습니다`,`${c.name} switched to clean energy and removed 25% of atmospheric CO₂`);}},
@@ -372,8 +408,8 @@ Object.assign(EV,{
    if(w){const o=civById(s,w.a===c.id?w.b:w.a);o.peaceUntil=0;startWar(s,c,o,w,L('세계 대전','world war'));return L('국경마다 긴장이 치솟습니다 — 모든 문명의 관계가 나빠지고 전쟁이 시작됩니다','Tension rises on every border — all relations worsen and war begins');}
    if(mates(s,c,'war').length)return L('이미 전쟁이 한창입니다 — 다른 문명들의 관계도 나빠졌습니다','War is already raging — other relations worsened too');
    c.forceWar=1;return L('국경마다 긴장이 치솟습니다 — 대전쟁이 시작됩니다','Tension rises on every border — a great war begins');}},
- civPlague:{n:L('문명 팬데믹','Civilization pandemic'),d:L('도시와 교역로를 따라 병이 번져 문명 개체군의 약 40%를 잃습니다. 교역·동맹 상대에게도 번집니다. 발전 단계는 유지됩니다','Disease spreads along cities and trade routes, killing about 40% of civilization populations. It reaches trade partners and allies too. Stages are kept'),kind:'bad',civ:1,rate:()=>0,need,
-  run(s){const c=s.civ;if(!c)return null;const p=q=>a=>q*(0.75+0.5*a.ph.disease),k=kill(s,c,p(0.4));let m=0;const O=mates(s,c,'trade').concat(mates(s,c,'ally'));for(const o of O)m+=kill(s,o,p(0.25));
+ civPlague:{n:L('문명 팬데믹','Civilization pandemic'),d:L('도시와 교역로를 따라 병이 번져 문명 개체군의 약 40%를 잃습니다. 우호·동맹 상대에게도 번집니다. 발전 단계는 유지됩니다','Disease spreads along cities and trade routes, killing about 40% of civilization populations. It reaches trade partners and allies too. Stages are kept'),kind:'bad',civ:1,rate:()=>0,need,
+  run(s){const c=s.civ;if(!c)return null;const p=q=>a=>q*(0.75+0.5*a.ph.disease),k=kill(s,c,p(0.4));let m=0;const O=mates(s,c,'friend').concat(mates(s,c,'ally'));for(const o of O)m+=kill(s,o,p(0.25));
    return L(`${c.name}에 팬데믹이 번졌습니다 — 문명 개체군 ${k}개를 잃었습니다${O.length?`. 교역로를 타고 이웃 문명 ${O.length}곳에서도 ${m}개를 잃었습니다`:''}`,`${c.name}: a pandemic spread — lost ${k} civilization populations${O.length?`. Along trade routes, ${O.length} neighboring civilization(s) lost ${m} more`:''}`);}},
  civGreed:{n:L('자원 남획','Resource frenzy'),d:L('숲과 화석 연료를 마구 씁니다. 성장은 빨라지지만 배출이 2배가 되고 주변 생물을 사냥해 몰아냅니다','Forests and fossil fuels are used without limit. Growth speeds up, but emissions double and nearby life is hunted away'),kind:'bad',civ:1,rate:()=>0,need:s=>!s.civ?NOC:s.civ.stage<1?FARM:null,
   run(s){const c=s.civ;if(!c||c.stage<1)return null;c.emit=Math.min(3,c.emit*2);c.wild='hunt';c.growth=Math.min(3,c.growth*1.2);s.atm.CO2+=0.002*s.P;s.atm.CH4+=0.00005*s.P;return L(`${SJ(c.name)} 자원을 남획하기 시작했습니다 — 배출 2배, 주변 생물 사냥`,`${c.name} began plundering resources — emissions doubled, wildlife hunted`);}},
@@ -402,7 +438,8 @@ Object.assign(IEV,{
       {l:L('고향 행성을 먼저 복원','Restore the home planet first'),d:L('대기 CO₂를 산업 이전 수준 쪽으로 되돌리고 기후 위험을 줄입니다. 우주 진출은 느려집니다.','Brings CO₂ back toward pre-industrial levels and reduces climate risk. Expansion into space slows.'),cost:20,run:(s,x)=>{const c=of(s,x);s.atm.CO2=Math.max(s.atm.CO2*0.4,4e-4);c.emit=0.1;c.growth*=0.7;return L('탄소를 다시 땅속에 가두며 행성을 되살립니다','Restores the planet by locking carbon back underground');}}]},
 });
 E.ACH.push({k:'civmulti',n:L('여러 깃발','Many banners'),d:L('한 행성에 문명 세 개가 함께 존재','Three civilizations exist at once'),pts:60,f:s=>(s.civPeak||0)>=3},
- {k:'civally',n:L('손을 맞잡다','Hand in hand'),d:L('두 문명이 동맹을 맺음','Two civilizations form an alliance'),pts:40,f:s=>Object.values(s.dip||{}).some(d=>d.st==='ally')});
+ {k:'civally',n:L('손을 맞잡다','Hand in hand'),d:L('두 문명이 동맹을 맺음','Two civilizations form an alliance'),pts:40,f:s=>Object.values(s.dip||{}).some(d=>d.st==='ally')},
+ {k:'civsub',n:L('종주국','Overlord'),d:L('한 문명이 다른 문명 둘 이상을 종속국으로 거느림','One civilization holds two or more subject states'),pts:50,f:s=>civs(s).some(c=>vassals(s,c).length>1)});
 };
 })();
 
@@ -418,13 +455,18 @@ const cur=S=>all(S).find(c=>c.id===sel&&c.log)||(S&&S.civ)||null; // 문명 탭�
 function pick(S,id){sel=id;if(!window.__GVIEW)X().civFocus(S,id);} // 관전 중에는 보는 것만 바꿉니다(행성의 역사는 그대로)
 const short=c=>c.name.replace(/ (문명|Civilization)$/,'');
 function chip(st){const D=X().DIP[st]||X().DIP.none;return `<span class="cvchip" style="--k:${D[1]}">${esc(D[0])}</span>`;}
-function rows(S){return all(S).map(c=>{let war=0,ally=0,trade=0;for(const k in S.dip||{}){const d=S.dip[k];if(d.a!==c.id&&d.b!==c.id)continue;if(d.st==='war')war++;else if(d.st==='ally')ally++;else if(d.st==='trade')trade++;}return {c,war,ally,trade};});}
+const subChip=c=>c.sub?`<span class="cvchip" style="--k:${X().SUB[c.sub][1]}">${esc(X().SUB[c.sub][0])}</span>`:'';
+function rows(S){const A=all(S),R=A.map(c=>{const n={};for(const k in S.dip||{}){const d=S.dip[k];if(d.a!==c.id&&d.b!==c.id)continue;n[d.st]=(n[d.st]||0)+1;}return {c,n};});const top=R.filter(r=>!r.c.lord||!A.some(o=>o.id===r.c.lord)),o=[];for(const r of top){o.push(r);for(const v of R)if(v!==r&&v.c.lord===r.c.id){v.v=1;o.push(v);}}return o;} // 종속국은 종주국 바로 아래에
 function list(S){const R=rows(S);if(R.length<2)return '';const now=cur(S);
- return `<h4>${L(`이 행성의 문명 ${R.length}개`,`${R.length} civilizations on this planet`)}</h4><p class="note">${L('누르면 그 문명을 자세히 보고, 문명 개입도 그 문명에 적용됩니다. 색은 지도 위 빛과 같습니다.','Tap one to see its details. Interventions then apply to it. Colors match the glow on the map.')}</p><div class="cvlist">${R.map(({c,war,ally,trade})=>`<button type="button" class="cvrow${now&&c.id===now.id?' on':''}" data-civ="${c.id}" aria-pressed="${!!now&&c.id===now.id}"><i style="background:${rgb(c)}"></i><span><b>${esc(c.name)}</b><small>${esc(X().CIV_ST[c.stage].n)} · ${L(`개체군 ${c.pop||0}개`,`${c.pop||0} populations`)}${c.block?L(' · 정체',' · stalled'):''}</small></span><em>${[war?`<span style="color:${X().DIP.war[1]}">${L('전쟁','War')} ${war}</span>`:'',ally?`<span style="color:${X().DIP.ally[1]}">${L('동맹','Ally')} ${ally}</span>`:'',trade?`<span style="color:${X().DIP.trade[1]}">${L('교역','Trade')} ${trade}</span>`:''].filter(Boolean).join(' ')}</em></button>`).join('')}</div>`;}
+ return `<h4>${L(`이 행성의 문명 ${R.length}개`,`${R.length} civilizations on this planet`)}</h4><p class="note">${L('누르면 그 문명을 자세히 보고, 문명 개입도 그 문명에 적용됩니다. 색은 지도 위 빛과 같습니다.','Tap one to see its details. Interventions then apply to it. Colors match the glow on the map.')}</p><div class="cvlist">${R.map(({c,n,v})=>`<button type="button" class="cvrow${now&&c.id===now.id?' on':''}${v?' sub':''}" data-civ="${c.id}" aria-pressed="${!!now&&c.id===now.id}"><i style="background:${rgb(c)}"></i><span><b>${esc(c.name)}</b> ${subChip(c)}<small>${esc(X().CIV_ST[c.stage].n)} · ${L(`개체군 ${c.pop||0}개`,`${c.pop||0} populations`)}${c.block?L(' · 정체',' · stalled'):''}</small></span><em>${['war','sever','ally','friend'].filter(k=>n[k]).map(k=>`<span style="color:${X().DIP[k][1]}">${esc(X().DIP[k][0])} ${n[k]}</span>`).join(' ')}</em></button>`).join('')}</div>`;}
 function diplo(S,c){if(all(S).length<2)return '';const O=all(S).filter(o=>o.id!==c.id).map(o=>({o,d:(S.dip||{})[c.id<o.id?c.id+'-'+o.id:o.id+'-'+c.id]})).sort((a,b)=>(b.d?b.d.rel:-999)-(a.d?a.d.rel:-999));
- const why=d=>d.st==='war'&&d.loss?L(`이 전쟁에서 우리 ${d.loss[c.id]||0}개 · 상대 ${d.loss[d.a===c.id?d.b:d.a]||0}개를 잃음`,`Lost ${d.loss[c.id]||0} of ours, ${d.loss[d.a===c.id?d.b:d.a]||0} of theirs in this war`):[d.border>0.5?L('국경을 맞댐','Shares a border'):L('멀리 떨어져 있음','Far apart'),d.wars?L(`지난 전쟁 ${d.wars}번`,`${d.wars} past war(s)`):''].filter(Boolean).join(' · ');
- return `<h4>${L('외교','Diplomacy')}</h4><div class="cvdip">${O.map(({o,d})=>{const r=d?Math.round(d.rel):0;return `<div class="cvd"><i style="background:${rgb(o)}"></i><span><b>${esc(o.name)}</b><small>${d?esc(why(d)):L('아직 서로를 모릅니다','They have not met yet')}</small></span>${d?`<span class="cvbar" title="${L('사이','Relations')} ${r}"><b style="${r>=0?`left:50%;width:${r/2}%;background:#4fe3b0`:`right:50%;width:${-r/2}%;background:#ff8a7a`}"></b></span><em>${r>0?'+':''}${r}</em>${chip(d.st)}`:''}</div>`;}).join('')}</div>
- <p class="note">${L('막대는 두 문명의 사이(−100~+100)입니다. 같은 뿌리에서 갈라졌거나 사회성이 높으면 가까워지고, 공격성이 높거나 국경이 길면 나빠집니다. 교역 상대가 더 앞서 있으면 기술을 더 빨리 따라잡고, 동맹은 전쟁에서 힘을 보탭니다.','The bar shows relations (−100 to +100). Shared ancestry and high sociality bring civilizations closer. Aggression and long borders push them apart. Trade with a more advanced partner speeds up progress, and allies lend strength in war.')}</p>`;}
+ const why=(d,o)=>d.st==='war'&&d.loss?L(`이 전쟁에서 우리 ${d.loss[c.id]||0}개 · 상대 ${d.loss[d.a===c.id?d.b:d.a]||0}개를 잃음`,`Lost ${d.loss[c.id]||0} of ours, ${d.loss[d.a===c.id?d.b:d.a]||0} of theirs in this war`):[tie(o),d.truce>S.years?L(`휴전 중(${X().fmtYears(d.truce-S.years)} 남음)`,`Truce (${X().fmtYears(d.truce-S.years)} left)`):'',d.border>0.5?L('국경을 맞댐','Shares a border'):L('멀리 떨어져 있음','Far apart'),d.wars?L(`지난 전쟁 ${d.wars}번`,`${d.wars} past war(s)`):''].filter(Boolean).join(' · ');
+ const lord=all(S).find(o=>o.id===c.lord),vs=all(S).filter(o=>o.lord===c.id),SB=X().SUB;
+ const tie=o=>c.lord===o.id?L('우리의 종주국','Our overlord'):o.lord===c.id?SB[o.sub][0]:'';
+ const st=lord||vs.length?`<div class="ccard" style="margin:6px 0"><div class="dectag">${L('종속 관계','Subject ties')}</div>${lord?`<div>${c.sub==='puppet'?L(`<b>${esc(lord.name)}</b>의 괴뢰국입니다. 외교와 전쟁을 종주국이 정하고, 발전의 일부를 조공으로 바칩니다.`,`A puppet state of <b>${esc(lord.name)}</b>, which decides its diplomacy and wars and takes tribute.`):L(`<b>${esc(lord.name)}</b>의 피보호국입니다. 스스로 다스리고 외교도 스스로 하며, 공격받으면 종주국이 함께 싸웁니다.`,`A protectorate of <b>${esc(lord.name)}</b>. It rules itself and keeps its own diplomacy, and its overlord fights anyone who attacks it.`)}</div>`:''}${vs.map(o=>`<div style="display:flex;gap:7px;align-items:center;margin-top:4px"><i style="width:10px;height:10px;border-radius:50%;background:${rgb(o)}"></i><b>${esc(o.name)}</b>${subChip(o)}</div>`).join('')}</div>`:'';
+ const lv=`<div class="cvlv" aria-hidden="true">${X().DIPL.map((k,i)=>`<span style="--k:${X().DIP[k][1]}"><i></i>${i+1} ${esc(X().DIP[k][0])}</span>`).join('')}</div>`;
+ return `<h4>${L('외교','Diplomacy')}</h4>${st}${lv}<div class="cvdip">${O.map(({o,d})=>{const r=d?Math.round(d.rel):0;return `<div class="cvd"><i style="background:${rgb(o)}"></i><span><b>${esc(o.name)}</b><small>${d?esc(why(d,o)):L('아직 서로를 모릅니다','They have not met yet')}</small></span>${d?`<span class="cvbar" title="${L('사이','Relations')} ${r}"><b style="${r>=0?`left:50%;width:${r/2}%;background:#4fe3b0`:`right:50%;width:${-r/2}%;background:#ff8a7a`}"></b></span><em>${r>0?'+':''}${r}</em>${chip(d.st)}`:''}</div>`;}).join('')}</div>
+ <p class="note">${L('막대는 두 문명의 관계도(−100~+100)이고, 관계도에 따라 단절 · 적대 · 중립 · 우호 · 동맹으로 한 단계씩 오르내립니다. 사이가 많이 나쁘면 교전으로 번집니다. 우호부터는 앞선 상대에게 기술을 배우고, 동맹은 전쟁에서 힘을 보탭니다. 전쟁에서 크게 지거나 위협받는 약한 문명은 피보호국이나 괴뢰국이 되고, 괴뢰국은 끝내 합병되거나 종주국이 약해진 틈에 독립합니다.','The bar shows relations (−100 to +100). They move one step at a time between severed, hostile, neutral, friendly and allied, and very bad relations can turn into war. From friendly up, civilizations learn from a more advanced partner, and allies lend strength in war. Weak civilizations that lose badly or feel threatened become protectorates or puppet states. A puppet may finally be annexed, or break free when its overlord weakens.')}</p>`;}
 const parentOf=(S,c)=>{if(!c.parent)return '';const p=all(S).find(o=>o.id===c.parent);const n=p?p.name:c.parentName;return n?`<div class="mut">${L(`${esc(n)}에서 갈라져 나온 문명`,`Broke away from ${esc(n)}`)}</div>`:'';};
 function histText(S,h){return h.win?L('항성 간 문명이 되어 별들로 떠났습니다','became interstellar and left for the stars'):h.by?L(`${X().CIV_ST[h.stage].n} 단계에서 ${h.by}에 합쳐짐`,`absorbed by ${h.by} at the ${X().CIV_ST[h.stage].n} stage`):L(X().CIV_ST[h.stage].n+'까지 갔다가 사라짐','vanished after reaching the '+X().CIV_ST[h.stage].n+' stage');}
 function hist(S,open){const H=(S.civHist||[]);if(!H.length)return '';return `<h4>${L('지나간 문명','Past civilizations')}</h4><ul class="ev">${H.slice().reverse().slice(0,40).map(h=>`<li><span class="tm">${esc(X().fmtYears(h.to))}</span><span>${esc(h.name)} — ${esc(histText(S,h))}</span></li>`).join('')}</ul>`;}
@@ -433,7 +475,7 @@ function guide(S){const g=S.cfg&&X().civGuideInfo?X().civGuideInfo(S):null;if(!g
  return `<div class="ccard"><div class="dectag">${L('문명을 향한 진화 켜짐','Evolution toward civilization is on')}</div><div class="creq"><span>${L('기한까지','Until deadline')}</span><div class="bar"><b style="width:${(g.f*100).toFixed(1)}%;background:var(--acc)"></b></div><em>${Math.floor(g.f*100)}%</em></div><p class="note" style="margin:6px 0 0">${sp?L(`<button class="lk" data-sp="${sp.id}">${esc(X().spName(sp))}</button> 계통이 문명을 향한 길을 걷고 있습니다. `,`The lineage of <button class="lk" data-sp="${sp.id}">${esc(X().spName(sp))}</button> is on the road to civilization. `):L('지금은 자연 진화에 맡겨 둡니다. 늦어지면 한 계통의 뇌와 사회성이 자라도록 돕습니다. ','For now evolution runs on its own. If it falls behind, one lineage is helped to grow its brain and sociality. ')}${L(`늦어도 약 ${esc(X().fmtYears(left))} 안에 문명이 세워집니다.`,`A civilization will arise within about ${esc(X().fmtYears(left))} at the latest.`)}</p></div>`;}
 function bind(P,S,redraw){P.querySelectorAll('[data-civ]').forEach(b=>b.onclick=()=>{pick(S,+b.dataset.civ);redraw();});}
 
-/* 지도: 문명마다 가운데 자리를 구해 이름을 적고, 전쟁(빨강)·동맹(초록)·교역(파랑 점선)인 문명끼리 선을 잇습니다 */
+/* 지도: 문명마다 가운데 자리를 구해 이름을 적고, 교전(빨강)·동맹(초록)·우호(파랑 점선)·단절(주황 점)·종속(보라)인 문명끼리 선을 잇습니다 */
 let C={S:null,t:-1,at:0,m:[]};
 function centers(S){const now=performance.now();if(C.S===S&&(C.t===S.t||now-C.at<350))return C.m;const W=S.W,H=S.H,M={};for(const c of all(S))M[c.id]={c,v:[0,0,0],n:0,P:[]};
  for(const a of S.agents){const m=a.civ&&M[a.civ];if(!m)continue;const la=S.cell.lat[a.c]*Math.PI/180,lo=S.cell.lon[a.c]*Math.PI/180,p=[Math.cos(la)*Math.cos(lo),Math.cos(la)*Math.sin(lo),Math.sin(la)];m.v[0]+=p[0];m.v[1]+=p[1];m.v[2]+=p[2];m.n++;m.P.push(p);}
@@ -442,18 +484,20 @@ function centers(S){const now=performance.now();if(C.S===S&&(C.t===S.t||now-C.at
 const ll=p=>[Math.asin(Math.max(-1,Math.min(1,p[2])))*180/Math.PI,Math.atan2(p[1],p[0])*180/Math.PI];
 // proj(위도,경도) → [x,y] 또는 null(뒷면)
 function overlay(ctx,S,W,H,proj,flat){if(all(S).length<2)return;const M=centers(S),by={};M.forEach(m=>by[m.c.id]=m);const DP=X().DIP;ctx.save();ctx.lineCap='round';
- for(const k in S.dip||{}){const d=S.dip[k];if(d.st!=='war'&&d.st!=='ally'&&d.st!=='trade')continue;const a=by[d.a],b=by[d.b];if(!a||!b)continue;
+ for(const k in S.dip||{}){const d=S.dip[k];if(d.st!=='war'&&d.st!=='ally'&&d.st!=='friend'&&d.st!=='sever')continue;const a=by[d.a],b=by[d.b];if(!a||!b)continue;const sb=a.c.lord===d.b?a:b.c.lord===d.a?b:null;
   const w=Math.acos(Math.max(-1,Math.min(1,a.p[0]*b.p[0]+a.p[1]*b.p[1]+a.p[2]*b.p[2])));if(w<0.02||w>3.1)continue;
-  ctx.strokeStyle=DP[d.st][1];ctx.globalAlpha=d.st==='war'?0.9:d.st==='ally'?0.75:0.5;ctx.lineWidth=d.st==='trade'?1:1.6;ctx.setLineDash(d.st==='trade'?[3,5]:d.st==='war'?[7,4]:[]);if(d.st==='war')ctx.lineDashOffset=-(performance.now()/60)%11;else ctx.lineDashOffset=0;
+  ctx.strokeStyle=sb&&d.st!=='war'?X().SUB[sb.c.sub][1]:DP[d.st][1];ctx.globalAlpha=d.st==='war'?0.9:sb||d.st==='ally'?0.75:0.5;ctx.lineWidth=sb?2.2:d.st==='friend'||d.st==='sever'?1:1.6;ctx.setLineDash(sb?[]:d.st==='friend'?[3,5]:d.st==='sever'?[1,6]:d.st==='war'?[7,4]:[]);if(d.st==='war')ctx.lineDashOffset=-(performance.now()/60)%11;else ctx.lineDashOffset=0;
   ctx.beginPath();let prev=null;for(let i=0;i<=24;i++){const t=i/24,s=Math.sin(w),f=Math.sin((1-t)*w)/s,g=Math.sin(t*w)/s,q=ll([a.p[0]*f+b.p[0]*g,a.p[1]*f+b.p[1]*g,a.p[2]*f+b.p[2]*g]),z=proj(q[0],q[1]);if(!z){prev=null;continue;}if(!prev||flat&&Math.abs(z[0]-prev[0])>W/2)ctx.moveTo(z[0],z[1]);else ctx.lineTo(z[0],z[1]);prev=z;}ctx.stroke();}
  ctx.setLineDash([]);ctx.globalAlpha=1;const fs=W<500?10.5:12;ctx.font=`600 ${fs}px IBM Plex Sans KR, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';const used=[];
- for(const m of M.slice().sort((x,y)=>(y.c.pop||0)-(x.c.pop||0))){const q=ll(m.p),z=proj(q[0],q[1]);if(!z)continue;const tx=short(m.c),tw=ctx.measureText(tx).width+12,th=fs+7;let x=Math.max(tw/2+2,Math.min(W-tw/2-2,z[0])),y=Math.max(th/2+2,Math.min(H-th/2-2,z[1]-fs-4));
+ for(const m of M.slice().sort((x,y)=>(y.c.pop||0)-(x.c.pop||0))){const q=ll(m.p),z=proj(q[0],q[1]);if(!z)continue;const lord=m.c.lord&&by[m.c.lord],tx=(lord?(m.c.sub==='puppet'?'⛓ ':'🛡 '):'')+short(m.c),tw=ctx.measureText(tx).width+12,th=fs+7;let x=Math.max(tw/2+2,Math.min(W-tw/2-2,z[0])),y=Math.max(th/2+2,Math.min(H-th/2-2,z[1]-fs-4));
   for(let k=0;k<8&&used.some(u=>Math.abs(u[0]-x)<(u[2]+tw)/2&&Math.abs(u[1]-y)<th+1);k++)y=y+th+2>H-th/2?y-(th+2)*(k+2):y+th+2; // 이름표가 겹치면 아래로 비켜 적습니다
   used.push([x,y,tw]);ctx.fillStyle='rgba(4,10,16,.78)';ctx.strokeStyle=rgb(m.c,0.85);ctx.lineWidth=1;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x-tw/2,y-th/2,tw,th,th/2);else ctx.rect(x-tw/2,y-th/2,tw,th);ctx.fill();ctx.stroke();ctx.fillStyle=rgb(m.c);ctx.fillText(tx,x,y+0.5);}
  ctx.restore();}
 const css=document.createElement('style');css.textContent=`
 .cvlist{display:flex;flex-direction:column;gap:5px;margin:6px 0 12px}
 .cvrow{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;text-align:left;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02);color:var(--ink)}
+.cvrow.sub{width:calc(100% - 20px);margin-left:20px}.cvrow .cvchip{margin-left:4px;font-weight:400}
+.cvlv{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--muted);margin:6px 0}.cvlv span{white-space:nowrap}.cvlv i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--k);margin-right:4px}
 .cvrow.on{border-color:var(--acc);background:rgba(79,227,176,.08)}
 .cvrow>i,.cvd>i{flex:none;width:11px;height:11px;border-radius:50%}
 .cvrow>span,.cvd>span:nth-of-type(1){flex:1;min-width:0}
