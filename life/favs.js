@@ -55,7 +55,7 @@ function note(k,sp,title,detail){const S=U.S,F=st();const e={k,sp,title,detail,y
 /* ---------- 시뮬 한 묶음이 끝날 때마다 (afterSteps 맨 앞) ---------- */
 function after(newEv){const S=U.S;if(!S)return;const F=st();
  // 문명을 이룬 종은 자동으로 즐겨찾기 (우주 시뮬에서 인류가 자동으로 들어가는 것과 같은 방식)
- const c=S.civ;if(c&&c.sp!=null){const key=c.name+'|'+c.born;if(!F.civ[key]){F.civ[key]=1;if(add(c.sp)){U.toast({kind:'civ',y:S.years,text:L(`★ ${c.name}을(를) 이룬 종 ${nm(c.sp)} · 자동으로 즐겨찾기에 추가했습니다`,`★ ${nm(c.sp)}, the species behind ${c.name} · added to favorites automatically`)});if(U.tab==='fav')U.renderPanel(true);}}}
+ const CV=S.civs||[];for(const c of CV)if(c.sp!=null&&!c.parent){const key=c.name+'|'+c.born;if(!F.civ[key]){F.civ[key]=1;if(add(c.sp)){U.toast({kind:'civ',y:S.years,text:L(`★ ${c.name}을(를) 이룬 종 ${nm(c.sp)} · 자동으로 즐겨찾기에 추가했습니다`,`★ ${nm(c.sp)}, the species behind ${c.name} · added to favorites automatically`)});if(U.tab==='fav')U.renderPanel(true);}}}
  if(!F.ids.length){F.seen=S.species.length;return;}
  const fav=new Set(F.ids);
  // 새 종이 갈라짐
@@ -64,10 +64,10 @@ function after(newEv){const S=U.S;if(!S)return;const F=st();
  // 멸종
  for(const id of F.ids){const sp=S.species[id];if(sp&&sp.died>=0&&!F.dead[id]){F.dead[id]=1;note('bad',id,L(`${nm(id)} 멸종`,`${nm(id)} went extinct`),L(`최대 개체군 ${sp.peak} · ${E.fmtYears(Math.max(0,sp.diedY!=null?sp.diedY-sp.bornY:S.years-sp.bornY))} 동안 살았습니다`,`Peak population ${sp.peak} · lived for ${E.fmtYears(Math.max(0,sp.diedY!=null?sp.diedY-sp.bornY:S.years-sp.bornY))}`));}}
  // 그 종이 나오는 사건, 그 종이 이룬 문명의 사건
- const civFav=c&&fav.has(c.sp);
+ const favC=CV.filter(c=>fav.has(c.sp));
  for(const e of newEv||[]){if(!e||!e.text)continue;let hit=-1;
   for(const id of F.ids){const n=nm(id);if(n.length>=2&&e.text.indexOf(n)>=0){hit=id;break;}}
-  if(hit<0&&civFav&&(e.civ||e.kind==='civ'||e.text.indexOf(c.name)>=0))hit=c.sp;
+  if(hit<0){const c=favC.find(c=>e.text.indexOf(c.name)>=0);if(c)hit=c.sp;}
   if(hit>=0)note(e.kind==='bad'?'bad':e.kind==='civ'?'civ':'ev',hit,nm(hit),e.text);}}
 
 /* ---------- 종 정보 창의 버튼 ---------- */

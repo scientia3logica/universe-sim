@@ -34,7 +34,7 @@
   var PEER_PREFIX = 'evosim-g-';
   var PEER_LIB = ['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
   // 화면에서 부르는, 행성을 바꾸는 엔진 함수 (기록·재현 대상)
-  var MUT = ['resolve', 'spend', 'trigger', 'editSpecies', 'rename', 'addSelection', 'stopSelection', 'logEv', 'interCheck', 'updateClimate'];
+  var MUT = ['resolve', 'spend', 'trigger', 'editSpecies', 'rename', 'addSelection', 'stopSelection', 'logEv', 'interCheck', 'updateClimate', 'civFocus'];
   // 관전 틀에 넘길 저장값: 엔진 계산에 영향을 주는 것(설정, 유전자 범위 확장, 유전체 맞춤, 우주 시뮬에서 가져온 별·종)
   var LS_KEYS = /^(evo-life-sim-v2|evo-tailor-sp|uni-life-star|uni-life-species)$/;
 

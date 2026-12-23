@@ -281,7 +281,7 @@ E.init=function(cfg,opts){
  s.rng=mulberry(cfg.sim.seed>>>0||1);
  const W=s.W=64,H=s.H=32,N=W*H;
  s.t=0;s.years=0;s.events=[];s.newEv=[];s.ms={};s.hist=[];s.histEvery=5;s.over=null;s.sel=[];
- s.power=cfg.sim.power?100:0;s.score=0;s.ach={};s.era='';s.anim=[];s.civ=null;
+ s.power=cfg.sim.power?100:0;s.score=0;s.ach={};s.era='';s.anim=[];s.civ=null;s.civs=[];s.civM={};s.dip={};
  s.starB=E.starBase(cfg.star.mass,cfg.star.metal);
  s.pb=E.planetBasic(cfg.planet);
  {// 부분 압력 = 비율 × 총 기압. 비율 합이 100%를 넘는 옛 설정은 비례로 줄여 합을 100%로 맞춘다(나머지는 질소)
@@ -600,7 +600,7 @@ E.step=function(s){
   let same=0;{let j=head[a.c],k=0;while(j>=0&&k<8){if(A[j].sp===a.sp)same++;j=nxt[j];k++;}}
   if(same>1&&r()<0.012*(same-1)*p.disease)a.B*=0.5;
   // 번식
-  if(a.B>1.3&&r()<p.repro*capF*(a.civ&&s.civ?1+0.35*s.civ.stage:1)){
+  if(a.B>1.3&&r()<p.repro*capF*(a.civ&&s.civM[a.civ]?1+(s.civFull?0.1:0.35)*s.civM[a.civ].stage:1)){
    let g=null;
    const useSex=p.sexUse>0&&r()<p.sexUse;
    if(useSex){
@@ -622,7 +622,7 @@ E.step=function(s){
      if(dist>0){let x=c%W,y=Math.floor(c/W);x=(x+Math.round((r()*2-1)*dist)+W)%W;y=clamp(y+Math.round((r()*2-1)*dist),0,H-1);c=y*W+x;}
      let sp=s.species[a.sp];
      if(gdist(g,sp.ref)>s.cfg.spec)sp=newSpecies(s,sp,g);
-     born.push({g,sp,c,B:off,sel:a.sel,civ:a.civ});
+     born.push({g,sp,c,B:off,sel:a.sel,civ:a.civ,gd:a.gd});
     }
    }
   }
@@ -630,14 +630,14 @@ E.step=function(s){
    const tries=V.sensing>0.25?3:1;let bs=V.sensing>0.25?a.via:-1;
    for(let t=0;t<tries;t++){let x=a.c%W,y=Math.floor(a.c/W);x=(x+(r()<0.5?-1:1)*(r()<0.7?1:0)+W)%W;y=clamp(y+(r()<0.5?-1:1)*(r()<0.6?1:0),0,H-1);const cc=y*W+x;
     if(tries===1){best=cc;break;}const v=stressAt(p,s,cc,null)*(0.5+energyAt(p,s,cc));if(v>bs){bs=v;best=cc;}}
-   if(a.civ&&s.civ&&s.civ.landTry&&!C.ocean[a.c]&&C.ocean[best])best=a.c; // 육상 진화 시도 중: 밭을 일군 뭍을 떠나 물속으로 돌아가지 않습니다
+   if(a.civ&&s.civM[a.civ]&&s.civM[a.civ].landTry&&!C.ocean[a.c]&&C.ocean[best])best=a.c; // 육상 진화 시도 중: 밭을 일군 뭍을 떠나 물속으로 돌아가지 않습니다
    if(best!==a.c){a.c=best;a.jx=r();a.jy=r();}
   }
   out.push(a);
  }
- for(const b of born)out.push({g:b.g,sp:b.sp.id,c:b.c,B:b.B,ph:pheno(b.g,s),jx:r(),jy:r(),via:1,sel:b.sel,civ:b.civ});
+ for(const b of born)out.push({g:b.g,sp:b.sp.id,c:b.c,B:b.B,ph:pheno(b.g,s),jx:r(),jy:r(),via:1,sel:b.sel,civ:b.civ,gd:b.gd});
  // 상한을 넘으면 가장 약한 개체군부터 밀려난다(출생을 막지 않아 자연선택이 계속된다)
- if(out.length>cap){const cnt=new Uint16Array(N);let pk=0;for(const a of out){cnt[a.c]++;if(!a.ph.euk)pk++;}const prot=pk<out.length*0.12?1:0;/* 미생물은 어디에나 있다: 점 하나가 개체군이라 수를 못 나타내므로 최소 몫을 보호 */const sc=out.map((a,i)=>[-cnt[a.c]*0.15+(a.via==null?1:a.via)*a.B/Math.sqrt(a.ph.Bmax)+(prot&&!a.ph.euk?1:0)+(a.civ?2:0)/* 문명은 다른 생물에게 밀려나지 않는다 */+(r()*0.05),i]);sc.sort((x,y)=>x[0]-y[0]);/* 붐비는 곳의 약한 개체군부터(경쟁은 지역적) */const drop=new Uint8Array(out.length);for(let k=0;k<out.length-cap;k++){drop[sc[k][1]]=1;const a=out[sc[k][1]];C.D[a.c]+=Math.max(0,a.B)*0.6;}
+ if(out.length>cap){const cnt=new Uint16Array(N);let pk=0;for(const a of out){cnt[a.c]++;if(!a.ph.euk)pk++;}const prot=pk<out.length*0.12?1:0;/* 미생물은 어디에나 있다: 점 하나가 개체군이라 수를 못 나타내므로 최소 몫을 보호 */const sc=out.map((a,i)=>[-cnt[a.c]*0.15+(a.via==null?1:a.via)*a.B/Math.sqrt(a.ph.Bmax)+(prot&&!a.ph.euk?1:0)+(a.civ&&(!s.civFull||s.civM[a.civ]&&s.civM[a.civ].pop<cap*0.04)?2:0)/* 문명은 다른 생물에게 밀려나지 않는다 */+(r()*0.05),i]);sc.sort((x,y)=>x[0]-y[0]);/* 붐비는 곳의 약한 개체군부터(경쟁은 지역적) */const drop=new Uint8Array(out.length);for(let k=0;k<out.length-cap;k++){drop[sc[k][1]]=1;const a=out[sc[k][1]];C.D[a.c]+=Math.max(0,a.B)*0.6;}
   const kept=[];for(let i=0;i<out.length;i++)if(!drop[i])kept.push(out[i]);out.length=0;for(const a of kept)out.push(a);}
  s.agents=out;
  let lost=0;for(let c=0;c<N;c++){lost+=C.D[c]*0.15;C.D[c]*=0.85;}
@@ -738,7 +738,7 @@ const bombard=age=>Math.min(8,1+15.4*Math.exp(-6.93*(age-1.07)));E.bombard=bomba
 const EV={
  impact:{n:'Major asteroid impact',d:'An 8–14 km asteroid. Much of life dies; about 15 years of dust winter (felt as a shock within one step)',kind:'bad',rate:s=>5.1*s.cfg.impact*bombard(s.starAge), // 지름 5 km 이상
   run(s,man,Dset){
-   if(!man&&s.civ&&s.civ.defense>0&&s.rng()<s.civ.defense){s.lastImpact={D:0,blocked:true};return s.civ.name+' deflected the incoming asteroid and prevented the impact';}
+   const dc=man?null:E.civDefense(s);if(dc&&dc.defense>0&&s.rng()<dc.defense){s.lastImpact={D:0,blocked:true};return dc.name+' deflected the incoming asteroid and prevented the impact';}
    // 지름 분포: 큰 것일수록 드물다(N(>D) ∝ D^-2.35, 5 km 이상)
    const D=Dset||(man?8+s.rng()*6:Math.min(60,5*Math.pow(1-s.rng()*0.9997,-1/2.35)));
    // 대기 차폐: 두꺼운 대기는 작은 소행성을 부수고 태운다(지구 ~50 m, 금성 ~1.5 km 미만). 수 km 이상은 못 막는다
@@ -790,22 +790,7 @@ const EV={
   run(s){s.atm.CO2*=0.15;s.atm.CH4*=0.2;return 'Greenhouse gas crash — the planet begins to cool';}},
  oxygen:{n:'Oxygen injection',d:'Adds 0.05 bar of oxygen to the atmosphere',kind:'event',rate:()=>0,
   run(s){s.atm.O2+=0.05;return 'Injected 0.05 bar of oxygen into the atmosphere';}},
- // ---- 문명 개입(문명이 있을 때만, 자연적으로는 일어나지 않는다) ----
- civTech:{n:'Gift of knowledge',d:'The civilization advances one stage (up to the Space Age). Does not lift blocks such as living underwater or too little oxygen',kind:'good',civ:1,rate:()=>0,need:s=>!s.civ?'There is no civilization yet':s.civ.stage>=5?'Already in the Space Age':s.civ.stage>=1&&s.civ.block?s.civ.block:null,
-  run(s){const c=s.civ;if(!c)return null;if(c.block)return `${c.name} cannot advance right now — ${c.block}`;if(c.stage>=5)return null;c.stage++;c.since=s.years;const st=CIV_ST[c.stage];civLog(s,'civ',`${c.name} — ${st.n}: ${st.d}`);s.anim.push({k:'era',txt:c.name+' · '+st.n});
-   c.asked=c.asked||{};const ask={1:'civWild',3:'civInd',4:'civNuke',5:'civSpace'}[c.stage];if(ask&&!c.asked[ask]){c.asked[ask]=1;civAsk(s,ask);}
-   if(c.stage>=1&&s.cfg.tick<=1000&&s.cfg.tick!==civTickFor(c))E.setTick(s,civTickFor(c));
-   return c.name+' received new knowledge — '+st.n;}},
- civPeace:{n:'Peace accord',d:'For the next 3,000 years the risk of collapse from war and nuclear war drops to one fifth',kind:'good',civ:1,rate:()=>0,need:s=>s.civ?null:'There is no civilization yet',
-  run(s){const c=s.civ;if(!c)return null;c.peaceUntil=s.years+3000;return c.name+' signed a peace accord — war risk is greatly reduced for 3,000 years';}},
- civGreen:{n:'Clean energy transition',d:'Cuts greenhouse emissions to 30% or less and pulls a quarter of atmospheric CO₂ back underground',kind:'good',civ:1,rate:()=>0,need:s=>s.civ?null:'There is no civilization yet',
-  run(s){const c=s.civ;if(!c)return null;c.emit=Math.min(c.emit,0.3);s.atm.CO2=Math.max(1e-7,s.atm.CO2*0.75);return c.name+' switched to clean energy and removed 25% of atmospheric CO₂';}},
- civWar:{n:'World war',d:'Ignites conflict within the civilization. A great war soon follows, setting it back one or two stages (an agricultural civilization may lose populations yet hold its stage)',kind:'bad',civ:1,rate:()=>0,need:s=>!s.civ?'There is no civilization yet':s.civ.stage<1?'Only for civilizations past the Agricultural Revolution':null,
-  run(s){const c=s.civ;if(!c||c.stage<1)return null;c.forceWar=1;c.peaceUntil=0;return 'Tension rises on every border — a great war begins';}},
- civPlague:{n:'Civilization pandemic',d:'Disease spreads along cities and trade routes, killing about 40% of civilization populations. Its stage is kept',kind:'bad',civ:1,rate:()=>0,need:s=>s.civ?null:'There is no civilization yet',
-  run(s){const c=s.civ;if(!c)return null;let k=0;const out=[];for(const a of s.agents){if(a.civ&&s.rng()<0.4*(0.75+0.5*a.ph.disease)){k++;s.cell.D[a.c]+=a.B*0.5;}else out.push(a);}s.agents=out;countSpecies(s);return c.name+': a pandemic spread — lost '+k+' civilization populations';}},
- civGreed:{n:'Resource frenzy',d:'Forests and fossil fuels are used without limit. Growth speeds up, but emissions double and nearby life is hunted away',kind:'bad',civ:1,rate:()=>0,need:s=>!s.civ?'There is no civilization yet':s.civ.stage<1?'Only for civilizations past the Agricultural Revolution':null,
-  run(s){const c=s.civ;if(!c||c.stage<1)return null;c.emit=Math.min(3,c.emit*2);c.wild='hunt';c.growth=Math.min(3,c.growth*1.2);s.atm.CO2+=0.002*s.P;s.atm.CH4+=0.00005*s.P;return c.name+' began plundering resources — emissions doubled, wildlife hunted';}},
+ // 문명 개입(civTech 등)은 civ.js 에서 붙입니다
 };
 E.EV=EV;
 // 개입 목록에서 뺀 사건(자연 사건으로는 그대로 일어난다). 좋은 것 3 · 나쁜 것 3 → 그 자리에 문명 개입 6개(좋은 것 3 · 나쁜 것 3)
@@ -980,10 +965,10 @@ const ACH=[
  ['y30','Three billion years of history','Life lasts 3 Gyr',40,s=>s.years>=3e9],
  ['y50','Five billion years of history','Life lasts 5 Gyr',60,s=>s.years>=5e9],
  ['civ0','Dawn of civilization','An intelligent, social species founds a civilization',80,s=>!!s.civ||!!(s.civHist&&s.civHist.length)],
- ['civ3','Industrial Revolution','A civilization reaches the Industrial Revolution',60,s=>!!(s.civ&&s.civ.stage>=3)||!!(s.civHist&&s.civHist.some(c=>c.stage>=3))],
- ['civ5','Space Age','A civilization goes beyond planetary orbit',100,s=>!!(s.civ&&s.civ.stage>=5)||!!(s.civHist&&s.civHist.some(c=>c.stage>=5))],
+ ['civ3','Industrial Revolution','A civilization reaches the Industrial Revolution',60,s=>s.civs.some(c=>c.stage>=3)||!!(s.civHist&&s.civHist.some(c=>c.stage>=3))],
+ ['civ5','Space Age','A civilization goes beyond planetary orbit',100,s=>s.civs.some(c=>c.stage>=5)||!!(s.civHist&&s.civHist.some(c=>c.stage>=5))],
  ['civ6','Civilization of the stars','Reached an interstellar civilization',150,s=>!!s.civWin],
- ['civrec','From the ashes','A collapsed civilization rises again, higher than before',60,s=>!!(s.civ&&s.civ.recovered)],
+ ['civrec','From the ashes','A collapsed civilization rises again, higher than before',60,s=>s.civs.some(c=>c.recovered)],
  ['god','God of decisions','Made 5 decisions in choice events',20,s=>(s.choices||0)>=5],
 ];
 E.ACH=ACH.map(([k,n,d,pts,f])=>({k,n,d,pts,f}));
@@ -1017,148 +1002,10 @@ function funTick(s){
 }
 E.funTick=funTick;
 
-/* ---------- 문명 ---------- */
-const CIV_ST=[
- {n:'Hunter-gatherer',d:'Living in bands with fire and stone tools',dur:6e4},
- {n:'Agricultural Revolution',d:'Grows crops and settles in villages',dur:6e3},
- {n:'Ancient civilization',d:'Cities, writing, metal. Fire smelts ore',dur:4e3},
- {n:'Industrial Revolution',d:'Fossil fuels and machines. Greenhouse emissions begin',dur:300},
- {n:'Information Age',d:'Electricity, computers, planet-wide networks',dur:150},
- {n:'Space Age',d:'Leaving the planet for space. Can stop asteroids',dur:2e3},
- {n:'Interstellar civilization',d:'A civilization spread to other stars',dur:Infinity},
-];
-E.CIV_ST=CIV_ST;
-E.CIV_REQ={neural:0.85,social:0.75,size:0.01,n:5};
-const CSYL=['a','ba','ka','da','ra','ma','sa','ta','ha','na','e','o','u','i','ru','ki','so','mi','ne','te'];
-const CSYL_R=['a','ba','ka','da','ra','ma','sa','ta','ha','na','e','o','u','i','ru','ki','so','mi','ne','te'];
-function civName(r){let n='';const k=2+(r()<0.5?1:0);for(let i=0;i<k;i++){const j=Math.floor(r()*CSYL.length);n+=EN?CSYL_R[j]:CSYL[j];}return EN?n[0].toUpperCase()+n.slice(1):n;}
-function civCandidate(s){let best=null,bs=-1;for(const id of s.alive){const sp=s.species[id];if(sp.n<2)continue;const V=decode(sp.ref);const R=E.CIV_REQ;
-  const sc=Math.min(1,V.neural/R.neural)+Math.min(1,V.social/R.social)+Math.min(1,Math.log10(V.size/1e-6)/Math.log10(R.size/1e-6))+Math.min(1,sp.n/R.n)+(V.multicell>0.5&&V.cell_i?1:0);
-  if(sc>bs){bs=sc;best={sp,V,score:sc};}}return best;}
-E.civCandidate=civCandidate;
-function civMembers(s){const m=[];for(const a of s.agents)if(a.civ)m.push(a);return m;}
-E.civMembers=civMembers;
-function civLog(s,kind,txt,key){s.civ.log.push({y:s.years,txt});logEv(s,kind,txt,key);const L=s.newEv[s.newEv.length-1];if(L)L.civ=1;}
-function civForm(s,sp){
- const c={sp:sp.id,T0:s.clim.Ts,name:civName(s.rng)+' Civilization',stage:0,since:s.years,born:s.years,emit:1,growth:1,nukes:false,defense:0,collapses:0,peak:0,log:[],aquatic:false};
- s.civ=c;for(const a of s.agents)if(a.sp===sp.id)a.civ=1;
- civLog(s,'civ',`Dawn of civilization — ${E.spName(sp)} mastered fire, formed communities and founded the ${c.name}`,'civ');
- s.anim.push({k:'era',txt:c.name+' is born'});
- // 문명은 수천 년 단위로 바뀌므로 시간 흐름을 자동으로 늦춘다(문명이 사라지거나 별로 떠나면 되돌아간다)
- if(s.cfg.tick>1000){s.baseTick=s.cfg.tick;E.setTick(s,500);logEv(s,'event','Time slowed down to observe the civilization (1 step = 500 years, finer as the civilization advances)');}
-}
-function civAsk(s,key){const ev=IEV[key];if(!ev||s.pending||s.noInteract||(s.cfg.inter==null?1:s.cfg.inter)<=0)return;const ctx=ev.cond?ev.cond(s):{};if(!ctx)return;if(ev.pre)ev.pre(s);s.pending={key,ctx,t:ev.t,text:ev.text(s,ctx),ch:ev.ch.map(c=>({l:c.l,d:c.d})),y:s.years};}
-const civTickFor=c=>c.stage===0?500:c.stage<=2?100:10; // 단계가 빨라질수록 더 촘촘한 시간으로
-E.setTick=function(s,t){s.cfg.tick=t;for(const a of s.agents)a.ph=pheno(a.g,s);};
-// 수중 농업 문명의 육상 진화 시도: 농업 혁명 단계의 물속 문명은 물가에 밭을 일구며 몸이 뭍에 맞게 조금씩 바뀝니다.
-// 육상 적응 50% 이상 + 문명 개체군의 절반 이상이 육지에 살면 '정착'으로 보고 멈춥니다.
-function civLandTry(s,c,mem,tk){
- // 시작: 농업 혁명 단계의 물속 문명. 한번 시작하면 붕괴로 수렵·채집 단계(0)로 밀려나도 멈추지 않고 이어 갑니다.
- // 정착 전에는 다음 단계로 넘어가지 않습니다(아래 block) → '단계를 벗어나 중간에 멈춤'이 없습니다.
- const settled=c.hab>=0.5&&c.landFrac>=0.5;
- const on=!settled&&(c.landTry?c.stage<=1:(c.stage===1&&c.aquatic));
- if(on&&!c.landTry){c.landTry=true;c.landY=c.landY||s.years;civLog(s,'civ',EN?`${c.name} attempts to evolve onto land — farming the shores, its body slowly adapts to dry ground`:`${c.name}이(가) 육상 진화를 시도합니다 — 물가에 밭을 일구며 몸이 조금씩 뭍에 맞게 바뀌어 갑니다`);s.anim.push({k:'era',txt:c.name+(EN?' · Land-evolution attempt':' · 육상 진화 시도')});}
- else if(!on&&c.landTry){c.landTry=false;
-  if(settled){c.landDone=s.years;civLog(s,'good',EN?`${c.name} has settled on land — the land-evolution attempt succeeded (${E.fmtYears(s.years-(c.landY||s.years))})`:`${c.name}이(가) 육지에 정착했습니다 — 육상 진화 시도 성공(${E.fmtYears(s.years-(c.landY||s.years))} 걸림)`);}
-  else logEv(s,'event',EN?`${c.name}'s land-evolution attempt paused`:`${c.name}의 육상 진화 시도가 멈췄습니다`);}
- if(!c.landTry)return;
- const C=s.cell,W=s.W,H=s.H;
- const k=Math.min(0.06,0.012*tk/1000); // 1000년에 약 1.2%p씩
- // 물속 구성원은 양서형(육상 적응 0.5)까지만 올립니다: 0.5를 넘으면 물속에서 오히려 숨이 막혀(스트레스) 개체군이 줄어듭니다.
- // 뭍에 오른 구성원만 완전 육상형(0.72)까지 올립니다.
- const up=[['dryTol',0.45,0.6],['radres',0.6,0.5]],dn=[['saltopt',0.08,0.6]];
- const pB=Math.min(0.5,tk/4000),ri=GI.repro,si=GI.skeleton,hi=GI.habitat;
- const push=(g,btn,ht)=>{const tH=toNorm(hi,ht);if(g[hi]<tH)g[hi]=Math.min(tH,g[hi]+k);
-  for(const [key,t,w] of up){const i=GI[key];if(g[i]<t)g[i]=Math.min(t,g[i]+k*w);}for(const [key,t,w] of dn){const i=GI[key];if(g[i]>t)g[i]=Math.max(t,g[i]-k*w);}
-  if(btn&&g[hi]>0.35){let m=toReal(ri,g[ri]);if((m&16)&&!(m&32)){m|=32;g[ri]=m/255;}if(toReal(si,g[si])<3)g[si]=1;}}; // 체외수정 → 체내수정, 내골격(뭍에서 몸무게를 버팀)
- // 물가 개척: 바다 칸의 구성원 일부가 바로 옆 뭍(해안 우선)으로 옮겨 갑니다. 적응도가 높을수록 자주 옮깁니다
- const pMove=Math.min(0.5,tk/2000)*clamp((c.hab-0.15)/0.35,0,1);
- const sps=new Set();
- for(const a of mem){
-  if(C.ocean[a.c]&&pMove>0&&s.rng()<pMove){const x0=a.c%W,y0=Math.floor(a.c/W);let best=-1,bs=-1;
-   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=y0+dy;if(yy<0||yy>=H||(!dx&&!dy))continue;const q=yy*W+(x0+dx+W)%W;if(C.ocean[q])continue;const sc=(C.coast[q]?2:1)+s.rng();if(sc>bs){bs=sc;best=q;}}
-   if(best>=0)a.c=best;
-   else{let bd=1e9,bq=-1;for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){const yy=y0+dy;if(yy<0||yy>=H)continue;const q=yy*W+(x0+dx+W)%W;if(C.ocean[q])continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;bq=q;}}
-    if(bq>=0){const bx=bq%W,by=Math.floor(bq/W);let ddx=bx-x0;if(ddx>W/2)ddx-=W;if(ddx<-W/2)ddx+=W;const nq=clamp(y0+Math.sign(by-y0),0,H-1)*W+(x0+Math.sign(ddx)+W)%W;a.c=nq;}}} // 뭍이 멀면 한 칸씩 다가갑니다
-  push(a.g,s.rng()<pB,C.ocean[a.c]?0.5:0.72);a.ph=pheno(a.g,s);
-  if(!C.ocean[a.c])a.B=Math.min(a.ph.Bmax,a.B*(1+0.06*Math.min(1,tk/500))+0.03*Math.min(1,tk/500)); // 물가의 밭: 뭍에 오른 구성원은 농사로 먹고삽니다(개체군 수와 상관없이)
- a.rgb=null;a.rgbP=null;sps.add(a.sp);}
- // 종의 기준 유전체도 함께 옮깁니다: 같은 종 안의 적응으로 두어, 형질이 바뀌었다고 곧바로 새 종으로 갈라지지 않게
- const refH=0.5+0.22*clamp(c.landFrac*2,0,1);
- for(const id of sps){const sp=s.species[id];if(!sp)continue;push(sp.ref,true,refH);const V=decode(sp.ref),d=E.describe(V);sp._V=null;if(d!==sp.desc){sp.desc=d;sp.kind=E.kindOf(V);sp.ver=(sp.ver||0)+1;}}
-}
-function civTick(s){
- const c=s.civ;
- if(!c){if(!s.civWin&&s.t%5===0){const cand=civCandidate(s);if(cand){const V=cand.V,R=E.CIV_REQ;if(V.neural>=R.neural&&V.social>=R.social&&V.size>=R.size&&V.multicell>0.5&&V.cell_i===1&&cand.sp.n>=R.n)civForm(s,cand.sp);}}return;}
- const mem=civMembers(s);
- if(!mem.length){civLog(s,'bad',`${c.name} has vanished — the species that formed it went extinct`);s.civHist=(s.civHist||[]).concat([{name:c.name,stage:c.stage,from:c.born,to:s.years}]);s.civ=null;if(s.baseTick&&s.cfg.tick!==s.baseTick){E.setTick(s,s.baseTick);logEv(s,'event','Time returned to geological pace (1 step = '+E.fmtYears(s.baseTick)+')');}return;}
- const tk=s.cfg.tick;const C=s.cell;
- let land=0,hab=0,via=0,aggr=0;for(const a of mem){if(!C.ocean[a.c])land++;hab+=a.ph.V.habitat;via+=a.via;aggr+=a.ph.V.aggress;}
- hab/=mem.length;via/=mem.length;aggr/=mem.length;c.aquatic=hab<0.5;c.hab=hab;c.landFrac=land/mem.length;c.pop=mem.length;c.via=via;c.aggr=aggr;if(mem.length>c.peak)c.peak=mem.length;
- // 문명을 이끄는 종: 구성원은 세대를 거치며 새 종으로 갈라집니다(계통은 이어짐). 세운 종이 '멸종'으로 보여도 후손 종이 문명을 이어 가므로, 지금 가장 많은 종을 따로 기록합니다
- {const cnt={};let bi=c.sp,bn=-1;for(const a of mem){const v=(cnt[a.sp]=(cnt[a.sp]||0)+1);if(v>bn){bn=v;bi=a.sp;}}c.spNow=bi;c.spCnt=cnt;}
- civLandTry(s,c,mem,tk);
- // 문명 구성원: 협력·도구로 더 잘 살고 더 잘 퍼진다
- const f=Math.min(1,tk/500);if(mem.length<s.cfg.cap*0.2){const bo=1+0.04*(c.stage+1)*c.growth*f;for(const a of mem){a.B=Math.min(a.ph.Bmax,a.B*bo+0.02*c.stage*f);}}
- // 다른 생물에 대한 압력(서식지 잠식·사냥)
- if(c.stage>=1){const occ=new Uint8Array(s.W*s.H);for(const a of mem)occ[a.c]=1;const press=Math.min(0.12,0.01*c.stage*(c.wild==='hunt'?1.8:c.wild==='keep'?0.6:1)*Math.min(1,tk/1000));for(const a of s.agents){if(a.civ||!occ[a.c])continue;if(c.wild==='keep'&&a.ph.wP>0.5){a.B=Math.min(a.ph.Bmax,a.B*1.05);continue;}a.B*=1-press;}}
- // 배출(산업 이후). 인류는 약 170년간 대기 CO2를 약 0.00013 bar 늘렸다
- if(c.stage>=3){const e=8e-5*(tk/100)*Math.min(1.5,mem.length/100)*c.emit*(c.stage>=4?1.3:1);s.atm.CO2+=Math.min(e,0.01);s.atm.CH4+=e*0.01;c.co2rate=e/(tk/100);}else if(c.stage>=1){s.atm.CH4+=2e-7*(tk/100);c.co2rate=0;}else c.co2rate=0;
- c.defense=c.stage>=5?0.95:c.stage>=4?0.5:0;
- // 다음 단계
- let block=null;
- if(c.stage>=1&&c.aquatic)block='Fire cannot be lit underwater, so it cannot advance to metal and machines (needs 50%+ land adaptation)';
- else if(c.landTry)block='Still moving ashore: at least half of its populations must settle on land before it can advance to metal and machines (land-evolution attempt in progress)';
- else if(c.stage>=1&&s.atm.O2<0.1)block='Atmospheric oxygen below 0.1 bar makes fire hard to sustain (smelting metal needs fire)';
- c.block=block;
- // 막혀 있으면 오래 느린 시간으로 둘 이유가 없다 → 지질 시간으로, 막힘이 풀리면 다시 느리게
- if(block){if(!c.landTry||s.years-(c.landY||s.years)>3e5)c.blockT=(c.blockT||0)+tk;if(c.blockT>5e4&&s.baseTick&&s.cfg.tick<s.baseTick){c.wasBlocked=1;E.setTick(s,s.baseTick);civLog(s,'event',c.name+' has stagnated ('+block.split('(')[0]+'). Time returns to geological pace');}}
- else{c.blockT=0;if(c.wasBlocked&&c.stage>=1&&s.cfg.tick>1000&&c.stage<6){c.wasBlocked=0;if(!s.baseTick)s.baseTick=s.cfg.tick;E.setTick(s,civTickFor(c));civLog(s,'event',c.name+'\'s stagnation ended. Time slows down again');}
-  else if(s.cfg.tick<=1000&&c.stage<6&&s.cfg.tick!==civTickFor(c))E.setTick(s,civTickFor(c));}
- if(!block&&c.stage<6){const p=1-Math.exp(-tk/CIV_ST[c.stage].dur*Math.sqrt(c.growth));if(s.rng()<p){c.stage++;c.since=s.years;const st=CIV_ST[c.stage];civLog(s,'civ',`${c.name} — ${st.n}: ${st.d}`);s.anim.push({k:'era',txt:c.name+' · '+st.n});
-   c.asked=c.asked||{};const ask={1:'civWild',3:'civInd',4:'civNuke',5:'civSpace'}[c.stage];if(ask&&!c.asked[ask]){c.asked[ask]=1;civAsk(s,ask);}
-   if(c.stage===6){civLog(s,'big',`${c.name} has reached another star — life from this planet now spreads into the galaxy`);s.civWin=s.civWin||{y:s.years,name:c.name};
-    s.civHist=(s.civHist||[]).concat([{name:c.name,stage:6,from:c.born,to:s.years,win:true}]);for(const a of mem)a.civ=0;s.civ=null;
-    if(s.baseTick&&s.cfg.tick!==s.baseTick){E.setTick(s,s.baseTick);logEv(s,'event','Time returned to geological pace');}return;}}}
- // 붕괴 위험(1000년당): 전쟁·기후·핵
- const agr=c.stage===1?0.1:1; // 농업 혁명 단계: 정착 농경은 쉽게 무너지지 않습니다(붕괴 위험 1/10). 무너져도 아래에서 후퇴하지 않을 확률이 따로 있습니다
- const pf=c.peaceUntil>s.years?0.2:1,war=0.012*aggr*(1+c.stage)*agr*pf,clim=(Math.max(0,0.45-via)*0.04+(c.stage>=3?Math.max(0,(s.clim.Ts-c.T0)-2)*0.05:0))*agr,nuke=c.nukes&&c.stage>=4?0.6*(0.3+aggr)*pf:0;
- c.risk={war,clim,nuke};
- if(c.stage>=1&&c.stage<6){let p=1-Math.exp(-(war+clim+nuke)*tk/1000);if(tk>2e4)p=Math.min(p,0.08);const fw=c.forceWar;c.forceWar=0;if(fw)p=1;if(s.rng()<p){
-  const r=fw?nuke:s.rng()*(war+clim+nuke);let why,kill,drop;
-  if(r<nuke){why='nuclear war';kill=0.75;drop=c.stage;s.fx.dust=Math.min(1,s.fx.dust+0.7);s.fx.uv=Math.max(s.fx.uv,0.4);}
-  else if(fw||r<nuke+war){why='great war';kill=0.45;drop=c.stage>=2?Math.min(c.stage-1,2):c.stage;}
-  else{why='climate disaster and famine';kill=0.4;drop=Math.min(c.stage,1);}
-  // 농업 혁명 단계: 대전쟁·기근으로 개체군을 크게 잃어도 밭과 마을이 남으면 수렵·채집으로 돌아가지 않을 수 있습니다
-  let held=false;if(c.stage===1&&drop>0&&r>=nuke){const ph=0.5+(c.wild==='keep'?0.15:c.wild==='hunt'?-0.1:0)+Math.min(0.15,(s.years-c.since)/4e4);if(s.rng()<ph){held=true;drop=0;}}
-  let k=0;const out=[];for(const a of s.agents){if(a.civ&&s.rng()<kill){k++;C.D[a.c]+=a.B*0.5;}else out.push(a);}s.agents=out;countSpecies(s);
-  if(held){c.held=(c.held||0)+1;c.lastCrisis=s.years;civLog(s,'bad',EN?`${c.name} survived a ${why} — lost ${k} populations, but its fields and villages held, so it stays in the Agricultural Revolution`:`${c.name}이(가) ${why}을 견뎌 냈습니다 — 개체군 ${k}개를 잃었지만 밭과 마을이 남아 농업 혁명 단계를 지켰습니다`);updateClimate(s);}else{
-  c.stage=Math.max(0,c.stage-drop);c.since=s.years;c.collapses++;c.lastCollapse=s.years;c.collapsedFrom=c.stage+drop;
-  civLog(s,'bad',EN?`${c.name} collapsed (${why}) — lost ${k} populations and fell back to the ${CIV_ST[c.stage].n} stage`:`${c.name} collapse — ${why}${/[가-힣]$/.test(why)&&((why.charCodeAt(why.length-1)-0xac00)%28)?'':''}: ${k} lost, ${CIV_ST[c.stage].n} stage`);updateClimate(s);}}}
- if(c.collapses&&c.stage>(c.collapsedFrom||0))c.recovered=true;
-}
-E.civTick=civTick;
-// 문명 선택 사건(단계 진입 때 바로 묻는다)
-Object.assign(IEV,{
- civWild:{t:'Relations with other life',rate:()=>0,cond:s=>s.civ?{}:null,
-  text:s=>`${s.civ.name} has begun farming. How will it treat the other organisms around it?`,
-  ch:[{l:'Hunt and clear the land',d:'The civilization grows fast but surrounding life declines sharply (risk of mass extinction).',run:s=>{s.civ.wild='hunt';s.civ.growth=1.3;return 'Burned forests and expanded hunting grounds';}},
-      {l:'Domesticate crops and livestock',d:'Plant-like organisms thrive alongside the civilization. Normal growth.',run:s=>{s.civ.wild='keep';return 'Began domesticating crops and livestock';}},
-      {l:'Coexist with nature',d:'Little harm to surrounding life. Growth is slower instead.',run:s=>{s.civ.wild='coexist';s.civ.growth=0.75;return 'Chose to grow slowly while protecting forests and seas';}}]},
- civInd:{t:'Crossroads of the Industrial Revolution',rate:()=>0,cond:s=>s.civ?{}:null,
-  text:s=>`${s.civ.name} has invented machines. What energy will power the civilization? (atmospheric CO₂ now ${(s.atm.CO2*1000).toFixed(2)} mbar)`,
-  ch:[{l:'Burn fossil fuels freely',d:'Fast development but 1.6× CO₂ emissions. If the climate collapses, so does the civilization.',run:s=>{s.civ.emit=1.6;s.civ.growth*=1.4;return 'Coal and oil push the civilization upward';}},
-      {l:'Strike a balance',d:'Normal speed, normal emissions.',run:()=>'Chose a mix of energy sources'},
-      {l:'Clean energy first',d:'Cuts emissions to 30% but slows development.',cost:15,run:s=>{s.civ.emit=0.3;s.civ.growth*=0.7;return 'Pours effort into solar, wind and fusion research';}}]},
- civNuke:{t:'Fire of the atom',rate:()=>0,cond:s=>s.civ?{}:null,
-  text:s=>`${s.civ.name} has discovered the power of the atomic nucleus. The more predatory the species, the more likely it uses it for war (this civilization's aggression ${Math.round((s.civ.aggr||0)*100)}%).`,
-  ch:[{l:'Build nuclear weapons',d:'Creates a risk that nuclear war topples the civilization.',run:s=>{s.civ.nukes=true;return 'Nuclear weapons were built';}},
-      {l:'Ban them by treaty',d:'No risk of nuclear war.',cost:10,run:s=>{s.civ.nukes=false;return 'A treaty banning nuclear weapons was signed';}}]},
- civSpace:{t:'To space',rate:()=>0,cond:s=>s.civ?{}:null,
-  text:s=>`${s.civ.name} has reached planetary orbit. What will it focus on now?`,
-  ch:[{l:'Race for the stars',d:'Twice as fast toward an interstellar civilization.',run:s=>{s.civ.growth*=2;return 'Began building ships bound for other stars';}},
-      {l:'Restore the home planet first',d:'Brings CO₂ back toward pre-industrial levels and reduces climate risk. Expansion into space slows.',cost:20,run:s=>{s.atm.CO2=Math.max(s.atm.CO2*0.4,4e-4);s.civ.emit=0.1;s.civ.growth*=0.7;return 'Restores the planet by locking carbon back underground';}}]},
-});
+/* ---------- 문명 ----------
+   여러 문명·분열·외교·전쟁과 '문명을 향한 진화'는 한국어·영어 공용 civ.js 에 있습니다 */
+window.EVO_CIV(E,{decode,pheno,newSpecies,countSpecies,logEv,updateClimate,clamp,toReal,toNorm,GI,GENES,NG,IEV,EV,stressAt,energyAt,endosym,normShare,gdist});
+const civTick=E.civTick,CIV_ST=E.CIV_ST;
 
 /* ---------- 유전자 조작·인공 선택·이름 ---------- */
 E.editSpecies=function(s,spId,g,mode){

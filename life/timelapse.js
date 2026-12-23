@@ -44,7 +44,7 @@
     if (!rec.tex || key || now - rec.lastTexAt > TEX_GAP * (1 + ((window.EVO_PERF && window.EVO_PERF.lv) || 0))) { rec.tex = bakeTex(S); rec.lastTexAt = now; }
     const A = S.agents, n = A.length, sw = S.W, sh = S.H;
     const pos = new Uint16Array(n * 2), col = new Uint8Array(n * 5);
-    const civSt = S.civ ? S.civ.stage : 0;
+    const many = (S.civs || []).length > 1; // 문명 빛: 아래 3비트 = 단계 + 1(0이면 없음), 위 비트 = 문명 색
     const hue = new Map();
     for (let i = 0; i < n; i++) {
       const a = A[i];
@@ -54,13 +54,15 @@
       const o = 5 * i;
       col[o] = c[0]; col[o + 1] = c[1]; col[o + 2] = c[2];
       col[o + 3] = clamp(((a.ph && a.ph.ls != null ? a.ph.ls : -4) + 6) / 7.5, 0, 2.5) * 100;
-      col[o + 4] = a.civ && civSt >= 1 ? civSt : 0;
+      const cv = a.civ && S.civM && S.civM[a.civ]; col[o + 4] = cv && (cv.stage >= 1 || many) ? (cv.col << 3) | (cv.stage + 1) : 0;
     }
     const f = {
       t: S.t, y: S.years, key: !!key, tex: rec.tex, pos, col, dust: S.fx ? S.fx.dust || 0 : 0,
       eco: S.eco, reg: cloneObj(S.reg), tip: cloneObj(S.tip), humMean: S.humMean, O2: S.atm.O2, oceanFrac: S.oceanFrac, n,
       Ts: S.clim.Ts, P: S.P,
       civ: S.civ ? Object.assign({}, S.civ, { log: S.civ.log.slice(-40), risk: Object.assign({}, S.civ.risk || {}) }) : null,
+      civs: (S.civs || []).map(c => ({ id: c.id, col: c.col, name: c.name, stage: c.stage, pop: c.pop, block: c.block, parent: c.parent, parentName: c.parentName })),
+      dip: Object.assign({}, ...Object.entries(S.dip || {}).map(([k, d]) => ({ [k]: Object.assign({}, d, { loss: Object.assign({}, d.loss) }) }))),
       civHist: S.civHist || null, civWin: S.civWin || null,
       alive: Int32Array.from(S.alive), spn: Int32Array.from(S.alive, id => S.species[id].n)
     };
@@ -80,7 +82,7 @@
   function after(S) {
     if (!S) return;
     if (!rec || rec.S !== S) reset(S);
-    const civKey = S.civ ? S.civ.stage + '|' + S.civ.collapses : S.civWin ? 'win' : (S.civHist ? 'h' + S.civHist.length : '');
+    const civKey = S.civ ? S.civ.name + S.civ.stage + '|' + S.civ.collapses + '|' + S.civs.length : S.civWin ? 'win' : (S.civHist ? 'h' + S.civHist.length : '');
     const key = civKey !== rec.civKey; rec.civKey = civKey;
     const dt = S.civ ? Math.max(1, rec.every >> 3) : rec.every;
     if (S.t - rec.lastT >= dt || key || (S.over && !rec.overRec)) {
@@ -238,7 +240,7 @@
     const f = V.frames[V.i];
     $('tlPos').value = V.i;
     const E = window.EVO;
-    const civTxt = f.civ ? ` · ${f.civ.name} ${E.CIV_ST[f.civ.stage].n}` : '';
+    const civTxt = f.civ ? ` · ${f.civ.name} ${E.CIV_ST[f.civ.stage].n}${f.civs && f.civs.length > 1 ? T(` 외 ${f.civs.length - 1}개 문명`, ` +${f.civs.length - 1} more`) : ''}` : '';
     $('tlYr').textContent = T('생명 탄생 후 ', 'After the origin of life · ') + E.fmtYears(f.y) + civTxt;
     drawMap(f);
     drawCharts(full);
@@ -279,9 +281,10 @@
     if (S.p && S.p.lock > 0.5) { const g = ctx.createLinearGradient(ox, 0, ox + mw, 0); g.addColorStop(0, 'rgba(0,0,10,.55)'); g.addColorStop(0.25, 'rgba(0,0,10,0)'); g.addColorStop(0.75, 'rgba(0,0,10,0)'); g.addColorStop(1, 'rgba(0,0,10,.55)'); ctx.fillStyle = g; ctx.fillRect(ox, oy, mw, mh); }
     const k = clamp(mw / 760, 0.5, 1), n = f.n, pos = f.pos, col = f.col;
     for (let i = 0; i < n; i++) {
-      const st = col[5 * i + 4]; if (!st) continue;
+      const v = col[5 * i + 4]; if (!v) continue;
+      const st = (v & 7) - 1, rgb = window.EVO.CIV_COL[v >> 3];
       const x = ox + pos[2 * i] / 65535 * mw, y = oy + pos[2 * i + 1] / 65535 * mh, r = (2.5 + st * 1.3) * k * 2.2;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,230,150,${(0.35 + 0.08 * st).toFixed(2)})`); g.addColorStop(1, 'rgba(255,190,90,0)');
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${(0.35 + 0.08 * st).toFixed(2)})`); g.addColorStop(1, `rgba(${rgb},0)`);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
     }
     for (let i = 0; i < n; i++) {
@@ -317,7 +320,7 @@
   function viewOf(f) {
     const S = V.S;
     return { eco: f.eco, reg: f.reg, tip: f.tip, humMean: f.humMean, atm: { O2: f.O2 }, oceanFrac: f.oceanFrac, agents: { length: f.n },
-      species: S.species, years: f.y, t: f.t, clim: { Ts: f.Ts }, P: f.P, civ: f.civ, civHist: f.civHist, civWin: f.civWin, cand: f.cand || null, alive: Array.from(f.alive) };
+      species: S.species, years: f.y, t: f.t, clim: { Ts: f.Ts }, P: f.P, civ: f.civ, civs: f.civs, dip: f.dip, civHist: f.civHist, civWin: f.civWin, cand: f.cand || null, alive: Array.from(f.alive) };
   }
   function drawEco(f, full) {
     const P = $('tlEco'); if (!P) return;
@@ -350,7 +353,7 @@
     const mode = civMode ? 'civ' : 'tree';
     if (mode !== V.drawn.brMode) { full = true; V.drawn.brMode = mode; P.innerHTML = ''; hd.textContent = civMode ? T('문명', 'Civilization') : T('계통수 — 살아 있는 종의 계통', 'Tree of life — lineages of living species'); }
     if (mode === 'civ') {
-      const sig = f.civ ? f.civ.name + f.civ.stage + '|' + f.civ.log.length + '|' + f.civ.pop + '|' + Math.round(f.y / 50) : 'w' + (f.civWin ? 1 : 0) + (f.civHist ? f.civHist.length : 0);
+      const sig = f.civ ? f.civ.name + f.civ.stage + '|' + f.civ.log.length + '|' + f.civ.pop + '|' + f.civs.length + '|' + Math.round(f.y / 50) : 'w' + (f.civWin ? 1 : 0) + (f.civHist ? f.civHist.length : 0);
       if (!full && V.drawn.civSig === sig) return; V.drawn.civSig = sig;
       const st = P.scrollTop;
       try { U.withView(viewOf(f), () => U.paneCiv(P)); } catch (e) { console.error(e); }
