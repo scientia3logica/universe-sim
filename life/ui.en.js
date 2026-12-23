@@ -631,7 +631,9 @@ function dotFlush(ctx){
 {const cv=$('map');let down=null;
  cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,r:rot,ro:rotOff};if(viewGlobe){dragging=down;cv.setPointerCapture(e.pointerId);}});
  cv.addEventListener('pointermove',e=>{if(dragging&&viewGlobe){const dx=e.clientX-dragging.x;if(S.p.lock>0.5)rotOff=dragging.ro-dx*0.5;else rot=dragging.r-dx*0.5;}});
- cv.addEventListener('pointerup',e=>{const moved=down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6;dragging=null;if(moved||!S)return;const r=cv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;let c=-1;
+ for(const k of ['pointerup','pointercancel'])cv.addEventListener(k,()=>{dragging=null;});
+ // 정보 창은 손을 뗄 때(pointerup)가 아니라 click 에서 엽니다. 먼저 열면 뒤따라온 click 이 막 나타난 창 바깥 배경에 떨어져 창이 곧바로 닫힙니다
+ cv.addEventListener('click',e=>{const moved=down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>12;if(moved||!S)return;const r=cv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;let c=-1;
   if(!viewGlobe){const cx=Math.floor(x/r.width*S.W),cy=Math.floor(y/r.height*S.H);c=clamp(cy,0,S.H-1)*S.W+((cx%S.W)+S.W)%S.W;}
   else{const R=Math.min(r.width,r.height)*0.46;const X=(x-r.width/2)/R,Y=-(y-r.height/2)/R;const rho=Math.hypot(X,Y);if(rho<1){const p0=18*Math.PI/180,cc=Math.asin(rho);const la=Math.asin(Math.cos(cc)*Math.sin(p0)+(rho?Y*Math.sin(cc)*Math.cos(p0)/rho:0));const lo=Math.atan2(X*Math.sin(cc),rho*Math.cos(cc)*Math.cos(p0)-Y*Math.sin(cc)*Math.sin(p0))*180/Math.PI+(S.p.lock>0.5?rotOff:rot);
    const L=la*180/Math.PI;const LO=((lo+180)%360+360)%360;c=clamp(Math.floor((90-L)/180*S.H),0,S.H-1)*S.W+Math.floor(LO/360*S.W)%S.W;}}

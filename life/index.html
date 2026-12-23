@@ -381,7 +381,7 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
 #banner.re{font-size:clamp(15px,2.2vw,21px);opacity:0}
 #banner.re.show{opacity:.85}
 #banner.re small{font-size:10.5px;color:#9fb3c0}
-.mapfx{position:absolute;left:8px;right:8px;top:8px;margin:0;z-index:3}
+.mapfx{position:absolute;left:8px;right:8px;top:8px;margin:0;z-index:3;pointer-events:none}
 .mapfx .fxc{background-color:rgba(4,10,18,.78)!important;backdrop-filter:blur(3px)}
 .mapfx .fxc.bad{background-color:rgba(40,10,8,.8)!important}.mapfx .fxc.good{background-color:rgba(4,30,22,.8)!important}.mapfx .fxc.tip{background-color:rgba(40,24,6,.85)!important}
 .hud .sub,.hud .era{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -510,7 +510,7 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
 <script src="site-preload.js?v=20261224a"></script>
 <script src="timelapse.js?v=20261224b"></script>
 <script src="../home/art.js?v=20261223a"></script>
-<script src="boot.js?v=20261224b"></script>
+<script src="boot.js?v=20261224c"></script>
 <script>/* 설정 화면: 넓은 화면에서 그림·총평 아래 빈 공간까지 설정 묶음으로 채운다(짧은 쪽 열에 차례로 쌓기). DOM 순서는 그대로 두고 배치만 바꾼다.
    단계가 바뀌거나 화면 폭이 바뀔 때만 열을 다시 나누고, 펼치기·접기로 높이만 바뀌면 열은 그대로 두어 묶음이 옆 열로 튀지 않게 한다 */
 (function(){var S=document.getElementById('stage'),P=document.getElementById('prev'),C=document.getElementById('ctrls'),SU=document.getElementById('setup');
