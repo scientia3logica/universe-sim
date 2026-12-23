@@ -498,6 +498,7 @@ function updateClimate(s){
   const b=bd[c],b0=clamp(Math.floor(b),0,31),b1=Math.min(31,b0+1),f=clamp(b-b0,0,1),oc=C.ocean[c];
   let T=gT[b0]*(1-f)+gT[b1]*f+(oc?tO:tL);
   const el=C.elev[c]>0?C.elev[c]:0;T-=6.5*Math.min(1,s.pb.g)*el*Math.min(1,P/0.05); // 고도 1 km마다 약 6.5°C
+  if(!oc&&!s.evap&&T<263)T-=PH.iceSheet(C.dist[c]===255?10:C.dist[c]*170,s.pb.g,P,C.lat[c])*clamp((263-T)/3,0,1)*Math.min(1,s.oceanFrac/0.1); // 여름에도 녹지 않는 추운 뭍에는 두꺼운 얼음 고원이 쌓여 표면이 더 차가워집니다
   C.T[c]=T;
   C.rng[c]=((oc?gc.ro[b0]:gc.rl[b0]+gc.dday)*(1-0.6*(fx.mild||0)))*(s.tideRng||1); // 한 해의 최고–최저 차이(땅은 일교차 포함)
   if(!oc){const pr=s.evap?0:PH.precip(C.lat[c],p.rot,Ts,T,C.dist[c]===255?40:C.dist[c],s.oceanFrac,lock,C.q[c]/4);C.arid[c]=clamp(1-pr/PH.pet(T)/0.65,0,1);C.npp[c]=clamp(PH.npp(T+0.15*C.rng[c],pr)/900,0.02,1.8);} // 건조 지수(강수/증발산 < 0.65: UNEP), 순생산(마이애미 모형)
@@ -527,7 +528,11 @@ E.updateClimate=updateClimate;
 /* 진핵세포의 탄생: 세균을 삼켜 미토콘드리아로 삼은 세포. 산소 호흡, 큰 세포, 삼켜 먹는 능력(식세포 작용)이 함께 옵니다 */
 function endosym(g){const up=(k,v)=>{g[GI[k]]=Math.max(g[GI[k]],toNorm(GI[k],v));};up('size',2e-5);up('aerobic',1);up('o2tol',0.6);up('aggress',0.7);up('motility',0.4);up('multicell',0.1);if(g[GI.photo]<0.6){g[GI.hetero]+=0.6;normShare(g);}}
 E.endosym=endosym;
-E.GN={ox:300,oxL:35,can:25,red:0.007}; // 생태계가 성숙했을 때의 규격화 값
+/* 엽록체의 탄생(1차 공생): 먹이를 삼키던 진핵세포가 남세균을 소화하지 않고 몸 안에 살려 둔 사건. 조류와 육상 식물은 모두 이 자손입니다(Strassert 외 2021).
+ 가장 가까운 남세균 친척이 민물에 살아서 민물·뭍가에서 일어났다고 봅니다(Ponce-Toledo 외 2017). 그래서 뭍 칸의 남세균만 상대로 삼고, 같은 곳에 살던 짝의 환경 적응을 물려받습니다 */
+function plastid(g,b){for(const k of ['pigment','depth','habitat','topt','saltopt','phopt','dryTol','radres','dormancy','ttol'])g[GI[k]]=b[GI[k]];g[GI.photo]=1;g[GI.chemo]=0;g[GI.hetero]=0.05;g[GI.oxygenic]=1;g[GI.aggress]*=0.2;g[GI.motility]*=0.4;normShare(g);}
+const PLAST=2e-2; // 후보 하나가 자리 잡을 확률(백만 년). 이론값이 아니라 조류가 나온 시기에 맞춘 값입니다
+E.GN={ox:300,oxL:24,can:25,red:0.0027}; // 생태계가 성숙했을 때의 규격화 값
 const EUK=0.02; // 진핵세포 후보 하나가 자리 잡을 확률(백만 년, 산소가 있을 때)
 let head=null,nxt=null,sumP=null,sumC=null,sumH=null,cpE=null,ccE=null,lfill=null;const tmp=[];
 E.step=function(s){
@@ -550,7 +555,7 @@ E.step=function(s){
  for(let i=0;i<n;i++){const a=A[i],p=a.ph,c=a.c,ocean=C.ocean[c];
   a.via=stressAt(p,s,c,null);
   const lp=ocean?C.light[c]*aqL(s,p)*(C.ice[c]?0.15:1)+ventIR(s,p,c):C.light[c]*s.pig.land[p.pig]*(p.pigF==null?1:p.pigF);
-  a.dp=a.B*p.wP*lp*p.gainMul*0.7;a.dpw=a.dp*(1+1.5*p.tall*(ocean?0.35:1));
+  a.dp=a.B*p.wP*lp*p.gainMul*0.7;a.dpw=a.dp*(ocean?1+0.525*p.tall:Math.exp((p.euk?clamp(2*(p.ls+4.7),0,3):0)+0.7*p.tall)); // 뭍의 빛 경쟁: 조금이라도 높은 쪽이 빛을 먼저 받고, 아래쪽 빛은 잎 층을 지나며 지수로 줄어듭니다(비어–람베르트: Monsi & Saeki 1953)
   a.dc=a.B*p.wC*(ocean?0.3+0.7*p.V.depth:0.5)*p.gainMul*0.7*(C.chem[c]>0?1:0);
   a.dh=a.B*p.detr*p.gainMul*0.5;
   sumP[c]+=a.dpw;sumC[c]+=a.dc;sumH[c]+=a.dh;}
@@ -573,7 +578,7 @@ E.step=function(s){
   const leak=0.02*a.B;
   a.B+=gain-cost-leak;if(a.B>p.Bmax)a.B=p.Bmax;
   C.D[c]+=leak-ah;if(C.D[c]<0)C.D[c]=0;
-  gDet+=ah;if(!C.ocean[c])lfill[c]+=ap*effP*a.via;gP+=ap*effP*a.via;gPox+=ap*effP*a.via*V.oxygenic;if(!C.ocean[c])gPoxL+=ap*effP*a.via*V.oxygenic*(p.multi>0.5?1:0.15);gCan+=ac*a.via*(p.aerT===0?1:0.3);gAer+=gain*p.aer*o2a;gTot+=gain;
+  gDet+=ah;if(!C.ocean[c])lfill[c]+=ap*effP*a.via;gP+=ap*effP*a.via;gPox+=ap*effP*a.via*V.oxygenic;if(!C.ocean[c])gPoxL+=ap*effP*a.via*V.oxygenic*(p.euk?0.15+0.85*clamp((p.multi-0.1)/0.2,0,1):0.15);gCan+=ac*a.via*(p.aerT===0?1:0.3);gAer+=gain*p.aer*o2a;gTot+=gain;
  }
  // 포식
  for(let c=0;c<N;c++){let j=head[c];if(j<0||nxt[j]<0)continue;tmp.length=0;while(j>=0){tmp.push(j);j=nxt[j];}
@@ -607,7 +612,7 @@ E.step=function(s){
   if(same>1&&r()<0.012*(same-1)*p.disease)a.B*=0.5;
   // 번식
   if(a.B>1.3&&r()<p.repro*capF*(a.civ&&s.civM[a.civ]?1+(s.civFull?0.1:0.35)*s.civM[a.civ].stage:1)){
-   let g=null;
+   let g=null,pc=-1;
    const useSex=p.sexUse>0&&r()<p.sexUse;
    if(useSex){
     const ocean=C.ocean[a.c]||C.coast[a.c];
@@ -621,10 +626,13 @@ E.step=function(s){
    if(g){
     if(p.hgtP>0.02&&r()<0.06*p.hgtP){let j=head[a.c];while(j>=0){const b=A[j];if(b.sp!==a.sp){const k=Math.floor(r()*NG);if(!GENES[k].share&&k!==GI.cell)g[k]=b.g[k];break;}j=nxt[j];}} // 수평 유전자 전달: 같은 곳 다른 종의 유전자 하나를 받는다
     if(p.euk)g[GI.cell]=1;else if(g[GI.cell]>=0.5){if(r()>pEuk)g[GI.cell]=0;else endosym(g);} // 진핵세포는 산소로 숨 쉬는 세균과의 공생(미토콘드리아)에서 단 한 번 생겼습니다: 매우 드물고 되돌아가지 않습니다
+    if(p.euk&&V.photo<0.65&&V.aggress>0.25&&r()<PLAST*tk){let hit=null;const x0=a.c%W,y0=a.c-x0;
+     for(const cc of [a.c,y0+(x0+1)%W,y0+(x0+W-1)%W,a.c-W,a.c+W]){if(hit||cc<0||cc>=N||C.ocean[cc])continue;for(let j=head[cc],k=0;j>=0&&k<12;j=nxt[j],k++){const b=A[j].ph;if(!b.euk&&b.V.oxygenic_i&&b.wP>0.5){hit=A[j];break;}}}
+     if(hit){plastid(g,hit.g);pc=hit.c;if(!s.plast){s.plast=s.years;logEv(s,'ms','Birth of the chloroplast — a eukaryotic cell swallowed a cyanobacterium and kept it alive inside. Algae and land plants descend from this partnership','plastid');}}}
     const off=a.B*p.offFrac;a.B-=off;
     const inf=p.infant*(p.spore&&!C.ocean[a.c]?0.7:1);
     if(r()>inf){
-     let c=a.c;const dist=Math.round(p.disp*3*r()+(r()<0.5?1:0));
+     let c=pc>=0?pc:a.c;const dist=pc>=0?0:Math.round(p.disp*3*r()+(r()<0.5?1:0));
      if(dist>0){let x=c%W,y=Math.floor(c/W);x=(x+Math.round((r()*2-1)*dist)+W)%W;y=clamp(y+Math.round((r()*2-1)*dist),0,H-1);c=y*W+x;}
      let sp=s.species[a.sp];
      if(gdist(g,sp.ref)>s.cfg.spec)sp=newSpecies(s,sp,g);
@@ -656,7 +664,14 @@ E.step=function(s){
  const at=s.atm,volc=s.live.volc,hr=PH.heat(s.starAge),G=E.GN;
  /* 산소 수지(bar/백만 년). 지금 지구: 유기 탄소 매장 ≈ 10 Tmol O₂/년 = 0.057, 바다 몫은 약 3분의 1.
   산소는 유기물이 썩지 않고 묻힌 만큼만 남습니다. 소비: ① 화산·열수의 환원 기체 ② 땅에 드러난 옛 유기물·황철석의 산화(√O₂에 비례) */
- const capN=Math.max(0.3,s.cfg.cap/2200);let Fb=0.019*Math.min(1.5,gPox/capN/G.ox)+0.038*Math.min(1.4,gPoxL/capN/G.oxL);
+ const capN=Math.max(0.3,s.cfg.cap/2200);
+ /* 바다의 인: 깊은 바다에 산소가 없으면 녹은 철이 인을 붙잡아 가라앉혀 생산과 매장이 줄고, 산소가 닿으면 인이 돌아옵니다. 이 되먹임 때문에 산소가 계단처럼 오릅니다(Laakso & Schrag 2014; Alcott 외 2019).
+  깊은 바다가 절반쯤 산소를 띠는 대기 산소는 지금의 약 40%로 잡았습니다 */
+ {const x=at.O2/0.085,f=0.5+0.5*x*x/(1+x*x);s.pO=s.pO==null?f:s.pO+(f-s.pO)*(1-Math.exp(-tk/10));}
+ // 산불: 산소가 대기의 약 25%를 넘으면 젖은 식물도 타서 육지의 매장이 줄어, 산소가 끝없이 오르지 않습니다(Lenton & Watson 2000)
+ const fire=clamp(1-(at.O2/Math.max(0.05,s.P)-0.23)/0.12,0.1,1);
+ // 육지 몫은 잘 썩지 않는 세포벽을 가진 다세포 식물이 퍼질수록 커집니다. 초기 식물만으로도 지금 수준의 산소가 가능합니다(Lenton 외 2016)
+ let Fb=0.019*s.pO*Math.min(1.5,gPox/capN/G.ox)+0.038*fire*Math.min(1.4,gPoxL/capN/G.oxL);
  const Fr=G.red*volc*Math.pow(hr,1.5)*(0.6+0.4*Math.min(2,s.fe/50))*(s.tip.goe.done?0.75:1); // 산화된 뒤에는 오존층이 산소–메탄 반응을 늦춰 산소가 버팁니다(Goldblatt 외 2006)
  s.sed+=(1-s.sed)*(1-Math.exp(-tk/300)); // 퇴적암에 유기물이 쌓이는 데 약 3억 년
  const Kw=0.05*s.sed/Math.sqrt(0.21),eux0=0.012*s.tip.eux.e;

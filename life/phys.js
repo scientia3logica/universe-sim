@@ -236,6 +236,11 @@ PH.heat=function(age){return clamp(pw(mx(0.3,age)/4.57,-0.7),0.5,5);};
 PH.precip=function(latDeg,rot,Ts,T,dist,ocean,lock,cz){const w=mn(1,Math.sqrt(ocean/0.5));let f;
  if(lock)f=0.15+2.6*pw(mx(0,cz),1.5);else{const h=clamp(30*pw(rot/24,0.5),12,90),p=Math.abs(latDeg);f=0.45+1.6*Math.exp(-pw(p/(0.35*h),2))+0.7*Math.exp(-pw((p-1.6*h)/(0.6*h),2));}
  return 1000*w*f*clamp(1+0.025*(Ts-288),0.05,2.2)*Math.exp(0.05*mn(0,T-288))*Math.exp(-mx(0,dist-1)/9);};
+/* 얼음 고원이 표면 기온을 낮추는 정도(°C) = 고도 몫 + 역전층 몫.
+   높이: 얼음은 약 0.5기압의 힘을 받으면 무너져 흐르므로, 가장자리에서 d km 떨어진 곳의 두께는 √d에 비례한다(Nye 1952 완전 소성 근사). 얼음 무게로 땅이 약 28% 가라앉는 몫을 뺀다.
+   역전층: 긴 극야 동안 눈 표면이 열을 우주로 잃어 바로 위 공기보다 차가워진다. 남극점 관측의 연평균은 약 16°C (Hudson & Brandt 2005의 달별 값 평균) */
+PH.iceH=(d,g)=>mn(4.5,Math.sqrt(2*0.72*5e4*mx(0,d)*1000/(910*9.81*mx(0.1,g)))/1000);
+PH.iceSheet=function(d,g,P,lat){const h=PH.iceH(d,g),s=Math.sin((lat==null?90:lat)*Math.PI/180);return (6.5*mn(1,g)*h+16*mn(1,h/2.8)*s*s)*mn(1,(P==null?1:P)/0.05);};
 PH.pet=T=>1100*Math.exp(0.05*(clamp(T,230,330)-288));
 /* 마이애미 모형(Lieth 1975): 기온과 강수량 중 더 모자란 쪽이 육지 순생산을 정한다(g/m²/년) */
 PH.npp=(T,p)=>mn(3000/(1+Math.exp(1.315-0.119*(T-273.15))),3000*(1-Math.exp(-0.000664*p)));

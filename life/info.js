@@ -83,6 +83,9 @@ const P={
  she20:['Sherwood, S. C. et al.',2020,'An assessment of Earth’s climate sensitivity using multiple lines of evidence','Reviews of Geophysics 58, e2019RG000678','https://ui.adsabs.harvard.edu/abs/2020RvGeo..5800678S'],
  far80:['Farquhar, G. D., von Caemmerer, S. & Berry, J. A.',1980,'A biochemical model of photosynthetic CO₂ assimilation in leaves of C₃ species','Planta 149, 78','https://doi.org/10.1007/BF00386231'],
  cok22:['Cooke, G. J. et al.',2022,'A revised lower estimate of ozone columns during Earth’s oxygenated history','Royal Society Open Science 9, 211165','https://arxiv.org/abs/2102.11675'],
+ alc19:['Alcott, L. J., Mills, B. J. W. & Poulton, S. W.',2019,'Stepwise Earth oxygenation is an inherent property of global biogeochemical cycling','Science 366, 1333','https://eprints.whiterose.ac.uk/152586'],
+ len16:['Lenton, T. M. et al.',2016,'Earliest land plants created modern levels of atmospheric oxygen','PNAS 113, 9704','https://eprints.whiterose.ac.uk/id/eprint/102812/'],
+ pon17:['Ponce-Toledo, R. I. et al.',2017,'An early-branching freshwater cyanobacterium at the origin of plastids','Current Biology 27, 386','https://pmc.ncbi.nlm.nih.gov/articles/PMC5650054'],
  gol06:['Goldblatt, C., Lenton, T. M. & Watson, A. J.',2006,'Bistability of atmospheric oxygen and the Great Oxidation','Nature 443, 683','https://doi.org/10.1038/nature05169'],
  lie75:['Lieth, H.',1975,'Modeling the primary productivity of the world','Primary Productivity of the Biosphere (Springer), 237','https://doi.org/10.1007/978-3-642-80913-2_12'],
  tak08:['Takai, K. et al.',2008,'Cell proliferation at 122°C and isotopically heavy CH₄ production by a hyperthermophilic methanogen under high-pressure cultivation','PNAS 105, 10949','https://doi.org/10.1073/pnas.0712334105'],
@@ -205,10 +208,11 @@ const D={
  e:[T('메탄이 막는 적외선은 복사 모형의 계산값을 씁니다(1 ppm 약 3, 100 ppm 약 12, 0.1% 약 18 W/m²). 메탄이 CO₂의 10%를 넘게 많아지면 주황색 유기물 안개가 생겨 오히려 온실 효과가 줄어듭니다(토성의 위성 타이탄처럼).','The infrared trapped by methane comes from radiative-model results (about 3 W/m² at 1 ppm, 12 at 100 ppm, 18 at 0.1%). When methane exceeds about 10% of CO₂, an orange organic haze forms and weakens the greenhouse, as on Titan.'),
   T('시뮬레이션 중 메탄은 메탄 생성균이 만든 양과 대기에서 사라지는 속도의 균형으로 정해집니다. 산소가 생기면 수명이 수만 년에서 약 10년으로 짧아져 메탄이 급감하고, 행성이 갑자기 식어 눈덩이 지구가 되기도 합니다. 실제로 약 24억 년 전 대산화 사건 무렵 지구가 얼어붙었습니다.','During the run methane is the balance between what methanogens make and how fast the air destroys it. Once oxygen appears its lifetime falls from tens of thousands of years to about ten, methane collapses and the planet can suddenly freeze over, as Earth did around the Great Oxidation about 2.4 billion years ago.')],
  f:[T('메탄 = (시작값 + 1.2 mbar × 메탄 생성균 활동) / (1 + (pO₂/0.0001)^0.9)','CH₄ = (initial + 1.2 mbar × methanogen activity) / (1 + (pO₂/0.0001)^0.9)')]},
-'planet.o2':{v:[0,0.1,1,10,21,35],c:['uv','o2a','verd','area','stress'],r:['cok22','hol06','gol06'],
+'planet.o2':{v:[0,0.1,1,10,21,35],c:['uv','o2a','verd','area','stress'],r:['cok22','gol06','alc19','len16','pon17','hol06'],
  e:[T('산소는 ① 오존층을 만들어 자외선을 막고 ② 산소에 약한 생물에게 독이 되며 ③ 호흡의 연료가 됩니다. 오존의 양은 최신 3차원 대기 화학 모형(WACCM6) 결과를 씁니다: 산소가 지금의 10%면 오존은 약 60%, 1%면 약 24%만 생깁니다.','Oxygen ① builds an ozone layer that blocks UV, ② poisons sensitive life and ③ fuels respiration. Ozone follows a recent 3-D atmospheric chemistry model (WACCM6): at 10% of today’s oxygen there is about 60% of today’s ozone, at 1% only about 24%.'),
-  T('시뮬레이션 중 산소는 수지 계산으로 바뀝니다. 들어오는 것: 썩지 않고 땅에 묻힌 유기물만큼 남는 산소(지금 지구 약 0.057 bar/백만 년). 나가는 것: 화산의 환원 기체, 땅에 드러난 옛 유기물의 산화(√산소에 비례). 그래서 바다 미생물만 있을 때는 지금의 1~15% 수준에 머물고, 육지 식물이 퍼져야 지금 수준까지 오릅니다.','During the run oxygen follows a budget. In: oxygen left over from organic matter buried before it rots (about 0.057 bar/Myr today). Out: volcanic gases and the oxidation of old organic matter exposed on land (∝ √O₂). With only ocean microbes it therefore stalls at about 1–15% of today’s level, and reaches modern levels once land plants spread.')],
- f:[T('dO₂/dt = 매장(바다 0.019 + 육지 식물 0.038) − 화산 환원 기체 − 0.05·√(pO₂/0.21) bar/백만 년','dO₂/dt = burial (ocean 0.019 + land plants 0.038) − volcanic reductants − 0.05·√(pO₂/0.21) bar/Myr'),T('자외선 ∝ e^(−6 × 오존^0.55) · 독성 = min(1, pO₂/0.08) · 호흡 = pO₂/(pO₂ + 0.004)','UV ∝ e^(−6 × ozone^0.55) · toxicity = min(1, pO₂/0.08) · respiration = pO₂/(pO₂ + 0.004)')]},
+  T('시뮬레이션 중 산소는 수지 계산으로 바뀝니다. 들어오는 것: 썩지 않고 땅에 묻힌 유기물만큼 남는 산소(지금 지구 약 0.057 bar/백만 년). 나가는 것: 화산의 환원 기체, 땅에 드러난 옛 유기물의 산화(√산소에 비례). 그래서 바다 미생물만 있을 때는 지금의 1~15% 수준에 머물고, 육지 식물이 퍼져야 지금 수준까지 오릅니다.','During the run oxygen follows a budget. In: oxygen left over from organic matter buried before it rots (about 0.057 bar/Myr today). Out: volcanic gases and the oxidation of old organic matter exposed on land (∝ √O₂). With only ocean microbes it therefore stalls at about 1–15% of today’s level, and reaches modern levels once land plants spread.'),
+  T('산소가 계단처럼 오르는 까닭은 바다의 인입니다. 깊은 바다에 산소가 없으면 녹은 철이 인을 붙잡아 가라앉히므로 플랑크톤이 굶고 매장도 줄어, 산소가 낮은 채로 오래 머뭅니다. 산소가 깊은 바다까지 닿으면 인이 돌아와 오르는 속도가 빨라집니다. 두 번째 도약에는 육상 식물이 필요하고, 그 조상은 삼킨 남세균을 살려 둔 진핵세포(엽록체의 탄생)입니다. 이 사건은 우연이라 끝내 일어나지 않는 행성도 있습니다.','Oxygen climbs in steps because of phosphorus in the sea. While the deep ocean lacks oxygen, dissolved iron traps phosphorus and carries it down, plankton starve, burial drops and oxygen stays low for a long time. Once oxygen reaches the deep sea, phosphorus returns and the rise speeds up. The second jump needs land plants, whose ancestor was a eukaryotic cell that kept a swallowed cyanobacterium alive (the birth of the chloroplast). That event is a matter of chance, so on some planets it never happens.')],
+ f:[T('dO₂/dt = 매장(바다 0.019 × 인 + 육지 식물 0.038 × 산불) − 화산 환원 기체 − 0.05·√(pO₂/0.21) bar/백만 년','dO₂/dt = burial (ocean 0.019 × phosphorus + land plants 0.038 × fire) − volcanic reductants − 0.05·√(pO₂/0.21) bar/Myr'),T('인 = 0.5 + 0.5·x²/(1 + x²), x = pO₂/0.085 · 산불 = 산소가 대기의 23%를 넘으면 1에서 0.1까지 감소','Phosphorus = 0.5 + 0.5·x²/(1 + x²), x = pO₂/0.085 · fire falls from 1 toward 0.1 once oxygen exceeds 23% of the air'),T('자외선 ∝ e^(−6 × 오존^0.55) · 독성 = min(1, pO₂/0.08) · 호흡 = pO₂/(pO₂ + 0.004)','UV ∝ e^(−6 × ozone^0.55) · toxicity = min(1, pO₂/0.08) · respiration = pO₂/(pO₂ + 0.004)')]},
 'planet.cloud':{v:[0,0.25,0.5,0.75,1],c:['ts','ice','verd','area'],r:['yan13','nor81'],
  e:[T('구름은 두 가지 일을 합니다. 햇빛을 반사해 식히고, 적외선을 붙잡아 데웁니다. 지구에서는 식히는 쪽이 더 커서, 구름양을 늘리면 온도가 내려갑니다. 해가 낮게 뜨는 고위도일수록 구름이 빛을 더 많이 반사합니다.','Clouds do two things: they reflect sunlight (cooling) and trap infrared (warming). On Earth the cooling wins, so more cloud lowers the temperature. At high latitudes, where the sun is low, clouds reflect more.'),
   T('구름양 60%에서 지구의 반사율은 0.30으로 위성 관측값(약 0.29)과 비슷하게 나옵니다. 구름은 지표에 닿는 빛도 (1 − 0.3 × 구름양)배로 줄입니다.','At 60% cloud, Earth’s albedo comes out at 0.30, close to the satellite value of about 0.29. Clouds also cut light at the surface by (1 − 0.3 × cover).')],
@@ -494,7 +498,8 @@ function checkRows(){
   [T('트라피스트-1의 밝기','TRAPPIST-1 luminosity'),H.starAt(tr,7.6).L.toFixed(5)+' L☉','0.00055 L☉',1],
   [T('지구 평균 기온 (산업화 전)','Earth’s mean temperature (pre-industrial)'),C(e.Ts),T('약 14°C','about 14°C'),1],
   [T('지구 반사율','Earth’s albedo'),fx(e.A,2),'0.29',1],
-  [T('지구 적도 / 극 기온','Earth’s equator / pole'),C(e.T[16])+' / '+C((e.T[0]+e.T[31])/2),T('약 27°C / −15°C(북극), −50°C(남극 고원)','about 27°C / −15°C (Arctic), −50°C (Antarctic plateau)'),1],
+  [T('지구 적도 / 북극 기온','Earth’s equator / Arctic'),C(e.T[16])+' / '+C(e.T[0]),T('약 27°C / −15°C','about 27°C / −15°C'),1],
+  [T('남극점 기온 (얼음 고원 위)','South Pole temperature (on the ice plateau)'),C(e.T[31]-H.iceSheet(1300,1,1,90)),T('약 −50°C','about −50°C'),1],
   [T('CO₂가 2배일 때 온난화','Warming for doubled CO₂'),'+'+fx(d.Ts-e.Ts,1)+'°C',T('+2.6~3.9°C (Sherwood 외 2020)','+2.6–3.9°C (Sherwood et al. 2020)'),1],
   [T('눈덩이 지구가 되는 문턱','Snowball Earth threshold'),T('햇빛 −','light −')+lo+'%',T('−6~9% (3차원 기후 모형)','−6–9% (3-D climate models)'),1],
   [T('폭주 온실이 되는 문턱','Runaway greenhouse threshold'),T('햇빛 +','light +')+hi+'%',T('약 +10% (3차원 기후 모형)','about +10% (3-D climate models)'),1],
@@ -502,26 +507,27 @@ function checkRows(){
   [T('금성 표면 기온','Venus surface temperature'),C(ven.Ts),'464°C',1],
   [T('트라피스트-1e 바다 행성 (낮 중심 / 밤 중심)','TRAPPIST-1e ocean world (substellar / antistellar)'),C(tl.T[0])+' / '+C(tl.T[31]),T('약 19°C / −78°C (3차원 모형 4개 평균)','about 19°C / −78°C (mean of four 3-D models)'),1]];}
 function openCheck(){
- const hist={n:8,rows:[
-  [T('대산화 사건 (산소가 대기에 쌓임)','Great Oxidation (oxygen builds up in the air)'),T('15억~21억 년 뒤 (8번 모두)','1.5–2.1 Gyr in (8 of 8)'),T('약 16억 년 뒤 (24억 년 전)','about 1.6 Gyr in (2.4 Gyr ago)')],
-  [T('진핵세포','Eukaryotes'),T('16억~42억 년 뒤 (8번 모두, 가운데 값 26억 년)','1.6–4.2 Gyr in (8 of 8, median 2.6)'),T('약 21억~23억 년 뒤 (화석 기준)','about 2.1–2.3 Gyr in (fossils)')],
-  [T('다세포 생물','Multicellular life'),T('29억~42억 년 뒤 (8번 중 4번)','2.9–4.2 Gyr in (4 of 8)'),T('약 24억~29억 년 뒤 (조류), 34억 년 뒤 (동물)','about 2.4–2.9 Gyr in (algae), 3.4 Gyr in (animals)')],
-  [T('지능','Intelligence'),T('51억 년 안에는 나오지 않음 (8번 모두)','none within 5.1 Gyr (0 of 8)'),T('약 40억 년 뒤 (지금)','about 4.0 Gyr in (now)')],
-  [T('40억 년 뒤 평균 기온','Mean temperature 4.0 Gyr in'),T('14~20°C (가운데 값 16°C)','14–20°C (median 16°C)'),T('약 14°C','about 14°C')],
-  ['CO₂',T('210~290 ppm','210–290 ppm'),'280 ppm'],
-  [T('산소','Oxygen'),T('0.03~0.08 bar','0.03–0.08 bar'),'0.21 bar'],
-  [T('산소를 잃거나 생명이 끝나는 때','Oxygen lost, or life ends'),T('45억~49억 년 뒤 (8번 모두)','4.5–4.9 Gyr in (8 of 8)'),T('약 51억 년 뒤로 예측 (Ozaki·Reinhard 2021)','predicted about 5.1 Gyr in (Ozaki & Reinhard 2021)')]]};
+ const hist={n:12,rows:[
+  [T('대산화 사건 (산소가 대기에 쌓임)','Great Oxidation (oxygen builds up in the air)'),T('11억~22억 년 뒤 (12번 중 12번, 가운데 값 17억 년)','1.1–2.2 Gyr in (12 of 12, median 1.7)'),T('약 16억~18억 년 뒤 (24억~22억 년 전)','about 1.6–1.8 Gyr in (2.4–2.2 Gyr ago)')],
+  [T('진핵세포','Eukaryotes'),T('13억~32억 년 뒤 (12번 중 11번, 가운데 값 20억 년)','1.3–3.2 Gyr in (11 of 12, median 2.0)'),T('늦어도 약 24억 년 뒤 (화석 기준)','by about 2.4 Gyr in (fossils)')],
+  [T('다세포 생물','Multicellular life'),T('24억~42억 년 뒤 (12번 중 10번, 가운데 값 29억 년)','2.4–4.2 Gyr in (10 of 12, median 2.9)'),T('약 24억~29억 년 뒤 (조류), 34억 년 뒤 (동물)','about 2.4–2.9 Gyr in (algae), 3.4 Gyr in (animals)')],
+  [T('지능','Intelligence'),T('36억~46억 년 뒤 (12번 중 6번, 가운데 값 42억 년)','3.6–4.6 Gyr in (6 of 12, median 4.2)'),T('약 40억 년 뒤 (지금)','about 4.0 Gyr in (now)')],
+  [T('산소의 두 번째 도약 (0.1 bar를 넘음)','Second rise of oxygen (above 0.1 bar)'),T('18억~37억 년 뒤 (12번 중 12번, 가운데 값 26억 년)','1.8–3.7 Gyr in (12 of 12, median 2.6)'),T('약 32억~36억 년 뒤','about 3.2–3.6 Gyr in')],
+  [T('40억 년 뒤 평균 기온','Mean temperature 4.0 Gyr in'),T('13~20°C (가운데 값 16°C)','13–20°C (median 16°C)'),T('약 14°C','about 14°C')],
+  [T('40억 년 뒤 CO₂','CO₂ 4.0 Gyr in'),T('208~457 ppm (가운데 값 374)','208–457 ppm (median 374)'),'280 ppm'],
+  [T('40억 년 뒤 산소','Oxygen 4.0 Gyr in'),T('0.04~0.29 bar (가운데 값 0.20)','0.04–0.29 bar (median 0.20)'),'0.21 bar'],
+  [T('산소를 잃거나 생명이 끝나는 때','Oxygen lost, or life ends'),T('45억 년 뒤 ~ 51억 년 넘게 (가운데 값 48억 년)','from 4.5 to beyond 5.1 Gyr in (median 4.8)'),T('약 51억 년 뒤로 예측 (Ozaki·Reinhard 2021)','predicted about 5.1 Gyr in (Ozaki & Reinhard 2021)')]]};
  const tb=(h,rows)=>`<div class="lI_w"><table class="lI_t lI_chk"><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><th>${esc(r[0])}</th>${r.slice(1).map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
  let rows=[];try{rows=checkRows().map(r=>[r[0],r[1],r[2],[T('예측','predicted'),T('맞춤','fitted'),T('논문 식','published formula')][r[3]]]);}catch(e){}
  U.openSheet(`<div class="dectag">${T('정확도','Accuracy')}</div><h2 class="np">${T('실제 관측과 비교','Compared with reality')}</h2><div class="lI">
  <p>${T('이 시뮬레이션의 물리 식에 실제 천체를 넣고 지금 막 계산한 값입니다. ‘맞춤’은 그 관측값에 맞춰 계수를 정한 항목이고, ‘예측’은 맞추지 않았는데 나온 값, ‘논문 식’은 발표된 항성 모형 공식을 그대로 쓴 값입니다.','These values were computed just now by feeding real worlds into this simulation’s physics. “Fitted” rows were used to set coefficients; “predicted” rows came out without being tuned; “published formula” rows use a published stellar-model formula as is.')}</p>
  ${tb([T('항목','Item'),T('이 시뮬','This sim'),T('실제 값','Reality'),T('구분','Type')],rows)}
  <h4>${T('지구의 역사와 비교','Compared with Earth’s history')}</h4>
- <p>${T(`‘태양형 별 + 원시 지구형 행성’을 시드만 바꿔 ${hist.n}번, 51억 년까지 돌려 본 결과입니다. 시간은 생명이 시작된 뒤(약 40억 년 전 기준)입니다. 매번 다르게 흘러가므로 범위로 적었습니다.`,`Results of ${hist.n} runs of “Sun-like star + early Earth” to 5.1 Gyr, changing only the seed. Times count from the start of life (about 4 billion years ago on Earth). Every run differs, so ranges are shown.`)}</p>
+ <p>${T(`‘태양형 별 + 원시 지구형 행성’을 시드만 바꿔 ${hist.n}번, 51억 년까지 돌려 본 결과입니다. 시간은 생명이 시작된 뒤(약 40억 년 전 기준)입니다. 매번 다르게 흘러가므로 범위로 적었습니다. 계수를 맞출 때 쓰지 않은 시드이고, 초반 2억 년 안에 전멸한 판은 뺐습니다. 오늘의 산소는 크기를 맞춘 값입니다.`,`Results of ${hist.n} runs of “Sun-like star + early Earth” to 5.1 Gyr, changing only the seed. Times count from the start of life (about 4 billion years ago on Earth). Every run differs, so ranges are shown. These seeds were not used for tuning; runs that died out within the first 0.2 Gyr are left out. The size of today’s oxygen is fitted.`)}</p>
  ${tb([T('사건','Event'),T('이 시뮬','This sim'),T('실제 지구','Real Earth')],hist.rows)}
  <h4>${T('아직 단순한 부분','What is still simplified')}</h4>
  <p>${T('점 하나는 생물 하나가 아니라 개체군이고, 유전자는 44개 형질로 줄였습니다. 대륙은 움직이지 않습니다. 바람과 해류는 위도별 열 흐름으로만 다루며 구름양은 직접 정합니다. 산소와 탄소의 흐름은 지금 지구의 실측 유량을 기준으로 했지만, 옛 지구의 값은 과학자들 사이에서도 불확실합니다.','Each dot is a population, not one organism, and genomes are reduced to 44 traits. Continents do not drift. Winds and currents are treated only as heat flow between latitudes, and cloud cover is set by you. Oxygen and carbon fluxes are anchored to measured modern values, but their ancient values are uncertain even among scientists.')}</p>
- <h4>${T('관련 논문','Related papers')}</h4>${paperHTML(['hur00','hex22','she20','thai','cok22','kt18','hol06','lyo14'])}</div>`);
+ <h4>${T('관련 논문','Related papers')}</h4>${paperHTML(['hur00','hex22','she20','thai','cok22','kt18','alc19','len16','hol06','lyo14'])}</div>`);
 }
 function scanCheck(){for(const [id,cls] of [['climNote',''],['radN','']]){const p=document.getElementById(id);if(!p||(p.nextElementSibling&&p.nextElementSibling.classList.contains('lChk')))continue;
  const b=document.createElement('button');b.type='button';b.className='btn lChk';b.textContent=T('실제 관측과 비교 보기','Compare with reality');b.onclick=openCheck;p.after(b);}}
