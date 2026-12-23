@@ -503,14 +503,14 @@ function checkRows(){
   [T('트라피스트-1e 바다 행성 (낮 중심 / 밤 중심)','TRAPPIST-1e ocean world (substellar / antistellar)'),C(tl.T[0])+' / '+C(tl.T[31]),T('약 19°C / −78°C (3차원 모형 4개 평균)','about 19°C / −78°C (mean of four 3-D models)'),1]];}
 function openCheck(){
  const hist={n:8,rows:[
-  [T('대산화 사건 (산소가 대기에 쌓임)','Great Oxidation (oxygen builds up in the air)'),T('14억~20억 년 뒤 (8번 모두)','1.4–2.0 Gyr in (8 of 8)'),T('약 16억 년 뒤 (24억 년 전)','about 1.6 Gyr in (2.4 Gyr ago)')],
-  [T('진핵세포','Eukaryotes'),T('15억~24억 년 뒤 (8번 모두)','1.5–2.4 Gyr in (8 of 8)'),T('약 21억~23억 년 뒤 (화석 기준)','about 2.1–2.3 Gyr in (fossils)')],
-  [T('다세포 생물','Multicellular life'),T('19억~40억 년 뒤 (8번 중 7번)','1.9–4.0 Gyr in (7 of 8)'),T('약 24억~29억 년 뒤 (조류), 34억 년 뒤 (동물)','about 2.4–2.9 Gyr in (algae), 3.4 Gyr in (animals)')],
-  [T('지능','Intelligence'),T('30억, 44억 년 뒤 (8번 중 2번만)','3.0 and 4.4 Gyr in (only 2 of 8)'),T('약 40억 년 뒤 (지금)','about 4.0 Gyr in (now)')],
-  [T('40억 년 뒤 평균 기온','Mean temperature 4.0 Gyr in'),T('14~21°C (가운데 값 16°C)','14–21°C (median 16°C)'),T('약 14°C','about 14°C')],
-  ['CO₂',T('220~370 ppm','220–370 ppm'),'280 ppm'],
-  [T('산소','Oxygen'),T('0.03~0.22 bar','0.03–0.22 bar'),'0.21 bar'],
-  [T('산소를 잃거나 생명이 끝나는 때','Oxygen lost, or life ends'),T('44억~49억 년 뒤 (8번 중 6번, 2번은 51억 년까지 유지)','4.4–4.9 Gyr in (6 of 8; 2 kept it to 5.1 Gyr)'),T('약 51억 년 뒤로 예측 (Ozaki·Reinhard 2021)','predicted about 5.1 Gyr in (Ozaki & Reinhard 2021)')]]};
+  [T('대산화 사건 (산소가 대기에 쌓임)','Great Oxidation (oxygen builds up in the air)'),T('15억~21억 년 뒤 (8번 모두)','1.5–2.1 Gyr in (8 of 8)'),T('약 16억 년 뒤 (24억 년 전)','about 1.6 Gyr in (2.4 Gyr ago)')],
+  [T('진핵세포','Eukaryotes'),T('16억~42억 년 뒤 (8번 모두, 가운데 값 26억 년)','1.6–4.2 Gyr in (8 of 8, median 2.6)'),T('약 21억~23억 년 뒤 (화석 기준)','about 2.1–2.3 Gyr in (fossils)')],
+  [T('다세포 생물','Multicellular life'),T('29억~42억 년 뒤 (8번 중 4번)','2.9–4.2 Gyr in (4 of 8)'),T('약 24억~29억 년 뒤 (조류), 34억 년 뒤 (동물)','about 2.4–2.9 Gyr in (algae), 3.4 Gyr in (animals)')],
+  [T('지능','Intelligence'),T('51억 년 안에는 나오지 않음 (8번 모두)','none within 5.1 Gyr (0 of 8)'),T('약 40억 년 뒤 (지금)','about 4.0 Gyr in (now)')],
+  [T('40억 년 뒤 평균 기온','Mean temperature 4.0 Gyr in'),T('14~20°C (가운데 값 16°C)','14–20°C (median 16°C)'),T('약 14°C','about 14°C')],
+  ['CO₂',T('210~290 ppm','210–290 ppm'),'280 ppm'],
+  [T('산소','Oxygen'),T('0.03~0.08 bar','0.03–0.08 bar'),'0.21 bar'],
+  [T('산소를 잃거나 생명이 끝나는 때','Oxygen lost, or life ends'),T('45억~49억 년 뒤 (8번 모두)','4.5–4.9 Gyr in (8 of 8)'),T('약 51억 년 뒤로 예측 (Ozaki·Reinhard 2021)','predicted about 5.1 Gyr in (Ozaki & Reinhard 2021)')]]};
  const tb=(h,rows)=>`<div class="lI_w"><table class="lI_t lI_chk"><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><th>${esc(r[0])}</th>${r.slice(1).map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
  let rows=[];try{rows=checkRows().map(r=>[r[0],r[1],r[2],[T('예측','predicted'),T('맞춤','fitted'),T('논문 식','published formula')][r[3]]]);}catch(e){}
  U.openSheet(`<div class="dectag">${T('정확도','Accuracy')}</div><h2 class="np">${T('실제 관측과 비교','Compared with reality')}</h2><div class="lI">

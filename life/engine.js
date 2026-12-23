@@ -450,6 +450,8 @@ function logEv(s,kind,text,key){const e={t:s.t,y:s.years,kind,text,key};s.events
 E.logEv=logEv;
 
 /* ---------- 기후 갱신 ---------- */
+// CO₂가 c일 때 이 행성의 기후 모형에 넣을 값
+function climIn(s,c){const p=s.p,star=s.star;return {S:s.S,P:s.P+c-s.atm.CO2,pCO2:c,pCH4:s.atm.CH4,pH2O:s.atm.H2O,cloud:s.live.cloud,oc:s.evap?null:s._oc,ocean:s.evap?0:s.oceanFrac,ecc:p.ecc,tilt:p.tilt,lock:p.lock>0.5,rot:p.rot,g:s.pb.g,R:s.pb.R,Tstar:star.T,Porb:Math.sqrt(Math.pow(p.a,3)/s.st.mass)*8766,T:s.ebmT};}
 function updateClimate(s){
  const st=s.st,p=s.p,C=s.cell,W=s.W,H=s.H,N=W*H,fx=s.fx;
  s.star=E.starAt(s.starB,s.starAge);
@@ -464,7 +466,7 @@ function updateClimate(s){
   const oc=new Float64Array(32),w=new Float64Array(32);if(!s._bd)s._bd=new Float32Array(N);
   for(let c=0;c<N;c++){const b=lock?Math.acos(clamp(Math.cos(C.lat[c]*Math.PI/180)*Math.cos(C.lon[c]*Math.PI/180),-1,1))/Math.PI*32-0.5:Math.floor(c/W);s._bd[c]=b;const k=clamp(Math.round(b),0,31);w[k]+=C.area[c];if(C.ocean[c])oc[k]+=C.area[c];}
   for(let k=0;k<32;k++)oc[k]=w[k]>0?oc[k]/w[k]:s.oceanFrac;s._oc=oc;s._ock=lock+'|'+s.evap;}
- const run=()=>E.globalClimate({S,P:s.P,pCO2:s.atm.CO2,pCH4:s.atm.CH4,pH2O:s.atm.H2O,cloud:s.live.cloud,oc:s.evap?null:s._oc,ocean:s.evap?0:s.oceanFrac,ecc:p.ecc,tilt:p.tilt,lock,rot:p.rot,g:s.pb.g,R:s.pb.R,Tstar:star.T,Porb:Math.sqrt(Math.pow(p.a,3)/st.mass)*8766,T:s.ebmT});
+ const run=()=>E.globalClimate(climIn(s,s.atm.CO2));
  let gc=run();s.ebmT=gc.T; // 앞 단계의 온도에서 이어 풀기 때문에 눈덩이 상태에는 이력(되돌리기 어려움)이 생깁니다
  const Tb=E.boilT(P);
  if(!s.evap&&s.oceanFrac>0.02&&(gc.runaway||gc.Ts>Tb-5||s.moist>=1)){const dry=s.moist>=1;s.evap=true;s.atm.H2O+=(dry?1:260)*s.oceanFrac*Math.pow(p.mass,0.5);s.P=P+s.atm.H2O;for(let c=0;c<N;c++)C.ocean[c]=0;logEv(s,'bad',dry?'촉촉한 온실 — 뜨거운 성층권으로 올라간 수증기가 자외선에 쪼개져 바다가 우주로 모두 사라졌습니다':'폭주 온실 효과 — 바다가 모두 끓어 증발했습니다');s.ebmT=null;gc=run();s.ebmT=gc.T;}
@@ -667,8 +669,12 @@ E.step=function(s){
  if(!s.tip.goe.done&&at.O2>E.TIP.goe){s.tip.goe.done=true;s.tip.goe.y=s.years;logEv(s,'tip','티핑포인트: 대산화 사건 — 산소가 환원성 기체를 이기자 오존층이 생기고 산소가 스스로 불어나기 시작했습니다. 메탄이 사라져 행성이 식습니다(되돌릴 수 없음)','tip_goe');}
  // CO₂: 화산 + 옛 유기물 산화 − 규산염 풍화 − 유기물 매장. 완화 시간이 한 단계보다 짧아 음적으로 풉니다
  {const F=degas(s)+1.375*(Math.min(s.b.Fw,1.2*Fb)-Fb)*0.5;const c0=Math.max(1e-7,at.CO2);let lo=Math.log(c0)-1.2,hi=Math.log(c0)+1.2;
-  const g=x=>{const c=Math.exp(x);return (c-c0)*carbBuf(s,Math.sqrt(c*c0))-tk*(Math.max(0.05*degas(s),F)-weathF(s,c));};
+  const g=(x,T)=>{const c=Math.exp(x);return (c-c0)*carbBuf(s,Math.sqrt(c*c0))-tk*(Math.max(0.05*degas(s),F)-weathF(s,c,T));};const lo0=lo,hi0=hi;
   if(g(lo)>0)hi=lo;else if(g(hi)<0)lo=hi;else for(let i=0;i<26;i++){const m=(lo+hi)/2;if(g(m)>0)hi=m;else lo=m;}
+  // 수증기 되먹임이 센 뜨거운 행성은 CO₂가 조금만 변해도 기온이 크게 뜁니다. 그때는 풍화와 기후를 함께 풀어, 한 단계마다 기온이 위아래로 튀는 계산 오차를 막습니다
+  if(!s.evap&&Math.abs((lo+hi)/2-Math.log(Math.max(1e-7,s.climC||c0)))>0.02){const Tc=x=>E.globalClimate(climIn(s,Math.exp(x))).Ts,x1=(lo+hi)/2,T1=Tc(x1);
+   if(Math.abs(T1-s.clim.TsBase-LAM*(x1-Math.log(Math.max(1e-7,s.climC||c0))))>1){lo=lo0;hi=hi0;if(g(x1,T1)>0)hi=x1;else lo=x1;
+    for(let i=0;i<9;i++){const m=(lo+hi)/2;if(g(m,Tc(m))>0)hi=m;else lo=m;}}}
   at.CO2=Math.max(1e-7,Math.exp((lo+hi)/2));s.b.F=F;s.b.W=weathF(s,at.CO2);}
  // CH₄: 메탄 생성균의 방출과 대기 수명의 균형. 산소가 생기면 수명이 수만 년에서 약 10년으로 줄어듭니다
  {const fO=x=>1/(1+Math.pow(x/1e-4,0.9)),m=(s.ch40*Math.min(1,fO(at.O2)/fO(s.o20||0))+1.2e-3*Math.min(1.5,gCan/capN/G.can)*fO(at.O2))*Math.min(1,s.oceanFrac*3+0.1);at.CH4+=(m-at.CH4)*(1-Math.exp(-tk*3));}
@@ -678,7 +684,10 @@ E.step=function(s){
   const dry=s.P-at.H2O,f=Math.exp(-(hyd+ion)*tk/Math.max(1e-6,dry));s.b.esc=hyd+ion;s.b.xuv=X;
   if(at.H2O>0){at.H2O=Math.max(0,at.H2O-0.6*Math.min(el*9,3)*tk);} // 폭주 온실: 물이 쪼개져 수소가 달아납니다
   else{at.N2*=f;at.CO2=Math.max(1e-7,at.CO2*f);at.O2*=f;at.CH4*=f;}
-  if(!s.evap&&s.clim.TsBase>325&&s.oceanFrac>0.02)s.moist+=tk/800*Math.min(1,(s.clim.TsBase-325)/18)*Math.min(3,Math.sqrt(X)); // 촉촉한 온실: 약 340 K부터 바다를 잃습니다(Kasting 외 1993)
+  if(!s.evap&&s.oceanFrac>0.02){const T=Math.min(s.clim.TsBase,s.Tprev||1e9);s.Tprev=s.clim.TsBase;/* 한 단계짜리 화산 충격은 빼고 셉니다 */
+   if(T>338)s.moist+=tk/800*Math.min(1,(T-338)/14)*Math.min(3,Math.sqrt(X));
+   if(T>340&&!s.leakW){s.leakW=1;logEv(s,'bad','바다가 새기 시작했습니다 — 평균 기온이 약 65°C를 넘어 수증기가 성층권까지 올라가고, 우주로 달아납니다. 행성을 식히지 않으면 바다가 사라집니다','leak');}else if(T<333&&s.leakW===1)s.leakW=0;
+   if(s.moist>0.6&&s.leakW!==2){s.leakW=2;logEv(s,'bad','바다가 곧 사라집니다 — 우주로 달아난 물이 이미 60%를 넘었습니다','leak');}} // 촉촉한 온실: 성층권이 젖는 약 340 K부터 바다를 잃습니다(Kasting 외 1993)
  }
  // 시간·항성
  s.t++;s.years+=s.cfg.tick;s.starAge+=s.cfg.tick/1e9;
@@ -725,7 +734,7 @@ function mutate(g,sig,r,evo){
 /* 탄소 순환(Walker–Hays–Kasting). 단위는 bar/백만 년. 지금 지구의 화산 CO₂는 약 8.5 Tmol/년 = 0.07 bar/백만 년 */
 function degas(s){return 0.07*s.live.volc*Math.pow(PH.heat(s.starAge),0.6)*Math.max(0,1-(s.atm.CO2||0)/(100*Math.max(0.3,s.pb.g)));}
 const LAM=5.4; // CO₂가 e배가 될 때의 기온 변화(두 배에 약 3.7°C)
-function weathF(s,c){const T=s.clim.TsBase+LAM*Math.log(c/Math.max(1e-7,s.climC||c));return s.wNorm*(1+2.2*(s.humMean||0))/* 뿌리와 토양이 풍화를 몇 배 빠르게(Berner 1997) */*Math.pow(Math.max(c,1e-7)/4e-4,0.4)*Math.exp(clamp((T-288)/10,-12,5))*Math.max(0.05,(1-s.oceanFrac)/0.3)*(s.evap?0.003:1);}
+function weathF(s,c,T0){const T=T0!=null?T0:s.clim.TsBase+LAM*Math.log(c/Math.max(1e-7,s.climC||c));return s.wNorm*(1+2.2*(s.humMean||0))/* 뿌리와 토양이 풍화를 몇 배 빠르게(Berner 1997) */*Math.pow(Math.max(c,1e-7)/4e-4,0.4)*Math.exp(clamp((T-288)/10,-12,12))*Math.max(0.05,(1-s.oceanFrac)/0.3)*(s.evap?0.003:1);}
 // 대기에 1 bar를 더하려면 바다가 녹여 갖는 몫까지 채워야 합니다(탄산염 완충)
 const carbBuf=(s,c)=>1+(s.evap?0:60*Math.min(1,s.oceanFrac/0.7)*Math.pow(Math.max(c,1e-6)/2.8e-4,-0.5));
 E.co2Land=co2Land;E.co2Sea=co2Sea;E.budget={degas,weath:s=>weathF(s,s.atm.CO2)};
