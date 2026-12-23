@@ -1726,10 +1726,25 @@ function paintArt(id) {
       break; }
     case 'octopus': {
       ocean('#2a6a8a', '#0c3050', '#03101c', .45);
-      const red = [.78, .3, .24];
-      for (let a = 0; a < 8; a++) { const th0 = Math.PI * (.08 + a / 7 * .84), cw = a % 2 ? 1 : -1; for (let t = 0; t < 1; t += .012) { const ang = th0 + cw * t * t * 3.2, rr = 6 + t * 30, x = 50 + Math.cos(ang) * rr * (1 - .25 * t), y = 38 + Math.sin(ang) * rr * .9, w = 3.2 * (1 - t) + .4; p.box(x - w, y - w, x + w, y + w, (px, py, i) => { const d = Math.hypot(px - x, py - y) / w; if (d < 1) p.put(i, scl(red, .45 + .5 * (1 - d) + .1 * Math.sin(t * 40)), cl01((1 - d) * 4)); }); if (t > .15 && ((t * 60) | 0) % 5 === 0) p.glow(x, y + w * .45, w * .4, [1, .85, .75], .35, 2); } }
-      p.each((x, y, i) => { const dx = (x - 50) / 12, dy = (y - 24) / 14, d = dx * dx + dy * dy; if (d < 1) { const n = fbm(x / 2, y / 2, 3); p.put(i, scl(mixc(red, [.95, .5, .35], cl01(.5 - dx * .4 - dy * .5)), .55 + n * .5), cl01((1 - d) * 6)); } });
-      for (const ex of [44, 56]) { p.glow(ex, 32, 2.4, [1, .95, .7], 1.6, 2); p.glow(ex, 32, .9, [0, 0, 0], -2, 1); }
+      // 문어: 위에서 내리는 빛을 받는 둥근 외투막 + 아래로 늘어지며 끝이 말리는 다리 8개 (뒤쪽 다리는 어둡게, 앞쪽 다리에는 빨판)
+      const red = [.72, .24, .2], lite = [1, .62, .48], pale = [1, .86, .78];
+      const arm = (bx, side, spread, len, ph, front) => {
+        const pts = []; let x = bx, y = 34, ang = Math.PI / 2 - side * spread;
+        for (let t = 0; t <= 1; t += .01) { const curl = t > .55 ? (t - .55) * 7.5 * side : 0; const a = ang + Math.sin(t * 5 + ph) * .35 + curl; x += Math.cos(a) * len * .01; y += Math.sin(a) * len * .01; pts.push([x, y, t]); }
+        for (const [x0, y0, t] of pts) { const w = 3.1 * Math.pow(1 - t, .85) + .3; p.box(x0 - w, y0 - w, x0 + w, y0 + w, (px, py, i) => { const d = Math.hypot(px - x0, py - y0) / w; if (d >= 1) return; const top = cl01(.5 - (py - y0) / w * .6); let c = mixc(red, lite, top * .6); c = scl(c, (front ? .7 : .42) + .35 * (1 - d * d)); p.put(i, c, cl01((1 - d) * 5)); }); }
+        if (front) for (const [x0, y0, t] of pts) if (t > .12 && t < .9 && Math.round(t * 100) % 5 === 0) { const w = 3.1 * Math.pow(1 - t, .85) + .3; p.glow(x0 - side * w * .2, y0 + w * .55, w * .32, pale, .55, 2.2); }
+      };
+      // 뒤쪽 다리
+      arm(46, -1, .9, 30, 1.3, false); arm(54, 1, .9, 30, 2.1, false); arm(48, -1, .25, 32, .4, false); arm(52, 1, .25, 32, 3.3, false);
+      // 앞쪽 다리
+      arm(43, -1, 1.25, 34, .2, true); arm(57, 1, 1.25, 34, 2.7, true); arm(47, -1, .6, 36, 1.9, true); arm(53, 1, .6, 36, .9, true);
+      // 외투막 (위가 밝고 아래가 어두운 둥근 몸, 얼룩무늬)
+      p.each((x, y, i) => { const dx = (x - 50) / 11.5, dy = (y - 22) / 13.5, d = dx * dx + dy * dy; if (d >= 1.05) return; const n = fbm(x / 2.2, y / 2.2, 4), sp = Math.pow(cl01(fbm(x / 1.3 + 7, y / 1.3, 3) * 2.2), 3);
+        const z = Math.sqrt(Math.max(0, 1 - d)), lit = cl01(.35 + (-dy * .55 - dx * .15) * .9 + z * .35); let c = mixc(scl(red, .45), lite, lit * .8); c = mixc(c, scl(red, .3), sp * .5); c = scl(c, .85 + n * .3);
+        p.put(i, c, cl01((1.05 - d) * 8)); });
+      p.glow(46, 13, 4, [1, .9, .85], .35, 2); // 정수리 반사광
+      // 눈: 외투막 아래쪽 양옆, 가로로 긴 동공
+      for (const ex of [43.5, 56.5]) { p.each((x, y, i) => { const d = ((x - ex) / 2.4) ** 2 + ((y - 31) / 2) ** 2; if (d < 1) p.put(i, [.95, .82, .45], cl01((1 - d) * 5)); const q = ((x - ex) / 1.5) ** 2 + ((y - 31) / .45) ** 2; if (q < 1) p.put(i, [.03, .02, .02], cl01((1 - q) * 5)); }); p.glow(ex - .6, 30.3, .5, [1, 1, 1], 1.2, 2); }
       break; }
     case 'dino': {
       p.sky([[0, '#3a1a4a'], [.45, '#d86a3a'], [.72, '#f0b060'], [1, '#3a2a1a']]); p.glow(74, 50, 24, [1, .85, .55], 1.2, 1.5); p.glow(74, 50, 6, [1, .97, .9], 2.5, 2);
@@ -1743,8 +1758,26 @@ function paintArt(id) {
     case 'bird': {
       p.sky([[0, '#1a3a6a'], [.55, '#7ab0d8'], [1, '#f4dcae']]); p.glow(22, 60, 26, [1, .9, .7], 1, 1.6); p.glow(22, 60, 6, [1, .98, .92], 2, 2);
       p.neb([1, .95, .92], [.95, .82, .8], .45, 13, (x, y) => cl01((y - 28) / 30) * .9);
-      const ink = [.06, .07, .1], FL = [[64, 26, 9, -.3], [40, 18, 4, .2], [50, 30, 3.5, -.1], [78, 16, 3, .3], [30, 34, 2.6, 0], [86, 34, 2.4, .2], [58, 12, 2.2, -.2], [20, 22, 2, .1], [70, 44, 2.8, -.3]];
-      p.each((x, y, i) => { for (const [cx, cy, sz, fl] of FL) { const wy = cy - sz * (.5 + fl * .6), w = sz * .07 + .3; if (capD(x, y, cx, cy, cx - sz * .55, wy) < w || capD(x, y, cx - sz * .55, wy, cx - sz, cy - sz * .1) < w * .8 || capD(x, y, cx, cy, cx + sz * .55, wy) < w || capD(x, y, cx + sz * .55, wy, cx + sz, cy - sz * .1) < w * .8 || ((x - cx) / (sz * .16)) ** 2 + ((y - cy - sz * .05) / (sz * .1)) ** 2 < 1) { p.put(i, ink, 1); break; } } });
+      // 갈매기형 실루엣: 안쪽 날개는 들리고 바깥 날개는 처진다. 멀리 있는 새일수록 작고 하늘빛에 묻힌다
+      const ink = [.06, .07, .1], haze = [.55, .68, .82], FL = [[62, 27, 9, -.2], [40, 18, 4.2, .4], [50, 32, 3.6, -.5], [78, 16, 3.2, .6], [28, 35, 2.8, .1], [86, 34, 2.6, -.4], [58, 12, 2.3, .3], [19, 22, 2.1, -.1], [71, 45, 3, .5]];
+      const seg = (x, y, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = cl01(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)); return [Math.hypot(x - ax - dx * t, y - ay - dy * t), t]; };
+      for (const [cx, cy, sz, fl] of FL) {
+        const far = cl01(1 - sz / 9), c = mixc(ink, haze, far * .5), R = sz * 1.15;
+        const W = sd => { const sh = [cx + sd * sz * .1, cy], el = [cx + sd * sz * .48, cy - sz * (.3 + fl * .28)], tp = [cx + sd * sz * 1.02, cy - sz * (.02 - fl * .22)]; return [sh, el, tp]; };
+        const wings = [W(-1), W(1)];
+        p.box(cx - R, cy - R, cx + R, cy + R, (x, y, i) => {
+          let a = 0;
+          for (const [sh, el, tp] of wings) {
+            const [d1, t1] = seg(x, y, sh[0], sh[1], el[0], el[1]), w1 = sz * (.15 - t1 * .05);
+            const [d2, t2] = seg(x, y, el[0], el[1], tp[0], tp[1]), w2 = sz * (.1 - t2 * .085) + .12;
+            a = Math.max(a, cl01((w1 - d1) * 6 + .5), cl01((w2 - d2) * 6 + .5));
+          }
+          const bd = ((x - cx) / (sz * .26)) ** 2 + ((y - cy - sz * .04) / (sz * .085)) ** 2; if (bd < 1) a = Math.max(a, cl01((1 - bd) * 4));
+          const hd = ((x - cx - sz * .27) / (sz * .07)) ** 2 + ((y - cy + sz * .01) / (sz * .06)) ** 2; if (hd < 1) a = Math.max(a, cl01((1 - hd) * 4));
+          if (a > 0) p.put(i, c, a);
+        });
+        if (sz > 6) p.glow(cx, cy - sz * .2, sz * .6, [1, .9, .75], .08, 2); // 가까운 새 날개 위로 번지는 햇빛
+      }
       break; }
     case 'city': {
       p.sky([[0, '#0c1030'], [.45, '#4a3060'], [.7, '#c06a40'], [.86, '#f0a060'], [1, '#f0a060']]); p.stars(60, .6);
@@ -2626,8 +2659,17 @@ function art(id) {
       const Lt = hex3(SIL[k]), dk = mixc(scl(Lt, .1), [.02, .02, .03], .4);
       defs += `<linearGradient id="${g}F" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="${h2(mixc(dk, Lt, .32))}"/><stop offset=".3" stop-color="${h2(dk)}"/><stop offset="1" stop-color="${h2(scl(dk, .6))}"/></linearGradient>`;
       s = s.replace(/<circle [^>]*r="[0-2](\.\d)?" fill="#(fff|000|222)"\/>/g, '');
-      s = s.split(`fill="${col}"`).join(`fill="url(#${g}F)" stroke="${SIL[k]}" stroke-width=".45" stroke-opacity=".75"`).split(`stroke="${col}"`).join(`stroke="url(#${g}F)"`);
-      s = `<g style="filter:drop-shadow(0 0 1.2px ${SIL[k]}88)">${s}</g>`;
+      // 역광: 광원 쪽 가장자리만 밝게 (테두리를 고르게 두르면 오려 붙인 것처럼 보인다)
+      const LV = { fish: [0, -1], whale: [.2, -1], squid: [0, -1], amph: [.3, -1], reptile: id === 'apex' ? [-.6, -.8] : [.75, -.65], mammal: [.7, -.7], primate: [.85, -.5], mammoth: [.55, -.85], insect: [.6, -.8], ant: [.2, -1], sapiens: [0, -1] }[k] || [0, -1];
+      const vl = Math.hypot(LV[0], LV[1]), vx = LV[0] / vl, vy = LV[1] / vl, f2 = v => v.toFixed(2);
+      defs = defs.replace(`<linearGradient id="${g}F" x1="0" y1="0" x2=".2" y2="1">`, `<linearGradient id="${g}F" x1="${f2(.5 + vx * .5)}" y1="${f2(.5 + vy * .5)}" x2="${f2(.5 - vx * .5)}" y2="${f2(.5 - vy * .5)}">`);
+      defs += `<filter id="${g}R" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB"><feOffset in="SourceAlpha" dx="${f2(-vx * .9)}" dy="${f2(-vy * .9)}" result="o"/><feComposite in="SourceAlpha" in2="o" operator="out" result="e"/><feGaussianBlur in="e" stdDeviation=".3" result="eb"/><feFlood flood-color="${SIL[k]}"/><feComposite in2="eb" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="rim"/><feGaussianBlur in="SourceAlpha" stdDeviation="1.8" result="h"/><feFlood flood-color="${SIL[k]}" flood-opacity=".28"/><feComposite in2="h" operator="in" result="halo"/><feGaussianBlur in="SourceGraphic" stdDeviation=".12" result="soft"/><feMerge><feMergeNode in="halo"/><feMergeNode in="soft"/><feMergeNode in="rim"/><feMergeNode in="rim"/></feMerge></filter>`;
+      s = s.split(`fill="${col}"`).join(`fill="url(#${g}F)"`).split(`stroke="${col}"`).join(`stroke="url(#${g}F)"`);
+      // 땅을 딛는 동물은 발밑에 그림자, 물속 동물은 물빛에 살짝 묻힌다
+      const SH = { amph: [46, 56.4, 30, 1.6], reptile: id === 'apex' ? [52, 63, 22, 1.4] : [56, 60.8, 26, 1.4], mammal: [42, 52.8, 17, 1.2], primate: [52, 62, 9, 1] }[k];
+      const sh = SH ? `<ellipse cx="${SH[0]}" cy="${SH[1]}" rx="${SH[2]}" ry="${SH[3]}" fill="#000" opacity=".45" style="filter:blur(1px)"/>` : '';
+      const wet = ['fish', 'whale', 'squid'].includes(k);
+      s = sh + `<g filter="url(#${g}R)"${wet ? ' opacity=".9"' : ''}>${s}</g>`;
     } else {
       defs += `<linearGradient id="${g}F" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${h2(mixc(C3, [1, 1, 1], .45))}"/><stop offset=".5" stop-color="${col}"/><stop offset="1" stop-color="${h2(scl(C3, .45))}"/></linearGradient>`;
       s = s.split(`fill="${col}"`).join(`fill="url(#${g}F)" stroke="${h2(mixc(C3, [1, 1, 1], .6))}" stroke-width=".35" stroke-opacity=".6"`);
@@ -5205,7 +5247,7 @@ $('board').addEventListener('click', e => {
 
 renderTitle();
 if (!FAST) warmPics();
-if (QS.has('debug')) window.__dbg = { get G() { return G; }, FLUX, ERA_POOL, startTurn, get SNAPB() { return SNAPB; }, snapSound, attackTargets, proxySummon, CARDS, PRESETS, deckCount, deckPow, deckOK, nukeMAD, proxyReady, proxyIdx, coldAsk, inheritOpts, ENTER_SRC, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode, startReplay, loadRecs, canAttack, hurt, heal, SCI_BY, skillReady, directMode, OPS_dom: p => deployDomain(p), OPS_demo: (p, z, q, tz) => demo(p, z, q, tz), domTick, DOM_ART, domPulse, domSVG };
+if (QS.has('debug')) window.__dbg = { get G() { return G; }, FLUX, ERA_POOL, startTurn, get SNAPB() { return SNAPB; }, snapSound, attackTargets, proxySummon, CARDS, paintArt, art, picOf, PRESETS, deckCount, deckPow, deckOK, nukeMAD, proxyReady, proxyIdx, coldAsk, inheritOpts, ENTER_SRC, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode, startReplay, loadRecs, canAttack, hurt, heal, SCI_BY, skillReady, directMode, OPS_dom: p => deployDomain(p), OPS_demo: (p, z, q, tz) => demo(p, z, q, tz), domTick, DOM_ART, domPulse, domSVG };
 
 /* 자동 시험: ?autotest=N 이면 컴퓨터끼리 N판을 빠르게 두고 결과를 남긴다 */
 if (FAST) {
