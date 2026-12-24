@@ -328,8 +328,9 @@ function fitTo(s,g0,smart){ // 유전체를 지금 이 행성의 환경에 맞�
   const o=s.atm.O2;if(o>0.003){set(g,'o2tol',Math.max(V.o2tol,0.7));set(g,'aerobic',o>0.01?2:1);}else if(!smart)set(g,'aerobic',0);
   set(g,'radres',clamp(Math.max(V.radres,(s.rad.uv*(land?1:0.3)+s.rad.part)/1.5),0,0.95));set(g,'armor',Math.max(V.armor,s.rad.uv+s.rad.part>0.6?0.5:0));
   if(smart){set(g,'vasc',2);if(land)set(g,'skeleton',3);let m=toReal(GI.repro,g[GI.repro]);m|=2|32;if(m&16&&land)m&=~16;g[GI.repro]=m/255;}
-  for(let it=0;it<3;it++){const ph=pheno(g,s);let bc=0,bs=-1;for(let c=0;c<N;c++){if(!!C.ocean[c]===!!land)continue;const T=dp>0.5&&!land?C.Tdeep[c]:C.T[c];const e=energyAt(ph,s,c),v=(it?stressAt(ph,s,c,null):Math.exp(-Math.abs(T-298)/40))*(0.2+Math.min(1,e));if(v>bs){bs=v;bc=c;}}
-   const T=dp>0.5&&!land?C.Tdeep[bc]:C.T[bc];set(g,'topt',T);if(it===2){const p2=pheno(g,s),v=stressAt(p2,s,bc,null),sc=v*(0.15+Math.min(1,energyAt(p2,s,bc)*2))*(smart&&land&&s.atm.O2>0.05?1.8:1)*(src==='hetero'&&s.atm.O2>0.02?8:1); /* 산소가 넉넉하면 먹이를 먹고 움직이는 동물형을 먼저 고릅니다 */if(!best||sc>best.sc)best={g,sc,via:v};}}}
+  const deepT=c=>C.chem[c]>0.3?Math.max(C.Tdeep[c],298):C.Tdeep[c]; // 열수구 둘레에서는 따뜻한 층을 고를 수 있습니다
+  for(let it=0;it<3;it++){const ph=pheno(g,s);let bc=0,bs=-1;for(let c=0;c<N;c++){if(!!C.ocean[c]===!!land)continue;const T=dp>0.5&&!land?deepT(c):C.T[c];const e=energyAt(ph,s,c),v=(it?stressAt(ph,s,c,null):Math.exp(-Math.abs(T-298)/40))*(0.2+Math.min(1,e));if(v>bs){bs=v;bc=c;}}
+   const T=dp>0.5&&!land?deepT(bc):C.T[bc];set(g,'topt',T);if(it===2){const p2=pheno(g,s),v=stressAt(p2,s,bc,null),sc=v*(0.15+Math.min(1,energyAt(p2,s,bc)*2))*(smart&&land&&s.atm.O2>0.05?1.8:1)*(src==='hetero'&&s.atm.O2>0.02?8:1); /* 산소가 넉넉하면 먹이를 먹고 움직이는 동물형을 먼저 고릅니다 */if(!best||sc>best.sc)best={g,sc,via:v};}}}
  return best;}
 function addPops(s,sp,g,n,B,gd){const ph=pheno(g,s),cs=bestCells(s,ph,Math.max(8,n));for(let i=0;i<n;i++)s.agents.push({g:new Float32Array(g),sp:sp.id,c:cs[i%cs.length],B:Math.min(ph.Bmax,B),ph,jx:s.rng(),jy:s.rng(),via:1,sel:-1,gd:gd?1:0});countSpecies(s);}
 function deadline(s){ // 별의 남은 수명과, 별이 밝아져 바다가 끓기까지(폭주 온실 한계가 행성 궤도를 넘어설 때까지) 남은 시간 중 짧은 쪽에 맞춥니다

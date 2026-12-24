@@ -604,7 +604,7 @@ function updateClimate(s){s.dF=dFz(s.p.salinity);
  }
  s.wetL=aL>0?wL/aL:1; // share of land that gets rain
  const deepBase=s.evap?0:Math.max(273,Math.min(Math.max(273,Ts),Math.max(271.3+s.dF,minOT<1e8?minOT:Ts)+2)); // 깊은 바다는 극지방에서 가라앉은 찬물
- for(let c=0;c<N;c++)C.Tdeep[c]=deepBase+48*Math.min(1.6,C.chem[c])*s.live.volc/1.2;
+ C.Tdeep.fill(deepBase); // Hot vent water stays around the chimneys and cannot warm the whole deep sea. Life on the chimneys picks the layer whose temperature suits it, in stressAt
  const uvTop=S*(E.uvRel(star.T)+(st.flare+s.flareNow)*0.9);
  const oz=6*Math.pow(PH.ozone(s.atm.O2),0.55)*(1-0.6*fx.uv); // 산소 → 오존 기둥(WACCM6: Cooke 외 2022) → DNA가 받는 자외선
  s.rad.uv=Math.min(40,uvTop*Math.exp(-oz)*Math.exp(-0.25*sqP)*(1+2*fx.uv)*(1-0.75*(fx.shield||0)));

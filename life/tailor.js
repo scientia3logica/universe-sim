@@ -123,7 +123,7 @@ function envFor(g){
   const set=S=>{P.co2=0.05;P.a=clamp(Math.sqrt(Lum/S),0.01,30);const s=oDiag(c).s,z=E.settle(s);if(!z||z.ice>0.85)return s.evap?999:s.clim.Ts-273.15;P.co2=clamp(+(z.CO2/P.pres*100).toPrecision(3),0.03,60);return z.T-273.15;}; // 화산과 풍화가 비긴 뒤의 기온을 맞추고, CO₂도 그 값에서 시작합니다
   for(let it=0;it<8;it++){const S=(lo+hi)/2;if(set(S)<tgt)lo=S;else hi=S;}
   // 이분 탐색 끝 근처 몇 곳 중 판정이 가장 좋은 곳
-  let bs=null;for(const f of [1,0.92,1.08]){set((lo+hi)/2*f);const dd=oDiag(c);const sc=needE?Math.min(1,dd.via)+score(producerFor(c,dd).d):score(dd);if(!bs||sc>bs.sc+0.1)bs={sc,a:P.a,co2:P.co2,d:dd};}
+  let bs=null;for(const f of [1,0.92,1.08]){const T=set((lo+hi)/2*f),dd=oDiag(c);const sc=(needE?Math.min(1,dd.via)+score(producerFor(c,dd).d):score(dd))-Math.abs(T-tgt)/25/* 최적 온도에서 먼 행성은 깎는다 */;if(!bs||sc>bs.sc+0.1)bs={sc,a:P.a,co2:P.co2,d:dd};}
   P.a=bs.a;P.co2=bs.co2;
   if(!best||bs.sc>best.sc+0.1)best={sc:bs.sc,star:c.star,planet:Object.assign({},P),d:bs.d,si};}
  return best;}
