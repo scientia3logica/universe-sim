@@ -185,7 +185,7 @@ const needMul=l=>clamp(l<-0.5?(l+4)/5.5:0.636+0.05*(l+0.5),0,1); // 몸이 클�
 const crumb=(p,V)=>V.motility>0.2?clamp(1-(p.ls+1.5)/1.75,0.15,1):1; // 부스러기만 먹고 살 수 있는 것은 진드기·지렁이·새우처럼 작은 동물입니다. 몸이 수십 cm를 넘는 동물은 살아 있는 풀이나 고기를 먹어야 합니다
 function pack(p,V){const act=Math.max(p.wH,V.motility),aer=p.aerT;const q=p.q;
  q[0]=V.habitat;q[1]=V.depth;q[2]=V.topt;q[3]=p.ttol;q[4]=1-p.homeo;q[5]=p.migr?1-0.6*p.migr:1;q[6]=p.euk?1:0;q[7]=p.multi;q[8]=p.thermo;q[9]=V.phopt;
- q[10]=V.saltopt;q[11]=12+0.35*V.saltopt;q[12]=Math.exp(-5*(0.12+V.depth));q[13]=1-0.4*V.armor;q[14]=V.radres*1.5;q[15]=1-V.o2tol;q[16]=1-(aer===2?1:aer===1?0.6:0);q[17]=clamp((p.ls+3.3)/4.3,0,1.2)*(0.35+0.65*act)+1.4*Math.max(0,p.neural-0.35)/* 뇌는 무게의 2%로 산소의 20%를 씁니다 */+0.6*p.thermo/* 온혈동물은 쉬는 동안에도 산소를 몇 배로 씁니다. 그래서 순환계가 있어야 하고, 산소가 옅으면 살 수 없습니다. 큰 포유류는 산소가 늘어난 뒤에 나왔습니다(Falkowski 외 2005) */;q[18]=p.aer;q[19]=p.o2cap||1;
+ q[10]=V.saltopt;q[11]=12+0.35*V.saltopt;q[12]=Math.exp(-5*(0.12+V.depth));q[13]=1-0.4*V.armor;q[14]=V.radres*1.5;q[15]=1-V.o2tol;q[16]=1-(aer===2?1:aer===1?0.6:0);q[17]=clamp((p.ls+3.3)/4.3,0,1.2)*(0.35+0.65*act)+3*BRC(p.neural)*p.brT/* 산소는 에너지를 쓰는 만큼 듭니다. 사람의 뇌는 무게의 2%로 산소의 20%를 씁니다 */+0.6*p.thermo/* 온혈동물은 쉬는 동안에도 산소를 몇 배로 씁니다. 그래서 순환계가 있어야 하고, 산소가 옅으면 살 수 없습니다. 큰 포유류는 산소가 늘어난 뒤에 나왔습니다(Falkowski 외 2005) */;q[18]=p.aer;q[19]=p.o2cap||1;
  q[20]=p.ls;q[21]=act;q[22]=3.5*(p.vasc||0);q[23]=p.wP>0.5?Math.max(p.skel,0.9*p.vasc):p.skel;q[24]=p.skelT===2&&p.wP<=0.5?0.25*Math.max(0,p.ls+1.5)+1.2*Math.max(0,p.ls-0.3):0;q[25]=1-(p.dry||0);q[26]=p.mDef*2+(p.euk?0:3*Math.max(0,p.ls+1.7))/* 세포 안에 물질을 나르는 틀이 없는 세균은 확산에만 기대므로 크게 자라지 못합니다. 지금까지 찾은 가장 큰 세균이 약 1~2 cm입니다(Volland 외 2022) */;q[27]=p.mutLoad+0.4*Math.max(0,Math.log((26+2*V.ttol)/62))/* 만능의 대가: 아주 넓은 온도를 견디는 몸은 어느 온도에서도 으뜸이 되지 못합니다. 추위에 맞게 부드러운 효소는 더위에 풀리고, 더위에 맞게 단단한 효소는 추위에 굳기 때문입니다(Seebacher 외 2015) */;q[28]=1-0.25*p.neural;q[29]=p.wP;
  q[30]=p.wC;q[31]=p.wH;q[32]=p.gainMul;q[33]=p.detr;q[34]=p.tall;q[35]=V.oxygenic;q[36]=aer;q[37]=V.symbio;q[38]=p.nfixG;q[39]=p.forage;
  q[40]=p.mito;q[41]=p.cost;q[42]=p.dorm;q[43]=p.Bmax;q[44]=p.pig;q[45]=p.zi;q[46]=p.pigF==null?1:p.pigF;q[47]=V.pigment;q[48]=p.pred;q[49]=p.disease;
@@ -198,7 +198,7 @@ const rpMask=(V,mu)=>(V.cell_i!==1?7:!mu?127:V.photo<0.5&&V.motility>0.2?V.skele
 const rpBits=V=>{const mu=isMC(V),m=V.repro&rpMask(V,mu)|rpMust(V,mu);return m&63?m:m|rpBase(V,mu);};
 const mobA=(p,V)=>p.euk&&p.multi>0.42&&p.wP<0.5&&V.motility>0.2; // 돌아다니는 동물
 /* 새끼는 죽은 집단이 쓰던 자리를 물려받습니다. 한 단계마다 수백 개를 새로 만들고 버리면 브라우저가 메모리를 치우느라 멈칫거리기 때문입니다. own: 새끼로 태어나 자리를 혼자 쓰는 집단만 물려줍니다 */
-const PP=[],GP=[],gone=[],blankP=()=>({V:blankV(),q:new Float64Array(75),own:1,lite:0,wP:0.1,wC:0.1,wH:0.1,ls:0.1,euk:false,multi:0.1,mDef:0.1,neural:0.1,thermo:0.1,ttol:0.1,homeo:0.1,tall:0.1,forage:0.1,fis:0,bud:0,spore:0,parth:0,ext:0,int:0,herm:0,rm:127,rb:1,rs:0,asex:0,sex:0,sexUse:0,dorm:0.1,disp:0.1,aerT:0,aer:0.1,skelT:0,skel:0.1,cost:0.1,costM:0.1,gain:0.1,gainMul:0.1,Bmax:0.1,pig:0,pigF:0.1,zi:0,genY:0.1,sigma:0.1,mutLoad:0.1,repro:0.1,infant:0.1,offFrac:0.1,pred:0.1,atk:0.1,def:0.1,move:0.1,detr:0.1,disease:0.1,mito:0.1,nfixG:0.1,vasc:0.1,o2cap:0.1,dry:0.1,hgtP:0.1,migr:0.1}),newG=()=>GP.length?GP.pop():new Float32Array(NG);
+const PP=[],GP=[],gone=[],blankP=()=>({V:blankV(),q:new Float64Array(75),own:1,lite:0,wP:0.1,wC:0.1,wH:0.1,ls:0.1,euk:false,multi:0.1,mDef:0.1,neural:0.1,brT:0.1,brC0:0.1,thermo:0.1,ttol:0.1,homeo:0.1,tall:0.1,forage:0.1,fis:0,bud:0,spore:0,parth:0,ext:0,int:0,herm:0,rm:127,rb:1,rs:0,asex:0,sex:0,sexUse:0,dorm:0.1,disp:0.1,aerT:0,aer:0.1,skelT:0,skel:0.1,cost:0.1,costM:0.1,gain:0.1,gainMul:0.1,Bmax:0.1,pig:0,pigF:0.1,zi:0,genY:0.1,sigma:0.1,mutLoad:0.1,repro:0.1,infant:0.1,offFrac:0.1,pred:0.1,atk:0.1,def:0.1,move:0.1,detr:0.1,disease:0.1,mito:0.1,nfixG:0.1,vasc:0.1,o2cap:0.1,dry:0.1,hgtP:0.1,migr:0.1}),newG=()=>GP.length?GP.pop():new Float32Array(NG);
 function bury(){for(let i=0;i<gone.length;i++){const a=gone[i];if(a.ph.own===1&&PP.length<4096){PP.push(a.ph);GP.push(a.g);}}gone.length=0;}
 function pheno(g,s,p){
  if(!p){p=blankP();p.own=0;}p.lite=0;const V=decode(g,p.V);
@@ -208,12 +208,13 @@ function pheno(g,s,p){
  p.multi=Math.min(V.multicell,p.euk?0.3+0.7*clamp((p.ls+4.6)/1.2,0,1):0.35); // 세포 하나가 수 µm이므로, 몸이 0.03 mm보다 작으면 세포 여러 개가 일을 나눠 맡을 자리가 없습니다. 가장 작은 동물도 0.05~0.1 mm입니다
  const needM=needMul(p.ls);
  p.mDef=Math.max(0,needM-p.multi)+(p.euk?0:Math.max(0,p.ls+5.7)*0.4)/* 세균은 물질을 확산으로만 나르고 에너지를 겉면에서 만들어, 2 µm보다 커지면 손해입니다(Lane & Martin 2010) */;
- const mu=p.euk&&p.multi>0.42,mob=mu&&p.wP<0.5&&V.motility>0.2;/* 여러 세포로 된 몸, 돌아다니는 동물 */p.neural=Math.min(V.neural,p.multi,clamp(0.25+0.235*(p.ls+3),0,1))*(mu?p.wP<0.5&&(mob||V.habitat<=HIN)?clamp(V.motility*5-0.25,0,1):0:1);/* 식물과 균류에는 신경이 없고, 바닥에 붙어사는 멍게는 어른이 되면 뇌를 잃습니다 */ // 뉴런 수는 몸 크기를 따릅니다: 1 mm 선충 302개, 1 cm 꿀벌 96만, 8 cm 생쥐 7천만, 사람 860억(Herculano-Houzel 2009)
+ const mu=p.euk&&p.multi>0.42,mob=mu&&p.wP<0.5&&V.motility>0.2;/* 여러 세포로 된 몸, 돌아다니는 동물 */p.neural=Math.min(V.neural,p.multi,clamp(0.25+0.235*(p.ls+3),0,1))*(mu?p.wP<0.5&&(mob||V.habitat<=HIN)?clamp(V.motility*5-0.25,0,1):0:0);/* 신경은 여러 세포로 된 몸에만 있습니다. 식물과 균류에는 신경이 없고, 바닥에 붙어사는 멍게는 어른이 되면 뇌를 잃습니다 */ // 뉴런 수는 몸 크기를 따릅니다: 1 mm 선충 302개, 1 cm 꿀벌 96만, 8 cm 생쥐 7천만, 사람 860억(Herculano-Houzel 2009)
  p.thermo=(mob?1:0)*V.thermo*(V.habitat>HIN?clamp((p.ls+2.3)/0.9,0,1):clamp((p.ls+0.9)/0.9,0,1)); // 작은 몸은 겉면이 넓어 열을 금세 잃습니다. 가장 작은 온혈동물은 뭍에서 4 cm, 열을 25배 빨리 빼앗는 물속에서는 50 cm쯤입니다
+ p.brT=mob?Math.exp(clamp(3830*(1/(V.topt+(310-V.topt)*p.thermo)-1/310),-1,4)):1;/* 같은 뇌도 몸이 찰수록 버겁습니다. 찬 몸은 에너지를 천천히 만들기 때문입니다. 척추동물 148종에서 뇌는 몸의 온도가 0°C에서 40°C로 오를 때 약 8배 커지고, 같은 무리 안에서 잰 기울기는 0.47 eV(0.26~0.69)입니다(Gillooly & McCoy 2014; Song 외 2025). 이 기울기가 나오도록 3830 K로 정했습니다. 다른 유전자가 모두 같은 20°C의 변온동물과 온혈동물을 견주면 뇌가 7.7배 차이 나는데, 맞추지 않은 값인데도 같은 논문의 회귀식(약 8배)과 비슷합니다 */
  p.ttol=V.ttol+p.thermo*28+8*p.neural; // 뇌: 그늘·굴을 찾는 행동적 체온 조절
  p.homeo=p.euk?0.12+0.25*p.multi:0.2; // 원핵생물은 극한 환경 내성이 높습니다 // 다세포: 몸속 환경 유지(항상성)
  p.tall=clamp((p.ls+5)/5.5,0,1.25)*Math.pow(p.multi,0.7); // 키: 빛 경쟁
- p.forage=1+0.45*p.neural+0.2*V.sensing+0.5*p.neural*V.social; // 사회적 뇌: 무리 협동·지식 전수는 똑똑할수록 효과가 큽니다 // 뇌·감각: 먹이 찾기
+ p.forage=1+0.25*p.neural+0.2*V.sensing+(mob?0.7*p.neural-0.25:0)*V.social;/* 무리는 서로 배워 먹이를 더 잘 찾지만, 찾은 먹이를 나눠 먹어야 합니다. 영장류에서는 무리가 클수록 더 멀리 다니고 먹는 데 시간을 더 씁니다(Majolo 외 2008) */ // 사회적 뇌: 무리 협동·지식 전수는 똑똑할수록 효과가 큽니다 // 뇌·감각: 먹이 찾기
  p.rm=rpMask(V,mu);p.rb=rpBase(V,mu);p.rs=rpMust(V,mu);let m=V.repro&p.rm|p.rs;if(!(m&63))m|=p.rb;const has=b=>(m>>b)&1;
  p.fis=has(0);p.bud=has(1);p.spore=has(2);p.parth=has(3);p.ext=has(4);p.int=has(5);p.herm=has(6);if(!p.euk)p.parth=p.ext=p.int=p.herm=0; // 유전자를 섞어 난자와 정자를 만드는 감수분열은 진핵세포만의 것입니다. 세균은 유전자를 하나씩 건네받을 뿐입니다(수평 전달)
  const lp=mu&&p.wP>0.5&&V.habitat>HIN,sd=p.spore||p.int&&lp;/* 뭍식물, 홀씨나 씨앗 */p.asex=p.fis||p.bud||p.spore&&!lp||p.parth;p.sex=p.ext||p.int;
@@ -224,7 +225,7 @@ function pheno(g,s,p){
  const aer=V.aerobic_i;p.aerT=aer;p.aer=V.aerobic;
  const skel=p.euk?V.skeleton_i:0/* 세균은 골격을 만들지 못합니다 */;p.skelT=skel;p.skel=V.skeleton;
  const fK=Math.pow(V.size/1e-6,-0.06);
- p.cost=(0.034+0.024*V.armor+[0,0.008,0.024,0.02][skel]+0.028*V.motility+0.02*V.sensing+0.065*Math.pow(p.neural,1.5)+0.2*p.thermo/* 온혈동물은 같은 무게의 변온동물보다 에너지를 몇 배에서 열 배 넘게 씁니다(Nagy 2005) */
+ p.cost=(0.034+0.024*V.armor+[0,0.008,0.024,0.02][skel]+0.028*V.motility+0.02*V.sensing+BRC(p.neural)*p.brT/* 뉴런 하나가 쓰는 에너지는 동물마다 거의 같아서(Herculano-Houzel 2011), 뇌의 유지비는 뉴런의 수를 따릅니다 */+0.2*p.thermo/* 온혈동물은 같은 무게의 변온동물보다 에너지를 몇 배에서 열 배 넘게 씁니다(Nagy 2005) */
   +0.022*V.toxin+0.012*V.camo+0.008*V.social+0.02*V.parental+0.01*V.o2tol+0.014*V.radres+0.008*V.storage
   +0.012*p.multi+0.016*(V.ttol/60)+0.026*V.growth+0.008*V.dispersal+0.004*V.oxygenic+(aer===1?0.006:0)+(p.euk?0.014:0)
   +0.045*(1-(p.wP*p.wP+p.wC*p.wC+p.wH*p.wH))/* 여러 영양 방식을 함께 유지하는 비용 */+0.004*popc(p.euk?m:m&7)+(p.sex?0.012:0)+(p.int?lp?0.004:0.01:0)+0.5*p.mDef+0.006)*fK;
@@ -248,11 +249,11 @@ function pheno(g,s,p){
  p.offFrac=0.4+0.15*V.parental;
  p.pred=p.wH*V.aggress;
  const gait=!mob||V.symmetry_i===2?1:1-(V.habitat>HIN?V.symmetry_i?0.5:0.65:V.symmetry_i?0.45:0.6)*clamp((p.ls+4)/2,0.2,1),mv=V.motility*gait;/* 앞뒤가 있고 좌우가 같은 몸은 곧장 나아가다가 옆면으로 물을 밀어 재빨리 방향을 바꿉니다. 물의 끈기가 지배하는 1 mm 아래에서는 빙글빙글 돌며 헤엄쳐도 되지만, 관성이 지배하는 1 cm 위에서는 차이가 큽니다. 그래서 지구의 큰 동물은 거의 모두 좌우 대칭이고, 해파리나 성게처럼 사방이 같은 동물은 느리게 삽니다(Finnerty 외 2004; Holló & Novák 2012). 다른 모양의 몸도 막지는 않습니다. 느린 만큼 불리할 뿐이고, 살아남을지는 자연선택이 정합니다 */p.forage*=0.7+0.3*gait;
- p.atk=p.pred*(0.45+0.6*mv+0.45*V.sensing+0.8*p.neural)*(1+0.3*p.multi)*(p.euk?1:0.35)*(skel===3?1+0.2*clamp((p.ls+2.5)/1.5,0,1):1); // 통째로 삼키는 포식(식세포 작용)은 진핵세포의 능력
+ p.atk=p.pred*((mob?0.65:0.45)+0.6*mv+0.45*V.sensing+0.3*p.neural/* 쫓는 쪽과 달아나는 쪽은 똑같이 머리를 씁니다. 물고기에서는 먹히는 쪽의 뇌가 오히려 조금 더 큽니다(Kondoh 2010) */)*(1+0.3*p.multi)*(p.euk?1:0.35)*(skel===3?1+0.2*clamp((p.ls+2.5)/1.5,0,1):1); // 통째로 삼키는 포식(식세포 작용)은 진핵세포의 능력
  p.def=0.5*V.armor+(skel===2?0.25*clamp(1-(p.ls+2)/2.5,0.4,1):skel===3?0.35*mv*clamp((p.ls+2.5)/1.5,0,1):0)/* 껍데기는 작은 몸을 잘 지킵니다. 몸이 커지면 안쪽 뼈대가 유리합니다. 뼈는 큰 근육이 붙는 지렛대라 빨리 헤엄치고 달려서 달아납니다 */+0.6*V.toxin+0.45*V.camo*clamp((p.ls+4.3)/1.3,0,1)/* 위장은 눈으로 사냥하는 상대에게만 통합니다 */+0.35*mv*V.sensing+0.25*V.social*clamp((p.multi-0.2)/0.4,0,1)+0.15*p.dorm+0.3*p.neural;
  p.move=0.02+0.28*mv;
  p.detr=p.wH*(1-0.7*V.aggress)*(mu&&!mob&&p.wP<0.5&&V.symmetry_i===1?1.08:1);/* 붙어사는 동물은 사방에서 오는 먹이를 받는 방사 대칭이 조금 유리합니다 */
- p.disease=p.sex?0.2:1;
+ p.disease=(p.sex?0.2:1)*(1+(mob?V.social:0));/* 무리가 클수록 기생충에 걸린 비율이 높습니다(Patterson & Ruckstuhl 2013) */
  p.mito=p.euk&&p.aerT>0?1.35:1;
  // 새 형질: 질소 고정·순환계·건조 내성·수평 유전자 전달·계절 이동
  p.nfixG=V.nfix*(p.wP+p.wC)*(p.euk?V.symbio:1);/* 질소를 고정하는 효소는 세균에게만 있어서, 식물은 뿌리혹세균 같은 공생으로만 얻습니다 */ // 스스로 양분을 만드는 생산자만 질소가 성장의 걸림돌입니다
@@ -261,7 +262,7 @@ function pheno(g,s,p){
  p.hgtP=V.hgt*(p.euk?0.15:1);p.sigma=Math.min(0.6,p.sigma*(1+0.6*p.hgtP));
  p.migr=V.migrate*V.motility*clamp((p.ls+3)/2,0,1);
  p.cost+=(0.02*V.nfix/* N₂ 하나에 ATP 16개 */+0.016*V.vasc*p.multi+0.01*V.dryTol+0.006*V.hgt+0.012*V.migrate)*fK;
- p.costM=p.cost;
+ p.costM=p.cost;p.brC0=mob?p.cost/fK-BRC(p.neural)*p.brT:0;
  if(p.multi>0.42&&p.ls>-4&&p.wP<0.5)p.cost*=Math.pow(10,(-0.2*3*(1-Math.exp(-(p.ls+4)/3))-0.1*Math.max(0,p.ls+1))*clamp(V.motility/0.3,0,1)); // 돌아다니는 동물은 몸이 커질수록 같은 무게를 지탱하는 데 드는 먹이가 줄어듭니다(클라이버 1932). 그래서 드문 먹이로도 큰 무리를 이루고, 시간이 갈수록 큰 동물이 늘어납니다(코프의 규칙: Heim 외 2015)
  p.costM*=aer===0?0.65:aer===1?0.85:1;p.cost*=aer===0?0.65:aer===1?0.85:1; // 산소 없이 사는 세포는 느리게 살아 유지비도 적습니다(Tijhuis 외 1993)
  pack(p,V); // 미토콘드리아: 진핵세포의 산소 호흡 효율
@@ -699,7 +700,7 @@ function passHunt(s,A,N,o2a,fwM){for(let i=0;i<eU;i++)eA[eI[i]]=-1;eU=0;const r=
  for(let i=0;i<n;i++){const a=A[i],p=a.ph,k=i*4;hB[i]=a.B;hX[k]=p.ls;hX[k+1]=p.def;hX[k+2]=p.thermo;hX[k+3]=Sp[hS[i]].n;hF[i]=(p.wP>0.5?1:0)|(p.multi>0.42&&p.V.motility<0.2?2:0);} // 먹이를 고를 때 읽는 값: 몸길이, 방어력, 온혈, 종의 수, 식물인가(1), 붙박이인가(2)
  for(let i=0;i<n;i++){const a=A[i],p=a.ph,Q=p.q;if(Q[48]<0.08||a.B<0.1)continue;
   let need=Math.min(a.B*8*(1-0.3*Math.min(1,Q[8]))*(Q[73]+0.02),Q[43]-a.B)*Math.min(1,a.via*1.2);/* 먹을 수 있는 양의 한계는 유지비의 몇 배로 정해집니다. 큰 동물은 하루에 먹는 비율이 작지만, 한 단계는 백만 년이라 코끼리도 수만 세대를 삽니다. 그래서 불어나는 빠르기는 몸 크기로 줄이지 않고, 적은 먹이로 버티는 힘만 몸 크기를 따릅니다. 무척추동물은 약 8배이고, 대사가 빠른 온혈동물은 배수가 더 작습니다(Yodzis & Innes 1992; Brose 외 2006). 그래도 먹는 양 자체는 훨씬 많아서, 먹이가 넉넉하면 같은 무게의 변온동물보다 빨리 불어납니다(Fenchel 1974) */if(need<0.05)continue;
-  const x0=a.c%W,y0=(a.c-x0)/W,packs=p.V.social>0.4?0.6*p.V.social:0,chew0=p.multi>0.4&&p.ls>-3.2,yf=YF[p.aerT],roam=Q[58]>0.3||oc[a.c]===1,cw=p.thermo>0.1?p.thermo*clamp((303-CT[a.c])/25,0,1.2):0,fg=Math.min(1.4,p.forage)*(1+0.5*cw),atk=p.atk*(1+packs)*(1+0.4*cw),cv=chew0?0.9*clamp((p.V.aggress-0.6)/0.3,0,1):0;/* 변온동물은 추울수록 근육이 느려지지만 온혈동물은 그대로라, 물과 공기가 찰수록 더 오래 뒤쫓고 더 잘 달아납니다. 물범, 돌고래, 펭귄이 찬 바다에 많은 까닭입니다(Bennett & Ruben 1979; Grady 외 2019) *//* 고기를 찢는 이빨과 짧은 창자로는 풀을 거의 먹지 못하고, 풀을 가는 이빨과 긴 창자로는 사냥을 잘하지 못합니다 */
+  const x0=a.c%W,y0=(a.c-x0)/W,packs=p.V.social>0.4?0.6*p.V.social:0,chew0=p.multi>0.4&&p.ls>-3.2,yf=YF[p.aerT],roam=Q[58]>0.3||oc[a.c]===1,cw=p.thermo>0.1?p.thermo*clamp((303-CT[a.c])/25,0,1.2):0,fg=p.forage*(1+0.5*cw),atk=p.atk*(1+packs)*(1+0.4*cw),cv=chew0?0.9*clamp((p.V.aggress-0.6)/0.3,0,1):0;/* 변온동물은 추울수록 근육이 느려지지만 온혈동물은 그대로라, 물과 공기가 찰수록 더 오래 뒤쫓고 더 잘 달아납니다. 물범, 돌고래, 펭귄이 찬 바다에 많은 까닭입니다(Bennett & Ruben 1979; Grady 외 2019) *//* 고기를 찢는 이빨과 짧은 창자로는 풀을 거의 먹지 못하고, 풀을 가는 이빨과 긴 창자로는 사냥을 잘하지 못합니다 */
   const bg=p.multi>0.42&&p.wP<0.5&&Q[58]>0.3?clamp((p.ls+3)/1.5,0,3):0,R=1+Math.floor(bg),xs=xScale(H)[y0],Rx=Math.round(R*xs),nt=PRF*(1+bg)*xs;/* 몸이 큰 동물일수록 넓은 곳을 빨리 훑습니다. 훑는 부피는 몸무게에 거의 비례해 늘지만 필요한 먹이는 몸무게의 0.75제곱으로만 늘어(Pawar 외 2012), 드문 먹이로도 살 수 있습니다 */
   for(let t=0,u=0;t<nt&&need>0.03&&u<3*nt;t++,u++){let c=a.c;if(roam&&u>0){const y=y0+Math.floor(r()*(2*R+1))-R;if(y<0||y>=H)continue;c=y*W+(x0+Math.floor(r()*(2*Rx+1))-Rx+W)%W;if(oc[c]!==oc[a.c])continue;}
    const m=cs[c+1]-cs[c];if(m<1)continue;const bi=cl[cs[c]+Math.floor(r()*m)];if(bi===i||hB[bi]<0.1)continue;
@@ -754,6 +755,11 @@ E.grantCx=grantCx;
 const winT=(s,tk)=>tk<1?Math.floor(s.years/1e6):s.t; // 드문 혁신은 백만 년마다 한 번만 시험합니다
 /* 위도마다 한 칸의 동서 폭이 다릅니다. 같은 거리를 가려면 극지방에서는 더 많은 칸을 건너야 합니다 */
 let xsc=null;const xScale=H=>{if(!xsc||xsc.length!==H){xsc=new Float64Array(H);for(let y=0;y<H;y++)xsc[y]=1/Math.max(0.2,Math.cos(((y+0.5)/H-0.5)*Math.PI));}return xsc;};
+/* 뇌의 크기: 뇌가 커지면 먹이를 더 잘 찾지만, 뇌를 먹여 살릴 에너지도 더 듭니다. 한 집단이 백만 년에 거치는 수만 세대 동안, 뇌는 더 얻는 먹이와 더 드는 에너지가 비기는 크기로 다가갑니다. 사람의 조상은 약 300만 년 만에 뇌가 세 배로 커졌습니다.
+ 그래서 몸이 따뜻하고 에너지를 많이 쓰는 온혈동물은 큰 뇌를 먹여 살릴 수 있고, 무리를 지어 서로 배우는 동물일수록 뇌가 큽니다(사회적 뇌: Pérez-Barbería 외 2007). 척추동물 대부분은 뇌에 에너지의 2~8%를 쓰고(Mink 외 1981), 사람은 20%를 씁니다 */
+const BRC=n=>0.0885*Math.pow(n,3.2);
+function brainStar(p){const V=p.V,a=0.25+0.7*V.social,b=1+0.2*V.sensing-0.25*V.social;let lo=0.01,hi=1;for(let i=0;i<12;i++){const n=(lo+hi)/2,e=BRC(n)*p.brT;if(a/(b+a*n)>3.2*e/(n*(p.brC0+e)))lo=n;else hi=n;}return lo;}
+E.brainStar=p=>p.brC0>0?Math.min(brainStar(p),p.multi,clamp(0.25+0.235*(p.ls+3),0,1)):0;
 function birth(s,A,a,p,r,tk,pEuk,born){const g=breed(s,A,a,p,r);if(!g){a.B*=1-1*p.offFrac;return;}/* 수정에 실패해도 홀씨와 정자를 만드는 데 든 양분은 사라집니다 */const V=p.V,W=s.W,H=s.H;let pc=-1;
  /* 물을 쪼개는 광합성에는 서로 다른 두 광계와 망간 촉매가 모두 있어야 합니다. 비산소 광합성 세균에서 드문 혁신이 차례로 NOX번 쌓여야 나타나고(지구에서는 약 10억 년), 그 뒤로는 자손과 유전자 전달로만 퍼집니다(Fischer 외 2016) */
  if(!V.oxygenic_i){if(p.wP>0.4&&!s.ms.oxy){if(s._oxt!==winT(s,tk)&&(s.oxp||0)<NOX){s._oxt=winT(s,tk);if(r()<CXS*Math.max(1,tk)*s.cfg.evo*pace(s,2))s.oxp=(s.oxp||0)+1;}if(s.oxp>=NOX&&r()<0.1*MT)g[GI.oxygenic]=1;else if(!(s.oxp>=NOX))g[GI.oxygenic]=0;}else if(!(s.oxp>=NOX))g[GI.oxygenic]=0;}
@@ -770,6 +776,9 @@ function birth(s,A,a,p,r,tk,pEuk,born){const g=breed(s,A,a,p,r);if(!g){a.B*=1-1*
   if(hit){plastid(g,hit.g);if(!s.plast){s.plast=s.years;logEv(s,'ms','엽록체의 탄생 — 진핵세포가 삼킨 남세균을 소화하지 않고 몸 안에 살려 두었습니다. 조류와 육상 식물이 이 공생에서 갈라져 나옵니다','plastid');}}}
  if(p.euk&&p.multi>0.42){{const m=toReal(GI.repro,g[GI.repro])&p.rm|p.rs;g[GI.repro]=(m&63?m:m|p.rb)/255;if((p.wP>0.5||V.motility<(V.habitat>HIN?0.2:0.1))&&g[GI.neural]>0.05)g[GI.neural]*=1-0.1*Math.min(1,MT);if(p.wP<0.5&&V.habitat>HIN)g[GI.motility]=V.motility<0.2?Math.min(g[GI.motility],0.19):Math.max(g[GI.motility],0.2);}/* 쓰지 않는 유전자는 돌연변이로 망가져 사라집니다. 뭍에서 세포벽을 두르고 균사로 자라는 균류가 동물로, 걷는 동물이 균류로 바뀐 일은 없습니다 */
   const sg=p.sigma*Math.sqrt(MT);g[GI.size]=clamp(g[GI.size]+gauss(r)*sg*3,0,1);g[GI.multicell]=clamp(g[GI.multicell]+gauss(r)*sg*2,0,1);
+  if(p.wP<0.5&&V.motility>0.2){const top=Math.min(p.multi,clamp(0.25+0.235*(p.ls+3),0,1)),n0=Math.min(a.g[GI.neural],top),se=a.sel>=0?s.sel[a.sel]:null,k=Math.min(1,MT);
+   g[GI.neural]=clamp(n0+0.5*k*((se&&se.on&&se.gi===GI.neural?se.dir>0?top:0/* 사람이 골라 기르면 에너지의 한계를 넘어서도 커집니다 */:Math.min(top,brainStar(p)))-n0)+gauss(r)*0.07*Math.sqrt(k)/* 같은 몸무게에서도 뇌의 크기는 종마다 조금씩 다릅니다 */,0,Math.min(1,top+0.05));
+   for(const i of [GI.social,GI.parental])g[i]=clamp(g[i]+gauss(r)*sg*3,0,1);} // 무리 짓기와 새끼 돌보기 같은 행동은 몸의 생김새보다 빨리 변합니다(Blomberg 외 2003)
   /* 정화 선택: 점 하나는 수많은 개체의 집단이라, 몸을 떠받치는 조직을 잃는 해로운 돌연변이는 집단에 퍼지기 전에 사라집니다(Kimura 1962). 그래서 새끼 집단이 부모보다 덜 갖춰지면 부모의 값을 지킵니다 */
   {const df=()=>needMul(toLs(g))-g[GI.multicell],d0=Math.max(0,p.mDef)+0.01;if(df()>d0){g[GI.multicell]=Math.max(g[GI.multicell],a.g[GI.multicell]);if(df()>d0)g[GI.size]=Math.min(g[GI.size],a.g[GI.size]);}}} // 몸 크기와 조직의 수는 조절 유전자 수백 개가 조금씩 바꾸는 형질이라, 몸의 설계도가 갖춰진 뒤에는 빨리 변합니다. 육상 식물은 4500만 년 만에 몇 cm에서 8 m로 자랐고(Stein 외 2007), 포유류는 2500만 년 만에 몸무게가 천 배로 늘었습니다(Smith 외 2010; Evans 외 2012)
  /* 캄브리아 폭발: 동물의 설계도가 갖춰지고 얼마 안 되는 사이에 뼈·껍데기·물주머니 같은 골격과 순환계의 거의 모든 형태가 나왔고(Thomas 외 2000), 그 뒤로는 발생 과정이 굳어 드물게만 바뀌었습니다 */

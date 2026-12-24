@@ -271,6 +271,7 @@ function geneEff(g,i,ctx){const ge=G[i];const g1=E.normShare(new Float32Array(g)
  // 다른 형질 때문에 효과가 막힌 경우(모형의 조건을 그대로 알려 줍니다)
  let lim=null;const V=p1.V,k=ge.k;
  if(k==='neural'&&V.neural>p1.neural+0.01){const cs=0.25+0.235*(p1.ls+3);lim=`지금은 신경 ${Math.round(V.neural*100)}% 중 ${Math.round(p1.neural*100)}%만 쓰입니다(쓰이는 만큼만 유지비가 듦). `+(cs<=p1.multi?'뉴런의 수는 몸 크기를 따르므로 몸이 더 커야 합니다(85%를 다 쓰려면 약 36 cm).':`신경은 다세포성만큼만 작동하므로 다세포성${p1.euk?'이':'과 진핵형 세포가'} 먼저 필요합니다.`);}
+ if((k==='neural'||k==='social'||k==='thermo')&&!lim&&p1.brC0>0&&p1.neural>0.02){const b=E.brainStar(p1);if(Math.abs(b-p1.neural)>0.08)lim=`이 몸이 먹여 살릴 수 있는 뇌는 약 ${Math.round(b*100)}%입니다. 세대가 지나면 신경 복잡도가 그 근처로 ${b<p1.neural?'줄어듭니다. 사회성이나 항온성이 높으면 더 큰 뇌를 유지합니다':'늘어납니다'}.`;}
  if(k==='multicell'&&!p1.euk&&V.multicell>0.35)lim='원핵형 세포는 다세포성이 35%까지만 작동합니다. 진핵형 세포가 필요합니다.';
  if(k==='thermo'&&V.thermo>p1.thermo+0.01)lim=`체온 조절은 몸이 클수록 잘 됩니다 — 지금 몸 크기로는 ${Math.round(p1.thermo/Math.max(1e-6,V.thermo)*100)}%만 작동합니다(뭍에서는 약 4 cm, 물속에서는 약 1 m부터 완전히 작동).`;
  if(k==='aggress'&&p1.wH<0.05)lim='섭취 비중이 거의 없어 포식성이 쓰이지 않습니다.';
@@ -1333,7 +1334,7 @@ function roadmap(){const A=S.agents,n=Math.max(1,A.length),th=Math.max(3,n*0.01)
   ['lanim','뭍의 동물',la?Math.min(1,0.9+0.1*la/5):0.65*legs+(lp?0.25:0),`몸의 설계도 다음 단계입니다. 공기로 숨 쉬는 기관, 마르지 않는 살갗, 몸무게를 받치는 다리가 갖춰져야 물가를 떠납니다(지금 ${pc(legs)}). 뭍에 먹을 식물이 있어야 자리 잡습니다.`,'지구에서는 약 4억 2천만 년 전 노래기 같은 절지동물이 먼저 자리 잡았습니다.'],
   ['big','몸길이 1 m',mx.big,'몸 크기 유전자가 커지고 다세포·골격이 받쳐 줘야 합니다.'+o2w,'큰 몸은 산소를 몸속 깊이 보내야 해서 산소 농도에 크게 좌우됩니다.'],
   ['endo','항온 동물',warm<1?0.85*warm:Math.max(0.85,mx.endo),`털이나 깃털, 네 칸 심장, 콧속의 열 교환 구조가 갖춰져야 합니다(지금 ${pc(warm)}). 몸이 뭍에서는 약 4 cm, 물속에서는 약 1 m를 넘어야 열을 지킬 수 있습니다. 에너지가 몇 배로 들지만, 추울수록 사냥과 도망에서 앞서 유리해집니다.`,'추운 곳과 밤에도 활동할 수 있게 됩니다. 지구에서는 약 2억 3천만 년 전에 나왔습니다.'],
-  ['smart','지적 생명체',mx.smart,'신경 복잡도가 0.85 이상인 개체군이 3개 이상 있어야 합니다. 뉴런의 수는 몸 크기를 따르므로 몸이 약 36 cm는 되어야 합니다. 신경은 유지비가 커서 먹이를 잘 찾아야 이득입니다.','뇌는 몸무게의 2%로 에너지의 20%를 씁니다.'],
+  ['smart','지적 생명체',mx.smart,'신경 복잡도가 0.85 이상인 개체군이 3개 이상 있어야 합니다. 뉴런의 수는 몸 크기를 따르므로 몸이 약 36 cm는 되어야 합니다. 뇌는 에너지를 많이 쓰므로, 몸이 따뜻하고 무리를 지어 서로 배우는 동물이라야 이만한 뇌를 먹여 살립니다.','뇌는 몸무게의 2%로 에너지의 20%를 씁니다.'],
   ['civ','문명',S.civ||S.civHist&&S.civHist.length?1:mx.civ,`지적 생명체가 사회성 ${E.CIV_REQ.social} 이상을 갖추면 문명이 생깁니다. 불을 쓰려면 육지에 살고 산소가 100 mbar 이상이어야 합니다.`,'협동과 언어가 지식을 쌓게 합니다.']];}
 // 이룬 때를 돌려줍니다(아직이면 null)
 function msDone(k){if(S.ms[k])return S.ms[k];if(k==='tip_goe'&&S.tip.goe.done)return {y:S.tip.goe.y};if(k==='plastid'&&S.plast!=null)return {y:S.plast};if(k==='civ'&&(S.civ||S.civHist&&S.civHist.length))return {y:S.civ?S.civ.born:S.civHist[0].born};return null;}
