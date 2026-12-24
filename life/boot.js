@@ -12,7 +12,7 @@
   <p class="hmNote">${t.note}<br><span>${t.lang}</span></p></div></div>`;
   home.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;try{localStorage.setItem('evo-lang',lang);}catch(e){}render();});
   const sb=document.getElementById('hmSnd');if(sb)sb.onclick=()=>{SND.set('on',!SND.pref.on);sb.textContent=SND.pref.on?'🔊':'🔇';sb.setAttribute('aria-pressed',SND.pref.on);};document.getElementById('hmYes').onclick=()=>start(true);document.getElementById('hmNo').onclick=()=>start(false);
-  document.documentElement.lang=lang;document.title=t.title;drawBg();}
+  document.documentElement.lang=lang;document.title=t.title;drawBg();if(document.readyState==='complete')early();else window.addEventListener('load',early,{once:true});}
  // 배경: 별빛 아래 자라는 세포들(장식)
  // 사이트에서는 슈퍼 홈의 자라나는 계통수(../home/art.js)를 크게 그린다. 글이 놓이는 가운데는 어둡게 눌러 준다
  let artT=0,artSize=null;function drawTree(cv){const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -39,11 +39,16 @@
  function tr(root){if(!Object.keys(SHELL_EN).length)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const ns=[];let n;while((n=w.nextNode()))ns.push(n);
   for(const t of ns){const v=t.nodeValue,k=v.trim();if(k&&SHELL_EN[k]!=null)t.nodeValue=v.replace(k,SHELL_EN[k]);}
   root.querySelectorAll('[title],[placeholder],[aria-label]').forEach(el=>{for(const a of ['title','placeholder','aria-label']){const v=el.getAttribute(a);if(v&&SHELL_EN[v.trim()]!=null)el.setAttribute(a,SHELL_EN[v.trim()]);}});}
- function load(src,cb){const emb=document.getElementById('src-'+src);const s=document.createElement('script');if(emb){s.textContent=emb.textContent;document.body.appendChild(s);cb();}else{s.src=src+'?v=20261224m';s.onload=cb;s.onerror=()=>{home.querySelector('.hmQ').textContent='Load error: '+src;};document.body.appendChild(s);}}
- function start(tour){const en=lang==='en';window.EVO_LANG=lang;window.EVO_TOUR=tour;const b=home.querySelector('.hmBtns');if(b)b.innerHTML=`<span class="hmLoad">${TX[lang].load}</span>`;
+ const VER='20261224n',FILES=en=>['phys.js','civ.js','gl.js','creature.js'].concat(['engine','draw','ui'].map(f=>f+(en?'.en':'')+'.js'),['tailor.js','favs.js','feedback.js','info.js']);
+ // 미리 받기: 첫 화면을 읽는 동안 나머지 파일을 한꺼번에 받아 둔다. 시작을 누르면 받아 둔 파일을 차례로 실행만 하면 된다(데이터 절약 모드에서는 시작을 누른 뒤에 받는다)
+ const got=new Set();function preload(){for(const f of FILES(lang==='en')){if(got.has(f)||document.getElementById('src-'+f))continue;got.add(f);const l=document.createElement('link');l.rel='preload';l.as='script';l.href=f+'?v='+VER;document.head.appendChild(l);}}
+ let preT=0;const early=()=>{const c=navigator.connection;if(c&&c.saveData)return;clearTimeout(preT);preT=setTimeout(preload,350);};
+ function load(src,cb){const emb=document.getElementById('src-'+src);const s=document.createElement('script');if(emb){s.textContent=emb.textContent;document.body.appendChild(s);cb();}else{s.src=src+'?v='+VER;s.onload=cb;s.onerror=()=>{home.querySelector('.hmQ').textContent='Load error: '+src;};document.body.appendChild(s);}}
+ function start(tour){const en=lang==='en';clearTimeout(preT);preload();window.EVO_LANG=lang;window.EVO_TOUR=tour;const b=home.querySelector('.hmBtns');if(b)b.innerHTML=`<span class="hmLoad">${TX[lang].load}</span>`;
   if(en){tr(document.getElementById('app'));document.title='Evolution of Life Simulation';document.documentElement.lang='en';const ax=document.querySelector('.apx');if(ax){ax.textContent='Pause at ';if(ax.nextSibling)ax.nextSibling.nodeValue='key moments';}}
-  const files=['phys.js','civ.js','gl.js','creature.js'].concat(['engine','draw','ui'].map(f=>f+(en?'.en':'')+'.js'),['tailor.js','favs.js','feedback.js','info.js']);let i=0;
-  const next=()=>{if(i>=files.length){cancelAnimationFrame(raf);home.classList.add('out');setTimeout(()=>{home.hidden=true;},350);return;}load(files[i++],next);};
+  // 정보 창(info.js)은 화면이 뜬 다음에 실행한다. 큰 글 묶음이라 기다릴 까닭이 없다
+  const files=FILES(en),late=files.pop();let i=0;
+  const next=()=>{if(i>=files.length){cancelAnimationFrame(raf);home.classList.add('out');setTimeout(()=>{home.hidden=true;load(late,()=>{});},350);return;}load(files[i++],next);};
   setTimeout(next,30);}
  render();
 })();

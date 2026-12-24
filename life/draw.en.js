@@ -75,7 +75,7 @@ D.fields=function(s){const X=prep(s),N=s.W*s.H,C=s.cell,W=s.W,H=s.H;if(!_F||_F.n
  // 바다 칸의 건조도는 이웃한 뭍에서 가져온다(해안이 축축하게만 보이지 않도록)
  for(let c=0;c<N;c++)F.dryN[c]=C.ocean[c]?-1:C.arid[c];for(let k=0;k<3;k++)for(let c=0;c<N;c++){if(F.dryN[c]>=0)continue;const y=Math.floor(c/W),x=c%W;let a=0,n=0;for(const q of [y*W+(x+1)%W,y*W+(x+W-1)%W,y>0?c-W:c,y<H-1?c+W:c])if(F.dryN[q]>=0){a+=F.dryN[q];n++;}if(n)F.dryN[c]=a/n;}for(let c=0;c<N;c++)if(F.dryN[c]<0)F.dryN[c]=0.35;
  // 산소가 쌓이면 땅의 철이 녹슬어 붉어지고, 산소가 없던 바다는 떠 있는 철 알갱이 때문에 초록빛을 띤다
- const lo=Math.log10(Math.max(1e-9,s.atm.O2)),ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};F.ox=s.oceanFrac<0.1&&s.P<0.2?1:ss(-5.3,-2.7,lo);F.gre=(1-ss(-5.5,-3.4,lo))*clamp((s.fe==null?50:s.fe)/50,0,1)*0.75;return F;};
+ const lo=Math.log10(Math.max(1e-9,s.atm.O2)),ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};F.ox=s.P<0.05||s.oceanFrac<0.1&&s.P<0.2?1:ss(-5.3,-2.7,lo);F.gre=(1-ss(-5.5,-3.4,lo))*clamp((s.fe==null?50:s.fe)/50,0,1)*0.75;return F;};
 /* 대기의 모습: 산란하는 양(d), 색(c), 유기물 안개(hz), 구름양과 색, 별빛의 색 */
 D.air=function(s){const P=Math.max(0,s.P),A=s.atm,Ts=s.clim.Ts,lin=c=>c.map(v=>Math.pow(clamp(v/255,0,1),2)),bb=lin(D.bbRGB(s.star.T)),g=Math.max(bb[0],bb[1],bb[2]);const sun=bb.map(v=>1+(v/g-1)*0.62);
  const co=clamp(A.CO2/Math.max(1e-6,P),0,1),thick=clamp(Math.log10(P+1e-4)/2,0,1),dry=s.oceanFrac<0.05,venus=P>8&&Ts>430,steam=s.evap||Ts>345&&s.oceanFrac>0.05;

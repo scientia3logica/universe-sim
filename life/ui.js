@@ -73,7 +73,7 @@ const SIM_P=[
  {k:'events',n:'자연 사건 빈도',min:0,max:3,d:'화산 대분화·감마선 폭발·빙하기·전염병 등 자연 사건의 빈도 배율(0이면 끔)',f:v=>fx(v,2)+'×'},
  {k:'evo',n:'진화 속도 배율',min:0.2,max:5,log:1,d:'돌연변이 크기·빈도에 곱하는 값',f:v=>fx(v,2)+'×'},
  {k:'spec',n:'새 종으로 보는 유전 거리',min:0.05,max:0.3,d:'작을수록 종이 잘게 나뉩니다',f:v=>fx(v,3)},
- {k:'autoSeed',n:'번성 가능한 시드 자동 찾기',tog:1,d:'시작하기 전에 시드 8개로 처음 1억~1.5억 년을 미리 돌려 보고, 첫 생명이 가장 번성한 시드로 시작합니다. 모두 실패하면 이유와 함께 경고합니다. 끄면 아래 시드를 그대로 씁니다.'},
+ {k:'autoSeed',n:'번성 가능한 시드 자동 찾기',tog:1,d:'시작하기 전에 처음 1억~1.5억 년을 미리 돌려 보고, 첫 생명이 자리를 잡는 시드로 시작합니다. 시드는 8개까지 시험하고, 모두 실패하면 이유와 함께 경고합니다. 끄면 아래 시드를 그대로 씁니다.'},
  {k:'seed',n:'무작위 시드',num:1,d:'같은 시드와 설정이면 같은 지형과 같은 역사가 재현됩니다'},
 ];
 const STAR_PRE=[['태양형 G2V',{mass:1,age0:0.6,metal:0}],['주황 왜성 K',{mass:0.75,age0:1,metal:0}],['적색 왜성 M',{mass:0.15,age0:1,metal:0}],['초저온 왜성(트라피스트-1형)',{mass:0.09,age0:2,metal:0.04}],['황백색 F형',{mass:1.3,age0:0.5,metal:0}],['백색 A형',{mass:2,age0:0.1,metal:0}],['청백색 B형',{mass:4,age0:0.02,metal:0}]];
@@ -422,7 +422,7 @@ function stars(ctx,W,H,seed){let r=seed*99991;const rn=()=>{r=(r*16807)%21474836
 /* ---------- 구체 렌더링 ----------
    그래픽 칩(gl.js)이 있으면 그쪽에서 그리고, 없거나 멈추면 아래의 drawGlobe로 그립니다 */
 let GLR=null,glOff=!window.EVO_GL,glOwner=null;
-function glr(){if(GLR&&!GLR.lost)return GLR;if(glOff)return null;const c=document.createElement('canvas');GLR=window.EVO_GL.make(c,{onlost(){glOff=true;glOwner=null;bgKey='';lastTexT=-1;if(mapBg===c)mapBg=mkBg(c);}});if(!GLR)glOff=true;return GLR;}
+function glr(){if(GLR&&!GLR.lost)return GLR;if(glOff)return null;const c=document.createElement('canvas');GLR=window.EVO_GL.make(c,{onlost(){glOff=true;glOwner=null;bgKey='';lastTexT=-1;if(mapBg===c)mapBg=mkBg(c);}});if(GLR&&GLR.soft&&!window.EVO_SOFTGL)GLR=null;/* 그래픽 칩 없이 흉내만 내는 기기에서는 2D 방식이 더 빠릅니다 */if(!GLR)glOff=true;return GLR;}
 let gCache=null;
 function drawGlobe(ctx,td,cx,cy,R,rot,tiltDeg,s,lock,q,reuse){
  const d=DPR();const Rp=Math.max(10,Math.min(360,Math.round(R*d*(q||1))));const size=Rp*2;
@@ -486,15 +486,17 @@ function startSim(skipSearch){
 $('bSetup').onclick=()=>{running=false;updPlay();$('sim').hidden=true;$('setup').hidden=false;goStep(step);};
 $('bRestart').onclick=()=>{cfg.sim.seed=(cfg.sim.seed+1)%1e7;running=false;startSim();if(!cfg.sim.autoSeed)toast({kind:'ms',text:'같은 조건, 새 무작위 시드('+cfg.sim.seed+')로 다시 시작',y:0});};
 function seedSearch(){
- const base=cfg.sim.seed,N=8,T=E.seedTicks(cfg.sim.tick),res=[];let i=0;
+ const base=cfg.sim.seed,N=8,GOOD=100,T=E.seedTicks(cfg.sim.tick),res=[];let i=0,s=null,sd=0; // 개체군이 GOOD개 넘게 늘면 자리를 잡은 것으로 보고 더 찾지 않습니다
  const c={star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome};
- openSheet(`<div class="dectag">시드 찾기</div><h2 class="np">번성할 수 있는 시드를 찾는 중</h2><p class="sdesc" id="ssTxt">시드마다 처음 ${E.fmtYears(T*cfg.sim.tick)}을 미리 돌려 첫 생명이 살아남는지 시험합니다.</p><div class="bar" style="height:9px"><b id="ssBar" style="width:0%;background:var(--acc)"></b></div><div class="sslist" id="ssList"></div>`,null,true);
- const next=()=>{if(i>=N){done();return;}const sd=(base+i*7919)%1e7;let r;try{r=E.trySeed(c,sd,T);}catch(e){r={seed:sd,n:0,sp:0,dead:String(e)};}res.push(r);i++;
-  const b=$('ssBar');if(b)b.style.width=(i/N*100)+'%';const l=$('ssList');if(l)l.innerHTML=res.map(x=>`<span class="${x.n>=12?'ok':x.n>0?'warn':'bad'}">시드 ${x.seed} · ${x.n?'개체군 '+x.n:'멸종'}</span>`).join('');
-  setTimeout(next,0);};
+ openSheet(`<div class="dectag">시드 찾기</div><h2 class="np">번성할 수 있는 시드를 찾는 중</h2><p class="sdesc" id="ssTxt">시드마다 처음 ${E.fmtYears(T*cfg.sim.tick)}을 미리 돌려 첫 생명이 자리를 잡는지 시험합니다. 자리를 잡으면 바로 시작합니다.</p><div class="bar" style="height:9px"><b id="ssBar" style="width:0%;background:var(--acc)"></b></div><div class="sslist" id="ssList"></div>`,null,true);
+ const put=r=>{res.push(r);i++;s=null;const l=$('ssList');if(l)l.innerHTML=res.map(x=>`<span class="${x.n>=12?'ok':x.n>0?'warn':'bad'}">시드 ${x.seed} · ${x.n?'개체군 '+x.n:'멸종'}</span>`).join('');};
+ // 화면이 멈추지 않도록 조금씩 나누어 돌립니다
+ const next=()=>{const t0=performance.now();do{if(!s){if(i>=N||res.length&&res[res.length-1].n>=GOOD){done();return;}sd=(base+i*7919)%1e7;try{s=E.init(Object.assign({},c,{sim:Object.assign({},c.sim,{seed:sd})}));s.noInteract=true;}catch(e){put({seed:sd,n:0,sp:0,dead:String(e)});continue;}}
+   E.step(s);s.pending=null;if(s.over||s.t>=T)put({seed:sd,n:s.agents.length,sp:s.alive.length,dead:s.over?s.over.text:null});}while(performance.now()-t0<24);
+  const b=$('ssBar');if(b)b.style.width=(s?s.t/T*100:100)+'%';setTimeout(next,0);};
  setTimeout(next,40);
  function done(){res.sort((a,b)=>b.n-a.n||b.sp-a.sp);const best=res[0];const yrs=E.fmtYears(T*cfg.sim.tick);
-  if(best.n>=Math.max(12,cfg.sim.seeds)){cfg.sim.seed=best.seed;save();sheetLock=false;closeSheet();startSim(true);toast({kind:'ms',text:`시드 ${N}개 중 가장 번성한 ${best.seed}번으로 시작 (${yrs} 뒤 개체군 ${best.n}개)`,y:0});return;}
+  if(best.n>=Math.max(12,cfg.sim.seeds)){cfg.sim.seed=best.seed;save();sheetLock=false;closeSheet();startSim(true);toast({kind:'ms',text:`시드 ${best.seed}번에서 첫 생명이 자리를 잡아(${yrs} 뒤 개체군 ${best.n}개) 이 시드로 시작합니다`,y:0});return;}
   const d=E.diagnose(c);const parts=Object.entries(d.parts).filter(([k,v])=>v>0.05).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>E.SNAMES[k]);
   const causes=[...new Set(res.filter(x=>x.dead).map(x=>x.dead.replace(/^.*주요 사인: /,'')))];
   const weak=best.n>0;
@@ -1062,7 +1064,7 @@ function paneAbout(P){P.innerHTML=`<div class="about">
 <p><b>유전체 맞춤</b> — 시작 전 설정 화면에서 <b>도우미</b> 버튼이나 도우미 카드의 제목을 두 번 누르면 열립니다. 이 시뮬레이션에서 만들 수 있는 생물 종류(미생물·해초·풀·나무·해파리·물고기·곤충·늑대·영장류 등 36가지)가 버튼으로 나오고, 하나를 고르면 첫 생명의 유전체가 그 생물로 바뀝니다. 위쪽 스위치 ① <b>문명 지능</b>은 문명이 생길 수 있는 수준의 뇌·사회성·몸집으로 맞추고(미생물 제외), ② <b>환경까지 최적화</b>는 이 생물이 살기 좋게 별 종류·궤도·대기·바다를 자동으로 바꿉니다. 동물이나 분해자처럼 다른 생물을 먹고 사는 생물은 혼자서는 굶으므로, 시작하면 원시 생산자를 먼저 심고 생산자가 퍼지면 그 생물이 도착합니다(유전체를 손으로 바꾸면 이 동작은 꺼집니다). 도전 과제 중에는 스위치가 꺼지고 시작 상한이 적용됩니다.</p>
 <p><b>이해를 돕는 도구</b> — 밑줄 친 낱말은 눌러서 뜻을 봅니다(위쪽 <b>용어 사전</b>에 전체 목록). 위쪽 지표 칸은 지구와 비교한 값과 최근 추세를 보여 주고, 누르면 왜 변했는지 알려 줍니다. <b>이 행성은 지금</b> 칸은 상태와 다음 단계를 쉬운 말로 요약하고, 목표 탭의 <b>진화 로드맵</b>은 다음 단계까지의 진행도와 필요한 조건을 보여 줍니다. 대산화·대멸종·티핑포인트 같은 중요한 순간에는 자동으로 멈추고 설명합니다(아래 막대의 체크로 끌 수 있음).</p>
 <p><b>사건 효과의 지속</b> — 사건이 남기는 효과는 실제 규모에 맞춘 시간 동안 서서히 약해집니다. 소행성의 먼지 겨울은 약 15년, 오존층 파괴는 약 30년, 바다 산성화와 온난화는 약 20만 년, 빙하기는 약 200만 년, 영양분 풍부와 진화의 대폭발은 약 2천만 년입니다. 한 단계보다 짧은 재난은 그 단계에서 한꺼번에 충격을 줍니다. 화면 위쪽에 진행 중인 효과와 남은 시간이 표시됩니다.</p>
-<p><b>시드 자동 찾기</b> — 같은 생물이라도 지형과 우연에 따라 처음에 살아남는지가 달라집니다. 시작 전에 시드 8개로 처음 1억~1.5억 년을 미리 돌려 보고 가장 번성한 시드로 시작합니다. 시뮬레이션은 결정적이어서 미리 돌린 결과가 실제 시작과 똑같이 재현됩니다.</p>
+<p><b>시드 자동 찾기</b> — 같은 생물이라도 지형과 우연에 따라 처음에 살아남는지가 달라집니다. 시작 전에 처음 1억~1.5억 년을 미리 돌려 보고 첫 생명이 자리를 잡는 시드로 시작합니다(최대 8개까지 시험). 시뮬레이션은 결정적이어서 미리 돌린 결과가 실제 시작과 똑같이 재현됩니다.</p>
 <p><b>선택 사건</b> — 가끔 시뮬레이션이 멈추고 소행성 접근, 한 종의 독주, 산소 급증, 혹독한 냉각, 운석 속 미생물, 지성의 갈림길 같은 상황이 나타납니다. 각 선택지 아래에 예상되는 결과가 적혀 있고, 고른 쪽이 실제로 대기·기후·유전자·개체군에 반영됩니다. 결정은 사건 탭에 보라색으로 남습니다.</p>
 <p><b>종</b> — 유전체가 그 종의 기준 유전체에서 일정 거리 이상 벌어지면 새 종으로 기록하고 조상과 연결해 계통수를 만듭니다.</p>
 <h4>한계</h4><p>실제 행성 과학과 진화 생물학의 핵심 원리를 단순화한 교육용 모형입니다. 수치는 대략적인 규모를 맞춘 것이며, 결과는 예측이 아니라 "이런 조건이면 이런 일이 일어날 수 있습니다"는 사고 실험으로 보아 주세요.</p></div>`;
@@ -1390,7 +1392,7 @@ function hlpSetup(){const out=[];const st=cfg.star,pl=cfg.planet,sm=cfg.sim;cons
    else if(ph.wC>0.4&&V.depth<0.4){x+=' 화학합성은 깊은 해저 열수구 근처에서 잘 됩니다.';bt=[['수심 선호로',()=>hlpGo('depth')]];}
    else if(ph.wP>0.4)x+=' 이 별빛에 맞는 색소 파장을 고르면 광합성 효율이 오릅니다.',bt.push(['색소 파장으로',()=>hlpGo('pigment')]);
    out.push({id:'g_energy',lv:'bad',st:2,t:'에너지 적자',x,b:bt});}
-  if(ok)out.push({id:'g_ok',lv:'good',st:2,t:'첫 생물이 살아남을 수 있습니다',x:sm.autoSeed?'시작할 때 시드 8개를 미리 돌려 보고 가장 번성한 곳에서 시작합니다.':'시드 자동 찾기가 꺼져 있어, 지형과 운에 따라 처음에 멸종할 수도 있습니다.',b:[]});
+  if(ok)out.push({id:'g_ok',lv:'good',st:2,t:'첫 생물이 살아남을 수 있습니다',x:sm.autoSeed?'시작할 때 미리 돌려 보고, 첫 생명이 자리를 잡는 시드로 시작합니다.':'시드 자동 찾기가 꺼져 있어, 지형과 운에 따라 처음에 멸종할 수도 있습니다.',b:[]});
   if(d.ph.V.size>0.01)out.push({id:'g_big',lv:'warn',st:2,t:'처음부터 몸이 큽니다',x:'초기 행성에는 산소가 거의 없어 큰 몸은 숨을 쉬기 어렵습니다. 지구의 첫 생명은 수 µm의 미생물이었습니다.',b:[['몸 크기로',()=>hlpGo('size')]]});
   if(d.ph.V.neural>0.4)out.push({id:'g_neur',lv:'info',st:2,t:'처음부터 신경이 복잡합니다',x:'신경은 유지비가 커서 먹이가 적은 초기에는 손해입니다. 자연선택이 줄여 버릴 가능성이 큽니다.',b:[['신경 복잡도로',()=>hlpGo('neural')]]});}
  if(!sm.autoSeed)out.push({id:'m_seed',lv:'warn',st:3,t:'시드 자동 찾기가 꺼져 있습니다',x:'켜 두면 시작 전에 미리 돌려 보고 첫 생명이 번성하는 시드로 시작합니다.',b:[]});
@@ -1482,7 +1484,7 @@ const TOUR=[
  {page:'setup',pre:()=>goStep(2),sel:'.dnabox',t:'유전체 코드',h:'모든 형질은 <b>A·C·G·T 176글자</b>로 기록됩니다. 유전자 하나가 염기 4개(256단계)입니다. 레버를 움직이면 코드가 바뀌고, 글자를 누르면 해당 유전자로 이동합니다. <b>복사·붙여넣기</b>로 생물을 저장하거나 공유할 수 있습니다(예전 156글자 코드도 읽고, 새 형질은 기본값으로 채웁니다).'},
  /* ── 4단계 · 시뮬레이션 ── */
  {page:'setup',pre:()=>goStep(3),sel:'#grpSim',t:'4단계 · 시뮬레이션 설정',h:'한 단계의 시간, 처음 개체군 수와 <b>처음 나타날 장소</b>(가장 살기 좋은 곳·열수구·얕은 바다·깊은 바다·육지), 최대 개체군 수, 소행성 충돌·자연 사건(화산 대분화·감마선 폭발·빙하기·전염병 등)·<b>선택 사건</b>의 빈도, 진화 속도, 새 종으로 볼 유전 거리, 무작위 시드를 정합니다. 같은 시드와 설정이면 같은 역사가 그대로 재현됩니다.<br><br>예시에서는 진화를 조금 빠르게(1.6배) 해 두었습니다.'},
- {page:'setup',pre:()=>goStep(3),sel:'#p_sim_power',t:'신의 힘과 시드 자동 찾기',h:'<b>신의 힘 제한</b>을 켜면 사건 일으키기·유전자 조작·선택지 개입에 힘이 듭니다. 힘은 1억 년마다 10씩 차오르고 업적으로도 생깁니다(최대 200). 끄면 제한 없이 개입합니다.<br><br>이 칸 아래의 <b>번성 가능한 시드 자동 찾기</b>를 켜 두면, 시작 전에 시드 8개로 처음 1억~1.5억 년을 미리 돌려 보고 첫 생명이 가장 번성한 시드로 시작합니다. 모두 실패하면 이유와 함께 경고합니다.'},
+ {page:'setup',pre:()=>goStep(3),sel:'#p_sim_power',t:'신의 힘과 시드 자동 찾기',h:'<b>신의 힘 제한</b>을 켜면 사건 일으키기·유전자 조작·선택지 개입에 힘이 듭니다. 힘은 1억 년마다 10씩 차오르고 업적으로도 생깁니다(최대 200). 끄면 제한 없이 개입합니다.<br><br>이 칸 아래의 <b>번성 가능한 시드 자동 찾기</b>를 켜 두면, 시작 전에 처음 1억~1.5억 년을 미리 돌려 보고 첫 생명이 자리를 잡는 시드로 시작합니다. 시드는 8개까지 시험하고, 모두 실패하면 이유와 함께 경고합니다.'},
  {page:'setup',pre:()=>goStep(3),sel:null,t:'우주 시뮬에서 행성 가져오기',h:'평행우주 시뮬레이션에서 행성을 누르면 정보 창 아래에 <b>이 조건으로 항성/행성 생성</b> 버튼이 있습니다(지금 생명이 사는 행성은 <b>🧬 생명 거주 행성을 생명 시뮬로 가져가기</b>). 누르면 이 화면이 열리고, 그 별의 질량·금속 함량·수명과 지난 나이, 행성의 궤도·질량·자전·바다·위성·표면 온도가 1·2단계에 들어갑니다. 표면 온도가 우주 시뮬과 같아지도록 CO₂도 맞춰집니다.<br><br>지적 생명이 살던 행성이면 그 종족의 특징(체격·눈·피부·대사·사회 구조 등)이 첫 유전체가 되고, 원시 생산자가 먼저 퍼진 뒤 그 종이 도착합니다. 가져왔다는 안내 카드가 뜨니 읽어 본 뒤 원하는 대로 더 고치면 됩니다. 언어 선택 화면과 관측 화면의 <b>⌂ 홈</b> 버튼을 누르면 첫 화면에서 우주 시뮬을 다시 고를 수 있습니다.'},
  {page:'setup',pre:()=>goStep(3),sel:'#bGo',t:'생명 탄생',h:'<b>다음</b>을 누르면 예시 행성에서 생명이 태어나고 관측 화면으로 넘어갑니다.',next:()=>{if(!S||$('sim').hidden)startSim();}},
  /* ── 관측 화면 ── */
