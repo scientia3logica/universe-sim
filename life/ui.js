@@ -1348,7 +1348,7 @@ function narrate(){const T=S.clim.Ts-273.15,ice=S.clim.ice,O2=S.atm.O2,A=S.agent
  if(!A.length){out.push('생명이 모두 사라졌습니다.');return out;}
  const k={micro:0,plant:0,fungus:0,animal:0,colony:0};for(const id of S.alive)k[S.species[id].kind]++;const h=S.hist[S.hist.length-1];
  const kinds=[[k.micro,'미생물'],[k.colony,'군체'],[k.plant,'식물형'],[k.fungus,'균류형'],[k.animal,'동물형']].filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).map(x=>`${x[1]} ${x[0]}`).join(' · ');
- out.push(`생명은 ${S.alive.length}종(${kinds})이고, ${h&&h.land>0.05?`육지에도 ${Math.round(h.land*100)}%가 살고 있습니다`:'아직 물속에서만 삽니다'}.`);
+ out.push(`생명은 ${S.alive.length}종(${kinds})이고, ${h&&h.land>0.05?`개체군의 ${Math.round(h.land*100)}%가 뭍에 삽니다`:h&&h.land>0?`거의 모두 물속에 살고 뭍에는 개체군의 ${h.land<0.01?'1%도 안 되는 무리만':Math.round(h.land*100)+'%만'} 있습니다`:'아직 물속에서만 삽니다'}.`);
  // 가장 큰 생존 압박
  const parts={},m=Math.min(120,A.length);for(let i=0;i<m;i++){const a=A[Math.floor(i*A.length/m)];const p={};E.stressAt(a.ph,S,a.c,p);for(const q in p)parts[q]=(parts[q]||0)+p[q]/m;}
  const top=Object.entries(parts).filter(([q,v])=>v>0.08&&E.SNAMES[q]).sort((a,b)=>b[1]-a[1])[0];if(top)out.push(`지금 생물을 가장 괴롭히는 것은 <b>${esc(E.SNAMES[top[0]])}</b>입니다.`);
