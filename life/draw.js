@@ -32,10 +32,11 @@ D.shade=shade;
 
 /* ---------- 생물 그림(creature.js) ----------
  목록의 작은 그림은 한 번에 모두 구우면 화면이 멈추므로, 먼저 몸 색 동그라미를 보여 주고 쉬는 틈에 하나씩 구워 바꿔 끼운다 */
-const _ic=new Map(),_iq=[];let _it=0;
-const icWork=()=>{_it=0;const t0=performance.now();while(_iq.length&&performance.now()-t0<12){const [k,V,seed]=_iq.shift(),c=document.createElement('canvas');c.width=108;c.height=84;const x=c.getContext('2d');x.scale(1.5,1.5);try{EVO_ART.draw(x,V,72,56,seed,D,E.kindOf(V),{icon:1});}catch(e){continue;}const u=c.toDataURL();_ic.set(k,u);document.querySelectorAll(`img[data-ic="${k}"]`).forEach(i=>{i.src=u;});}if(_iq.length)_it=setTimeout(icWork,24);};
+const _ic=new Map(),_icC=new Map(),_iq=[];let _it=0;
+const icWork=()=>{_it=0;const t0=performance.now();while(_iq.length&&performance.now()-t0<12){const [k,V,seed]=_iq.shift(),c=document.createElement('canvas');c.width=108;c.height=84;const x=c.getContext('2d');x.scale(1.5,1.5);try{EVO_ART.draw(x,V,72,56,seed,D,E.kindOf(V),{icon:1});}catch(e){continue;}const u=c.toDataURL();_ic.set(k,u);_icC.set(k,c);if(_icC.size>240)_icC.delete(_icC.keys().next().value);document.querySelectorAll(`img[data-ic="${k}"]`).forEach(i=>{i.src=u;});}if(_iq.length)_it=setTimeout(icWork,24);else if(D.onIcons)D.onIcons();};
 D.iconAttr=function(key,V,seed){let u=_ic.get(key);if(!u){u='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 56"><circle cx="36" cy="28" r="9" fill="${D.rgb(D.bodyRGB(V))}" opacity=".5"/></svg>`);_ic.set(key,u);_iq.push([key,V,seed]);if(!_it)_it=setTimeout(icWork,24);}return `src="${u}" data-ic="${key}"`;};
-D.clearThumbs=()=>{_ic.clear();_iq.length=0;};
+D.iconCv=function(key,V,seed){const c=_icC.get(key);if(!c){_ic.delete(key);if(!_iq.some(q=>q[0]===key))D.iconAttr(key,V,seed);}return c||null;}; // 캔버스에 바로 찍을 그림. 아직 굽지 않았으면 차례를 예약하고, 다 구워지면 D.onIcons 를 부릅니다
+D.clearThumbs=()=>{_ic.clear();_icC.clear();_iq.length=0;};
 D.creature=function(ctx,V,W,H,seed){ctx.clearRect(0,0,W,H);EVO_ART.draw(ctx,V,W,H,seed,D,E.kindOf(V));};
 
 /* ---------- 고해상도 지도 ---------- */
@@ -138,7 +139,7 @@ D.texture=function(s,layer,cv){
 };
 D.agentRGB=function(a,s,mode){
  if(mode==='troph'){const p=a.ph;return [60*p.wP+255*p.wC+240*p.wH,220*p.wP+150*p.wC+70*p.wH,90*p.wP+40*p.wC+120*p.wH];}
- return hslRGB(s.species[a.sp].hue,0.75,0.62);
+ return hslRGB(s.species[a.sp].hue,0.62,0.66);
 };
 D.starGlow=function(ctx,x,y,r,T){const c=D.bbRGB(T);const g=ctx.createRadialGradient(x,y,0,x,y,r*3);g.addColorStop(0,D.rgb([255,255,255]));g.addColorStop(0.25,D.rgb(c));g.addColorStop(0.45,D.rgb(c,0.35));g.addColorStop(1,D.rgb(c,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*3,0,7);ctx.fill();};
 

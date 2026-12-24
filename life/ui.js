@@ -636,12 +636,12 @@ function showBanner(txt,re){const b=$('banner');if(!b)return;if(window.SND)SND.s
 const dotB=new Map();let dotHi=[],dotGlow=[];const glowSpr=new Map();
 function dotBegin(W){for(const v of dotB.values())v.length=0;dotHi.length=0;dotGlow.length=0;}
 function glowSprite(st,r,rgb){const k=st+'|'+r.toFixed(2)+'|'+rgb;let c=glowSpr.get(k);if(c)return c;if(glowSpr.size>80)glowSpr.clear();const d=2,R=Math.ceil(r*2.2*d)+1;c=document.createElement('canvas');c.width=c.height=R*2;const x=c.getContext('2d');const g=x.createRadialGradient(R,R,0,R,R,r*2.2*d);g.addColorStop(0,`rgba(${rgb},${(0.35+0.08*st).toFixed(2)})`);g.addColorStop(1,`rgba(${rgb},0)`);x.fillStyle=g;x.fillRect(0,0,R*2,R*2);glowSpr.set(k,c);return c;}
-function dot(ctx,a,x,y,W){const cv=a.civ&&S.civM&&S.civM[a.civ];if(cv&&(cv.stage>=1||S.civs.length>1))dotGlow.push(x,y,cv);const sz=(1.1+(a.ph.ls+6)/7.5*2.6)*(W<500?0.85:1);let c=a.rgb;if(!c||a.rgbMode!==colorMode){c=a.rgb=D.agentRGB(a,S,colorMode);a.rgbMode=colorMode;}
- const al=(hiSp>=0?(a.sp===hiSp?1:0.12):0.92)*(a.fa==null?1:a.fa);const q=Math.round(al*40);if(a._fsC!==c||a._fsQ!==q){a._fs=D.rgb(c,q/40);a._fsC=c;a._fsQ=q;}
+function dot(ctx,a,x,y,W){const cv=a.civ&&S.civM&&S.civM[a.civ];if(cv&&(cv.stage>=1||S.civs.length>1))dotGlow.push(x,y,cv);const veg=a.ph.wP>0.5&&a.ph.multi>0.42,sz=(0.95+(a.ph.ls+6)/7.5*(veg?1.5:2.3))*(W<500?0.8:1);let c=a.rgb;if(!c||a.rgbMode!==colorMode){c=a.rgb=D.agentRGB(a,S,colorMode);a.rgbMode=colorMode;}
+ const al=(hiSp>=0?(a.sp===hiSp?1:0.12):veg?0.6:0.95)*(a.fa==null?1:a.fa);const q=Math.round(al*40);if(a._fsC!==c||a._fsQ!==q){a._fs=D.rgb(c,q/40);a._fsC=c;a._fsQ=q;}
  let b=dotB.get(a._fs);if(!b){b=[];dotB.set(a._fs,b);}b.push(x,y,sz);if(hiSp===a.sp)dotHi.push(x,y,sz);}
 function dotFlush(ctx){
  for(let i=0;i<dotGlow.length;i+=3){const c=dotGlow[i+2],r=(2.5+c.stage*1.3)*(mapSz.w<500?0.8:1),R=r*2.2;ctx.drawImage(glowSprite(c.stage,r,CU.col(c).join()),dotGlow[i]-R,dotGlow[i+1]-R,R*2,R*2);}
- if(hiSp<0){ctx.fillStyle='rgba(3,8,12,.42)';ctx.beginPath();for(const b of dotB.values())for(let i=0;i<b.length;i+=3){const x=b[i],y=b[i+1]+.25,r=b[i+2]+.75;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832);}ctx.fill();}
+ if(hiSp<0){ctx.fillStyle='rgba(3,8,12,.3)';ctx.beginPath();for(const b of dotB.values())for(let i=0;i<b.length;i+=3){const x=b[i],y=b[i+1]+.2,r=b[i+2]+.5;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832);}ctx.fill();}
  for(const [fs,b] of dotB){if(!b.length){if(dotB.size>600)dotB.delete(fs);continue;}ctx.fillStyle=fs;ctx.beginPath();for(let i=0;i<b.length;i+=3){const x=b[i],y=b[i+1],r=b[i+2];ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832);}ctx.fill();}
  if(dotHi.length){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<dotHi.length;i+=3){const x=dotHi[i],y=dotHi[i+1],r=dotHi[i+2];ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832);}ctx.stroke();}}
 {const cv=$('map');let down=null;
@@ -686,7 +686,7 @@ function renderPanel(force){
  if(tab==='act'&&!force)updCosts();
  if(force&&tab!=='charts'&&tab!=='species'&&tab!=='fav')try{glossify(P);}catch(e){}
 }
-const spV=sp=>sp._V||(sp._V=E.decode(sp.now||sp.ref));
+const spV=sp=>sp._V||(sp._V=E.look(sp));
 function spIcon(sp){return D.iconAttr(sp.id+'_'+(sp.ver||0),spV(sp),sp.id*31+7);}
 function spMean(sp){const q=E.spMean(S,sp.id)[sp.id];return q?q.g:new Float32Array(sp.now||sp.ref);} // 지금 살아 있는 무리의 평균 유전체
 
@@ -781,7 +781,7 @@ const MET=[
  {k:'mTL',n:'평균 영양 단계',g:'생태계',f:r=>r.mTL,fmt:v=>fx(v,2)},
  {k:'xTL',n:'최고 영양 단계(먹이사슬 길이)',g:'생태계',f:r=>r.xTL,fmt:v=>fx(v,2)},
  {k:'conn',n:'먹이 관계 밀도(종당)',g:'생태계',f:r=>r.conn,fmt:v=>fx(v,2)},
- {k:'prd',n:'포식자 생물량 비율',g:'생태계',f:r=>r.prd*100,fmt:pctF},
+ {k:'prd',n:'소비자(초식·육식) 생물량 비율',g:'생태계',f:r=>r.prd*100,fmt:pctF},
  {k:'dec',n:'분해자 생물량 비율',g:'생태계',f:r=>r.dec*100,fmt:pctF},
  {k:'rec',n:'영양분 재순환율',g:'생태계',f:r=>r.rec*100,fmt:pctF},
  {k:'hum',n:'토양 발달(육지 평균)',g:'생태계',f:r=>r.hum*100,fmt:pctF},
@@ -855,8 +855,8 @@ function paneEco(P,force){const e=S.eco;
  if(!e||!e.S){P.innerHTML='<p class="note">아직 분석할 생태계가 없습니다. 잠시 진행한 뒤 다시 보세요.</p>';return;}
  if(force||!$('cvWeb')){
   P.innerHTML=`<div class="ecok" id="ecoK"></div>
-  <h4>먹이 그물</h4><p class="note" style="margin-top:0">위로 갈수록 높은 영양 단계 · 원 크기 = 생물량 · 선 굵기 = 최근에 실제로 먹은 양(아래 종 → 위 종). 원을 누르면 종 정보(이름은 큰 종·핵심종만 표시).</p>
-  <div class="fig" style="aspect-ratio:4/3;max-height:480px"><canvas id="cvWeb"></canvas></div><div class="ecoleg">${Object.entries(E.ROLES).map(([k,[n,c]])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i class="key"></i>핵심종</span></div>
+  <h4>먹이 그물</h4><p class="note" style="margin-top:0">위로 갈수록 높은 영양 단계이고, 왼쪽은 바다, 오른쪽은 뭍입니다. 원이 클수록 생물량이 많고, 선이 굵을수록 최근에 많이 먹었습니다(아래 종 → 위 종, 아주 적게 먹은 것은 생략). 원을 누르면 종 정보가 나옵니다.</p>
+  <div class="fig" style="aspect-ratio:${innerWidth<600?1:4/3};max-height:480px"><canvas id="cvWeb"></canvas></div><div class="ecoleg">${Object.entries(E.ROLES).map(([k,[n,c]])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i class="key"></i>핵심종</span></div>
   <h4>생태 피라미드</h4><div class="seg" id="pyrMode" role="group" aria-label="생태 피라미드" style="margin:0 0 8px">${[['bio','생물량','지금 살아 있는 양'],['flw','에너지','최근에 흐른 양']].map(([m,n,d])=>`<button type="button" data-m="${m}">${n} <small>${d}</small></button>`).join('')}</div><div data-pyr="bio" id="ecoPyr"></div>
   <div data-pyr="flw"><div id="ecoFlw"></div><p class="note">막대 옆 숫자는 생산자가 만든 에너지를 100%로 본 값입니다. 먹을 때마다 에너지의 대부분이 열로 빠져나가고 일부만 다음 단계로 넘어갑니다(이 모델에서 포식 효율 약 16%, 실제 생태계는 약 10%). 그래서 먹이사슬은 보통 4~5단계를 넘기 어렵습니다.</p></div>
   <h4>기능 그룹 — 누가 어떤 일을 하나</h4><div id="ecoGrp"></div>
@@ -883,7 +883,7 @@ function paneEco(P,force){const e=S.eco;
  const mx=Math.max(mix,...lv)||1,row=top(lv).map(i=>bar(lab(i),PC[i],lv[i],mx,lv[i]/e.totB));if(mix>0)row.splice(-1,0,bar('혼합영양',E.ROLES.mix[1],mix,mx,mix/e.totB));
  $('ecoPyr').innerHTML=row.join('')+'<p class="note">2단계에는 분해자도 들어갑니다. <b>혼합영양</b>은 광합성·화학합성도 하고 먹기도 하는 생물이라 한 단계에 넣을 수 없어 따로 표시합니다(먹어서 얻는 비중 20~80%). 먹이 그물과 기능 그룹에서는 비중이 더 큰 쪽으로 분류합니다.</p>'+(lv[2]>lv[1]*1.2&&lv[2]>mix?'<p class="note" style="color:var(--warn)">지금은 소비자·분해자의 생물량이 생산자보다 많은 <b>뒤집힌 피라미드</b>입니다. 살아 있는 양은 월급이 아니라 통장 잔고와 같아서, 생산자가 적어도 양분을 빨리 만들면 뒤집힐 수 있습니다(지구 바다도 그렇습니다). 에너지가 실제로 얼마나 흐르는지는 <b>에너지</b> 버튼을 눌러 확인하세요.</p>':mix>=mx?'<p class="note">지금은 <b>혼합영양 생물</b>이 가장 많습니다. 스스로 양분을 만들면서 먹기도 하므로, 피라미드가 뒤집힌 것과는 다릅니다.</p>':'');
  const F=S.flw;$('ecoFlw').innerHTML=F&&F.lv[1]>0?top(F.lv).map(i=>bar(lab(i),PC[i],F.lv[i],Math.max(...F.lv),F.lv[i]/F.lv[1])).join('')+(F.lv[2]>0?'<p class="note">2단계로 들어온 에너지 가운데 <b>'+Math.round(100*F.det/F.lv[2])+'%</b>는 살아 있는 먹이가 아니라 죽은 유기물에서 왔습니다.'+(F.lv[2]>F.lv[1]?' 지금은 2단계가 생산자보다 많은 에너지를 쓰고 있습니다. 그동안 쌓인 죽은 유기물을 꺼내 쓰는 것이라 오래가지 못합니다.':'')+'</p>':''):'<p class="note">아직 흐름 기록이 없습니다. 시간을 조금 진행하면 나타납니다.</p>';
- const RD={prodP:'햇빛으로 양분을 만들어 생태계 전체에 에너지를 공급합니다',prodC:'열수구·암석의 화학물질로 양분을 만듭니다. 햇빛 없는 곳의 기초',mix:'스스로 만들기도 하고 먹기도 합니다. 환경 변화에 유연합니다',dec:'죽은 생물을 분해해 영양분을 되돌립니다. 물질 순환의 마지막 고리',cons:'생산자·미생물을 먹습니다. 에너지를 위 단계로 옮깁니다',top:'다른 소비자를 사냥합니다. 먹잇감의 수를 조절해 한 종의 독주를 막습니다'};
+ const RD={prodP:'햇빛으로 양분을 만들어 생태계 전체에 에너지를 공급합니다',prodC:'열수구·암석의 화학물질로 양분을 만듭니다. 햇빛 없는 곳의 기초',mix:'스스로 만들기도 하고 먹기도 합니다. 환경 변화에 유연합니다',dec:'먹이의 절반 넘게를 죽은 유기물에서 얻는 생물. 영양분을 되돌리는 물질 순환의 마지막 고리입니다',cons:'살아 있는 생산자와 미생물을 주로 먹습니다. 에너지를 위 단계로 옮깁니다',top:'영양 단계 2.8 이상. 다른 소비자를 많이 사냥해 먹잇감의 수를 조절하고, 한 종의 독주를 막습니다'};
  $('ecoGrp').innerHTML=Object.entries(E.ROLES).map(([k,[n,c]])=>`<div class="fgrp"><div class="gh"><i style="background:${c}"></i><b>${n}</b><span class="mut">${e.nr[k]}종 · 생물량 ${fx(e.fr[k]*100,e.fr[k]<0.1?1:0)}%</span></div><div class="bar"><b style="width:${Math.round(e.fr[k]*100)}%;background:${c}"></b></div><small>${RD[k]}</small></div>`).join('');
  const hb=e.hab;$('ecoHab').innerHTML=`<div class="habbar"><b style="width:${hb.deep*100}%;background:#2b5f9e"></b><b style="width:${hb.shallow*100}%;background:#5fb4d9"></b><b style="width:${hb.land*100}%;background:#b39a5e"></b></div><div class="ecoleg"><span><i style="background:#2b5f9e"></i>깊은 바다 ${Math.round(hb.deep*100)}%</span><span><i style="background:#5fb4d9"></i>얕은 바다 ${Math.round(hb.shallow*100)}%</span><span><i style="background:#b39a5e"></i>육지 ${Math.round(hb.land*100)}%</span></div>`;
  $('ecoKey').innerHTML=e.key.length?e.key.map(id=>{const m=e.sp[id],sp=S.species[id];return `<button class="lk keyb" data-sp="${id}"><b>${esc(E.spName(sp))}</b> <span class="mut">${E.ROLES[m.role][0]} · 영양 단계 ${fx(m.TL,1)} · 먹이 ${m.prey}종 / 천적 ${m.preds}종 · 생물량 ${fx(m.bio/e.totB*100,1)}%</span></button>`;}).join('')+'<p class="note">이 종이 사라지면 이어진 종들이 연쇄적으로 흔들립니다. 종 정보의 "조작" 탭에서 보호하거나 강화할 수 있습니다.</p>':'<p class="note">아직 먹이 관계가 충분히 얽히지 않아 핵심종이 없습니다.</p>';
@@ -891,42 +891,55 @@ function paneEco(P,force){const e=S.eco;
  $('ecoDx').innerHTML=ecoDiag(e).map(([k,t])=>`<li class="${k}">${t}</li>`).join('');
 }
 function ecoDiag(e){const d=[];const top=e.list.slice().sort((a,b)=>b.bio-a.bio)[0];let prod=0;for(const m of e.list)prod+=m.bio*(m.wP+m.wC);prod/=e.totB;
- if(top&&top.bio/e.totB>0.5)d.push(['bad',`한 종(${esc(E.spName(S.species[top.id]))})이 생물량의 ${Math.round(top.bio/e.totB*100)}%를 차지합니다. 이 종에 맞는 질병·환경 변화가 오면 생태계 전체가 무너질 수 있습니다.`]);
+ if(top&&top.bio/e.totB>0.6)d.push(['bad',`한 종(${esc(E.spName(S.species[top.id]))})이 생물량의 ${Math.round(top.bio/e.totB*100)}%를 차지합니다. 이 종에 맞는 질병·환경 변화가 오면 생태계 전체가 무너질 수 있습니다.`]);
  if(prod<0.3)d.push(['bad','생산자가 적어 에너지 기반이 약합니다. 먹이사슬 위쪽이 굶주리기 쉽습니다.']);
  if(e.nr.dec===0)d.push(['warn','전문 분해자가 없습니다. 죽은 유기물은 혼합영양 생물이 처리하지만, 분해자가 생기면 물질 순환이 빨라집니다.']);
- if(e.fr.top+e.fr.cons<0.02)d.push(['warn','포식자가 거의 없어 먹이사슬이 짧습니다. 포식은 군비 경쟁(갑옷·속도·감각)을 일으켜 복잡한 몸의 진화를 이끕니다.']);
- else if(e.fr.top>0.25)d.push(['warn','상위 포식자 비중이 높습니다. 먹잇감이 줄면 포식자도 함께 급감할 수 있습니다.']);
+ if(e.fg.top+e.fg.cons<0.02)d.push(['warn','포식자가 거의 없어 먹이사슬이 짧습니다. 포식은 군비 경쟁(갑옷·속도·감각)을 일으켜 복잡한 몸의 진화를 이끕니다.']);
+ else if(e.fg.top>0.25)d.push(['warn','포식자 비중이 높습니다. 먹잇감이 줄면 포식자도 함께 급감할 수 있습니다.']);
  if(e.xTL>=3.2)d.push(['good',`먹이사슬이 ${fx(e.xTL,1)}단계까지 이어졌습니다. 에너지 효율을 생각하면 매우 발달한 생태계입니다.`]);
  if(e.J>0.75&&e.S>=15)d.push(['good','종들이 고르게 퍼져 있어 한 종의 몰락이 전체로 번지기 어렵습니다.']);
- const red=Object.entries(e.nr).filter(([k,v])=>v===1&&e.fr[k]>0.05).map(([k])=>E.ROLES[k][0]);
+ const red=Object.entries(e.nr).filter(([k,v])=>v===1&&e.fg[k]>0.05).map(([k])=>E.ROLES[k][0]);
  if(red.length)d.push(['warn',`${red.join(', ')} 역할을 한 종이 혼자 맡고 있습니다. 그 종이 사라지면 그 기능 자체가 사라집니다.`]);
  if(e.hab.land<0.01&&S.oceanFrac<0.97)d.push(['warn','아직 육지가 거의 비어 있습니다. 육지에 오르려면 서식지·건조 내성·자외선 저항이 필요합니다.']);
  const T=S.tip;if(T.cold&&T.cold.on)d.push(['bad','행성이 눈덩이 상태입니다. 바다가 얼음에 덮여 빛이 닿지 않아 생물 대부분이 살 곳을 잃었습니다.']);if(T.hot&&T.hot.on)d.push(['bad','폭주 온실로 바다가 사라졌습니다. 되돌릴 수 없습니다.']);if(T.eux.on)d.push(['bad','바다가 황화 상태입니다. 산소가 필요한 바다 생물이 크게 고통받고, 황화수소가 땅 위 생물에게도 번집니다.']);if(T.col.on)d.push(['bad','생태계가 붕괴 상태입니다. 영양분 순환이 끊겨 생산력이 20% 줄어 있습니다.']);if(T.soil.state==='desert')d.push(['bad','육지가 사막화되었습니다. 흙이 사라져 식물이 절반의 힘밖에 못 냅니다.']);
  if(!d.length)d.push(['good','뚜렷한 약점이 보이지 않습니다.']);return d;}
 let webNodes=[];
 function drawWeb(e){const cv=$('cvWeb');if(!cv)return;const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);
- const keyS=new Set(e.key);let nodes=e.list.slice().sort((a,b)=>b.bio-a.bio).slice(0,16);for(const id of e.key)if(!nodes.some(n=>n.id===id))nodes.push(e.sp[id]);
- // 먹이 관계가 있는 상위 포식자도 끼워 넣습니다
- const tops=e.list.filter(m=>m.TL>=2.3&&!nodes.includes(m)).sort((a,b)=>b.bio-a.bio).slice(0,4);nodes=nodes.concat(tops);
- const tlo=Math.min(...nodes.map(n=>n.TL)),thi=Math.max(...nodes.map(n=>n.TL));const tmin=tlo-0.1,tmax=Math.max(tlo+0.45,thi+0.1);const pt=26,pb=30;const Y=t=>pt+(1-(t-tmin)/(tmax-tmin))*(H-pt-pb);
+ // 바다 생물은 왼쪽, 뭍 생물은 오른쪽에 놓고, 양쪽에서 하는 일마다 생물량이 많은 종을 고릅니다
+ const on={};for(const a of S.agents){const q=on[a.sp]||(on[a.sp]=[0,0]);q[S.cell.ocean[a.c]?0:1]++;}
+ const isL=n=>{const q=on[n.id];return !!q&&q[1]>q[0];},keyS=new Set(e.key),by=e.list.slice().sort((a,b)=>b.bio-a.bio),two=by.some(isL)&&by.some(m=>!isL(m)),qt=two?{prodP:3,prodC:1,mix:1,dec:2,cons:3,top:2}:{prodP:6,prodC:1,mix:2,dec:4,cons:5,top:4},cnt={};
+ const nodes=by.filter(m=>{const k=m.role+(isL(m)?'L':'S');cnt[k]=(cnt[k]||0)+1;return cnt[k]<=qt[m.role]||keyS.has(m.id);}),tops=nodes.filter(m=>m.role==='top'),nl=nodes.filter(isL).length,ns=nodes.length-nl,xs=!nl?W:!ns?0:W*clamp(ns/nodes.length,0.3,0.7);
+ const zone=(x0,x1,c,t)=>{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgba(${c},.12)`);g.addColorStop(1,`rgba(${c},.34)`);ctx.fillStyle=g;ctx.fillRect(x0,0,x1-x0,H);ctx.fillStyle='rgba(200,214,224,.55)';ctx.font='11px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';ctx.fillText(t,(x0+x1)/2,14);};
+ if(ns)zone(0,xs,'26,92,140','바다');if(nl)zone(xs,W,'74,92,44','뭍');
+ const tlo=Math.min(...nodes.map(n=>n.TL)),thi=Math.max(...nodes.map(n=>n.TL));const tmin=tlo-0.1,tmax=Math.max(tlo+0.45,thi+0.1);const pt=34,pb=36;const Y=t=>pt+(1-(t-tmin)/(tmax-tmin))*(H-pt-pb);
  ctx.font='10px IBM Plex Mono, monospace';ctx.fillStyle='rgba(143,162,176,.7)';ctx.textAlign='left';ctx.strokeStyle='rgba(255,255,255,.06)';
  const stp=tmax-tmin>2?1:0.5;for(let t=Math.ceil(tmin/stp)*stp;t<=tmax;t+=stp){const y=Y(t);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.fillText((t%1?fx(t,1):t)+'단계',4,y-3);}
- const bins={};for(const n of nodes){const b=Math.round(n.TL*3);(bins[b]||(bins[b]=[])).push(n);}
- webNodes=[];for(const b in bins){const arr=bins[b].sort((a,c)=>a.id-c.id);arr.forEach((n,i)=>{const x=W*(0.08+0.84*(i+0.5)/arr.length)+(+b%2?W*0.03:0);const y=Y(n.TL);webNodes.push({id:n.id,m:n,x,y,y0:y,r:4+Math.sqrt(n.bio/e.totB)*Math.min(34,W*0.07)});});}
- // 겹치지 않게 살살 밀어냅니다(세로는 제 영양 단계 근처에 머뭅니다)
- for(let it=0;it<80;it++)for(let i=0;i<webNodes.length;i++)for(let j=i+1;j<webNodes.length;j++){const a=webNodes[i],c=webNodes[j];let dx=c.x-a.x,dy=c.y-a.y;const d=Math.hypot(dx,dy)||0.01,need=a.r+c.r+10;if(d<need){const f=(need-d)/2/d;dx*=f;dy*=f;a.x-=dx;c.x+=dx;a.y-=dy*0.5;c.y+=dy*0.5;}}
- for(const n of webNodes){n.x=clamp(n.x,n.r+4,W-n.r-4);n.y=clamp(n.y,Math.max(n.r+4,n.y0-H*0.07),Math.min(H-pb+8,n.y0+H*0.07));}
- const labS=new Set(nodes.slice().sort((a,c)=>c.bio-a.bio).slice(0,4).map(n=>n.id).concat(e.key,tops.slice(0,2).map(t=>t.id)));
- const pos={};webNodes.forEach(n=>pos[n.id]=n);
- const ls=e.links.filter(l=>pos[l[0]]&&pos[l[1]]);const fm=Math.max(1e-9,...ls.map(l=>l[2]));
- for(const [a,b,f] of ls){const A=pos[a],B=pos[b];if(a===b)continue;const w=0.6+3.4*Math.sqrt(f/fm);ctx.strokeStyle=`rgba(255,${B.m.role==='top'?120:200},${B.m.role==='top'?140:120},${0.18+0.5*Math.sqrt(f/fm)})`;ctx.lineWidth=w;
-  const mx=(A.x+B.x)/2+(A.y-B.y)*0.15,my=(A.y+B.y)/2;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.quadraticCurveTo(mx,my,B.x,B.y);ctx.stroke();
-  const ang=Math.atan2(B.y-my,B.x-mx),ex=B.x-Math.cos(ang)*(B.r+2),ey=B.y-Math.sin(ang)*(B.r+2);ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-Math.cos(ang-0.45)*7,ey-Math.sin(ang-0.45)*7);ctx.lineTo(ex-Math.cos(ang+0.45)*7,ey-Math.sin(ang+0.45)*7);ctx.fill();}
- for(const n of webNodes){const sp=S.species[n.id];ctx.fillStyle=E.ROLES[n.m.role][1];ctx.globalAlpha=0.9;ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,7);ctx.fill();ctx.globalAlpha=1;
-  ctx.strokeStyle=keyS.has(n.id)?'#fff':'rgba(0,0,0,.5)';ctx.lineWidth=keyS.has(n.id)?2.4:1;if(keyS.has(n.id))ctx.setLineDash([3,2]);ctx.stroke();ctx.setLineDash([]);
-  if(labS.has(n.id)){ctx.font='10.5px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';const nm=sp.custom||sp.name.replace(/^(\S)\S*\s+/,'$1. '),t=nm.length>15?nm.slice(0,14)+'…':nm;ctx.lineWidth=3;ctx.strokeStyle='rgba(2,5,10,.85)';ctx.strokeText(t,n.x,n.y+n.r+11);ctx.fillStyle='#e6eef3';ctx.fillText(t,n.x,n.y+n.r+11);}}
+ // 아래 단계부터 놓고, 위 단계는 제 먹이 가까이에 놓아 선이 덜 꼬이게 합니다
+ const pos={},eat={};for(const l of e.links)(eat[l[1]]||(eat[l[1]]=[])).push(l);webNodes=[];
+ const bins={};for(const n of nodes){const b=Math.round(n.TL*3)*2+(isL(n)?1:0);(bins[b]||(bins[b]=[])).push(n);}
+ for(const b of Object.keys(bins).map(Number).sort((a,c)=>a-c)){const ld=b%2,x0=ld?xs:0,w=ld?W-xs:xs,arr=bins[b].map(n=>{let s=0,v=0;for(const l of eat[n.id]||[])if(pos[l[0]]){s+=l[2];v+=l[2]*pos[l[0]].x;}return [n,s>0?v/s:x0+w*((n.id*0.618)%1)];}).sort((a,c)=>a[1]-c[1]);
+  arr.forEach(([n],i)=>{const y=Y(n.TL),nd={id:n.id,m:n,x:x0+w*(0.06+0.88*(i+0.5)/arr.length)+((b>>1)%2&&arr.length>1?w*0.03:0),y,y0:y,x0,x1:x0+w,r:9+Math.sqrt(n.bio/e.totB)*Math.min(32,W*0.06)};pos[n.id]=nd;webNodes.push(nd);});}
+ // 겹치지 않게 살살 밀어냅니다(세로는 제 영양 단계 근처에, 가로는 제 사는 곳에 머뭅니다)
+ for(let it=0;it<90;it++){for(let i=0;i<webNodes.length;i++)for(let j=i+1;j<webNodes.length;j++){const a=webNodes[i],c=webNodes[j];let dx=c.x-a.x,dy=c.y-a.y;const d=Math.hypot(dx,dy)||0.01,need=a.r+c.r+9;if(d<need){const f=(need-d)/2/d;dx*=f;dy*=f;a.x-=dx;c.x+=dx;a.y-=dy*0.6;c.y+=dy*0.6;}}
+  for(const n of webNodes){n.x=clamp(n.x,n.x0+n.r+4,Math.max(n.x0+n.r+4,n.x1-n.r-4));n.y=clamp(n.y,Math.max(n.r+18,n.y0-H*0.08),Math.min(H-pb+8,n.y0+H*0.08));}}
+ const labS=[...nodes.filter(isL).slice(0,3),...nodes.filter(n=>!isL(n)).slice(0,3)].map(n=>n.id);for(const id of e.key.concat(tops.map(t=>t.id)))if(!labS.includes(id))labS.push(id);
+ // 한 종이 먹는 것 가운데 아주 적은 몫은 선을 그리지 않습니다
+ const all=e.links.filter(l=>pos[l[0]]&&pos[l[1]]&&l[0]!==l[1]),sum={},mxl={};for(const l of all){sum[l[1]]=(sum[l[1]]||0)+l[2];mxl[l[1]]=Math.max(mxl[l[1]]||0,l[2]);}
+ const ls=all.filter(l=>l[2]>=sum[l[1]]*0.08||l[2]===mxl[l[1]]).sort((a,b)=>a[2]-b[2]),fm=Math.max(1e-9,...ls.map(l=>l[2]));
+ for(const [a,b,f] of ls){const A=pos[a],B=pos[b],w=0.6+3*Math.sqrt(f/fm);ctx.strokeStyle=`rgba(255,${B.m.role==='top'?130:205},${B.m.role==='top'?145:140},${0.16+0.42*Math.sqrt(f/fm)})`;ctx.lineWidth=w;
+  const mx=(A.x+B.x)/2+(A.y-B.y)*0.15,my=(A.y+B.y)/2,ang=Math.atan2(B.y-my,B.x-mx),ex=B.x-Math.cos(ang)*(B.r+2),ey=B.y-Math.sin(ang)*(B.r+2);ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.quadraticCurveTo(mx,my,ex-Math.cos(ang)*4,ey-Math.sin(ang)*4);ctx.stroke();
+  ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-Math.cos(ang-0.42)*7,ey-Math.sin(ang-0.42)*7);ctx.lineTo(ex-Math.cos(ang+0.42)*7,ey-Math.sin(ang+0.42)*7);ctx.fill();}
+ for(const n of webNodes){const sp=S.species[n.id],c=E.ROLES[n.m.role][1],k=keyS.has(n.id);ctx.fillStyle='#08121b';ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,7);ctx.fill();ctx.globalAlpha=0.34;ctx.fillStyle=c;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=c;ctx.lineWidth=1.6;ctx.stroke();
+  if(k){ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.setLineDash([3,2.6]);ctx.beginPath();ctx.arc(n.x,n.y,n.r+3,0,7);ctx.stroke();ctx.setLineDash([]);}
+  const ic=D.iconCv(sp.id+'_'+(sp.ver||0),spV(sp),sp.id*31+7);if(ic){const w=n.r*2.3,h=w*56/72;ctx.drawImage(ic,n.x-w/2,n.y-h/2,w,h);}}
+ // 이름은 아래, 위, 오른쪽, 왼쪽 가운데 비어 있는 자리에 적습니다
+ ctx.font='10.5px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';const put=[],hit=(r,q)=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1];
+ for(const id of labS){const n=pos[id];if(!n)continue;const sp=S.species[id],nm=sp.custom||sp.name.replace(/^(\S)\S*\s+/,'$1. '),t=nm.length>15?nm.slice(0,14)+'…':nm,w=ctx.measureText(t).width/2+3,kr=n.r+(keyS.has(id)?3:0);let best=null,bs=1e9;
+  for(const [x,y] of [[n.x,n.y+kr+11],[n.x,n.y-kr-5],[n.x+kr+w+1,n.y+3.5],[n.x-kr-w-1,n.y+3.5],[n.x+w*0.7,n.y+kr+11],[n.x-w*0.7,n.y+kr+11]]){const cx=clamp(x,w+1,W-w-1),r=[cx-w,y-9,cx+w,y+3];let q=(r[1]<16||r[3]>H)?9:0;for(const p of put)if(hit(r,p))q+=6;for(const m of webNodes)if(m!==n&&hit(r,[m.x-m.r,m.y-m.r,m.x+m.r,m.y+m.r]))q+=2;if(q<bs){bs=q;best=[cx,y,r];}if(!q)break;}
+  if(bs>=6)continue;put.push(best[2]);ctx.lineWidth=3;ctx.strokeStyle='rgba(2,5,10,.85)';ctx.strokeText(t,best[0],best[1]);ctx.fillStyle='#e6eef3';ctx.fillText(t,best[0],best[1]);}
  if(!ls.length){ctx.fillStyle='#8fa2b0';ctx.font='12.5px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';ctx.fillText('아직 포식 관계가 없습니다 — 모두 스스로 양분을 만들거나 분해해 먹습니다',W/2,H-6);}
 }
+D.onIcons=()=>{if(tab==='eco'&&S&&S.eco)drawWeb(S.eco);};
 function line(cv,series,o){if(!cv)return;const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);const pl=58,pr=series.some(s=>s.right)?40:8,pt=6,pb=18;
  const xs=series[0].d;const x0=o.x0!=null?o.x0:xs[0][0],x1=o.x1!=null?o.x1:(xs[xs.length-1][0]||1);const X=x=>pl+(x-x0)/Math.max(1,x1-x0)*(W-pl-pr);
  const rng=arr=>{let lo=Infinity,hi=-Infinity;for(const v of arr){if(v<lo)lo=v;if(v>hi)hi=v;}if(lo===hi){lo-=1;hi+=1;}return [lo,hi];};
@@ -1078,7 +1091,7 @@ $('sheetbg').addEventListener('click',e=>{if(e.target===$('sheetbg'))closeSheet(
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheetbg').hidden)closeSheet();if(e.key===' '&&!$('sim').hidden&&$('sheetbg').hidden&&e.target===document.body){e.preventDefault();$('play').click();}});
 let spTab='over',editG=null,editFor=-1;
 function showSpecies(id,keepTab){
- const sp=S.species[id];if(!keepTab)spTab='over';const g=spMean(sp);const V=E.decode(g);const alive=sp.died<0;const ld=E.longDesc(V);
+ const sp=S.species[id];if(!keepTab)spTab='over';const g=spMean(sp);const V=E.look(sp,g);const alive=sp.died<0;const ld=E.longDesc(V);
  if(editFor!==id){editG=new Float32Array(g);editFor=id;}
  const TB=[['over','개요'],['traits','형질'],['dna','유전체'],['edit','조작']];
  openSheet(`<div class="shh"><img ${spIcon(sp)} alt="" class="shicon"><div style="min-width:0;flex:1"><h2 id="spTitle">${esc(E.spName(sp))} <button class="ren" id="bRen" aria-label="이름 바꾸기">✎</button></h2><div class="ds">${esc(sp.desc)} · ${KINDN[sp.kind]}${landTryOf(id)?LT_BADGE:''}</div>${window.EVO_FAV?EVO_FAV.btn(id):''}</div></div>
@@ -1100,7 +1113,7 @@ function showSpecies(id,keepTab){
     const ph=E.pheno(g,S);
     B.innerHTML=`<p class="sdesc">${esc(ld.text)}<br>${ld.odd?`<b style="color:var(--acc)">지구에는 없는 몸:</b> ${esc(ld.odd)}<br><span class="mut">사는 모습이 비슷한 생물:</span>`:'<span class="mut">지구에서 비슷한 생물:</span>'} ${esc(ld.analog)}</p>
     <details class="det"><summary>자세한 모습 보기</summary><canvas class="crea" id="cvSp"></canvas></details>
-    <dl class="kv"><dt>상태</dt><dd>${alive?`생존 · 개체군 ${sp.n}개 (최대 ${sp.peak})`:`멸종 · ${E.fmtYears(sp.diedY)} (최대 ${sp.peak})`}</dd>${(()=>{const M=civsOf(id),F=S.civs.find(c=>c.sp===id);return M.length?`<dt>문명</dt><dd>${M.map(c=>`${esc(c.name)} 구성원 · 개체군 ${c.spCnt[id]}개${id===c.sp?' · 세운 종':''}${c.landTry?' · 육상 진화 시도 중':''}`).join('<br>')}</dd>`:F?`<dt>문명</dt><dd>${esc(F.name)}을(를) 세운 종 · 구성원이 새 종으로 갈라져 지금은 후손 종이 문명을 이어 갑니다</dd>`:'';})()}${alive&&S.eco&&S.eco.sp[id]?`<dt>생태적 역할</dt><dd>${E.ROLES[S.eco.sp[id].role][0]} · 영양 단계 ${fx(S.eco.sp[id].TL,1)}${S.eco.key.includes(id)?' · <b style="color:var(--acc)">핵심종</b>':''}</dd>`:''}<dt>출현</dt><dd>${E.fmtYears(sp.bornY)}${alive?' · '+E.fmtYears(S.years-sp.bornY)+'째':''}</dd><dt>세대 길이</dt><dd>${fmtGen(ph.genY)}</dd><dt>최초 생명과의 유전 거리</dt><dd>${fx(E.gdist(g,firstG),3)}</dd><dt>갈라져 나온 종</dt><dd>${kids.length}종 (생존 ${ak.length})</dd>${mem.length?`<dt>서식지</dt><dd>바다 ${Math.round(oc/mem.length*100)}% · 육지 ${100-Math.round(oc/mem.length*100)}%</dd><dt>위도 범위</dt><dd>${fx(lmin,0)}° ~ ${fx(lmax,0)}°</dd><dt>사는 곳 평균 기온</dt><dd>${fx(tsum/mem.length-273.15,1)}°C</dd>`:''}</dl>
+    <dl class="kv"><dt>상태</dt><dd>${alive?`생존 · 개체군 ${sp.n}개 (최대 ${sp.peak})`:`멸종 · ${E.fmtYears(sp.diedY)} (최대 ${sp.peak})`}</dd>${(()=>{const M=civsOf(id),F=S.civs.find(c=>c.sp===id);return M.length?`<dt>문명</dt><dd>${M.map(c=>`${esc(c.name)} 구성원 · 개체군 ${c.spCnt[id]}개${id===c.sp?' · 세운 종':''}${c.landTry?' · 육상 진화 시도 중':''}`).join('<br>')}</dd>`:F?`<dt>문명</dt><dd>${esc(F.name)}을(를) 세운 종 · 구성원이 새 종으로 갈라져 지금은 후손 종이 문명을 이어 갑니다</dd>`:'';})()}${alive&&S.eco&&S.eco.sp[id]?`<dt>생태적 역할</dt><dd>${E.ROLES[S.eco.sp[id].role][0]} · 영양 단계 ${fx(S.eco.sp[id].TL,1)}${S.eco.key.includes(id)?' · <b style="color:var(--acc)">핵심종</b>':''}</dd>`:''}${sp.di&&V.hetero>0.2?`<dt>먹은 것</dt><dd>${[['죽은 유기물',0],['식물·조류',1],['다른 생물',2]].map(([n,i])=>[n,Math.round(sp.di[i]*100)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>`<span style="white-space:nowrap">${x[0]} ${x[1]}%</span>`).join(' · ')}</dd>`:''}<dt>출현</dt><dd>${E.fmtYears(sp.bornY)}${alive?' · '+E.fmtYears(S.years-sp.bornY)+'째':''}</dd><dt>세대 길이</dt><dd>${fmtGen(ph.genY)}</dd><dt>최초 생명과의 유전 거리</dt><dd>${fx(E.gdist(g,firstG),3)}</dd><dt>갈라져 나온 종</dt><dd>${kids.length}종 (생존 ${ak.length})</dd>${mem.length?`<dt>서식지</dt><dd>바다 ${Math.round(oc/mem.length*100)}% · 육지 ${100-Math.round(oc/mem.length*100)}%</dd><dt>위도 범위</dt><dd>${fx(lmin,0)}° ~ ${fx(lmax,0)}°</dd><dt>사는 곳 평균 기온</dt><dd>${fx(tsum/mem.length-273.15,1)}°C</dd>`:''}</dl>
     ${alive?`<h5>분포</h5><div class="fig" style="aspect-ratio:2/1"><canvas id="cvDist"></canvas></div>`:''}
     <h5>개체군 추이</h5><div class="chart" style="height:120px"><canvas id="cvSpH"></canvas></div>
     <h5>먹는 종(사냥 횟수)</h5><div class="lin">${rel(sp.eats)}</div><h5>이 종을 먹는 종</h5><div class="lin">${rel(sp.eatenBy)}</div>

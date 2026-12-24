@@ -114,6 +114,7 @@ const P={
  abb10:['Abbot, D. S. & Pierrehumbert, R. T.',2010,'Mudball: surface dust and Snowball Earth deglaciation','J. Geophys. Res. 115, D03104','https://earthref.org/ERR/126469'],
  cen23:['CenCO2PIP Consortium',2023,'Toward a Cenozoic history of atmospheric CO₂','Science 382, eadi5177','https://eprints.soton.ac.uk/486245'],
  oza21:['Ozaki, K. & Reinhard, C. T.',2021,'The future lifespan of Earth’s oxygenated atmosphere','Nature Geoscience 14, 138','https://arxiv.org/abs/2103.02694'],
+ mil23:['Mills, B. J. W. et al.',2023,'Evolution of atmospheric O₂ through the Phanerozoic, revisited','Annual Review of Earth and Planetary Sciences 51','https://eprints.whiterose.ac.uk/id/eprint/192531/'],
  rom19:['Román-Palacios, C. et al.',2019,'Evolution of diet across the animal tree of life','Evolution Letters 3, 339','https://pmc.ncbi.nlm.nih.gov/articles/PMC6675143'],
  li19:['Li, Z.-X. et al.',2019,'Decoding Earth’s rhythms: modulation of supercontinent cycles by longer superocean episodes','Precambrian Research 323, 1','https://espace.curtin.edu.au/handle/20.500.11937/74063'],
  jud24:['Judd, E. J. et al.',2024,'A 485-million-year history of Earth’s surface temperature','Science 385, eadk3705','https://par.nsf.gov/servlets/purl/10587582'],
@@ -585,7 +586,7 @@ function openCheck(){
  ${tb([T('사건','Event'),T('이 시뮬','This sim'),T('실제 지구','Real Earth')],hist.rows)}
  <h4>${T('아직 단순한 부분','What is still simplified')}</h4>
  <p>${T('점 하나는 생물 하나가 아니라 개체군이고, 유전자는 44개 형질로 줄였습니다. 대륙은 지도 위에서 움직이지 않고, 판의 순환이 풍화에 주는 영향만 계산합니다. 바람과 해류는 위도별 열 흐름으로만 다루며 구름양은 직접 정합니다. 산소와 탄소의 흐름은 지금 지구의 실측 유량을 기준으로 했지만, 옛 지구의 값은 과학자들 사이에서도 불확실합니다. 동물은 이것저것 먹는 쪽으로 남는 일이 많아, 꼭대기 포식자의 영양 단계가 약 3으로 실제(3.5~5)보다 낮습니다. 실제로는 잡식하는 종이 약 3%뿐입니다(Román-Palacios 외 2019).','Each dot is a population, not one organism, and genomes are reduced to 44 traits. Continents do not move on the map; only the effect of plate cycles on weathering is computed. Winds and currents are treated only as heat flow between latitudes, and cloud cover is set by you. Oxygen and carbon fluxes are anchored to measured modern values, but their ancient values are uncertain even among scientists. Animals here tend to stay omnivores, so top predators reach trophic level 3, below the real 3.5–5; in reality only about 3% of species are omnivores (Román-Palacios et al. 2019).')}</p>
- <h4>${T('관련 논문','Related papers')}</h4>${paperHTML(['hur00','hex22','she20','thai','cok22','kt18','alc19','len16','hol06','lyo14','jud24','cen23','oza21','rom19'])}</div>`);
+ <h4>${T('관련 논문','Related papers')}</h4>${paperHTML(['hur00','hex22','she20','thai','cok22','kt18','alc19','len16','hol06','lyo14','jud24','cen23','mil23','oza21','rom19'])}</div>`);
 }
 function scanCheck(){for(const [id,cls] of [['climNote',''],['radN','']]){const p=document.getElementById(id);if(!p||(p.nextElementSibling&&p.nextElementSibling.classList.contains('lChk')))continue;
  const b=document.createElement('button');b.type='button';b.className='btn lChk';b.textContent=T('실제 관측과 비교 보기','Compare with reality');b.onclick=openCheck;p.after(b);}}

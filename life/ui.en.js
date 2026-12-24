@@ -636,12 +636,12 @@ function showBanner(txt,re){const b=$('banner');if(!b)return;if(window.SND)SND.s
 const dotB=new Map();let dotHi=[],dotGlow=[];const glowSpr=new Map();
 function dotBegin(W){for(const v of dotB.values())v.length=0;dotHi.length=0;dotGlow.length=0;}
 function glowSprite(st,r,rgb){const k=st+'|'+r.toFixed(2)+'|'+rgb;let c=glowSpr.get(k);if(c)return c;if(glowSpr.size>80)glowSpr.clear();const d=2,R=Math.ceil(r*2.2*d)+1;c=document.createElement('canvas');c.width=c.height=R*2;const x=c.getContext('2d');const g=x.createRadialGradient(R,R,0,R,R,r*2.2*d);g.addColorStop(0,`rgba(${rgb},${(0.35+0.08*st).toFixed(2)})`);g.addColorStop(1,`rgba(${rgb},0)`);x.fillStyle=g;x.fillRect(0,0,R*2,R*2);glowSpr.set(k,c);return c;}
-function dot(ctx,a,x,y,W){const cv=a.civ&&S.civM&&S.civM[a.civ];if(cv&&(cv.stage>=1||S.civs.length>1))dotGlow.push(x,y,cv);const sz=(1.1+(a.ph.ls+6)/7.5*2.6)*(W<500?0.85:1);let c=a.rgb;if(!c||a.rgbMode!==colorMode){c=a.rgb=D.agentRGB(a,S,colorMode);a.rgbMode=colorMode;}
- const al=(hiSp>=0?(a.sp===hiSp?1:0.12):0.92)*(a.fa==null?1:a.fa);const q=Math.round(al*40);if(a._fsC!==c||a._fsQ!==q){a._fs=D.rgb(c,q/40);a._fsC=c;a._fsQ=q;}
+function dot(ctx,a,x,y,W){const cv=a.civ&&S.civM&&S.civM[a.civ];if(cv&&(cv.stage>=1||S.civs.length>1))dotGlow.push(x,y,cv);const veg=a.ph.wP>0.5&&a.ph.multi>0.42,sz=(0.95+(a.ph.ls+6)/7.5*(veg?1.5:2.3))*(W<500?0.8:1);let c=a.rgb;if(!c||a.rgbMode!==colorMode){c=a.rgb=D.agentRGB(a,S,colorMode);a.rgbMode=colorMode;}
+ const al=(hiSp>=0?(a.sp===hiSp?1:0.12):veg?0.6:0.95)*(a.fa==null?1:a.fa);const q=Math.round(al*40);if(a._fsC!==c||a._fsQ!==q){a._fs=D.rgb(c,q/40);a._fsC=c;a._fsQ=q;}
  let b=dotB.get(a._fs);if(!b){b=[];dotB.set(a._fs,b);}b.push(x,y,sz);if(hiSp===a.sp)dotHi.push(x,y,sz);}
 function dotFlush(ctx){
  for(let i=0;i<dotGlow.length;i+=3){const c=dotGlow[i+2],r=(2.5+c.stage*1.3)*(mapSz.w<500?0.8:1),R=r*2.2;ctx.drawImage(glowSprite(c.stage,r,CU.col(c).join()),dotGlow[i]-R,dotGlow[i+1]-R,R*2,R*2);}
- if(hiSp<0){ctx.fillStyle='rgba(3,8,12,.42)';ctx.beginPath();for(const b of dotB.values())for(let i=0;i<b.length;i+=3){const x=b[i],y=b[i+1]+.25,r=b[i+2]+.75;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832);}ctx.fill();}
+ if(hiSp<0){ctx.fillStyle='rgba(3,8,12,.3)';ctx.beginPath();for(const b of dotB.values())for(let i=0;i<b.length;i+=3){const x=b[i],y=b[i+1]+.2,r=b[i+2]+.5;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832);}ctx.fill();}
  for(const [fs,b] of dotB){if(!b.length){if(dotB.size>600)dotB.delete(fs);continue;}ctx.fillStyle=fs;ctx.beginPath();for(let i=0;i<b.length;i+=3){const x=b[i],y=b[i+1],r=b[i+2];ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832);}ctx.fill();}
  if(dotHi.length){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<dotHi.length;i+=3){const x=dotHi[i],y=dotHi[i+1],r=dotHi[i+2];ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832);}ctx.stroke();}}
 {const cv=$('map');let down=null;
@@ -686,7 +686,7 @@ function renderPanel(force){
  if(tab==='act'&&!force)updCosts();
  if(force&&tab!=='charts'&&tab!=='species'&&tab!=='fav')try{glossify(P);}catch(e){}
 }
-const spV=sp=>sp._V||(sp._V=E.decode(sp.now||sp.ref));
+const spV=sp=>sp._V||(sp._V=E.look(sp));
 function spIcon(sp){return D.iconAttr(sp.id+'_'+(sp.ver||0),spV(sp),sp.id*31+7);}
 function spMean(sp){const q=E.spMean(S,sp.id)[sp.id];return q?q.g:new Float32Array(sp.now||sp.ref);} // mean genome of the populations alive now
 
@@ -781,7 +781,7 @@ const MET=[
  {k:'mTL',n:'Mean trophic level',g:'Ecosystem',f:r=>r.mTL,fmt:v=>fx(v,2)},
  {k:'xTL',n:'Maximum trophic level (food chain length)',g:'Ecosystem',f:r=>r.xTL,fmt:v=>fx(v,2)},
  {k:'conn',n:'Food-web link density (per species)',g:'Ecosystem',f:r=>r.conn,fmt:v=>fx(v,2)},
- {k:'prd',n:'Predator share of biomass',g:'Ecosystem',f:r=>r.prd*100,fmt:pctF},
+ {k:'prd',n:'Consumer share of biomass',g:'Ecosystem',f:r=>r.prd*100,fmt:pctF},
  {k:'dec',n:'Decomposer share of biomass',g:'Ecosystem',f:r=>r.dec*100,fmt:pctF},
  {k:'rec',n:'Nutrient recycling rate',g:'Ecosystem',f:r=>r.rec*100,fmt:pctF},
  {k:'hum',n:'Soil development (land average)',g:'Ecosystem',f:r=>r.hum*100,fmt:pctF},
@@ -855,8 +855,8 @@ function paneEco(P,force){const e=S.eco;
  if(!e||!e.S){P.innerHTML='<p class="note">There is no ecosystem to analyze yet. Let it run for a while and check again.</p>';return;}
  if(force||!$('cvWeb')){
   P.innerHTML=`<div class="ecok" id="ecoK"></div>
-  <h4>Food web</h4><p class="note" style="margin-top:0">Higher means a higher trophic level · circle size = biomass · line width = amount actually eaten recently (lower species → upper species). Tap a circle for species info (only large and keystone species are labeled).</p>
-  <div class="fig" style="aspect-ratio:4/3;max-height:480px"><canvas id="cvWeb"></canvas></div><div class="ecoleg">${Object.entries(E.ROLES).map(([k,[n,c]])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i class="key"></i>Keystone species</span></div>
+  <h4>Food web</h4><p class="note" style="margin-top:0">Higher means a higher trophic level; the sea is on the left and land is on the right. A larger circle means more biomass, and a thicker line means more was eaten recently (lower species → upper species; very small amounts are left out). Tap a circle for species info.</p>
+  <div class="fig" style="aspect-ratio:${innerWidth<600?1:4/3};max-height:480px"><canvas id="cvWeb"></canvas></div><div class="ecoleg">${Object.entries(E.ROLES).map(([k,[n,c]])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i class="key"></i>Keystone species</span></div>
   <h4>Ecological pyramid</h4><div class="seg" id="pyrMode" role="group" aria-label="Ecological pyramid" style="margin:0 0 8px">${[['bio','Biomass','what is alive now'],['flw','Energy','what flowed recently']].map(([m,n,d])=>`<button type="button" data-m="${m}">${n} <small>${d}</small></button>`).join('')}</div><div data-pyr="bio" id="ecoPyr"></div>
   <div data-pyr="flw"><div id="ecoFlw"></div><p class="note">Numbers are relative to the energy made by producers (100%). At every meal most of the energy is lost as heat and only part passes to the next level (about 16% predation efficiency in this model, about 10% in real ecosystems). So food chains rarely exceed 4–5 levels.</p></div>
   <h4>Functional groups — who does what</h4><div id="ecoGrp"></div>
@@ -883,7 +883,7 @@ function paneEco(P,force){const e=S.eco;
  const mx=Math.max(mix,...lv)||1,row=top(lv).map(i=>bar(lab(i),PC[i],lv[i],mx,lv[i]/e.totB));if(mix>0)row.splice(-1,0,bar('Mixotrophs',E.ROLES.mix[1],mix,mx,mix/e.totB));
  $('ecoPyr').innerHTML=row.join('')+'<p class="note">Level 2 includes decomposers. <b>Mixotrophs</b> both make their own food and eat, so they do not fit a single level and are shown separately (20–80% of their energy from eating). The food web and functional groups file them under whichever side is larger.</p>'+(lv[2]>lv[1]*1.2&&lv[2]>mix?'<p class="note" style="color:var(--warn)">Right now consumers and decomposers outweigh producers — an <b>inverted pyramid</b>. Living biomass is like a bank balance, not a salary: few producers can support it if they make food fast enough (Earth\'s oceans do this too). Tap <b>Energy</b> to see how much energy actually flows.</p>':mix>=mx?'<p class="note">Right now <b>mixotrophs</b> are the largest group. They make their own food as well as eat, so this is not an inverted pyramid.</p>':'');
  const F=S.flw;$('ecoFlw').innerHTML=F&&F.lv[1]>0?top(F.lv).map(i=>bar(lab(i),PC[i],F.lv[i],Math.max(...F.lv),F.lv[i]/F.lv[1])).join('')+(F.lv[2]>0?'<p class="note"><b>'+Math.round(100*F.det/F.lv[2])+'%</b> of the energy entering level 2 came from dead organic matter, not live prey.'+(F.lv[2]>F.lv[1]?' Level 2 is currently using more energy than producers make. It is drawing on stored dead matter, which cannot last long.':'')+'</p>':''):'<p class="note">No flow recorded yet. Let time run a little.</p>';
- const RD={prodP:'Makes food from sunlight and supplies energy to the whole ecosystem',prodC:'Makes food from chemicals at vents and in rocks. The foundation where there is no sunlight',mix:'Both makes food and eats. Flexible to environmental change',dec:'Breaks down the dead and returns nutrients. The last link of the matter cycle',cons:'Eats producers and microbes. Moves energy up a level',top:'Hunts other consumers. Keeps prey numbers in check so no species runs away with it'};
+ const RD={prodP:'Makes food from sunlight and supplies energy to the whole ecosystem',prodC:'Makes food from chemicals at vents and in rocks. The foundation where there is no sunlight',mix:'Both makes food and eats. Flexible to environmental change',dec:'Gets more than half of its food from dead organic matter. The last link of the matter cycle, returning nutrients',cons:'Mostly eats living producers and microbes. Moves energy up a level',top:'Trophic level 2.8 or higher. Hunts many other consumers, which keeps prey numbers in check so no species runs away with it'};
  $('ecoGrp').innerHTML=Object.entries(E.ROLES).map(([k,[n,c]])=>`<div class="fgrp"><div class="gh"><i style="background:${c}"></i><b>${n}</b><span class="mut">${e.nr[k]} species · biomass ${fx(e.fr[k]*100,e.fr[k]<0.1?1:0)}%</span></div><div class="bar"><b style="width:${Math.round(e.fr[k]*100)}%;background:${c}"></b></div><small>${RD[k]}</small></div>`).join('');
  const hb=e.hab;$('ecoHab').innerHTML=`<div class="habbar"><b style="width:${hb.deep*100}%;background:#2b5f9e"></b><b style="width:${hb.shallow*100}%;background:#5fb4d9"></b><b style="width:${hb.land*100}%;background:#b39a5e"></b></div><div class="ecoleg"><span><i style="background:#2b5f9e"></i>Deep sea ${Math.round(hb.deep*100)}%</span><span><i style="background:#5fb4d9"></i>Shallow sea ${Math.round(hb.shallow*100)}%</span><span><i style="background:#b39a5e"></i>Land ${Math.round(hb.land*100)}%</span></div>`;
  $('ecoKey').innerHTML=e.key.length?e.key.map(id=>{const m=e.sp[id],sp=S.species[id];return `<button class="lk keyb" data-sp="${id}"><b>${esc(E.spName(sp))}</b> <span class="mut">${E.ROLES[m.role][0]} · trophic level ${fx(m.TL,1)} · prey ${m.prey} species / predators ${m.preds} species · biomass ${fx(m.bio/e.totB*100,1)}%</span></button>`;}).join('')+'<p class="note">If this species disappears, the species linked to it are shaken in a chain reaction. You can protect or strengthen it in the "Edit" tab of the species info.</p>':'<p class="note">Feeding links aren\'t tangled enough yet, so there is no keystone species.</p>';
@@ -891,42 +891,55 @@ function paneEco(P,force){const e=S.eco;
  $('ecoDx').innerHTML=ecoDiag(e).map(([k,t])=>`<li class="${k}">${t}</li>`).join('');
 }
 function ecoDiag(e){const d=[];const top=e.list.slice().sort((a,b)=>b.bio-a.bio)[0];let prod=0;for(const m of e.list)prod+=m.bio*(m.wP+m.wC);prod/=e.totB;
- if(top&&top.bio/e.totB>0.5)d.push(['bad',`A single species (${esc(E.spName(S.species[top.id]))}) holds ${Math.round(top.bio/e.totB*100)}% of the biomass. A disease or environmental change suited to it could topple the whole ecosystem.`]);
+ if(top&&top.bio/e.totB>0.6)d.push(['bad',`A single species (${esc(E.spName(S.species[top.id]))}) holds ${Math.round(top.bio/e.totB*100)}% of the biomass. A disease or environmental change suited to it could topple the whole ecosystem.`]);
  if(prod<0.3)d.push(['bad','Producers are scarce, so the energy base is weak. The upper food chain may starve easily.']);
  if(e.nr.dec===0)d.push(['warn','There are no specialist decomposers. Mixotrophs handle dead matter, but decomposers would speed up the matter cycle.']);
- if(e.fr.top+e.fr.cons<0.02)d.push(['warn','Predators are nearly absent, so the food chain is short. Predation drives an arms race (armor, speed, senses) that leads to complex bodies.']);
- else if(e.fr.top>0.25)d.push(['warn','The top-predator share is high. If prey declines, predators may crash with it.']);
+ if(e.fg.top+e.fg.cons<0.02)d.push(['warn','Predators are nearly absent, so the food chain is short. Predation drives an arms race (armor, speed, senses) that leads to complex bodies.']);
+ else if(e.fg.top>0.25)d.push(['warn','The predator share is high. If prey declines, predators may crash with it.']);
  if(e.xTL>=3.2)d.push(['good',`The food chain reaches ${fx(e.xTL,1)} levels. Given energy efficiency, this is a highly developed ecosystem.`]);
  if(e.J>0.75&&e.S>=15)d.push(['good','Species are evenly spread, so the fall of one is unlikely to spread to all.']);
- const red=Object.entries(e.nr).filter(([k,v])=>v===1&&e.fr[k]>0.05).map(([k])=>E.ROLES[k][0]);
+ const red=Object.entries(e.nr).filter(([k,v])=>v===1&&e.fg[k]>0.05).map(([k])=>E.ROLES[k][0]);
  if(red.length)d.push(['warn',`${red.join(', ')} role is filled by a single species. If it disappears, the function itself disappears.`]);
  if(e.hab.land<0.01&&S.oceanFrac<0.97)d.push(['warn','Land is still nearly empty. Moving onto land requires land adaptation, drought tolerance and UV resistance.']);
  const T=S.tip;if(T.cold&&T.cold.on)d.push(['bad','The planet is a snowball. Ice covers the seas and blocks the light, so most life has lost its habitat.']);if(T.hot&&T.hot.on)d.push(['bad','A runaway greenhouse has removed the oceans. This cannot be undone.']);if(T.eux.on)d.push(['bad','The ocean is euxinic. Marine life that needs oxygen suffers badly, and hydrogen sulfide reaches life on land too.']);if(T.col.on)d.push(['bad','The ecosystem has collapsed. The nutrient cycle is cut and productivity is down 20%.']);if(T.soil.state==='desert')d.push(['bad','The land has become desert. Without soil, plants work at only half strength.']);
  if(!d.length)d.push(['good','No clear weaknesses.']);return d;}
 let webNodes=[];
 function drawWeb(e){const cv=$('cvWeb');if(!cv)return;const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);
- const keyS=new Set(e.key);let nodes=e.list.slice().sort((a,b)=>b.bio-a.bio).slice(0,16);for(const id of e.key)if(!nodes.some(n=>n.id===id))nodes.push(e.sp[id]);
- // 먹이 관계가 있는 상위 포식자도 끼워 넣는다
- const tops=e.list.filter(m=>m.TL>=2.3&&!nodes.includes(m)).sort((a,b)=>b.bio-a.bio).slice(0,4);nodes=nodes.concat(tops);
- const tlo=Math.min(...nodes.map(n=>n.TL)),thi=Math.max(...nodes.map(n=>n.TL));const tmin=tlo-0.1,tmax=Math.max(tlo+0.45,thi+0.1);const pt=26,pb=30;const Y=t=>pt+(1-(t-tmin)/(tmax-tmin))*(H-pt-pb);
+ // 바다 생물은 왼쪽, 뭍 생물은 오른쪽에 놓고, 양쪽에서 하는 일마다 생물량이 많은 종을 고릅니다
+ const on={};for(const a of S.agents){const q=on[a.sp]||(on[a.sp]=[0,0]);q[S.cell.ocean[a.c]?0:1]++;}
+ const isL=n=>{const q=on[n.id];return !!q&&q[1]>q[0];},keyS=new Set(e.key),by=e.list.slice().sort((a,b)=>b.bio-a.bio),two=by.some(isL)&&by.some(m=>!isL(m)),qt=two?{prodP:3,prodC:1,mix:1,dec:2,cons:3,top:2}:{prodP:6,prodC:1,mix:2,dec:4,cons:5,top:4},cnt={};
+ const nodes=by.filter(m=>{const k=m.role+(isL(m)?'L':'S');cnt[k]=(cnt[k]||0)+1;return cnt[k]<=qt[m.role]||keyS.has(m.id);}),tops=nodes.filter(m=>m.role==='top'),nl=nodes.filter(isL).length,ns=nodes.length-nl,xs=!nl?W:!ns?0:W*clamp(ns/nodes.length,0.3,0.7);
+ const zone=(x0,x1,c,t)=>{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgba(${c},.12)`);g.addColorStop(1,`rgba(${c},.34)`);ctx.fillStyle=g;ctx.fillRect(x0,0,x1-x0,H);ctx.fillStyle='rgba(200,214,224,.55)';ctx.font='11px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';ctx.fillText(t,(x0+x1)/2,14);};
+ if(ns)zone(0,xs,'26,92,140','Sea');if(nl)zone(xs,W,'74,92,44','Land');
+ const tlo=Math.min(...nodes.map(n=>n.TL)),thi=Math.max(...nodes.map(n=>n.TL));const tmin=tlo-0.1,tmax=Math.max(tlo+0.45,thi+0.1);const pt=34,pb=36;const Y=t=>pt+(1-(t-tmin)/(tmax-tmin))*(H-pt-pb);
  ctx.font='10px IBM Plex Mono, monospace';ctx.fillStyle='rgba(143,162,176,.7)';ctx.textAlign='left';ctx.strokeStyle='rgba(255,255,255,.06)';
- const stp=tmax-tmin>2?1:0.5;for(let t=Math.ceil(tmin/stp)*stp;t<=tmax;t+=stp){const y=Y(t);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.fillText((t%1?fx(t,1):t)+' ',4,y-3);}
- const bins={};for(const n of nodes){const b=Math.round(n.TL*3);(bins[b]||(bins[b]=[])).push(n);}
- webNodes=[];for(const b in bins){const arr=bins[b].sort((a,c)=>a.id-c.id);arr.forEach((n,i)=>{const x=W*(0.08+0.84*(i+0.5)/arr.length)+(+b%2?W*0.03:0);const y=Y(n.TL);webNodes.push({id:n.id,m:n,x,y,y0:y,r:4+Math.sqrt(n.bio/e.totB)*Math.min(34,W*0.07)});});}
- // 겹치지 않게 살살 밀어낸다(세로는 제 영양 단계 근처에 머문다)
- for(let it=0;it<80;it++)for(let i=0;i<webNodes.length;i++)for(let j=i+1;j<webNodes.length;j++){const a=webNodes[i],c=webNodes[j];let dx=c.x-a.x,dy=c.y-a.y;const d=Math.hypot(dx,dy)||0.01,need=a.r+c.r+10;if(d<need){const f=(need-d)/2/d;dx*=f;dy*=f;a.x-=dx;c.x+=dx;a.y-=dy*0.5;c.y+=dy*0.5;}}
- for(const n of webNodes){n.x=clamp(n.x,n.r+4,W-n.r-4);n.y=clamp(n.y,Math.max(n.r+4,n.y0-H*0.07),Math.min(H-pb+8,n.y0+H*0.07));}
- const labS=new Set(nodes.slice().sort((a,c)=>c.bio-a.bio).slice(0,4).map(n=>n.id).concat(e.key,tops.slice(0,2).map(t=>t.id)));
- const pos={};webNodes.forEach(n=>pos[n.id]=n);
- const ls=e.links.filter(l=>pos[l[0]]&&pos[l[1]]);const fm=Math.max(1e-9,...ls.map(l=>l[2]));
- for(const [a,b,f] of ls){const A=pos[a],B=pos[b];if(a===b)continue;const w=0.6+3.4*Math.sqrt(f/fm);ctx.strokeStyle=`rgba(255,${B.m.role==='top'?120:200},${B.m.role==='top'?140:120},${0.18+0.5*Math.sqrt(f/fm)})`;ctx.lineWidth=w;
-  const mx=(A.x+B.x)/2+(A.y-B.y)*0.15,my=(A.y+B.y)/2;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.quadraticCurveTo(mx,my,B.x,B.y);ctx.stroke();
-  const ang=Math.atan2(B.y-my,B.x-mx),ex=B.x-Math.cos(ang)*(B.r+2),ey=B.y-Math.sin(ang)*(B.r+2);ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-Math.cos(ang-0.45)*7,ey-Math.sin(ang-0.45)*7);ctx.lineTo(ex-Math.cos(ang+0.45)*7,ey-Math.sin(ang+0.45)*7);ctx.fill();}
- for(const n of webNodes){const sp=S.species[n.id];ctx.fillStyle=E.ROLES[n.m.role][1];ctx.globalAlpha=0.9;ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,7);ctx.fill();ctx.globalAlpha=1;
-  ctx.strokeStyle=keyS.has(n.id)?'#fff':'rgba(0,0,0,.5)';ctx.lineWidth=keyS.has(n.id)?2.4:1;if(keyS.has(n.id))ctx.setLineDash([3,2]);ctx.stroke();ctx.setLineDash([]);
-  if(labS.has(n.id)){ctx.font='10.5px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';const nm=sp.custom||sp.name.replace(/^(\S)\S*\s+/,'$1. '),t=nm.length>15?nm.slice(0,14)+'…':nm;ctx.lineWidth=3;ctx.strokeStyle='rgba(2,5,10,.85)';ctx.strokeText(t,n.x,n.y+n.r+11);ctx.fillStyle='#e6eef3';ctx.fillText(t,n.x,n.y+n.r+11);}}
+ const stp=tmax-tmin>2?1:0.5;for(let t=Math.ceil(tmin/stp)*stp;t<=tmax;t+=stp){const y=Y(t);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.fillText((t%1?fx(t,1):t),4,y-3);}
+ // 아래 단계부터 놓고, 위 단계는 제 먹이 가까이에 놓아 선이 덜 꼬이게 합니다
+ const pos={},eat={};for(const l of e.links)(eat[l[1]]||(eat[l[1]]=[])).push(l);webNodes=[];
+ const bins={};for(const n of nodes){const b=Math.round(n.TL*3)*2+(isL(n)?1:0);(bins[b]||(bins[b]=[])).push(n);}
+ for(const b of Object.keys(bins).map(Number).sort((a,c)=>a-c)){const ld=b%2,x0=ld?xs:0,w=ld?W-xs:xs,arr=bins[b].map(n=>{let s=0,v=0;for(const l of eat[n.id]||[])if(pos[l[0]]){s+=l[2];v+=l[2]*pos[l[0]].x;}return [n,s>0?v/s:x0+w*((n.id*0.618)%1)];}).sort((a,c)=>a[1]-c[1]);
+  arr.forEach(([n],i)=>{const y=Y(n.TL),nd={id:n.id,m:n,x:x0+w*(0.06+0.88*(i+0.5)/arr.length)+((b>>1)%2&&arr.length>1?w*0.03:0),y,y0:y,x0,x1:x0+w,r:9+Math.sqrt(n.bio/e.totB)*Math.min(32,W*0.06)};pos[n.id]=nd;webNodes.push(nd);});}
+ // 겹치지 않게 살살 밀어냅니다(세로는 제 영양 단계 근처에, 가로는 제 사는 곳에 머뭅니다)
+ for(let it=0;it<90;it++){for(let i=0;i<webNodes.length;i++)for(let j=i+1;j<webNodes.length;j++){const a=webNodes[i],c=webNodes[j];let dx=c.x-a.x,dy=c.y-a.y;const d=Math.hypot(dx,dy)||0.01,need=a.r+c.r+9;if(d<need){const f=(need-d)/2/d;dx*=f;dy*=f;a.x-=dx;c.x+=dx;a.y-=dy*0.6;c.y+=dy*0.6;}}
+  for(const n of webNodes){n.x=clamp(n.x,n.x0+n.r+4,Math.max(n.x0+n.r+4,n.x1-n.r-4));n.y=clamp(n.y,Math.max(n.r+18,n.y0-H*0.08),Math.min(H-pb+8,n.y0+H*0.08));}}
+ const labS=[...nodes.filter(isL).slice(0,3),...nodes.filter(n=>!isL(n)).slice(0,3)].map(n=>n.id);for(const id of e.key.concat(tops.map(t=>t.id)))if(!labS.includes(id))labS.push(id);
+ // 한 종이 먹는 것 가운데 아주 적은 몫은 선을 그리지 않습니다
+ const all=e.links.filter(l=>pos[l[0]]&&pos[l[1]]&&l[0]!==l[1]),sum={},mxl={};for(const l of all){sum[l[1]]=(sum[l[1]]||0)+l[2];mxl[l[1]]=Math.max(mxl[l[1]]||0,l[2]);}
+ const ls=all.filter(l=>l[2]>=sum[l[1]]*0.08||l[2]===mxl[l[1]]).sort((a,b)=>a[2]-b[2]),fm=Math.max(1e-9,...ls.map(l=>l[2]));
+ for(const [a,b,f] of ls){const A=pos[a],B=pos[b],w=0.6+3*Math.sqrt(f/fm);ctx.strokeStyle=`rgba(255,${B.m.role==='top'?130:205},${B.m.role==='top'?145:140},${0.16+0.42*Math.sqrt(f/fm)})`;ctx.lineWidth=w;
+  const mx=(A.x+B.x)/2+(A.y-B.y)*0.15,my=(A.y+B.y)/2,ang=Math.atan2(B.y-my,B.x-mx),ex=B.x-Math.cos(ang)*(B.r+2),ey=B.y-Math.sin(ang)*(B.r+2);ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.quadraticCurveTo(mx,my,ex-Math.cos(ang)*4,ey-Math.sin(ang)*4);ctx.stroke();
+  ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-Math.cos(ang-0.42)*7,ey-Math.sin(ang-0.42)*7);ctx.lineTo(ex-Math.cos(ang+0.42)*7,ey-Math.sin(ang+0.42)*7);ctx.fill();}
+ for(const n of webNodes){const sp=S.species[n.id],c=E.ROLES[n.m.role][1],k=keyS.has(n.id);ctx.fillStyle='#08121b';ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,7);ctx.fill();ctx.globalAlpha=0.34;ctx.fillStyle=c;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=c;ctx.lineWidth=1.6;ctx.stroke();
+  if(k){ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.setLineDash([3,2.6]);ctx.beginPath();ctx.arc(n.x,n.y,n.r+3,0,7);ctx.stroke();ctx.setLineDash([]);}
+  const ic=D.iconCv(sp.id+'_'+(sp.ver||0),spV(sp),sp.id*31+7);if(ic){const w=n.r*2.3,h=w*56/72;ctx.drawImage(ic,n.x-w/2,n.y-h/2,w,h);}}
+ // 이름은 아래, 위, 오른쪽, 왼쪽 가운데 비어 있는 자리에 적습니다
+ ctx.font='10.5px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';const put=[],hit=(r,q)=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1];
+ for(const id of labS){const n=pos[id];if(!n)continue;const sp=S.species[id],nm=sp.custom||sp.name.replace(/^(\S)\S*\s+/,'$1. '),t=nm.length>15?nm.slice(0,14)+'…':nm,w=ctx.measureText(t).width/2+3,kr=n.r+(keyS.has(id)?3:0);let best=null,bs=1e9;
+  for(const [x,y] of [[n.x,n.y+kr+11],[n.x,n.y-kr-5],[n.x+kr+w+1,n.y+3.5],[n.x-kr-w-1,n.y+3.5],[n.x+w*0.7,n.y+kr+11],[n.x-w*0.7,n.y+kr+11]]){const cx=clamp(x,w+1,W-w-1),r=[cx-w,y-9,cx+w,y+3];let q=(r[1]<16||r[3]>H)?9:0;for(const p of put)if(hit(r,p))q+=6;for(const m of webNodes)if(m!==n&&hit(r,[m.x-m.r,m.y-m.r,m.x+m.r,m.y+m.r]))q+=2;if(q<bs){bs=q;best=[cx,y,r];}if(!q)break;}
+  if(bs>=6)continue;put.push(best[2]);ctx.lineWidth=3;ctx.strokeStyle='rgba(2,5,10,.85)';ctx.strokeText(t,best[0],best[1]);ctx.fillStyle='#e6eef3';ctx.fillText(t,best[0],best[1]);}
  if(!ls.length){ctx.fillStyle='#8fa2b0';ctx.font='12.5px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';ctx.fillText('No predation yet — everything makes its own food or feeds on dead matter',W/2,H-6);}
 }
+D.onIcons=()=>{if(tab==='eco'&&S&&S.eco)drawWeb(S.eco);};
 function line(cv,series,o){if(!cv)return;const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);const pl=58,pr=series.some(s=>s.right)?40:8,pt=6,pb=18;
  const xs=series[0].d;const x0=o.x0!=null?o.x0:xs[0][0],x1=o.x1!=null?o.x1:(xs[xs.length-1][0]||1);const X=x=>pl+(x-x0)/Math.max(1,x1-x0)*(W-pl-pr);
  const rng=arr=>{let lo=Infinity,hi=-Infinity;for(const v of arr){if(v<lo)lo=v;if(v>hi)hi=v;}if(lo===hi){lo-=1;hi+=1;}return [lo,hi];};
@@ -1078,7 +1091,7 @@ $('sheetbg').addEventListener('click',e=>{if(e.target===$('sheetbg'))closeSheet(
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheetbg').hidden)closeSheet();if(e.key===' '&&!$('sim').hidden&&$('sheetbg').hidden&&e.target===document.body){e.preventDefault();$('play').click();}});
 let spTab='over',editG=null,editFor=-1;
 function showSpecies(id,keepTab){
- const sp=S.species[id];if(!keepTab)spTab='over';const g=spMean(sp);const V=E.decode(g);const alive=sp.died<0;const ld=E.longDesc(V);
+ const sp=S.species[id];if(!keepTab)spTab='over';const g=spMean(sp);const V=E.look(sp,g);const alive=sp.died<0;const ld=E.longDesc(V);
  if(editFor!==id){editG=new Float32Array(g);editFor=id;}
  const TB=[['over','Overview'],['traits','Traits'],['dna','Genome'],['edit','Edit']];
  openSheet(`<div class="shh"><img ${spIcon(sp)} alt="" class="shicon"><div style="min-width:0;flex:1"><h2 id="spTitle">${esc(E.spName(sp))} <button class="ren" id="bRen" aria-label="Rename">✎</button></h2><div class="ds">${esc(sp.desc)} · ${KINDN[sp.kind]}${landTryOf(id)?LT_BADGE:''}</div>${window.EVO_FAV?EVO_FAV.btn(id):''}</div></div>
@@ -1100,7 +1113,7 @@ function showSpecies(id,keepTab){
     const ph=E.pheno(g,S);
     B.innerHTML=`<p class="sdesc">${esc(ld.text)}<br>${ld.odd?`<b style="color:var(--acc)">A body not found on Earth:</b> ${esc(ld.odd)}<br><span class="mut">Lives like:</span>`:'<span class="mut">Similar life on Earth:</span>'} ${esc(ld.analog)}</p>
     <details class="det"><summary>Show detailed appearance</summary><canvas class="crea" id="cvSp"></canvas></details>
-    <dl class="kv"><dt>Status</dt><dd>${alive?`Alive · populations ${sp.n} (peak ${sp.peak})`:`Extinct · ${E.fmtYears(sp.diedY)} (peak ${sp.peak})`}</dd>${(()=>{const M=civsOf(id),F=S.civs.find(c=>c.sp===id);return M.length?`<dt>Civilization</dt><dd>${M.map(c=>`Member of ${esc(c.name)} · ${c.spCnt[id]} populations${id===c.sp?' · founding species':''}${c.landTry?' · land-evolution attempt':''}`).join('<br>')}</dd>`:F?`<dt>Civilization</dt><dd>Founded ${esc(F.name)} · its members split into new species, and descendants now carry the civilization</dd>`:'';})()}${alive&&S.eco&&S.eco.sp[id]?`<dt>Ecological role</dt><dd>${E.ROLES[S.eco.sp[id].role][0]} · trophic level ${fx(S.eco.sp[id].TL,1)}${S.eco.key.includes(id)?' · <b style="color:var(--acc)">Keystone species</b>':''}</dd>`:''}<dt>Appeared</dt><dd>${E.fmtYears(sp.bornY)}${alive?' · '+E.fmtYears(S.years-sp.bornY)+' old':''}</dd><dt>Generation length</dt><dd>${fmtGen(ph.genY)}</dd><dt>Genetic distance from the first life</dt><dd>${fx(E.gdist(g,firstG),3)}</dd><dt>Daughter species</dt><dd>${kids.length} (living ${ak.length})</dd>${mem.length?`<dt>Habitat</dt><dd>Ocean ${Math.round(oc/mem.length*100)}% · land ${100-Math.round(oc/mem.length*100)}%</dd><dt>Latitude range</dt><dd>${fx(lmin,0)}° ~ ${fx(lmax,0)}°</dd><dt>Mean temperature where it lives</dt><dd>${fx(tsum/mem.length-273.15,1)}°C</dd>`:''}</dl>
+    <dl class="kv"><dt>Status</dt><dd>${alive?`Alive · populations ${sp.n} (peak ${sp.peak})`:`Extinct · ${E.fmtYears(sp.diedY)} (peak ${sp.peak})`}</dd>${(()=>{const M=civsOf(id),F=S.civs.find(c=>c.sp===id);return M.length?`<dt>Civilization</dt><dd>${M.map(c=>`Member of ${esc(c.name)} · ${c.spCnt[id]} populations${id===c.sp?' · founding species':''}${c.landTry?' · land-evolution attempt':''}`).join('<br>')}</dd>`:F?`<dt>Civilization</dt><dd>Founded ${esc(F.name)} · its members split into new species, and descendants now carry the civilization</dd>`:'';})()}${alive&&S.eco&&S.eco.sp[id]?`<dt>Ecological role</dt><dd>${E.ROLES[S.eco.sp[id].role][0]} · trophic level ${fx(S.eco.sp[id].TL,1)}${S.eco.key.includes(id)?' · <b style="color:var(--acc)">Keystone species</b>':''}</dd>`:''}${sp.di&&V.hetero>0.2?`<dt>Food eaten</dt><dd>${[['dead organic matter',0],['plants and algae',1],['other organisms',2]].map(([n,i])=>[n,Math.round(sp.di[i]*100)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>`<span style="white-space:nowrap">${x[0]} ${x[1]}%</span>`).join(' · ')}</dd>`:''}<dt>Appeared</dt><dd>${E.fmtYears(sp.bornY)}${alive?' · '+E.fmtYears(S.years-sp.bornY)+' old':''}</dd><dt>Generation length</dt><dd>${fmtGen(ph.genY)}</dd><dt>Genetic distance from the first life</dt><dd>${fx(E.gdist(g,firstG),3)}</dd><dt>Daughter species</dt><dd>${kids.length} (living ${ak.length})</dd>${mem.length?`<dt>Habitat</dt><dd>Ocean ${Math.round(oc/mem.length*100)}% · land ${100-Math.round(oc/mem.length*100)}%</dd><dt>Latitude range</dt><dd>${fx(lmin,0)}° ~ ${fx(lmax,0)}°</dd><dt>Mean temperature where it lives</dt><dd>${fx(tsum/mem.length-273.15,1)}°C</dd>`:''}</dl>
     ${alive?`<h5>Distribution</h5><div class="fig" style="aspect-ratio:2/1"><canvas id="cvDist"></canvas></div>`:''}
     <h5>Population trend</h5><div class="chart" style="height:120px"><canvas id="cvSpH"></canvas></div>
     <h5>Species it eats (hunts)</h5><div class="lin">${rel(sp.eats)}</div><h5>Species that eat it</h5><div class="lin">${rel(sp.eatenBy)}</div>
