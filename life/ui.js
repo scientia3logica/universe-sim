@@ -473,7 +473,7 @@ function copyText(t,btn){const done=m=>{if(btn){const o=btn.textContent;btn.text
 
 /* ================= 시뮬레이션 ================= */
 let S=null,running=false,acc=0,speedIdx=6,layer='terrain',viewGlobe=false,colorMode='species',hiSp=-1,tab='species',lastPanel=0,texCv=null,texData=null,lastTexT=-1,lastTexTime=0,rot=0,rotOff=55,overShown=false,yrsRate=0,lastRateT=0,lastRateY=0,firstG=null,dragging=null,dustA=0,loopOn=false;
-let spSort='n-',spFilt='all',spQuery='',treeMode='alive';
+let spSort='n-',spFilt='all',spQuery='',treeMode='sum';
 const SPEEDS=[0.05,0.1,0.2,0.35,0.5,1,2,3,5,8,12,20,40];
 function startSim(skipSearch){
  const chFix=chEnforce();if(chFix.length)setTimeout(()=>toast({kind:'ms',text:'도전 조건에 맞춰 시작 유전체를 조정했습니다: '+chFix.join(', '),y:0}),400);
@@ -486,17 +486,17 @@ function startSim(skipSearch){
 $('bSetup').onclick=()=>{running=false;updPlay();$('sim').hidden=true;$('setup').hidden=false;goStep(step);};
 $('bRestart').onclick=()=>{cfg.sim.seed=(cfg.sim.seed+1)%1e7;running=false;startSim();if(!cfg.sim.autoSeed)toast({kind:'ms',text:'같은 조건, 새 무작위 시드('+cfg.sim.seed+')로 다시 시작',y:0});};
 function seedSearch(){
- const base=cfg.sim.seed,N=8,GOOD=100,T=E.seedTicks(cfg.sim.tick),res=[];let i=0,s=null,sd=0; // 개체군이 GOOD개 넘게 늘면 자리를 잡은 것으로 보고 더 찾지 않습니다
+ const base=cfg.sim.seed,N=8,GOOD=E.SEED_OK,T=E.seedTicks(cfg.sim.tick),res=[];let i=0,s=null,sd=0; // 개체군이 GOOD개 넘게 늘면 자리를 잡은 것으로 보고 더 찾지 않습니다
  const c={star:cfg.star,planet:cfg.planet,sim:Object.assign({},cfg.sim),genome:cfg.genome};
  openSheet(`<div class="dectag">시드 찾기</div><h2 class="np">번성할 수 있는 시드를 찾는 중</h2><p class="sdesc" id="ssTxt">시드마다 처음 ${E.fmtYears(T*cfg.sim.tick)}을 미리 돌려 첫 생명이 자리를 잡는지 시험합니다. 자리를 잡으면 바로 시작합니다.</p><div class="bar" style="height:9px"><b id="ssBar" style="width:0%;background:var(--acc)"></b></div><div class="sslist" id="ssList"></div>`,null,true);
  const put=r=>{res.push(r);i++;s=null;const l=$('ssList');if(l)l.innerHTML=res.map(x=>`<span class="${x.n>=12?'ok':x.n>0?'warn':'bad'}">시드 ${x.seed} · ${x.n?'개체군 '+x.n:'멸종'}</span>`).join('');};
  // 화면이 멈추지 않도록 조금씩 나누어 돌립니다
  const next=()=>{const t0=performance.now();do{if(!s){if(i>=N||res.length&&res[res.length-1].n>=GOOD){done();return;}sd=(base+i*7919)%1e7;try{s=E.init(Object.assign({},c,{sim:Object.assign({},c.sim,{seed:sd})}));s.noInteract=true;}catch(e){put({seed:sd,n:0,sp:0,dead:String(e)});continue;}}
-   E.step(s);s.pending=null;if(s.over||s.t>=T)put({seed:sd,n:s.agents.length,sp:s.alive.length,dead:s.over?s.over.text:null});}while(performance.now()-t0<24);
-  const b=$('ssBar');if(b)b.style.width=(s?s.t/T*100:100)+'%';setTimeout(next,0);};
+   E.step(s);s.pending=null;if(s.over||s.t>=T||s.t>=10&&s.agents.length>=GOOD)put({seed:sd,n:s.agents.length,sp:s.alive.length,t:s.t,dead:s.over?s.over.text:null});}while(performance.now()-t0<24);
+  const b=$('ssBar');if(b)b.style.width=(s?Math.max(s.t/T,Math.min(1,s.agents.length/GOOD))*100:100)+'%';setTimeout(next,0);};
  setTimeout(next,40);
  function done(){res.sort((a,b)=>b.n-a.n||b.sp-a.sp);const best=res[0];const yrs=E.fmtYears(T*cfg.sim.tick);
-  if(best.n>=Math.max(12,cfg.sim.seeds)){cfg.sim.seed=best.seed;save();sheetLock=false;closeSheet();startSim(true);toast({kind:'ms',text:`시드 ${best.seed}번에서 첫 생명이 자리를 잡아(${yrs} 뒤 개체군 ${best.n}개) 이 시드로 시작합니다`,y:0});return;}
+  if(best.n>=Math.max(12,cfg.sim.seeds)){cfg.sim.seed=best.seed;save();sheetLock=false;closeSheet();startSim(true);toast({kind:'ms',text:`시드 ${best.seed}번에서 첫 생명이 자리를 잡아(${E.fmtYears((best.t||T)*cfg.sim.tick)} 뒤 개체군 ${best.n}개) 이 시드로 시작합니다`,y:0});return;}
   const d=E.diagnose(c);const parts=Object.entries(d.parts).filter(([k,v])=>v>0.05).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>E.SNAMES[k]);
   const causes=[...new Set(res.filter(x=>x.dead).map(x=>x.dead.replace(/^.*주요 사인: /,'')))];
   const weak=best.n>0;
@@ -736,10 +736,29 @@ function treeModel(mode){
  if(root)place(root.id);
  return {N,rows};
 }
+/* 한눈에 보기: 살아 있는 종들을 가지 스물몇 개로 묶고, 가지마다 가장 흔한 종의 그림을 붙입니다. 생김새가 섞인 가지부터 갈라서, 세균부터 나무와 동물까지 한 화면에 이어집니다 */
+function treeSum(max){const {N,rows}=treeModel('alive'),sp=S.species;if(!rows.length)return null;for(const k in N)N[k].kids.sort((a,b)=>N[a].start-N[b].start);
+ const mem=(id,i,o)=>{const nd=N[id];if(sp[id].died<0)o.push(id);for(let k=i;k<nd.kids.length;k++)mem(nd.kids[k],0,o);return o;};
+ const mk=(id,i,t)=>{const m=mem(id,i,[]);if(!m.length)return null;let best=m[0];for(const x of m)if(sp[x].n>sp[best].n)best=x;const nd=N[id];let sc=-1;if(m.length>1&&i<nd.kids.length){const c=new Set(m.map(x=>sp[x].desc)).size;sc=(c-1)*S.t+m.length*0.15*(S.t-N[nd.kids[i]].start);}return {id,i,t,m,rep:best,sc};};
+ let root=null;{const r=rows.find(id=>N[id].parent<0||!N[N[id].parent]);root=mk(r,0,N[r].start);}if(!root)return null;const leaf=[root];
+ for(let g=0;leaf.length<max&&g<400;g++){let b=-1;for(let k=0;k<leaf.length;k++)if(leaf[k].sc>=0&&(b<0||leaf[k].sc>leaf[b].sc))b=k;if(b<0)break;const L=leaf[b],kid=N[L.id].kids[L.i],t=N[kid].start,a=mk(kid,0,t),r=mk(L.id,L.i+1,t);
+  if(!a||!r){const o=a||r;o.t=L.t;Object.assign(L,o);continue;}L.a=a;L.b=r;L.ts=t;leaf.splice(b,1,a,r);}
+ return {root,leaf};}
+function drawSum(cv){const T=treeSum(innerWidth<600?22:28);treeRows=[];const rh=44,n=T?T.leaf.length:0,Hh=Math.max(140,n*rh+44);cv.style.height=Hh+'px';const {ctx,W,H}=fit(cv);const g=ctx.createLinearGradient(0,0,W,0);g.addColorStop(0,'#04080f');g.addColorStop(1,'#0a1722');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ if(!T){ctx.fillStyle='#8fa2b0';ctx.font='13px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';ctx.fillText('표시할 종이 없습니다',W/2,60);return;}
+ const lab=Math.min(300,W*0.52),x1=W-lab,t0=T.root.ts!=null?T.root.ts-(S.t-T.root.ts)*0.04:0,span=Math.max(1,S.t-t0),X=t=>x1-(x1-14)*Math.pow(Math.max(0,S.t-t)/span,0.6);
+ ctx.font='10.5px IBM Plex Mono, monospace';let edge=-9;for(const f of [1,0.55,0.25,0.06]){const x=X(S.t-span*f),t=E.fmtYears(span*f*S.cfg.tick)+' 전',w=ctx.measureText(t).width,l=f===1?x-6:x-w/2;ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-18);ctx.stroke();if(l<edge+10||l+w>x1+20)continue;edge=l+w;ctx.fillStyle='#8fa2b0';ctx.textAlign='left';ctx.fillText(t,l,H-5);}ctx.fillStyle='#8fa2b0';ctx.textAlign='center';ctx.fillText('지금',x1+25,H-5);
+ let row=0;const put=q=>{if(q.a){put(q.a.m.length<=q.b.m.length?q.a:q.b);put(q.a.m.length<=q.b.m.length?q.b:q.a);q.y=(q.a.y+q.b.y)/2;}else q.y=12+rh*(row+++0.5);};put(T.root);
+ const wid=q=>1.2+Math.log2(1+q.m.length)*0.75,hue=q=>D.hsl(sp1(q).hue,52,60),sp1=q=>S.species[q.rep];
+ const line=(q,px,py)=>{const x=q.a?X(q.ts):x1-4,r=Math.min(10,Math.abs(q.y-py)/2,Math.max(0,x-px));ctx.strokeStyle=hue(q);ctx.lineWidth=wid(q);ctx.lineCap='round';ctx.beginPath();if(px!=null){const d=q.y>py?1:-1;ctx.moveTo(px,py);ctx.lineTo(px,q.y-d*r);ctx.quadraticCurveTo(px,q.y,px+r,q.y);}else ctx.moveTo(6,q.y);ctx.lineTo(x,q.y);ctx.stroke();if(q.a){line(q.a,x,q.y);line(q.b,x,q.y);ctx.fillStyle='#dfe8ee';ctx.beginPath();ctx.arc(x,q.y,2.1,0,7);ctx.fill();}};line(T.root,null,0);
+ const cut=(t,w)=>{if(ctx.measureText(t).width<=w)return t;while(t.length>2&&ctx.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…';};ctx.textAlign='left';
+ for(const q of T.leaf){const s=sp1(q),y=q.y,ic=D.iconCv(s.id+'_'+(s.ver||0),spV(s),s.id*31+7),tx=x1+56,tw=W-tx-6;ctx.fillStyle='rgba(120,160,190,.10)';ctx.beginPath();ctx.arc(x1+25,y,19,0,7);ctx.fill();if(ic)ctx.drawImage(ic,x1+1,y-19,48,37.3);else{ctx.fillStyle=hue(q);ctx.beginPath();ctx.arc(x1+25,y,5,0,7);ctx.fill();}
+  ctx.fillStyle='#e6eef3';ctx.font='12.5px IBM Plex Sans KR, sans-serif';ctx.fillText(cut(s.desc,tw),tx,y-3);ctx.fillStyle='#8fa2b0';ctx.font='11px IBM Plex Sans KR, sans-serif';ctx.fillText(cut(q.m.length>1?E.spName(s).split(' ')[0]+' 등 '+q.m.length+'종':E.spName(s),tw),tx,y+12);treeRows.push({id:s.id,y});}}
 function paneTree(P,force){
- if(force||!$('cvTree')){P.innerHTML=`<div class="seg" id="trMode" style="margin-bottom:8px"><button type="button" data-m="alive" class="${treeMode==='alive'?'on':''}">살아있는 종의 계통</button><button type="button" data-m="all" class="${treeMode==='all'?'on':''}">전체 계통(멸종 포함)</button></div><p class="note" style="margin:0 0 8px" id="trNote"></p><div style="position:relative;width:100%"><canvas id="cvTree" style="width:100%;display:block"></canvas></div>`;
+ if(force||!$('cvTree')){P.innerHTML=`<div class="seg" id="trMode" style="margin-bottom:8px"><button type="button" data-m="sum" class="${treeMode==='sum'?'on':''}">한눈에 보기</button><button type="button" data-m="alive" class="${treeMode==='alive'?'on':''}">살아있는 종 전체</button><button type="button" data-m="all" class="${treeMode==='all'?'on':''}">멸종한 종까지</button></div><p class="note" style="margin:0 0 8px" id="trNote"></p><div style="position:relative;width:100%"><canvas id="cvTree" style="width:100%;display:block"></canvas></div>`;
   $('trMode').querySelectorAll('button').forEach(b=>b.onclick=()=>{treeMode=b.dataset.m;paneTree(P,true);});
-  $('cvTree').onclick=e=>{const r=e.target.getBoundingClientRect();const y=e.clientY-r.top;let best=null,bd=1e9;for(const t of treeRows){const d=Math.abs(t.y-y);if(d<bd){bd=d;best=t;}}if(best&&bd<12)showSpecies(best.id);};}
+  $('cvTree').onclick=e=>{const r=e.target.getBoundingClientRect();const y=e.clientY-r.top;let best=null,bd=1e9;for(const t of treeRows){const d=Math.abs(t.y-y);if(d<bd){bd=d;best=t;}}if(best&&bd<(treeMode==='sum'?22:12))showSpecies(best.id);};}
+ if(treeMode==='sum'){$('trNote').textContent='지금 살아 있는 종을 생김새가 다른 가지로 묶은 생명의 나무입니다. 갈라지는 점은 두 무리의 마지막 공통 조상이 살던 때이고, 선이 굵을수록 종이 많습니다. 시간 눈금은 최근일수록 넓게 폈습니다. 그림을 누르면 그 종을 봅니다.';drawSum($('cvTree'));return;}
  $('trNote').textContent=treeMode==='alive'?'지금 살아있는 종만 남기고, 그 조상들로 이어 그렸습니다. 굵은 선은 그 종이 존재한 기간, 점선은 중간 조상들을 거쳐 온 계보, 세로선은 갈라진 순간입니다. 선을 누르면 그 종을 봅니다.':'번성했던 상위 150종과 그 조상입니다. 회색 선은 멸종한 종입니다. 중간 조상이 하나뿐인 구간은 점선으로 접었습니다.';
  const {N,rows}=treeModel(treeMode);const sp=S.species;
  const cv=$('cvTree');const rh=treeMode==='alive'?(rows.length>120?12:22):(rows.length>100?11:16);const Hh=Math.max(140,rows.length*rh+34);cv.style.height=Hh+'px';
@@ -872,7 +891,7 @@ function paneEco(P,force){const e=S.eco;
   <p><b>생태계 안정성</b> — 같은 일을 하는 종이 여럿일수록(기능 중복성), 종들이 고르게 퍼질수록, 먹이 관계가 촘촘할수록 높게 매긴 점수입니다. 높을수록 사건이 닥쳐도 생태계 기능(생산·분해·포식)이 유지될 가능성이 큽니다.</p></div></details>`;
   {const show=()=>{P.querySelectorAll('#pyrMode button').forEach(x=>{const on=x.dataset.m===pyrMode;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);});P.querySelectorAll('[data-pyr]').forEach(x=>{x.hidden=x.dataset.pyr!==pyrMode;});};
    P.querySelectorAll('#pyrMode button').forEach(x=>{x.onclick=()=>{pyrMode=x.dataset.m;try{localStorage.setItem('evo-pyr',pyrMode);}catch(_){}show();};});show();}
-  const cv=$('cvWeb');cv.onclick=ev=>{const r=cv.getBoundingClientRect();const x=ev.clientX-r.left,y=ev.clientY-r.top;let best=null,bd=1e9;for(const nd of webNodes){const d=Math.hypot(nd.x-x,nd.y-y);if(d<Math.max(16,nd.r+6)&&d<bd){bd=d;best=nd;}}if(best)showSpecies(best.id);};}
+  const cv=$('cvWeb');cv.onclick=ev=>{const r=cv.getBoundingClientRect();const x=ev.clientX-r.left,y=ev.clientY-r.top;let best=null,bd=1e9;for(const nd of webNodes){if(!nd.m.n)continue;const d=Math.hypot(nd.x-x,nd.y-y);if(d<Math.max(16,nd.r+6)&&d<bd){bd=d;best=nd;}}if(best)showSpecies(best.id);};}
  const st=e.stab,grade=st>0.75?['매우 안정','#4fe3b0']:st>0.55?['안정','#9ff0c8']:st>0.35?['보통','#ffd27a']:st>0.18?['불안정','#ffb36b']:['매우 불안정','#ff7a6b'];
  $('ecoK').innerHTML=[['생태계 안정성',`<b style="color:${grade[1]}">${Math.round(st*100)}점</b> <small>${grade[0]}</small>`,st],['다양성 H',`<b>${fx(e.H,2)}</b> <small>실효 ${fx(Math.exp(e.H),0)}종</small>`,Math.min(1,e.H/4.5)],['균등도',`<b>${Math.round(e.J*100)}%</b>`,e.J],['먹이사슬 길이',`<b>${fx(e.xTL,1)}</b> <small>단계</small>`,Math.min(1,(e.xTL-1)/3.5)],['먹이 관계 밀도',`<b>${fx(e.conn,1)}</b> <small>종당</small>`,Math.min(1,e.conn/4)],['평균 영양 단계',`<b>${fx(e.mTL,2)}</b>`,Math.min(1,(e.mTL-1)/2)]].map(([t,v,f])=>`<div class="ek"><small>${t}</small><div>${v}</div><div class="bar"><b style="width:${Math.round(clamp(f,0,1)*100)}%"></b></div></div>`).join('');
  drawWeb(e);
@@ -907,39 +926,40 @@ let webNodes=[];
 function drawWeb(e){const cv=$('cvWeb');if(!cv)return;const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);
  // 바다 생물은 왼쪽, 뭍 생물은 오른쪽에 놓고, 양쪽에서 하는 일마다 생물량이 많은 종을 고릅니다
  const on={};for(const a of S.agents){const q=on[a.sp]||(on[a.sp]=[0,0]);q[S.cell.ocean[a.c]?0:1]++;}
- const isL=n=>{const q=on[n.id];return !!q&&q[1]>q[0];},keyS=new Set(e.key),by=e.list.slice().sort((a,b)=>b.bio-a.bio),two=by.some(isL)&&by.some(m=>!isL(m)),qt=two?{prodP:3,prodC:1,mix:1,dec:2,cons:3,top:2}:{prodP:6,prodC:1,mix:2,dec:4,cons:5,top:4},cnt={};
- const nodes=by.filter(m=>{const k=m.role+(isL(m)?'L':'S');cnt[k]=(cnt[k]||0)+1;return cnt[k]<=qt[m.role]||keyS.has(m.id);}),tops=nodes.filter(m=>m.role==='top'),nl=nodes.filter(isL).length,ns=nodes.length-nl,xs=!nl?W:!ns?0:W*clamp(ns/nodes.length,0.3,0.7);
+ const isL=n=>{const q=on[n.id];return !!q&&q[1]>q[0];},keyS=new Set(e.key),ate={};for(const l of e.links)if(l[0]!==l[1]){ate[l[0]]=(ate[l[0]]||0)+l[2];ate[l[1]]=(ate[l[1]]||0)+l[2];}const rk=m=>m.bio/e.totB+0.5*(ate[m.id]||0)/(e.fsum||1)/* 많이 있거나, 먹고 먹히는 양이 많은 종 */,by=e.list.slice().sort((a,b)=>rk(b)-rk(a)),two=by.some(isL)&&by.some(m=>!isL(m)),qt=two?{prodP:3,prodC:1,mix:1,dec:2,cons:3,top:2}:{prodP:6,prodC:1,mix:2,dec:4,cons:5,top:4},cnt={};
+ const nodes=by.filter(m=>{const k=m.role+(isL(m)?'L':'S');cnt[k]=(cnt[k]||0)+1;return cnt[k]<=qt[m.role]||keyS.has(m.id);}).sort((a,b)=>b.bio-a.bio),tops=nodes.filter(m=>m.role==='top'),nl=nodes.filter(isL).length,ns=nodes.length-nl,links=e.links.slice();for(const m of nodes)if(m.dt>0&&m.wH>=0.4)links.push([isL(m)?'dL':'dS',m.id,m.dt]);const dead=id=>id==='dL'||id==='dS',xs=!nl?W:!ns?0:W*clamp(ns/nodes.length,0.3,0.7);
  const zone=(x0,x1,c,t)=>{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgba(${c},.12)`);g.addColorStop(1,`rgba(${c},.34)`);ctx.fillStyle=g;ctx.fillRect(x0,0,x1-x0,H);ctx.fillStyle='rgba(200,214,224,.55)';ctx.font='11px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';ctx.fillText(t,(x0+x1)/2,14);};
  if(ns)zone(0,xs,'26,92,140','바다');if(nl)zone(xs,W,'74,92,44','뭍');
  const tlo=Math.min(...nodes.map(n=>n.TL)),thi=Math.max(...nodes.map(n=>n.TL));const tmin=tlo-0.1,tmax=Math.max(tlo+0.45,thi+0.1);const pt=34,pb=36;const Y=t=>pt+(1-(t-tmin)/(tmax-tmin))*(H-pt-pb);
  ctx.font='10px IBM Plex Mono, monospace';ctx.fillStyle='rgba(143,162,176,.7)';ctx.textAlign='left';ctx.strokeStyle='rgba(255,255,255,.06)';
  const stp=tmax-tmin>2?1:0.5;for(let t=Math.ceil(tmin/stp)*stp;t<=tmax;t+=stp){const y=Y(t);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.fillText((t%1?fx(t,1):t)+'단계',4,y-3);}
  // 아래 단계부터 놓고, 위 단계는 제 먹이 가까이에 놓아 선이 덜 꼬이게 합니다
- const pos={},eat={};for(const l of e.links)(eat[l[1]]||(eat[l[1]]=[])).push(l);webNodes=[];
- const bins={};for(const n of nodes){const b=Math.round(n.TL*3)*2+(isL(n)?1:0);(bins[b]||(bins[b]=[])).push(n);}
- for(const b of Object.keys(bins).map(Number).sort((a,c)=>a-c)){const ld=b%2,x0=ld?xs:0,w=ld?W-xs:xs,arr=bins[b].map(n=>{let s=0,v=0;for(const l of eat[n.id]||[])if(pos[l[0]]){s+=l[2];v+=l[2]*pos[l[0]].x;}return [n,s>0?v/s:x0+w*((n.id*0.618)%1)];}).sort((a,c)=>a[1]-c[1]);
+ const pos={},eat={};for(const l of links)(eat[l[1]]||(eat[l[1]]=[])).push(l);webNodes=[];
+ const bins={};for(const n of nodes){const b=Math.round(n.TL*3)*2+(isL(n)?1:0);(bins[b]||(bins[b]=[])).push(n);}for(const [id,k] of [['dS',ns],['dL',nl]])if(k&&links.some(l=>l[0]===id)){const b=6+(id==='dL'?1:0);(bins[b]||(bins[b]=[])).push({id,TL:1,bio:0,role:'det'});}/* 죽은 유기물도 먹이입니다 */
+ for(const b of Object.keys(bins).map(Number).sort((a,c)=>a-c)){const ld=b%2,x0=ld?xs:0,w=ld?W-xs:xs,arr=bins[b].map(n=>{let s=0,v=0;for(const l of eat[n.id]||[])if(pos[l[0]]){s+=l[2];v+=l[2]*pos[l[0]].x;}return [n,s>0?v/s:dead(n.id)?x0+w*(ld?0.99:0.01):x0+w*((n.id*0.618)%1)];}).sort((a,c)=>a[1]-c[1]);
   arr.forEach(([n],i)=>{const y=Y(n.TL),nd={id:n.id,m:n,x:x0+w*(0.06+0.88*(i+0.5)/arr.length)+((b>>1)%2&&arr.length>1?w*0.03:0),y,y0:y,x0,x1:x0+w,r:9+Math.sqrt(n.bio/e.totB)*Math.min(32,W*0.06)};pos[n.id]=nd;webNodes.push(nd);});}
  // 겹치지 않게 살살 밀어냅니다(세로는 제 영양 단계 근처에, 가로는 제 사는 곳에 머뭅니다)
  for(let it=0;it<90;it++){for(let i=0;i<webNodes.length;i++)for(let j=i+1;j<webNodes.length;j++){const a=webNodes[i],c=webNodes[j];let dx=c.x-a.x,dy=c.y-a.y;const d=Math.hypot(dx,dy)||0.01,need=a.r+c.r+9;if(d<need){const f=(need-d)/2/d;dx*=f;dy*=f;a.x-=dx;c.x+=dx;a.y-=dy*0.6;c.y+=dy*0.6;}}
   for(const n of webNodes){n.x=clamp(n.x,n.x0+n.r+4,Math.max(n.x0+n.r+4,n.x1-n.r-4));n.y=clamp(n.y,Math.max(n.r+18,n.y0-H*0.08),Math.min(H-pb+8,n.y0+H*0.08));}}
  const labS=[...nodes.filter(isL).slice(0,3),...nodes.filter(n=>!isL(n)).slice(0,3)].map(n=>n.id);for(const id of e.key.concat(tops.map(t=>t.id)))if(!labS.includes(id))labS.push(id);
  // 한 종이 먹는 것 가운데 아주 적은 몫은 선을 그리지 않습니다
- const all=e.links.filter(l=>pos[l[0]]&&pos[l[1]]&&l[0]!==l[1]),sum={},mxl={};for(const l of all){sum[l[1]]=(sum[l[1]]||0)+l[2];mxl[l[1]]=Math.max(mxl[l[1]]||0,l[2]);}
+ const all=links.filter(l=>pos[l[0]]&&pos[l[1]]&&l[0]!==l[1]),sum={},mxl={};for(const l of all){sum[l[1]]=(sum[l[1]]||0)+l[2];mxl[l[1]]=Math.max(mxl[l[1]]||0,l[2]);}
  const ls=all.filter(l=>l[2]>=sum[l[1]]*0.08||l[2]===mxl[l[1]]).sort((a,b)=>a[2]-b[2]),fm=Math.max(1e-9,...ls.map(l=>l[2]));
  for(const [a,b,f] of ls){const A=pos[a],B=pos[b],w=0.6+3*Math.sqrt(f/fm);ctx.strokeStyle=`rgba(255,${B.m.role==='top'?130:205},${B.m.role==='top'?145:140},${0.16+0.42*Math.sqrt(f/fm)})`;ctx.lineWidth=w;
   const mx=(A.x+B.x)/2+(A.y-B.y)*0.15,my=(A.y+B.y)/2,ang=Math.atan2(B.y-my,B.x-mx),ex=B.x-Math.cos(ang)*(B.r+2),ey=B.y-Math.sin(ang)*(B.r+2);ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.quadraticCurveTo(mx,my,ex-Math.cos(ang)*4,ey-Math.sin(ang)*4);ctx.stroke();
   ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-Math.cos(ang-0.42)*7,ey-Math.sin(ang-0.42)*7);ctx.lineTo(ex-Math.cos(ang+0.42)*7,ey-Math.sin(ang+0.42)*7);ctx.fill();}
- for(const n of webNodes){const sp=S.species[n.id],c=E.ROLES[n.m.role][1],k=keyS.has(n.id);ctx.fillStyle='#08121b';ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,7);ctx.fill();ctx.globalAlpha=0.34;ctx.fillStyle=c;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=c;ctx.lineWidth=1.6;ctx.stroke();
+ for(const n of webNodes){if(dead(n.id)){ctx.fillStyle='#1b140d';ctx.strokeStyle='#8d6b4a';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,7);ctx.fill();ctx.stroke();for(let i=0;i<9;i++){const a=i*2.4,d=n.r*0.62*Math.sqrt(i/9);ctx.fillStyle=['#8d6b4a','#6d5236','#a58a5e'][i%3];ctx.beginPath();ctx.ellipse(n.x+Math.cos(a)*d,n.y+2+Math.sin(a)*d*0.6,2.6,1.5,a,0,7);ctx.fill();}continue;}
+  const sp=S.species[n.id],c=E.ROLES[n.m.role][1],k=keyS.has(n.id);ctx.fillStyle='#08121b';ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,7);ctx.fill();ctx.globalAlpha=0.34;ctx.fillStyle=c;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=c;ctx.lineWidth=1.6;ctx.stroke();
   if(k){ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.setLineDash([3,2.6]);ctx.beginPath();ctx.arc(n.x,n.y,n.r+3,0,7);ctx.stroke();ctx.setLineDash([]);}
   const ic=D.iconCv(sp.id+'_'+(sp.ver||0),spV(sp),sp.id*31+7);if(ic){const w=n.r*2.3,h=w*56/72;ctx.drawImage(ic,n.x-w/2,n.y-h/2,w,h);}}
  // 이름은 아래, 위, 오른쪽, 왼쪽 가운데 비어 있는 자리에 적습니다
  ctx.font='10.5px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';const put=[],hit=(r,q)=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1];
- for(const id of labS){const n=pos[id];if(!n)continue;const sp=S.species[id],nm=sp.custom||sp.name.replace(/^(\S)\S*\s+/,'$1. '),t=nm.length>15?nm.slice(0,14)+'…':nm,w=ctx.measureText(t).width/2+3,kr=n.r+(keyS.has(id)?3:0);let best=null,bs=1e9;
-  for(const [x,y] of [[n.x,n.y+kr+11],[n.x,n.y-kr-5],[n.x+kr+w+1,n.y+3.5],[n.x-kr-w-1,n.y+3.5],[n.x+w*0.7,n.y+kr+11],[n.x-w*0.7,n.y+kr+11]]){const cx=clamp(x,w+1,W-w-1),r=[cx-w,y-9,cx+w,y+3];let q=(r[1]<16||r[3]>H)?9:0;for(const p of put)if(hit(r,p))q+=6;for(const m of webNodes)if(m!==n&&hit(r,[m.x-m.r,m.y-m.r,m.x+m.r,m.y+m.r]))q+=2;if(q<bs){bs=q;best=[cx,y,r];}if(!q)break;}
-  if(bs>=6)continue;put.push(best[2]);ctx.lineWidth=3;ctx.strokeStyle='rgba(2,5,10,.85)';ctx.strokeText(t,best[0],best[1]);ctx.fillStyle='#e6eef3';ctx.fillText(t,best[0],best[1]);}
+ for(const id of ['dS','dL'].concat(labS)){const n=pos[id];if(!n)continue;const sp=S.species[id],nm=!sp?'죽은 유기물':sp.custom||sp.name.replace(/^(\S)\S*\s+/,'$1. '),t=nm.length>15?nm.slice(0,14)+'…':nm,w=ctx.measureText(t).width/2+3,kr=n.r+(keyS.has(id)?3:0);let best=null,bs=1e9;
+  for(const [x,y] of [[n.x,n.y+kr+11],[n.x,n.y-kr-5],[n.x+kr+w+1,n.y+3.5],[n.x-kr-w-1,n.y+3.5],[n.x+w*0.7,n.y+kr+11],[n.x-w*0.7,n.y+kr+11]]){const cx=clamp(x,w+1,W-w-1),r=[cx-w,y-9,cx+w,y+3];let q=(r[1]<16||r[3]>H)?9:0;for(const p of put)if(hit(r,p))q+=6;for(const m of webNodes)if(m!==n&&hit(r,[m.x-m.r,m.y-m.r,m.x+m.r,m.y+m.r]))q+=3;if(q<bs){bs=q;best=[cx,y,r];}if(!q)break;}
+  if(bs>=(sp&&!keyS.has(id)?3:6))continue;put.push(best[2]);ctx.lineWidth=3;ctx.strokeStyle='rgba(2,5,10,.85)';ctx.strokeText(t,best[0],best[1]);ctx.fillStyle='#e6eef3';ctx.fillText(t,best[0],best[1]);}
  if(!ls.length){ctx.fillStyle='#8fa2b0';ctx.font='12.5px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';ctx.fillText('아직 포식 관계가 없습니다 — 모두 스스로 양분을 만들거나 분해해 먹습니다',W/2,H-6);}
 }
-D.onIcons=()=>{if(tab==='eco'&&S&&S.eco)drawWeb(S.eco);};
+D.onIcons=()=>{if(tab==='eco'&&S&&S.eco)drawWeb(S.eco);else if(tab==='tree'&&treeMode==='sum'&&S&&$('cvTree'))drawSum($('cvTree'));};
 function line(cv,series,o){if(!cv)return;const {ctx,W,H}=fit(cv);ctx.clearRect(0,0,W,H);const pl=58,pr=series.some(s=>s.right)?40:8,pt=6,pb=18;
  const xs=series[0].d;const x0=o.x0!=null?o.x0:xs[0][0],x1=o.x1!=null?o.x1:(xs[xs.length-1][0]||1);const X=x=>pl+(x-x0)/Math.max(1,x1-x0)*(W-pl-pr);
  const rng=arr=>{let lo=Infinity,hi=-Infinity;for(const v of arr){if(v<lo)lo=v;if(v>hi)hi=v;}if(lo===hi){lo-=1;hi+=1;}return [lo,hi];};
@@ -1016,7 +1036,7 @@ function damFx(){const old=document.getElementById('damfx');if(old)old.remove();
  h+='<div style="position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,226,160,0) 0deg,rgba(255,226,160,.07) 7deg,rgba(255,226,160,0) 14deg,rgba(0,0,0,0) 30deg);filter:blur(10px);-webkit-mask:radial-gradient(circle,transparent 0,#000 9%,rgba(0,0,0,.55) 30%,transparent 62%);mask:radial-gradient(circle,transparent 0,#000 9%,rgba(0,0,0,.55) 30%,transparent 62%);transform:translate(-50%,-50%);'+(rm?'':'animation:damSpin 5.5s linear forwards')+'"></div>';
  h+='<div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(255,214,150,.10),transparent 45%)"></div><canvas id="damCv" style="position:absolute;inset:0;width:100%;height:100%"></canvas>';
  h+='<div id="damL" style="position:absolute;inset:0;'+(rm?'':'animation:damFlick 1.3s steps(1) infinite')+'">';
- DAM_LINES.forEach((t,i)=>{const top=5+((i*3)%8)*10.8,dir=i%2?-1:1,sx=rm?0:dir*6;h+='<div class="dl" style="position:absolute;left:6vw;right:6vw;top:'+top+'%;text-align:center;font:500 clamp(13px,1.9vw,21px)/1.3 var(--sans);color:#eef6e8;letter-spacing:.01em;filter:blur(4px);text-shadow:0 0 14px rgba(255,226,160,.35);opacity:0;transform:translateX('+sx+'vw) scale(1.07);transition:opacity .45s ease,filter .5s ease,transform '+(rm?0:2.2)+'s cubic-bezier(.2,.6,.4,1);text-wrap:balance;word-break:keep-all" data-d="'+Math.round(t0+i*slot)+'" data-x="'+(-sx)+'">'+esc(t)+'</div>';});
+ DAM_LINES.forEach((t,i)=>{const top=5+((i*3)%8)*10.8,dir=i%2?-1:1,sx=rm?0:dir*6;h+='<div class="dl" style="position:absolute;left:6vw;right:6vw;top:'+top+'%;text-align:center;font:600 clamp(13px,1.9vw,21px)/1.3 var(--sans);color:#eef6e8;letter-spacing:.01em;filter:blur(4px);text-shadow:0 0 14px rgba(255,226,160,.35);opacity:0;transform:translateX('+sx+'vw) scale(1.07);transition:opacity .45s ease,filter .5s ease,transform '+(rm?0:2.2)+'s cubic-bezier(.2,.6,.4,1);text-wrap:balance;word-break:keep-all" data-d="'+Math.round(t0+i*slot)+'" data-x="'+(-sx)+'">'+esc(t)+'</div>';});
  h+='</div><div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.85) 100%);pointer-events:none"></div>';
  h+='<div style="position:absolute;inset:0;background:#fff;opacity:0;'+(rm?'':'animation:damFlash .6s ease-out .05s')+'"></div><div id="damB" style="position:absolute;inset:0;background:radial-gradient(circle at 50% 88%,rgba(210,255,215,.9),transparent 60%);opacity:0"></div>';
  h+='<div style="position:absolute;left:0;right:0;bottom:5%;text-align:center;font:600 clamp(15px,2.2vw,20px) var(--sans);color:rgba(200,245,205,0);text-shadow:0 0 18px rgba(200,255,210,0);transition:color .8s ease,text-shadow .8s ease" id="damT">{ 숲의 신 탄생 }</div>';

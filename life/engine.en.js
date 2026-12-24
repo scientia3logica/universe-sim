@@ -1468,8 +1468,8 @@ E.diagnose=function(cfg){
 };
 // 시드 시험: 같은 설정으로 처음 몇 단계를 미리 돌려 본다(결정적이라 실제 실행과 같다)
 E.trySeed=function(cfg,seed,T){const c=Object.assign({},cfg,{sim:Object.assign({},cfg.sim,{seed})});const s=E.init(c);s.noInteract=true;
- for(let i=0;i<T&&!s.over;i++){E.step(s);if(s.pending){s.pending=null;}}
- return {seed,n:s.agents.length,sp:s.alive.length,dead:s.over?s.over.text:null};};
+ for(let i=0;i<T&&!s.over&&(i<10||s.agents.length<E.SEED_OK);i++){E.step(s);if(s.pending){s.pending=null;}}
+ return {seed,n:s.agents.length,sp:s.alive.length,t:s.t,dead:s.over?s.over.text:null};};E.SEED_OK=100; // once a seed has this many populations, life has taken hold; every seed that got this far was still alive 150 Myr later (checked with 16 seeds)
 E.seedTicks=tick=>Math.max(30,Math.min(150,Math.floor(3.9e8/tick)));
 E.fmtYears=function(y){if(EN){const a=Math.abs(y);if(a<1e4)return Math.round(y).toLocaleString('en-US')+' yr';if(a<1e6){const v=y/1e3;return (Math.abs(v)<100?v.toFixed(1):Math.round(v))+' kyr';}if(a<1e9){const v=y/1e6;return (Math.abs(v)<10?v.toFixed(2):Math.abs(v)<100?v.toFixed(1):Math.round(v))+' Myr';}const v=y/1e9;return (Math.abs(v)<10?v.toFixed(2):v.toFixed(1))+' Gyr';}
  if(y<1e4)return Math.round(y)+' yr';if(y<1e8){const v=y/1e4;return (v<10?v.toFixed(1):Math.round(v).toLocaleString())+' ×10⁴ yr';}const v=y/1e8;return (v<10?v.toFixed(2):v<100?v.toFixed(1):Math.round(v))+' ×10⁸ yr';};

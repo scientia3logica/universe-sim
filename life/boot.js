@@ -49,6 +49,6 @@
   // 정보 창(info.js)은 화면이 뜬 다음에 실행한다. 큰 글 묶음이라 기다릴 까닭이 없다
   const files=FILES(en),late=files.pop();let i=0;
   const next=()=>{if(i>=files.length){cancelAnimationFrame(raf);home.classList.add('out');setTimeout(()=>{home.hidden=true;load(late,()=>{});},350);return;}load(files[i++],next);};
-  setTimeout(next,30);}
+  const go=()=>setTimeout(next,30);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go,{once:true});else go();} // 뒤로 미룬 파일(group.js, timelapse.js)이 다 실행된 뒤에 앱을 불러온다
  render();
 })();
