@@ -205,7 +205,7 @@ function pheno(g,s,p){
  const needM=needMul(p.ls);
  p.mDef=Math.max(0,needM-p.multi)+(p.euk?0:Math.max(0,p.ls+5.7)*0.4)/* 세균은 물질을 확산으로만 나르고 에너지를 겉면에서 만들어, 2 µm보다 커지면 손해입니다(Lane & Martin 2010) */;
  p.neural=Math.min(V.neural,p.multi,clamp(0.25+0.235*(p.ls+3),0,1)); // 뉴런 수는 몸 크기를 따릅니다: 1 mm 선충 302개, 1 cm 꿀벌 96만, 8 cm 생쥐 7천만, 사람 860억(Herculano-Houzel 2009)
- p.thermo=V.thermo*(V.habitat>0.5?clamp((p.ls+2.3)/0.9,0,1):clamp((p.ls+0.9)/0.9,0,1)); // 작은 몸은 겉면이 넓어 열을 금세 잃습니다. 가장 작은 온혈동물은 뭍에서 4 cm, 열을 25배 빨리 빼앗는 물속에서는 50 cm쯤입니다
+ p.thermo=V.thermo*(V.habitat>HIN?clamp((p.ls+2.3)/0.9,0,1):clamp((p.ls+0.9)/0.9,0,1)); // 작은 몸은 겉면이 넓어 열을 금세 잃습니다. 가장 작은 온혈동물은 뭍에서 4 cm, 열을 25배 빨리 빼앗는 물속에서는 50 cm쯤입니다
  p.ttol=V.ttol+p.thermo*28+8*p.neural; // 뇌: 그늘·굴을 찾는 행동적 체온 조절
  p.homeo=p.euk?0.12+0.25*p.multi:0.2; // 원핵생물은 극한 환경 내성이 높습니다 // 다세포: 몸속 환경 유지(항상성)
  p.tall=clamp((p.ls+5)/5.5,0,1.25)*Math.pow(p.multi,0.7); // 키: 빛 경쟁
@@ -484,7 +484,7 @@ E.longDesc=function(V){
  if(mix.length>1)eat+=` (${mix.join('·')}을 섞어 쓰는 혼합영양)`;
  const traits=[];
  if(V.aerobic_i===2)traits.push('산소 호흡');else if(V.aerobic_i===0)traits.push('산소 없이 사는 혐기성');
- if(V.thermo_i===2&&V.size>(V.habitat>0.5?0.02:0.5))traits.push('항온성');
+ if(V.thermo_i===2&&V.size>(V.habitat>HIN?0.02:0.5))traits.push('항온성');
  if(V.toxin>0.5)traits.push('독');if(V.camo>0.5)traits.push('위장');if(V.social>0.6)traits.push('무리 생활');if(V.dormancy>0.6)traits.push('휴면 능력');
  if(V.nfix>0.5)traits.push('질소 고정');if(V.dryTol>0.6)traits.push('건조 내성');if(V.vasc_i===2&&multi)traits.push('폐쇄 순환계');else if(V.vasc_i===1&&multi)traits.push('개방 순환계');if(V.migrate>0.5&&V.motility>0.3)traits.push('계절 이동');
  if(V.topt>335)traits.push('고온 선호');if(V.topt<265)traits.push('저온 선호');if(V.phopt<4.5)traits.push('산성 선호');if(V.saltopt>120)traits.push('고염 선호');
@@ -702,7 +702,7 @@ function findCyano(s,A,a){const C=s.cell,W=s.W,N=W*s.H,x0=a.c%W,y0=a.c-x0;
  for(const cc of [a.c,y0+(x0+1)%W,y0+(x0+W-1)%W,a.c-W,a.c+W]){if(cc<0||cc>=N||C.ocean[cc]&&!s.plast)continue;for(let j=head[cc],k=0;j>=0&&k<12;j=nxt[j],k++){const b=A[j].ph;if(b.V.oxygenic_i&&b.wP>0.5&&(s.plast&&b.euk&&b.multi<0.4||!b.euk&&!C.ocean[cc]))return A[j];}}
  return null;} // 첫 엽록체가 생긴 뒤에는 진핵 조류를 삼킨 포식자도 엽록체를 얻습니다. 규조·다시마·와편모조가 이런 2차 공생에서 나왔습니다(Keeling 2013)
 // 낳기: 유전체를 만들고, 드문 공생(미토콘드리아·엽록체)과 수평 전달을 거쳐, 살아남으면 퍼집니다
-const NST=48,NSP=53,NSL=62,NSW=63,OXS=0.052,CXS=[0.0345,0.0345],CXW=28;E.INNOV={body:NST,plant:NSP,land:NSL,warm:NSW,weed:CXW,euk:8}; // 드문 혁신이 몇 번 쌓여야 하는지(NST)와 한 단계가 이루어질 확률(백만 년). 지구에서 걸린 시간에 맞춘 값입니다
+const NST=48,NSP=53,NSL=59,NSW=66,OXS=0.052,CXS=[0.0345,0.0345],CXW=28;E.INNOV={body:NST,plant:NSP,land:NSL,warm:NSW,weed:CXW,euk:8}; // 드문 혁신이 몇 번 쌓여야 하는지(NST)와 한 단계가 이루어질 확률(백만 년). 지구에서 걸린 시간에 맞춘 값입니다
 /* 세포가 뭉친 단순한 덩어리는 쉽게 생기지만, 세포마다 다른 일을 맡겨 조직과 기관을 짓는 몸은 지구에서 여섯 갈래(동물, 육상 식물, 홍조류, 갈조류, 두 균류)뿐이고 진핵세포가 나온 뒤로도 약 10억 년이 걸렸습니다(Knoll 2011).
  세포끼리 붙고, 신호를 주고받고, 유전자를 때맞춰 켜고 끄는 혁신이 차례로 NST번 쌓여야 열린다고 보고, 먹는 쪽(0)과 광합성하는 쪽(1)을 따로 셉니다 */
 /* 동물은 몸의 설계도(NST) 뒤에도 혁신이 더 쌓여야 합니다. 공기로 숨 쉬는 기관과 마르지 않는 살갗, 몸무게를 받치는 다리가 갖춰져야 물가를 떠나고(NSL), 털이나 깃털과 네 칸 심장, 콧속의 열 교환 구조까지 갖춰져야 온혈이 됩니다(NSW).
@@ -724,7 +724,7 @@ function birth(s,A,a,p,r,tk,pEuk,born){const g=breed(s,A,a,p,r);if(!g)return;con
   else if(g[GI.cell]>=0.5||!s.ms.euk&&r()<0.05*MT){if(!s.ms.euk||r()<0.02*pEuk)endosym(g);else g[GI.cell]=0;}} // 진핵세포는 산소로 숨 쉬는 세균과의 공생(미토콘드리아)에서 단 한 번 생겼습니다: 매우 드물고 되돌아가지 않습니다
  if(p.euk)complexity(s,g,p,r,tk,s.cell.ocean[a.c]===1);const wet=p.wP>0.5&&p.multi>0.42&&!(s.cx&&s.cx[1]>=NSP);/* 바닷말은 마른 땅에 필요한 유전자가 갖춰질 때까지 뭍에 자리 잡지 못합니다 */
  const noL=p.euk&&p.wP<=0.5&&(p.multi>0.42||g[GI.multicell]>0.42)&&s.cx[0]<NSL;if(noL){if(V.motility>0.2&&p.multi>0.42)g[GI.habitat]=Math.min(g[GI.habitat],Math.max(a.g[GI.habitat],HIN-0.02));else if(g[GI.habitat]>HIN)g[GI.motility]=Math.min(g[GI.motility],0.19);} // 균류처럼 붙박여 사는 생물은 먼저 뭍에 오를 수 있습니다
- if(g[GI.thermo]>a.g[GI.thermo]&&(!s.cx||s.cx[0]<NSW))g[GI.thermo]=a.g[GI.thermo];
+ if(!s.cx||s.cx[0]<NSW){if(g[GI.thermo]>a.g[GI.thermo])g[GI.thermo]=a.g[GI.thermo];}else if(!s.ms.endo&&V.thermo_i<2&&V.habitat>HIN&&V.motility>0.3&&p.multi>0.6&&p.ls>-1.4&&r()<0.05*MT)g[GI.thermo]=1; // 준비가 끝나면 4 cm가 넘는 뭍동물의 한 갈래에서 온혈이 나옵니다
  if(p.euk&&p.multi<0.35&&p.ls<-3.5&&V.photo<0.65&&V.aggress>0.25&&r()<PLAST*MT*(s.plast?4:1)){/* 통째로 삼키는 단세포 포식자만 */const hit=findCyano(s,A,a);
   if(hit){plastid(g,hit.g);if(!s.plast){s.plast=s.years;logEv(s,'ms','엽록체의 탄생 — 진핵세포가 삼킨 남세균을 소화하지 않고 몸 안에 살려 두었습니다. 조류와 육상 식물이 이 공생에서 갈라져 나옵니다','plastid');}}}
  if(p.euk&&p.multi>0.42){const sg=p.sigma*Math.sqrt(MT);g[GI.size]=clamp(g[GI.size]+gauss(r)*sg*1.5,0,1);g[GI.multicell]=clamp(g[GI.multicell]+gauss(r)*sg,0,1);
@@ -934,8 +934,9 @@ function mutate(g,sig,r,evo){
 function degas(s){return 0.07*s.live.volc*Math.pow(PH.heat(s.starAge),0.6)*Math.max(0,1-(s.atm.CO2||0)/(100*Math.max(0.3,s.pb.g)));}
 const LAM=4.7; // CO₂가 e배가 될 때의 기온 변화(두 배에 약 3.2°C)
 /* 땅이 풍화되기 쉬운 정도는 수억 년에 걸쳐 오르내립니다. 산맥이 열대에서 솟으면 CO₂가 빨리 줄어 서늘해지고, 대륙이 낮고 메마르면 더워집니다(Macdonald 외 2019). 최근 1억 년 사이에만 1.7~3.3배가 변했습니다(Krissansen-Totton & Catling 2017).
- 초대륙이 모였다 흩어지는 약 5.5억 년의 큰 흐름과 1.7억 년의 작은 흐름을 더하고, 위상은 시드가 정합니다. 기준값을 맞춘 지금은 히말라야와 동남아시아 섬들 덕에 풍화가 유난히 잘되는 빙하 시대라, 오랜 평균은 그보다 20% 낮게 둡니다 */
-function tecto(s){const p=s.tecP;if(!p)return 0;const f=x=>0.35*Math.sin(2*Math.PI*(x/550+p[0]))+0.35*Math.sin(2*Math.PI*(x/170+p[1])),y=s.years/1e6;const e=Math.exp(-y/300);return (f(y)-f(0)*e-0.2*(1-e))*Math.min(1,s.live.volc);}
+ 초대륙이 모였다 흩어지는 약 6억 년의 흐름(Li 외 2019)에, 산맥이 솟고 깎이는 수천만~2억 년의 작은 흐름 넷을 더합니다. 주기가 서로 어긋나서 같은 모양이 되풀이되지 않고, 1억 년 사이의 변화는 보통 2.2배(1.6~2.9배)로 위의 기록과 맞습니다. 위상은 시드가 정합니다. 기준값을 맞춘 지금은 히말라야와 동남아시아 섬들 덕에 풍화가 유난히 잘되는 빙하 시대라, 오랜 평균은 그보다 20% 낮게 둡니다 */
+const TCP=[600,197,113,61,37],TCA=[0.35,0.25,0.2,0.14,0.1]; // 주기(백만 년)와 세기
+function tecto(s){const p=s.tecP;if(!p)return 0;const f=x=>{let v=0;for(let i=0;i<5;i++)v+=TCA[i]*Math.sin(2*Math.PI*(x/TCP[i]+(i<2?p[i]:7.13*p[0]*i+3.71*p[1]+0.618*i)));return v;},y=s.years/1e6;const e=Math.exp(-y/300);return (f(y)-f(0)*e-0.2*(1-e))*Math.min(1,s.live.volc);}
 E.tecto=tecto;
 function weathF(s,c,T0){const T=T0!=null?T0:s.clim.TsBase+LAM*Math.log(c/Math.max(1e-7,s.climC||c));return s.wNorm*(1+1.5*(s.humMean||0)*(0.2+0.8*(s.rootF||0)))/* 뿌리 깊은 식물과 토양이 풍화를 두 배 안팎으로 빠르게(아이슬란드 숲에서 잰 값은 약 4배: Moulton 외 2000. 흙이 두꺼워지면 바위에 물이 덜 닿아 지구 전체로는 이보다 작습니다). 이끼 같은 얇은 덮개의 몫은 5분의 1 */*Math.pow(Math.max(c,1e-7)/4e-4,0.4)*Math.exp(clamp((T-288)/22,-12,12))/* 지난 1억 년의 기록에 맞추면, 풍화가 두 배가 되려면 15~31°C가 더워져야 합니다(Krissansen-Totton & Catling 2017) */*(s.tecW||1)*(0.35+(1-0.35)*(1-s.oceanFrac)/0.29)/* 뭍이 좁으면 바다 밑 현무암이 풍화를 더 맡습니다(Krissansen-Totton 외 2018) */*(s.evap?0.003:1);}
 // 대기에 1 bar를 더하려면 바다가 녹여 갖는 몫까지 채워야 합니다(탄산염 완충)
@@ -1216,7 +1217,7 @@ function eraOf(s){const m=s.ms,A=s.agents;if(!A.length)return '';
  if(s.clim.ice>0.85)return '눈덩이 시대';
  if(s.lastMass!=null&&s.t-s.lastMass<40)return '대멸종 이후의 회복기';
  if(m.smart)return '지성의 시대';
- let land=0,big=0,multi=0,pred=0,euk=0,ox=0,chem=0;for(const a of A){const p=a.ph;if(!s.cell.ocean[a.c]&&p.V.habitat>0.5)land++;if(p.V.size>1)big++;if(p.multi>0.5&&p.V.size>1e-4)multi++;if(p.pred>0.4)pred++;if(p.euk)euk++;if(p.wP>0.4&&p.V.oxygenic)ox++;if(p.wC>0.5)chem++;}
+ let land=0,big=0,multi=0,pred=0,euk=0,ox=0,chem=0;for(const a of A){const p=a.ph;if(!s.cell.ocean[a.c]&&p.V.habitat>HIN)land++;if(p.V.size>1)big++;if(p.multi>0.5&&p.V.size>1e-4)multi++;if(p.pred>0.4)pred++;if(p.euk)euk++;if(p.wP>0.4&&p.V.oxygenic)ox++;if(p.wC>0.5)chem++;}
  const n=A.length,f=x=>x/n;
  if(f(land)>0.1&&f(big)>0.02)return '육상 거인의 시대';
  if(f(land)>0.1)return '육상 생물의 시대';
@@ -1401,7 +1402,7 @@ function milestones(s){
  if(lplant>th)once('lplant','육상 식물이 땅을 덮기 시작했습니다','big');
  if(lanim>=5)once('lanim','동물이 물을 떠나 뭍에 자리 잡았습니다');
  if(big>th)once('big','몸길이 1 m가 넘는 대형 생물 등장');
- if(endo>th)once('endo','체온을 스스로 조절하는 항온 생물 등장');
+ if(endo>=5)once('endo','체온을 스스로 조절하는 항온 생물 등장');
  if(smart>=3)once('smart','고도의 신경계를 가진 지적 생명체 출현','big');
  if(s.alive.length>=50)once('div50','종 다양성 50종 돌파');
  if(s.alive.length>=200)once('div200','종 다양성 200종 돌파');

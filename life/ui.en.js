@@ -1303,7 +1303,7 @@ function roadmap(){const A=S.agents,n=Math.max(1,A.length),th=Math.max(3,n*0.01)
 // 이룬 때를 돌려줍니다(아직이면 null)
 function msDone(k){if(S.ms[k])return S.ms[k];if(k==='tip_goe'&&S.tip.goe.done)return {y:S.tip.goe.y};if(k==='plastid'&&S.plast!=null)return {y:S.plast};if(k==='civ'&&(S.civ||S.civHist&&S.civHist.length))return {y:S.civ?S.civ.born:S.civHist[0].born};return null;}
 function roadHTML(){const R=roadmap();let nextShown=false;return `<div class="road">${R.map(([k,n,pv,hint,why])=>{const d=msDone(k);const nx=!d&&!nextShown;if(nx)nextShown=true;
- return `<div class="rd${d?' done':''}${nx?' next':''}"><div class="gh"><span class="rdot">${d?'✓':''}</span><b>${n}</b><span class="mut">${d?(d.y!=null?E.fmtYears(d.y):'reached'):Math.round(clamp(pv,0,1)*100)+'%'}</span></div>${d?'':`<div class="bar"><b style="width:${Math.round(clamp(pv,0,1)*100)}%"></b></div>`}${nx||(!d&&pv>0.5)?`<small>${esc(hint)}</small>`:''}${nx?`<small class="mut">${esc(why)}</small>`:''}</div>`;}).join('')}</div><p class="note">The % shows how close the most advanced population is to the requirement. Evolution has no fixed order, so stages may happen out of order or never at all.</p>`;}
+ return `<div class="rd${d?' done':''}${nx?' next':''}"><div class="gh"><span class="rdot">${d?'✓':''}</span><b>${n}</b><span class="mut">${d?(d.y>1e4?E.fmtYears(d.y):'from the start'):Math.round(clamp(pv,0,1)*100)+'%'}</span></div>${d?'':`<div class="bar"><b style="width:${Math.round(clamp(pv,0,1)*100)}%"></b></div>`}${nx||(!d&&pv>0.5)?`<small>${esc(hint)}</small>`:''}${nx?`<small class="mut">${esc(why)}</small>`:''}</div>`;}).join('')}</div><p class="note">The % shows how close the most advanced population is to the requirement. Evolution has no fixed order, so stages may happen out of order or never at all.</p>`;}
 /* 해설: 지금 이 행성은 */
 let narT=0,narOpen=true;try{narOpen=localStorage.getItem('evo-nar')!=='0';}catch(e){}
 function narrate(){const T=S.clim.Ts-273.15,ice=S.clim.ice,O2=S.atm.O2,A=S.agents;const out=[];
@@ -1317,7 +1317,7 @@ function narrate(){const T=S.clim.Ts-273.15,ice=S.clim.ice,O2=S.atm.O2,A=S.agent
  const parts={},m=Math.min(120,A.length);for(let i=0;i<m;i++){const a=A[Math.floor(i*A.length/m)];const p={};E.stressAt(a.ph,S,a.c,p);for(const q in p)parts[q]=(parts[q]||0)+p[q]/m;}
  const top=Object.entries(parts).filter(([q,v])=>v>0.08&&E.SNAMES[q]).sort((a,b)=>b[1]-a[1])[0];if(top)out.push(`What troubles life most right now is <b>${esc(E.SNAMES[top[0]])}</b>.`);
  const dT=drivers('T',1e8);const a0=histAgo(1e8);if(a0&&h&&Math.abs(h.T-a0.T)>2&&dT.length)out.push(`Over the last 100 Myr the temperature changed by ${fx(Math.abs(h.T-a0.T),0)}°C ${h.T>a0.T?'(rising)':'(falling)'} — ${esc(dT[0][1])}.`);
- const R=roadmap();for(const [kk,n,pv,hint] of R){const d=S.ms[kk]||(kk==='tip_goe'&&S.tip.goe.done)||(kk==='civ'&&S.civ);if(!d){out.push(`<span class="nxt">Next stage · ${n} ${Math.round(clamp(pv,0,1)*100)}%</span> ${esc(hint.split('. ')[0])}.`);break;}}
+ const R=roadmap();for(const [kk,n,pv,hint] of R){if(!msDone(kk)){out.push(`<span class="nxt">Next stage · ${n} ${Math.round(clamp(pv,0,1)*100)}%</span> ${esc(hint.split('. ')[0])}.`);break;}}
  return out;}
 let narY=-1;function renderNar(force){const el=$('hNar');if(!el||!S)return;const now=performance.now();if(!force&&(now-narT<1500||S.years===narY))return;narY=S.years;narT=now;
  el.classList.toggle('closed',!narOpen);const L=narrate();const nb0=el.querySelector('.narb'),nsc=nb0?nb0.scrollTop:0;

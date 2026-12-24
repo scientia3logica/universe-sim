@@ -205,7 +205,7 @@ function pheno(g,s,p){
  const needM=needMul(p.ls);
  p.mDef=Math.max(0,needM-p.multi)+(p.euk?0:Math.max(0,p.ls+5.7)*0.4)/* Bacteria move material only by diffusion and make energy on their surface, so growing beyond 2 µm is a loss (Lane & Martin 2010) */;
  p.neural=Math.min(V.neural,p.multi,clamp(0.25+0.235*(p.ls+3),0,1)); // Neuron number follows body size: 302 in a 1 mm nematode, 960,000 in a 1 cm honey bee, 70 million in an 8 cm mouse, 86 billion in a human (Herculano-Houzel 2009)
- p.thermo=V.thermo*(V.habitat>0.5?clamp((p.ls+2.3)/0.9,0,1):clamp((p.ls+0.9)/0.9,0,1)); // Small bodies have a large surface for their volume and lose heat quickly. The smallest warm-blooded animals are about 4 cm on land and about 50 cm in water, which carries heat away 25 times faster
+ p.thermo=V.thermo*(V.habitat>HIN?clamp((p.ls+2.3)/0.9,0,1):clamp((p.ls+0.9)/0.9,0,1)); // Small bodies have a large surface for their volume and lose heat quickly. The smallest warm-blooded animals are about 4 cm on land and about 50 cm in water, which carries heat away 25 times faster
  p.ttol=V.ttol+p.thermo*28+8*p.neural; // 뇌: 그늘·굴을 찾는 행동적 체온 조절
  p.homeo=p.euk?0.12+0.25*p.multi:0.2; // 원핵생물은 극한 환경 내성이 높다 // 다세포: 몸속 환경 유지(항상성)
  p.tall=clamp((p.ls+5)/5.5,0,1.25)*Math.pow(p.multi,0.7); // 키: 빛 경쟁
@@ -484,7 +484,7 @@ E.longDesc=function(V){
  if(mix.length>1)eat+=` (${mix.join('·')} — mixotrophic)`;
  const traits=[];
  if(V.aerobic_i===2)traits.push('Aerobic respiration');else if(V.aerobic_i===0)traits.push('Anaerobic, lives without oxygen');
- if(V.thermo_i===2&&V.size>(V.habitat>0.5?0.02:0.5))traits.push('Warm-blooded');
+ if(V.thermo_i===2&&V.size>(V.habitat>HIN?0.02:0.5))traits.push('Warm-blooded');
  if(V.toxin>0.5)traits.push('Toxic');if(V.camo>0.5)traits.push('Camouflage');if(V.social>0.6)traits.push('Group living');if(V.dormancy>0.6)traits.push('Dormancy');
  if(V.nfix>0.5)traits.push('Nitrogen fixation');if(V.dryTol>0.6)traits.push('Desiccation tolerance');if(V.vasc_i===2&&multi)traits.push('Closed circulation');else if(V.vasc_i===1&&multi)traits.push('Open circulation');if(V.migrate>0.5&&V.motility>0.3)traits.push('Seasonal migration');
  if(V.topt>335)traits.push('Prefers heat');if(V.topt<265)traits.push('Prefers cold');if(V.phopt<4.5)traits.push('Prefers acidity');if(V.saltopt>120)traits.push('Prefers high salinity');
@@ -702,7 +702,7 @@ function findCyano(s,A,a){const C=s.cell,W=s.W,N=W*s.H,x0=a.c%W,y0=a.c-x0;
  for(const cc of [a.c,y0+(x0+1)%W,y0+(x0+W-1)%W,a.c-W,a.c+W]){if(cc<0||cc>=N||C.ocean[cc]&&!s.plast)continue;for(let j=head[cc],k=0;j>=0&&k<12;j=nxt[j],k++){const b=A[j].ph;if(b.V.oxygenic_i&&b.wP>0.5&&(s.plast&&b.euk&&b.multi<0.4||!b.euk&&!C.ocean[cc]))return A[j];}}
  return null;} // After the first plastid, predators that swallow a eukaryotic alga can also gain one. Diatoms, kelp and dinoflagellates came from such secondary endosymbiosis (Keeling 2013)
 // 낳기: 유전체를 만들고, 드문 공생(미토콘드리아·엽록체)과 수평 전달을 거쳐, 살아남으면 퍼집니다
-const NST=48,NSP=53,NSL=62,NSW=63,OXS=0.052,CXS=[0.0345,0.0345],CXW=28;E.INNOV={body:NST,plant:NSP,land:NSL,warm:NSW,weed:CXW,euk:8}; // How many rare innovations must build up (NST) and the chance of one step (per million years). Set to match how long it took on Earth
+const NST=48,NSP=53,NSL=59,NSW=66,OXS=0.052,CXS=[0.0345,0.0345],CXW=28;E.INNOV={body:NST,plant:NSP,land:NSL,warm:NSW,weed:CXW,euk:8}; // How many rare innovations must build up (NST) and the chance of one step (per million years). Set to match how long it took on Earth
 /* Simple clumps of cells arise easily, but bodies that give each cell its own job and build tissues and organs arose in only six lineages on Earth (animals, land plants, red algae, brown algae and two groups of fungi), about a billion years after the first eukaryotes (Knoll 2011).
  It is assumed that NST innovations must build up in turn, such as cells sticking together, signaling, and switching genes on and off at the right time. Eaters (0) and photosynthesizers (1) are counted separately */
 /* Animals need more innovations after the body plan (NST). Leaving the water's edge takes air-breathing organs, skin that does not dry out and legs that carry weight (NSL); warm blood takes hair or feathers, a four-chambered heart and heat-saving passages in the nose (NSW).
@@ -724,7 +724,7 @@ function birth(s,A,a,p,r,tk,pEuk,born){const g=breed(s,A,a,p,r);if(!g)return;con
   else if(g[GI.cell]>=0.5||!s.ms.euk&&r()<0.05*MT){if(!s.ms.euk||r()<0.02*pEuk)endosym(g);else g[GI.cell]=0;}} // 진핵세포는 산소로 숨 쉬는 세균과의 공생(미토콘드리아)에서 단 한 번 생겼습니다: 매우 드물고 되돌아가지 않습니다
  if(p.euk)complexity(s,g,p,r,tk,s.cell.ocean[a.c]===1);const wet=p.wP>0.5&&p.multi>0.42&&!(s.cx&&s.cx[1]>=NSP);/* Seaweeds cannot settle on land until they have the genes needed for dry ground */
  const noL=p.euk&&p.wP<=0.5&&(p.multi>0.42||g[GI.multicell]>0.42)&&s.cx[0]<NSL;if(noL){if(V.motility>0.2&&p.multi>0.42)g[GI.habitat]=Math.min(g[GI.habitat],Math.max(a.g[GI.habitat],HIN-0.02));else if(g[GI.habitat]>HIN)g[GI.motility]=Math.min(g[GI.motility],0.19);} // Life that stays put, like fungi, can come ashore first
- if(g[GI.thermo]>a.g[GI.thermo]&&(!s.cx||s.cx[0]<NSW))g[GI.thermo]=a.g[GI.thermo];
+ if(!s.cx||s.cx[0]<NSW){if(g[GI.thermo]>a.g[GI.thermo])g[GI.thermo]=a.g[GI.thermo];}else if(!s.ms.endo&&V.thermo_i<2&&V.habitat>HIN&&V.motility>0.3&&p.multi>0.6&&p.ls>-1.4&&r()<0.05*MT)g[GI.thermo]=1; // Once everything is in place, warm blood appears in one lineage of land animals larger than 4 cm
  if(p.euk&&p.multi<0.35&&p.ls<-3.5&&V.photo<0.65&&V.aggress>0.25&&r()<PLAST*MT*(s.plast?4:1)){/* Only single-celled predators that swallow prey whole */const hit=findCyano(s,A,a);
   if(hit){plastid(g,hit.g);if(!s.plast){s.plast=s.years;logEv(s,'ms','Birth of the chloroplast — a eukaryotic cell swallowed a cyanobacterium and kept it alive inside. Algae and land plants descend from this partnership','plastid');}}}
  if(p.euk&&p.multi>0.42){const sg=p.sigma*Math.sqrt(MT);g[GI.size]=clamp(g[GI.size]+gauss(r)*sg*1.5,0,1);g[GI.multicell]=clamp(g[GI.multicell]+gauss(r)*sg,0,1);
@@ -934,8 +934,9 @@ function mutate(g,sig,r,evo){
 function degas(s){return 0.07*s.live.volc*Math.pow(PH.heat(s.starAge),0.6)*Math.max(0,1-(s.atm.CO2||0)/(100*Math.max(0.3,s.pb.g)));}
 const LAM=4.7; // Temperature change when CO₂ grows by a factor of e (about 3.2°C per doubling)
 /* How easily land weathers rises and falls over hundreds of millions of years. When mountains rise in the tropics, CO₂ falls faster and the climate cools; when continents are low and dry, it warms (Macdonald et al. 2019). In the last 100 million years alone it changed by a factor of 1.7–3.3 (Krissansen-Totton & Catling 2017).
- A large cycle of about 550 million years, in which supercontinents assemble and break up, is added to a small one of 170 million years; the seed sets the phases. The present, to which the reference value is tuned, is an ice age in which the Himalaya and the islands of Southeast Asia weather unusually fast, so the long-term mean is set 20% lower */
-function tecto(s){const p=s.tecP;if(!p)return 0;const f=x=>0.35*Math.sin(2*Math.PI*(x/550+p[0]))+0.35*Math.sin(2*Math.PI*(x/170+p[1])),y=s.years/1e6;const e=Math.exp(-y/300);return (f(y)-f(0)*e-0.2*(1-e))*Math.min(1,s.live.volc);}
+ Supercontinents assemble and break up over about 600 million years (Li et al. 2019). Four smaller waves of tens to about 200 million years, as mountains rise and wear down, are added to this. Their periods do not line up, so the pattern never repeats, and the change within 100 million years is usually 2.2-fold (1.6–2.9), in line with the record above. The seed sets the phases. The present, to which the reference value is tuned, is an ice age in which the Himalaya and the islands of Southeast Asia weather unusually fast, so the long-term mean is set 20% lower */
+const TCP=[600,197,113,61,37],TCA=[0.35,0.25,0.2,0.14,0.1]; // periods (Myr) and strengths
+function tecto(s){const p=s.tecP;if(!p)return 0;const f=x=>{let v=0;for(let i=0;i<5;i++)v+=TCA[i]*Math.sin(2*Math.PI*(x/TCP[i]+(i<2?p[i]:7.13*p[0]*i+3.71*p[1]+0.618*i)));return v;},y=s.years/1e6;const e=Math.exp(-y/300);return (f(y)-f(0)*e-0.2*(1-e))*Math.min(1,s.live.volc);}
 E.tecto=tecto;
 function weathF(s,c,T0){const T=T0!=null?T0:s.clim.TsBase+LAM*Math.log(c/Math.max(1e-7,s.climC||c));return s.wNorm*(1+1.5*(s.humMean||0)*(0.2+0.8*(s.rootF||0)))/* Deep-rooted plants and soil roughly double weathering (a forest in Iceland measured about four times: Moulton et al. 2000; once the soil is thick, less water reaches the rock, so the global effect is smaller). Thin covers such as moss do a fifth of that */*Math.pow(Math.max(c,1e-7)/4e-4,0.4)*Math.exp(clamp((T-288)/22,-12,12))/* Fitted to the record of the last 100 million years, 15–31°C of warming is needed to double weathering (Krissansen-Totton & Catling 2017) */*(s.tecW||1)*(0.35+(1-0.35)*(1-s.oceanFrac)/0.29)/* When land is scarce, basalt on the sea floor takes over more of the weathering (Krissansen-Totton et al. 2018) */*(s.evap?0.003:1);}
 // 대기에 1 bar를 더하려면 바다가 녹여 갖는 몫까지 채워야 합니다(탄산염 완충)
@@ -1216,7 +1217,7 @@ function eraOf(s){const m=s.ms,A=s.agents;if(!A.length)return '';
  if(s.clim.ice>0.85)return 'Snowball era';
  if(s.lastMass!=null&&s.t-s.lastMass<40)return 'Recovery after mass extinction';
  if(m.smart)return 'Age of intelligence';
- let land=0,big=0,multi=0,pred=0,euk=0,ox=0,chem=0;for(const a of A){const p=a.ph;if(!s.cell.ocean[a.c]&&p.V.habitat>0.5)land++;if(p.V.size>1)big++;if(p.multi>0.5&&p.V.size>1e-4)multi++;if(p.pred>0.4)pred++;if(p.euk)euk++;if(p.wP>0.4&&p.V.oxygenic)ox++;if(p.wC>0.5)chem++;}
+ let land=0,big=0,multi=0,pred=0,euk=0,ox=0,chem=0;for(const a of A){const p=a.ph;if(!s.cell.ocean[a.c]&&p.V.habitat>HIN)land++;if(p.V.size>1)big++;if(p.multi>0.5&&p.V.size>1e-4)multi++;if(p.pred>0.4)pred++;if(p.euk)euk++;if(p.wP>0.4&&p.V.oxygenic)ox++;if(p.wC>0.5)chem++;}
  const n=A.length,f=x=>x/n;
  if(f(land)>0.1&&f(big)>0.02)return 'Age of land giants';
  if(f(land)>0.1)return 'Age of land life';
@@ -1401,7 +1402,7 @@ function milestones(s){
  if(lplant>th)once('lplant','Land plants begin to cover the ground','big');
  if(lanim>=5)once('lanim','Animals have left the water and settled on land');
  if(big>th)once('big','Large organisms over 1 m long appear');
- if(endo>th)once('endo','Warm-blooded organisms that regulate their own temperature appear');
+ if(endo>=5)once('endo','Warm-blooded organisms that regulate their own temperature appear');
  if(smart>=3)once('smart','Intelligent life with an advanced nervous system appears','big');
  if(s.alive.length>=50)once('div50','Species diversity passed 50');
  if(s.alive.length>=200)once('div200','Species diversity passed 200');
