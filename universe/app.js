@@ -3588,7 +3588,7 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.c
 ['pointerup','pointercancel'].forEach(k=>document.addEventListener(k,()=>shHoldEnd()));
 document.addEventListener('pointerleave',e=>{if(shHold&&e.target===shHold.b)shHoldEnd();},true);
 document.addEventListener('click',e=>{if(performance.now()-shEat<700&&e.target.closest&&e.target.closest('.ivb,#iActs')){e.stopPropagation();e.preventDefault();shEat=0;}},true);
-document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.shb,.ivb.shv'))e.preventDefault();});
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&(e.target.closest('.shb,.ivb.shv')||(e.pointerType==='touch'||e.pointerType==='pen')&&e.target.closest('canvas,button')))e.preventDefault();}); /* 손가락으로 길게 누를 때 브라우저 메뉴가 뜨지 않게 */
 // 그림자 추출 습득 연출: 암전 → 치지직 글리치로 글자가 나타남 → 고정 → 짧은 잔글리치 → 페이드 (총 2.5초, 그동안 정지)
 function shCine(done){shBusy=true;const wasP=V.playing;V.playing=false;syncPlay();shSnd('shadow');
   const T=_t[1892],ov=document.createElement('div');ov.id='shOv';
