@@ -129,6 +129,8 @@ const NT=341,T0=120,DT=2; // 120–800 K
 /* 복사 표의 CO₂ 강제력은 280→560 ppm에서 4.6 W/m²로 조금 셉니다. 선별 계산(Etminan 외 2016)의 약 3.9 W/m²에 맞게 지금 농도 둘레의 기울기만 줄입니다. 농도가 몇 배로 벌어지면 원래 표로 돌아갑니다 */
 const co2Eff=c=>{const y=Math.log(mx(c,1e-9)/2.8e-4);return 2.8e-4*Math.exp(y-0.14*y*Math.exp(-y*y/4));};
 /* gr: 중력(지구 = 1). 표는 지구 중력에서 계산한 값입니다. 압력이 같아도 중력이 세면 위에 얹힌 기체의 양(압력 ÷ 중력)이 적어서 온실 효과가 약해집니다. 그래서 무거운 행성은 별에 더 가까워도 바다가 끓지 않습니다(Kopparapu 외 2014) */
+/* 온도에만 달린 값(흑체 복사, 표에서의 자리)과 습도에만 달린 값은 한 번 구해 두고 다시 씁니다 */
+let OB=null,OJ=null,OF=null,OW=null,_wr=-1,_w1=-1,_wg=-1;
 PH.olrTab=function(P,pC0,pM,pW,rh,gr){gr=gr||1;const pC=pC0>1e-5&&pC0<0.05?co2Eff(pC0):pC0,fg=pC/mx(P,1e-6)/gr,fC=mn(1,fg);
  const A=TAB.O,nF=A.F.length,nT=A.T.length,Pd=mx(P,1e-6);const [ip,fp]=brk(A.P,gr!==1&&fg>1?Pd*Math.sqrt(fg):Pd,1),[ic,fc]=brk(A.F,mx(fC,1e-9),1);
  const ex=fC>0.5?1-0.18*lg(fC/0.5)/0.301:1; // 표는 CO2 50%까지: 그 위는 마지막 기울기로
@@ -139,28 +141,36 @@ PH.olrTab=function(P,pC0,pM,pW,rh,gr){gr=gr||1;const pC=pC0>1e-5&&pC0<0.05?co2Ef
  const rh1=rh>0.1?mx(rh,PH.K.rhHot*mn(1,rh/PH.K.rh)):rh; // 더워질수록 대기가 습기로 채워진다
  const haze=pC>0?clamp((pM/pC-0.1)/0.4,0,1)*clamp(lg(mx(pM,1e-9)/2e-4)/0.7,0,1):0,fm=PH.ch4F(pM/gr)*(1-1.2*haze)/(1+pC/gr/0.3)*mn(1,Pd/0.3);
  const st=pW>0.5?pw(0.1*gr/pW,0.68):1; // 바다가 모두 증발한 수증기 대기
- const tab=new Float64Array(NT);
- for(let i=0;i<NT;i++){const T=T0+i*DT,bb=SB*pw(T,4),wl=Math.log(0.8/clamp((rh+(rh1-rh)*clamp((T-298)/40,0,1))/(gr===1?1:pw(gr,1-0.5*clamp((T-290)/40,0,1))),0.02,gr<1?2:1))/Math.log(1.25);/* 추우면 수증기의 흡수선(양 ∝ 1/중력)이, 더우면 수증기끼리 부딪쳐 생기는 연속 흡수(양 ∝ 수증기²/중력)가 이끕니다 */let v;
-  if(T<=180)v=bb*o[0]/(SB*pw(180,4));else{const [j,f]=brk(A.T,T);v=mn(o[j]*(1-f)+o[j+1]*f+wl*(d[j]*(1-f)+d[j+1]*f),bb*rd);}
+ if(!OB){OB=new Float64Array(NT);OJ=new Uint8Array(NT);OF=new Float64Array(NT);OW=new Float64Array(NT);for(let i=0;i<NT;i++){const T=T0+i*DT,q=brk(A.T,T);OB[i]=SB*pw(T,4);OJ[i]=q[0];OF[i]=q[1];}}
+ if(rh!==_wr||rh1!==_w1||gr!==_wg){_wr=rh;_w1=rh1;_wg=gr;for(let i=0;i<NT;i++){const T=T0+i*DT;OW[i]=Math.log(0.8/clamp((rh+(rh1-rh)*clamp((T-298)/40,0,1))/(gr===1?1:pw(gr,1-0.5*clamp((T-290)/40,0,1))),0.02,gr<1?2:1))/Math.log(1.25);}}
+ const tab=new Float64Array(NT),b180=SB*pw(180,4);
+ for(let i=0;i<NT;i++){const T=T0+i*DT,bb=OB[i],wl=OW[i];/* 추우면 수증기의 흡수선(양 ∝ 1/중력)이, 더우면 수증기끼리 부딪쳐 생기는 연속 흡수(양 ∝ 수증기²/중력)가 이끕니다 */let v;
+  if(T<=180)v=bb*o[0]/b180;else{const j=OJ[i],f=OF[i];v=mn(o[j]*(1-f)+o[j+1]*f+wl*(d[j]*(1-f)+d[j+1]*f),bb*rd);}
   v-=fm*mn(1.3,v/240);if(st<1)v=mn(v,bb*st);if(st<1&&T>600)v=bb*st;
   if(Pd<0.05)v=bb+(v-bb)*Pd/0.05;
   tab[i]=mx(v,bb*0.0005);}
  return tab;};
 PH.VEN=0.0118;
+let _ok=null,_ot=null;function olrTab1(a,b,c,d,e,f){const k=_ok;if(k&&k[0]===a&&k[1]===b&&k[2]===c&&k[3]===d&&k[4]===e&&k[5]===f&&k[6]===PH.VEN)return _ot;_ok=[a,b,c,d,e,f,PH.VEN];return _ot=PH.olrTab(a,b,c,d,e,f);}
 const olrAt=(tab,T)=>{const x=(T-T0)/DT;if(x<=0)return tab[0]*pw(T/T0,4);if(x>=NT-1)return tab[NT-1]*pw(T/(T0+(NT-1)*DT),4);const i=x|0,f=x-i;return tab[i]*(1-f)+tab[i+1]*f;};
 PH.olrAt=olrAt;
 /* 행성 반사율 a(As) = a0 + b·As/(1 − c·As): 태양형 표와 3000 K 표를 별 온도로 섞는다. 온도 8단에 대해 [a0,b,c] */
 const AT=[200,240,260,280,300,320,340,370];PH.AT=AT;
-function albRow(P,pC,mu,Ts){const w=clamp((Ts>5772?(5772-Ts)/1260:1.4*pw((5772-Ts)/2772,0.7)),-1,1.5)/* 푸른빛이 많은 별일수록 공기가 빛을 더 튕겨 냅니다. 바다가 끓는 햇빛이 별 온도에 따라 달라지는 정도(태양의 3000 K 0.83배, 6800 K 1.13배: Kopparapu 외 2014)에 맞췄습니다 */,th=Math.acos(clamp(mu,0,1))*180/Math.PI,out=new Float64Array(24);
- const S=TAB.S,M=TAB.M,[sc,sf]=brk(S.C,mx(pC,1e-6),1),[sz,szf]=brk(S.Z,th),nz=S.Z.length,[mp,mpf]=brk(M.P,P,1),[mc,mcf]=brk(M.F,mx(pC/P,1e-9),1),[mz,mzf]=brk(M.Z,th),nc=M.F.length,nt=M.T.length,nzm=M.Z.length;
- const n2=mn(20,P-pC-1);
- for(let k=0;k<8;k++){const [mt,mtf]=brk(M.T,AT[k]);
-  for(let q=0;q<3;q++){const a=AS[q],g=(c,z)=>a[(c*8+k)*nz+z];let s=(g(sc,sz)*(1-szf)+g(sc,sz+1)*szf)*(1-sf)+(g(sc+1,sz)*(1-szf)+g(sc+1,sz+1)*szf)*sf;
-   if(q===0){if(n2>0){const x=0.045*n2/(0.5+mu);s+=(1-s)*x/(1+x);}else s=mx(s*0.4,s+0.045*n2/(0.5+mu));}
-   let m=0;const b=AM[q];for(let i=0;i<16;i++){const wt=(i&1?mpf:1-mpf)*(i&2?mcf:1-mcf)*(i&4?mtf:1-mtf)*(i&8?mzf:1-mzf);if(wt)m+=wt*b[(((mp+(i&1?1:0))*nc+mc+(i&2?1:0))*nt+mt+(i&4?1:0))*nzm+mz+(i&8?1:0)];}
-   out[k*3+q]=clamp(s+(m-s)*w,0,q===2?0.9:1);}}
- return out;}
-const palb=(r,T,As)=>{let k=0;if(T>=370)k=6;else while(k<6&&T>AT[k+1])k++;const f=clamp((T-AT[k])/(AT[k+1]-AT[k]),0,1),j=k*3;
+const AK=AT.map(t=>brk(TAB.M.T,t)),AW=new Float64Array(64),AI=new Int32Array(64),AN=new Uint8Array(9);
+function albRow(P,pC,Ts){const w=clamp((Ts>5772?(5772-Ts)/1260:1.4*pw((5772-Ts)/2772,0.7)),-1,1.5)/* 푸른빛이 많은 별일수록 공기가 빛을 더 튕겨 냅니다. 바다가 끓는 햇빛이 별 온도에 따라 달라지는 정도(태양의 3000 K 0.83배, 6800 K 1.13배: Kopparapu 외 2014)에 맞췄습니다 */;
+ const S=TAB.S,M=TAB.M,[sc,sf]=brk(S.C,mx(pC,1e-6),1),nz=S.Z.length,[mp,mpf]=brk(M.P,P,1),[mc,mcf]=brk(M.F,mx(pC/P,1e-9),1),nc=M.F.length,nt=M.T.length,nzm=M.Z.length,n2=mn(20,P-pC-1);
+ // 압력·CO₂·온도 쪽의 가중치는 모든 위도가 함께 씁니다. 0인 것은 건너뜁니다
+ let n=0;for(let k=0;k<8;k++){const mt=AK[k][0],mtf=AK[k][1];AN[k]=n;for(let i=0;i<8;i++){const wt=(i&1?mpf:1-mpf)*(i&2?mcf:1-mcf)*(i&4?mtf:1-mtf);if(wt){AW[n]=wt;AI[n++]=(((mp+(i&1?1:0))*nc+mc+(i&2?1:0))*nt+mt+(i&4?1:0))*nzm;}}}AN[8]=n;
+ AB.sc=sc;AB.sf=sf;AB.n2=n2;AB.w=w;AB.nz=nz;
+ return mu=>{const th=Math.acos(clamp(mu,0,1))*180/Math.PI,[sz,szf]=brk(S.Z,th),[mz,mzf]=brk(M.Z,th);return {mu,sz,szf,mz,mzf,ok:0,o:new Float64Array(24)};};}
+/* 표의 온도 8단 가운데 그 위도에 필요한 단만, 필요할 때 채웁니다 */
+const AB={sc:0,sf:0,n2:0,w:0,nz:0};
+function albFill(R,k){R.ok|=1<<k;const {sc,sf,n2,w,nz}=AB,{mu,sz,szf,mz,mzf,o}=R,z0=1-mzf,c0=(sc*8+k)*nz+sz,c1=((sc+1)*8+k)*nz+sz,n0=AN[k],n1=AN[k+1];
+ for(let q=0;q<3;q++){const a=AS[q];let s=(a[c0]*(1-szf)+a[c0+1]*szf)*(1-sf)+(a[c1]*(1-szf)+a[c1+1]*szf)*sf;
+  if(q===0){if(n2>0){const x=0.045*n2/(0.5+mu);s+=(1-s)*x/(1+x);}else s=mx(s*0.4,s+0.045*n2/(0.5+mu));}
+  let m=0;const b=AM[q];if(z0)for(let i=n0;i<n1;i++)m+=AW[i]*z0*b[AI[i]+mz];if(mzf)for(let i=n0;i<n1;i++)m+=AW[i]*mzf*b[AI[i]+mz+1];
+  o[k*3+q]=clamp(s+(m-s)*w,0,q===2?0.9:1);}}
+const palb=(R,T,As)=>{let k=0;if(T>=370)k=6;else while(k<6&&T>AT[k+1])k++;if((R.ok>>k&3)!==3){if(!(R.ok>>k&1))albFill(R,k);if(!(R.ok>>k+1&1))albFill(R,k+1);}const r=R.o,f=clamp((T-AT[k])/(AT[k+1]-AT[k]),0,1),j=k*3;
  const a=r[j]*(1-f)+r[j+3]*f,b=r[j+1]*(1-f)+r[j+4]*f,c=r[j+2]*(1-f)+r[j+5]*f;return mn(0.98,a+b*As/(1-c*As));};
 /* ---------- ③ 위도별 에너지 균형 ---------- */
 const NB=32;PH.NB=NB;
@@ -183,21 +193,23 @@ PH.insol=function(tiltDeg,ecc,lock){const key=tiltDeg.toFixed(2)+'|'+ecc.toFixed
  return _ins[key]={q,mu,c1,s1,mxq,mnq};};
 PH.K={rh:0.4,cl0:-0.078,cl1:0.535,clw:49,D0:0.6,land:0.185,desert:0.33,ice:0.6,snow:0.7,w:18,dT:27,rhHot:0.76,Dmax:9,acS:0.65,s0:2,s1:10,rhL:0.3,nu:7,cS:0.25,cO:0.4};
 /* o: S,P,pCO2,pCH4,pH2O,cloud,oc[NB](바다 비율) 또는 ocean, ecc,tilt,lock,rot(h),g,R,Tstar,Porb(h),dust,evap, T(이전 상태; 없으면 따뜻한 쪽에서 시작) */
+let _rk=null,_rw=null;
 PH.climate=function(o){
  const K=PH.K,P=mx(o.P,1e-6),lock=!!o.lock,I=PH.insol(o.tilt==null?23.4:o.tilt,clamp(o.ecc||0,0,0.97),lock),S=1361/4*o.S*(o.dust==null?1:o.dust),Ts=o.Tstar||5772;
  const ocn=o.ocean==null?0.7:o.ocean,wet=mn(1,ocn/0.3),rh=K.rh*(0.12+0.88*wet)*(lock?K.rhL:1);
- const Pd=mx(1e-6,P-(o.pH2O||0)),gr=mx(0.2,o.g||1),tab=PH.olrTab(Pd,o.pCO2,o.pCH4||0,o.pH2O||0,rh,gr);
+ const Pd=mx(1e-6,P-(o.pH2O||0)),gr=mx(0.2,o.g||1),tab=olrTab1(Pd,o.pCO2,o.pCH4||0,o.pH2O||0,rh,gr);
  const mw=(28*(P-o.pCO2-(o.pCH4||0))+44*o.pCO2+16*(o.pCH4||0))/P,rot=lock?mx(o.rot||240,24):(o.rot||24);
  /* 바람이 나르는 열은 공기의 양(압력 ÷ 중력)에 비례하고 행성이 클수록 멀리 날라야 해서 줄어듭니다. 하지만 덜 날라 적도와 극의 온도 차가 커지면 폭풍이 세져 열을 더 나르므로, 실제 변화는 그 절반쯤에 그칩니다(온도 차의 2.5제곱에 비례해 세진다고 보고 풉니다) */
- const xD=P*pw(28.8/mw,2)/pw(o.R||1,2)/gr;let dx=xD;if(Math.abs(xD-1)>1e-9)for(let k=0;k<40;k++)dx=Math.exp(0.5*Math.log(dx)+0.5*Math.log(xD*pw((2+6*K.D0)/(2+6*K.D0*dx),2.5)));
+ const xD=P*pw(28.8/mw,2)/pw(o.R||1,2)/gr;let dx=xD;if(Math.abs(xD-1)>1e-9)for(let k=0;k<40;k++){const y=Math.exp(0.5*Math.log(dx)+0.5*Math.log(xD*pw((2+6*K.D0)/(2+6*K.D0*dx),2.5)));if(y===dx)break;dx=y;}
  const D=K.D0*clamp(dx*clamp(pw(rot/24,0.8),0.25,K.Dmax),0,30);
  const w=clamp((5772-Ts)/2772,-0.2,1.1),aIce=K.ice-0.2*w-(o.mud||0),aSnow=K.snow-0.22*w-(o.mud||0); // 얼음은 근적외선을 흡수해 붉은 별 둘레에서 덜 하얗다(Shields 외 2013)
  const aL=K.land*wet+K.desert*(1-wet);
  const dr=mn(1,pC2o(P)),cf0=clamp(o.cloud==null?0.6:o.cloud,0,1)*dr,slow=clamp((rot/24-K.s0)/K.s1,0,1)*Math.sqrt(wet); // 천천히 도는 행성: 한낮 쪽에 두꺼운 대류 구름(Yang 외 2013)
- const Rw=[],cf=[],Ac=[],ao=[],oc=[];
+ const pa=Pd/gr,pb=o.pCO2/gr;if(!(_rk&&_rk[0]===pa&&_rk[1]===pb&&_rk[2]===Ts&&_rk[3]===I)){const f=albRow(pa,pb,Ts);_rk=[pa,pb,Ts,I];_rw=[];for(let i=0;i<NB;i++)_rw.push(f(mx(0.02,I.mu[i])));}
+ const Rw=_rw,cf=[],Ac=[],ao=[],oc=[];
   /* 구름의 위도 분포: 적도의 상승 기류와 중위도 폭풍대에는 많고, 하강 기류가 부는 아열대에는 적다. 뭍 위는 바다 위보다 약 4분의 1 적다(King 외 2013, MODIS). 전체 평균은 그대로 */
   const cw=new Float64Array(NB);if(!lock){const had=clamp(30*pw(rot/24,0.5),12,90);let sm=0;for(let i=0;i<NB;i++){const l=Math.abs(90-(i+0.5)*180/NB),of=o.oc?o.oc[i]:ocn;cw[i]=(1+K.cS*(Math.exp(-pw(l/(0.3*had),2))-1.1*Math.exp(-pw((l-0.8*had)/(0.45*had),2))+0.7*clamp((l-1.3*had)/(0.7*had),0,1)))*(1+K.cO*(of-0.7)*wet);sm+=cw[i]*WB[i];}for(let i=0;i<NB;i++)cw[i]/=sm;}else cw.fill(1);
- for(let i=0;i<NB;i++){const m=mx(0.02,I.mu[i]),c0=mn(1,cf0*cw[i]);Rw.push(albRow(Pd/gr,o.pCO2/gr,m,Ts));cf.push(c0+(mx(c0,0.95)-c0)*slow*mn(1,1.2*I.q[i]/2.5)*(I.q[i]>0?1:0)-(lock&&I.q[i]<=0?cf0*0.5:0));{const c=clamp(K.cl0+K.cl1*Math.acos(m),0.05,0.85);Ac.push(c+(mx(c,K.acS)-c)*slow);};ao.push(mn(0.6,0.037/(1.1*pw(m,1.4)+0.15)));oc.push(o.oc?o.oc[i]:ocn);}
+ for(let i=0;i<NB;i++){const m=mx(0.02,I.mu[i]),c0=mn(1,cf0*cw[i]);cf.push(c0+(mx(c0,0.95)-c0)*slow*mn(1,1.2*I.q[i]/2.5)*(I.q[i]>0?1:0)-(lock&&I.q[i]<=0?cf0*0.5:0));{const c=clamp(K.cl0+K.cl1*Math.acos(m),0.05,0.85);Ac.push(c+(mx(c,K.acS)-c)*slow);};ao.push(mn(0.6,0.037/(1.1*pw(m,1.4)+0.15)));oc.push(o.oc?o.oc[i]:ocn);}
  const clw=K.clw,sulf=(1-wet)*clamp((P-3)/30,0,1)*clamp((o.pCO2/P-0.5)/0.3,0,1)*clamp(1-(o.pH2O||0)/5,0,1); // 물이 거의 없는 두꺼운 CO₂ 대기에서는 황산 구름이 행성 전체를 덮어 햇빛의 약 4분의 3을 돌려보냅니다(금성)
  const T=new Float64Array(NB);for(let i=0;i<NB;i++)T[i]=o.T?o.T[i]:(o.start||295);
  const a=new Float64Array(NB),b=new Float64Array(NB),c=new Float64Array(NB),r=new Float64Array(NB),alb=new Float64Array(NB),Bp=new Float64Array(NB),olr=new Float64Array(NB),kD=new Float64Array(NB+1);
@@ -207,7 +219,7 @@ PH.climate=function(o){
   for(let i=0;i<NB;i++){const t=T[i],fo=oc[i]*clamp((272-t)/K.w,0,1),fl=(1-oc[i])*wet*clamp((273-t)/K.w,0,1),fl0=1-oc[i]-fl;
    const As=(oc[i]-fo)*ao[i]+fo*aIce+fl0*aL+fl*aSnow,A2=Ac[i]+(1-Ac[i])*(1-Ac[i])*As/(1-Ac[i]*As);
    alb[i]=(1-cf[i])*palb(Rw[i],t,As)+cf[i]*palb(Rw[i],mn(t-K.dT,265),A2);if(sulf>0&&t>400)alb[i]+=(mx(alb[i],0.76)-alb[i])*sulf*mn(1,(t-400)/150);
-   const e=mn(1.15,olrAt(tab,t)/240),f0=olrAt(tab,t)-clw*cf[i]*e,f1=olrAt(tab,t+1)-clw*cf[i]*mn(1.15,olrAt(tab,t+1)/240);olr[i]=f0;const bb=mx(0.3,f1-f0);Bp[i]=f1-f0;
+   const o0=olrAt(tab,t),o1=olrAt(tab,t+1),f0=o0-clw*cf[i]*mn(1.15,o0/240),f1=o1-clw*cf[i]*mn(1.15,o1/240);olr[i]=f0;const bb=mx(0.3,f1-f0);Bp[i]=f1-f0;
    const ab=S*I.q[i]*(1-alb[i]);
    a[i]=i?-kD[i]/(2*WB[i]):0;c[i]=i<NB-1?-kD[i+1]/(2*WB[i]):0;b[i]=kt+bb-a[i]-c[i];r[i]=kt*t+bb*t+ab-f0;}
   for(let i=1;i<NB;i++){const m=a[i]/b[i-1];b[i]-=m*c[i-1];r[i]-=m*r[i-1];}
@@ -218,19 +230,19 @@ PH.climate=function(o){
  A/=W;Tq=pw(S*W*(1-A)/SB,0.25);
  // 계절: 1차 조화에 대한 선형 응답(땅·바다 열용량이 다른 두 상자, North & Coakley 1979)
  const rl=new Float64Array(NB),ro=new Float64Array(NB);
- if(!lock){const om=2*Math.PI/(mx(0.2,o.Porb||8766)*3600),cat=1.02e7*P/mx(0.2,o.g||1),Cl=2.5e6+cat,nu=K.nu*mn(2,Math.sqrt(P));
+ if(!lock&&!o.mean){const om=2*Math.PI/(mx(0.2,o.Porb||8766)*3600),cat=1.02e7*P/mx(0.2,o.g||1),Cl=2.5e6+cat,nu=K.nu*mn(2,Math.sqrt(P));
   const Ar=[],Ai=[],Br=[],Bi=[];const ga=[];
   for(let i=0;i<NB;i++){const icy=clamp((272-T[i])/K.w,0,1),Co=2.1e8*(1-icy)+2.5e7*icy+cat,B=mx(1,Bp[i]);
    const dl=B+nu,z=(C)=>{const im=om*C,d=dl*dl+im*im;return [dl/d,-im/d];};const zl=z(Cl),zo=z(Co),fo=oc[i],fl=1-fo;
    const k=S*(1-alb[i]),F=[k*I.c1[i],k*I.s1[i]]; // 복소수 F = c − i·s
    const zr=fl*zl[0]+fo*zo[0],zi=fl*zl[1]+fo*zo[1];ga.push({zl,zo,zr,zi,Fr:F[0],Fi:-F[1],nu});}
   // T̄(1−νz) − z·D∇²T̄ = z·F → 반복(가우스–자이델)
-  const Xr=new Float64Array(NB),Xi=new Float64Array(NB);
-  for(let n=0;n<60;n++)for(let i=0;i<NB;i++){const g=ga[i],ku=i?kD[i]/(2*WB[i]):0,kd=i<NB-1?kD[i+1]/(2*WB[i]):0,s=ku+kd;
-   const nr=g.Fr+(i?ku*Xr[i-1]:0)+(i<NB-1?kd*Xr[i+1]:0),ni=g.Fi+(i?ku*Xi[i-1]:0)+(i<NB-1?kd*Xi[i+1]:0);
-   const pr=g.zr*nr-g.zi*ni,pi=g.zr*ni+g.zi*nr,dr=1-(g.nu-s)*g.zr,di=-(g.nu-s)*g.zi,q=dr*dr+di*di;Xr[i]=(pr*dr+pi*di)/q;Xi[i]=(pi*dr-pr*di)/q;}
+  const Xr=new Float64Array(NB+2),Xi=new Float64Array(NB+2),G=new Float64Array(NB*9);/* 양 끝에 0을 하나씩 더 두면 끝인지 따질 필요가 없습니다 */
+  for(let i=0;i<NB;i++){const g=ga[i],k=i*9,ku=i?kD[i]/(2*WB[i]):0,kd=i<NB-1?kD[i+1]/(2*WB[i]):0,s=ku+kd,dr=1-(g.nu-s)*g.zr,di=-(g.nu-s)*g.zi;G[k]=ku;G[k+1]=kd;G[k+2]=dr;G[k+3]=di;G[k+4]=dr*dr+di*di;G[k+5]=g.Fr;G[k+6]=g.Fi;G[k+7]=g.zr;G[k+8]=g.zi;}
+  for(let n=0;n<60;n++){let mv=0,x0=0,y0=0;for(let i=1,k=0;i<=NB;i++,k+=9){const ku=G[k],kd=G[k+1],dr=G[k+2],di=G[k+3],q=G[k+4],zr=G[k+7],zi=G[k+8];
+   const nr=G[k+5]+ku*x0+kd*Xr[i+1],ni=G[k+6]+ku*y0+kd*Xi[i+1],pr=zr*nr-zi*ni,pi=zr*ni+zi*nr;x0=(pr*dr+pi*di)/q;y0=(pi*dr-pr*di)/q;if(x0!==Xr[i]||y0!==Xi[i]){mv=1;Xr[i]=x0;Xi[i]=y0;}}if(!mv){PH._sw=n;break;}PH._sw=n;}
   for(let i=0;i<NB;i++){const g=ga[i],ku=i?kD[i]/(2*WB[i]):0,kd=i<NB-1?kD[i+1]/(2*WB[i]):0;
-   const nr=g.Fr+g.nu*Xr[i]+(i?ku*(Xr[i-1]-Xr[i]):0)+(i<NB-1?kd*(Xr[i+1]-Xr[i]):0),ni=g.Fi+g.nu*Xi[i]+(i?ku*(Xi[i-1]-Xi[i]):0)+(i<NB-1?kd*(Xi[i+1]-Xi[i]):0),h=Math.hypot(nr,ni);
+   const nr=g.Fr+g.nu*Xr[i+1]+(i?ku*(Xr[i]-Xr[i+1]):0)+(i<NB-1?kd*(Xr[i+2]-Xr[i+1]):0),ni=g.Fi+g.nu*Xi[i+1]+(i?ku*(Xi[i]-Xi[i+1]):0)+(i<NB-1?kd*(Xi[i+2]-Xi[i+1]):0),h=Math.hypot(nr,ni);
    rl[i]=2*h*Math.hypot(g.zl[0],g.zl[1]);ro[i]=2*h*Math.hypot(g.zo[0],g.zo[1]);}}
  // 일교차(땅): 흙의 열관성 + 대기와의 열 교환
  let dday=0;if(!lock){const w2=2*Math.PI/(rot*3600),ine=250+1100*wet;dday=mn(200,S*(1-A)*1.57/(ine*Math.sqrt(w2)+4*SB*pw(clamp(mt,60,800),3)+16*pw(P,0.8)));}
