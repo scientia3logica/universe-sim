@@ -62,7 +62,7 @@ function tidalUI(r){const row=$('p_planet_lock');if(!row)return;const on=cfg.pla
  const T=fmtYr(r.t),A=fmtYr(r.age),L=r.t*10<14e9?fmtYr(r.t*10):'';n.className='tlnote '+r.zone;
  n.innerHTML=r.zone==='forced'?TLX.forced(T,A,rp.f(r.Porb)):r.zone==='never'?TLX.never(T,A,L):TLX.free(T,A,on?'':L);}
 const SIM_P=[
- {k:'tick',n:'한 단계의 시간',min:1e4,max:1e7,log:1,d:'단계마다 이만큼 시간이 흐릅니다. 지구의 역사와 맞춰 본 값은 100만 년입니다. 300만 년이면 진화가 5~20% 늦어지고, 1천만 년이면 훨씬 늦어져 정확도가 떨어집니다',f:v=>E.fmtYears(v)},
+ {k:'tick',n:'한 단계의 시간',min:1e4,max:3e6,log:1,d:'단계마다 이만큼 시간이 흐릅니다. 지구의 역사와 맞춰 본 값은 100만 년입니다. 더 짧게 하면 같은 빠르기로 더 촘촘하게 계산합니다. 300만 년은 빨리 보기용입니다. 진화가 10~20% 늦어지고 종 수는 두 배쯤 많게 나옵니다',f:v=>E.fmtYears(v)},
  {k:'seeds',n:'처음 개체군 수',min:1,max:60,int:1,d:'같은 유전체로 시작하는 개체군(점) 수',f:v=>Math.round(v)+'개'},
  {k:'start',n:'처음 나타날 장소',sel:[['auto','가장 살기 좋은 곳'],['vent','해저 열수구'],['shallow','얕은 바다'],['deep','깊은 바다'],['land','육지']],d:'고른 지형 중에서 첫 생명에게 가장 맞는 곳에 놓습니다'},
  {k:'cap',n:'최대 개체군 수',min:500,max:5000,int:1,d:'동시에 존재할 수 있는 점의 상한. 높으면 기기가 느려질 수 있습니다',f:v=>Math.round(v)+'개'},
@@ -101,13 +101,13 @@ const CH_LOCK={cell:0,multicell:0.2,size:2e-5,habitat:0.05,neural:0.05,thermo:0,
 const CH_SIM={civ:0,tick:1e6,seeds:12,cap:2200,impact:1,events:1,inter:1,power:1,evo:1,spec:0.12};
 const CH_GN={'cell': '세포 구조', 'multicell': '다세포성', 'size': '몸 크기', 'habitat': '육상성', 'neural': '신경', 'thermo': '항온성', 'skeleton': '골격', 'vasc': '순환계', 'oxygenic': '광합성 방식'};
 const CHALLENGES=[
- {id:'first',n:'첫걸음',lv:1,star:0,planet:'원시 지구형',limit:30e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.ms.multi,g:'30억 년 안에 다세포 생물 탄생',d:'태양 같은 별, 원시 지구 같은 행성. 원핵 단세포·비산소 광합성에서 출발해 진핵세포와 다세포를 서둘러 진화시켜야 합니다. 힌트: 세대를 짧게 하고 돌연변이율을 높이고, 인공 선택으로 다세포성과 몸 크기를 끌어올리세요.'},
- {id:'desert',n:'사막의 기적',lv:2,star:0,planet:'사막 행성',limit:15e8,type:'reach',lock:CH_LOCK,goal:s=>s.alive.length>=70,g:'15억 년 안에 살아있는 종 70종',d:'바다가 12%뿐인 짠 행성. 기본 미생물은 곧바로 멸종합니다. 힌트: 높은 염도·건조·넓은 온도 내성을 함께 갖추세요.'},
- {id:'ice',n:'얼음 밑의 생명',lv:2,star:0,planet:'얼음 바다 위성형',limit:30e8,type:'hold',lock:CH_LOCK,goal:s=>s.alive.length>=60&&!!s.ms.euk,g:'30억 년 뒤 살아있는 종 60종 이상 + 진핵세포 출현',d:'햇빛이 약해 바다 표면이 얼어붙은 위성. 열수구가 유일한 오아시스이고, 그냥 버티기만 해서는 종 다양성이 모자랍니다. 힌트: 깊은 물의 화학합성, 그리고 진화 속도.'},
- {id:'red',n:'붉은 태양의 정원',lv:3,star:2,planet:'조석 고정 바다 행성',limit:30e8,type:'reach',lock:Object.assign({},CH_LOCK,{habitat:0.2}),goal:s=>!!s.ms.land,g:'30억 년 안에 생명을 육지에 올리기',d:'어둡고 붉은 적색왜성, 한쪽만 낮인 행성. 플레어가 잦고 물속엔 빛이 부족합니다. 바다 생물에서 출발합니다(육상성 20% 이하). 힌트: 붉은 별빛에 맞는 색소와 방사선 대비, 그 다음 육상성·건조 내성을 인공 선택과 편집으로 끌어올리세요.'},
- {id:'giant',n:'거인의 행성',lv:3,star:0,planet:'슈퍼지구',limit:45e8,type:'reach',lock:CH_LOCK,goal:s=>!!s.ms.big,g:'45억 년 안에 몸길이 1 m 생물',d:'중력이 지구의 2배가 넘는 슈퍼지구. 큰 몸에는 튼튼한 골격과 산소가 필요합니다. 힌트: 내골격과 호기성 호흡.'},
+ {id:'first',n:'첫걸음',lv:1,star:0,planet:'원시 지구형',limit:32e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.ms.multi,g:'32억 년 안에 다세포 생물 탄생',d:'태양 같은 별, 원시 지구 같은 행성. 원핵 단세포·비산소 광합성에서 출발해 진핵세포와 다세포를 서둘러 진화시켜야 합니다. 힌트: 세대를 짧게 하고 돌연변이율을 높이고, 인공 선택으로 다세포성과 몸 크기를 끌어올리세요.'},
+ {id:'desert',n:'사막의 기적',lv:2,star:0,planet:'사막 행성',limit:15e8,type:'reach',lock:CH_LOCK,goal:s=>s.alive.length>=70,g:'15억 년 안에 살아있는 종 70종',d:'바다가 12%뿐인 짠 행성. 기본 미생물은 곧바로 멸종합니다. 힌트: 높은 염도·건조·넓은 온도 내성을 함께 갖추고, 햇빛과 물만으로 사는 산소 발생형 광합성을 쓰면 먹이가 넉넉해집니다.'},
+ {id:'ice',n:'얼음 밑의 생명',lv:2,star:0,planet:'얼음 바다 위성형',limit:30e8,type:'hold',lock:CH_LOCK,goal:s=>s.alive.length>=30,g:'30억 년 뒤에도 살아있는 종 30종 이상',d:'햇빛이 약해 바다 표면이 얼어붙은 위성. 열수구가 유일한 오아시스인데, 위성이 식으면서 그 에너지마저 조금씩 줄어듭니다. 산소가 없어 진핵세포는 나올 수 없으니 세균과 고세균만으로 다양성을 지켜야 합니다. 힌트: 깊은 물의 화학합성, 그리고 진화 속도.'},
+ {id:'red',n:'붉은 태양의 정원',lv:3,star:2,planet:'조석 고정 바다 행성',limit:33e8,type:'reach',lock:Object.assign({},CH_LOCK,{habitat:0.2}),goal:s=>!!(s.ms.lplant||s.ms.lanim),g:'33억 년 안에 육상 식물이나 육상 동물 탄생',d:'어둡고 붉은 적색왜성, 한쪽만 낮인 행성. 플레어가 잦고 물속엔 빛이 부족합니다. 바다 생물에서 출발합니다(육상성 20% 이하). 힌트: 붉은 별빛에 맞는 색소와 방사선 대비로 자리를 잡고, 여러 세포로 된 조류나 동물이 나오면 육상성과 건조 내성을 인공 선택과 편집으로 끌어올리세요.'},
+ {id:'giant',n:'거인의 행성',lv:3,star:0,planet:'슈퍼지구',limit:40e8,type:'reach',lock:CH_LOCK,goal:s=>!!s.ms.big,g:'40억 년 안에 몸길이 1 m 생물',d:'중력이 지구의 2배가 넘는 슈퍼지구. 큰 몸에는 튼튼한 골격과 산소가 필요합니다. 힌트: 내골격과 호기성 호흡.'},
  {id:'stars',n:'별을 향하여',lv:5,star:0,planet:'원시 지구형',limit:50e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.civWin,g:'50억 년 안에 항성 간 문명',d:'지적이고 사회적인 종을 키워 문명을 세우고, 붕괴를 피해 다른 별까지 보내야 합니다. 힌트: 문명의 선택이 생사를 가릅니다.'},
- {id:'mind',n:'지성을 향해',lv:4,star:0,planet:'원시 지구형',limit:45e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.ms.smart,g:'45억 년 안에 지적 생명체',d:'산소, 진핵세포, 다세포, 큰 뇌까지 모든 단계를 원핵 단세포에서부터 거쳐야 합니다. 힌트: 산소를 빨리 쌓고, 인공 선택으로 신경계를 키우세요.'},
+ {id:'mind',n:'지성을 향해',lv:4,star:0,planet:'원시 지구형',limit:45e8,type:'reach',lock:Object.assign({oxygenic:0},CH_LOCK),goal:s=>!!s.ms.smart,g:'45억 년 안에 지적 생명체',d:'산소, 진핵세포, 다세포, 큰 뇌까지 모든 단계를 원핵 단세포에서부터 거쳐야 합니다. 힌트: 동물이 나타나면(31억 년 무렵) 가장 영리한 계통을 골라 신경계를 인공 선택하세요. 큰 뇌에는 복잡한 몸(다세포성)과 35 cm가 넘는 몸길이도 필요합니다.'},
 ];
 const CH=id=>CHALLENGES.find(c=>c.id===id);
 function genomeFromPreset(v){const base={};G.forEach(g=>base[g.k]=g.def);return E.genomeFromReal(Object.assign(base,v));}
@@ -119,7 +119,7 @@ function defaultCfg(){const c={star:Object.assign({flare:E.flareAuto(1)},STAR_PR
 function starL(c){return E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0).L;}
 function applyPlanetPreset(c,v){const o=Object.assign({grow:0},v);delete o.S;Object.assign(c.planet,o);{const t=['co2','ch4','o2'].reduce((a,k)=>a+(+c.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])c.planet[k]*=100/t;}c.planet.a=clamp(E.presetDist(E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0),v,c.star),0.01,30);}
 cfg.ext={star:0,planet:0,gene:0};
-try{const raw=localStorage.getItem(LSK);if(raw){const o=JSON.parse(raw);const g=E.fromDNA(o.dna);if(g&&o.star&&o.planet&&o.sim){const q=o.planet;if(q.grow==null){q.grow=0;if(q.ocean===82&&q.co2===6&&q.rot===16&&q.iron===50&&q.volc===1.5&&!o.sim.ch){q.ocean=95;q.grow=24;q.co2=12;q.rot=12.1;q.cloud=0.6;q.moon=3.8;}}/* 대륙이 자라지 않던 옛 기본 설정을 그대로 쓰던 사람은 새 기본 설정으로 옮깁니다 */cfg={star:Object.assign(cfg.star,o.star),planet:Object.assign(cfg.planet,o.planet),sim:Object.assign(cfg.sim,o.sim),ext:Object.assign({star:0,planet:0,gene:0},o.ext||{}),genome:g};}}}catch(e){}
+try{const raw=localStorage.getItem(LSK);if(raw){const o=JSON.parse(raw);const g=E.fromDNA(o.dna);if(g&&o.star&&o.planet&&o.sim){const q=o.planet;if(q.grow==null){q.grow=0;if(q.ocean===82&&q.co2===6&&q.rot===16&&q.iron===50&&q.volc===1.5&&!o.sim.ch){q.ocean=95;q.grow=24;q.co2=12;q.rot=12.1;q.cloud=0.6;q.moon=3.8;}}/* 대륙이 자라지 않던 옛 기본 설정을 그대로 쓰던 사람은 새 기본 설정으로 옮깁니다 */cfg={star:Object.assign(cfg.star,o.star),planet:Object.assign(cfg.planet,o.planet),sim:Object.assign(cfg.sim,o.sim,{tick:Math.min(3e6,+o.sim.tick||1e6)}),ext:Object.assign({star:0,planet:0,gene:0},o.ext||{}),genome:g};}}}catch(e){}
 E.setGeneExt(cfg.ext.gene);
 {const t=['co2','ch4','o2'].reduce((a,k)=>a+(+cfg.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])cfg.planet[k]*=100/t;}
 function applyChallenge(id){const c=CH(id);if(!c){cfg.sim.ch='';return;}cfg.sim.ch=id;cfg.ext.star=0;cfg.ext.planet=0;Object.assign(cfg.star,STAR_PRE[c.star][1]);cfg.star.flare=E.flareAuto(cfg.star.mass);applyPlanetPreset(cfg,PLANET_PRE.find(x=>x[0]===c.planet)[1]);Object.assign(cfg.sim,CH_SIM);}
@@ -1396,7 +1396,7 @@ function hlpSetup(){const out=[];const st=cfg.star,pl=cfg.planet,sm=cfg.sim;cons
   if(d.ph.V.size>0.01)out.push({id:'g_big',lv:'warn',st:2,t:'처음부터 몸이 큽니다',x:'초기 행성에는 산소가 거의 없어 큰 몸은 숨을 쉬기 어렵습니다. 지구의 첫 생명은 수 µm의 미생물이었습니다.',b:[['몸 크기로',()=>hlpGo('size')]]});
   if(d.ph.V.neural>0.4)out.push({id:'g_neur',lv:'info',st:2,t:'처음부터 신경이 복잡합니다',x:'신경은 유지비가 커서 먹이가 적은 초기에는 손해입니다. 자연선택이 줄여 버릴 가능성이 큽니다.',b:[['신경 복잡도로',()=>hlpGo('neural')]]});}
  if(!sm.autoSeed)out.push({id:'m_seed',lv:'warn',st:3,t:'시드 자동 찾기가 꺼져 있습니다',x:'켜 두면 시작 전에 미리 돌려 보고 첫 생명이 번성하는 시드로 시작합니다.',b:[]});
- if(sm.tick>3.05e6)out.push({id:'m_tick',lv:'warn',st:3,t:'한 단계가 너무 깁니다',x:'300만 년을 넘으면 진화가 실제보다 많이 늦어지고, 대멸종 뒤의 회복 같은 짧은 일을 놓칩니다. 지구의 역사와 맞춰 본 값은 100만 년입니다.',b:[]});
+ if(sm.tick>1.55e6)out.push({id:'m_tick',lv:'warn',st:3,t:'한 단계가 깁니다',x:'150만 년을 넘으면 진화가 실제보다 늦어지고 종 수가 많게 나오며, 대멸종 뒤의 회복 같은 짧은 일을 놓칩니다. 지구의 역사와 맞춰 본 값은 100만 년입니다.',b:[]});
  if(sm.cap<900)out.push({id:'m_cap',lv:'info',st:3,t:'최대 개체군 수가 적습니다',x:'개체군이 적으면 종 다양성과 복잡한 진화가 줄어듭니다. 대신 빠릅니다.',b:[]});
  const TIPS=['별 고르기: 태양보다 무거운 별은 밝지만 빨리 죽고, 가벼운 별은 오래 살지만 어둡고 플레어가 강합니다. 위쪽 프리셋으로 여러 별을 바로 골라 볼 수 있습니다.','행성 고르기: 기온을 가장 크게 좌우하는 것은 궤도 반지름, 그다음은 CO₂ 같은 온실기체입니다. 값을 바꾸면 아래 요약에서 표면 기온이 바로 바뀝니다.','첫 생물 설계: 처음 생물은 작고 단순할수록 살아남기 쉽습니다. 판정 칸이 생존 가능성과 고칠 방향을 알려 줍니다. 복잡한 형질은 진화에 맡겨 보세요.','시뮬레이션 설정: 한 단계 시간이 짧을수록 정밀하지만 느립니다. 처음에는 기본값을 추천합니다.'];
  out.push({id:'tip_'+step,lv:'info',st:step,t:['항성 단계','행성 단계','유전체 단계','시뮬레이션 단계'][step]+' 팁',x:TIPS[step],b:[]});

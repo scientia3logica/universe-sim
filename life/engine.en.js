@@ -232,7 +232,7 @@ function pheno(g,s,p){
  p.pigF=(V.pigment>1100?Math.exp(-(V.pigment-1100)/60):V.pigment<380?Math.exp(-(380-V.pigment)/35):1)*E.pigU(V.pigment,V.oxygenic_i);p.zi=Math.round(V.depth*(ZL-1));
  const genY=0.008*Math.pow(V.size/1e-6,0.5)*Math.pow(10,1-2*V.maturity)*Math.exp(clamp(7543*(1/V.topt-1/293),-3,3)); // 세대: 1 µm ≈ 며칠, 1 m ≈ 10년(Bonner 1965). 온도 의존은 대사 이론의 활성화 에너지 0.65 eV(Gillooly 외 2001)
  p.genY=genY;
- const gpt=s.cfg.tick/genY;
+ const gpt=1e6/genY; // generations per million years
  p.sigma=Math.min(0.6,0.036*Math.sqrt(V.mutrate/1e-8)*clamp(Math.log10(gpt+1)/9,0.15,1.3)*(p.euk?1.4:1)/* Eukaryotes, which shuffle and duplicate genes, adapt faster (McDonald et al. 2016) */*s.cfg.evo);
  p.mutLoad=Math.max(0,Math.log10(V.mutrate/1e-7))*0.03+Math.max(0,Math.log10(V.mutrate/1e-6))*0.18; // 오류 문턱(아이겐): 너무 높으면 유전 정보가 무너진다
  let rep=0.1+0.32*V.growth+0.14*Math.log10(V.fecund)/4;
@@ -536,7 +536,7 @@ function updateClimate(s){
   const oc=new Float64Array(32),w=new Float64Array(32);if(!s._bd)s._bd=new Float32Array(N);
   for(let c=0;c<N;c++){const b=lock?Math.acos(clamp(Math.cos(C.lat[c]*Math.PI/180)*Math.cos(C.lon[c]*Math.PI/180),-1,1))/Math.PI*32-0.5:Math.floor(c/W);s._bd[c]=b;const k=clamp(Math.round(b),0,31);w[k]+=C.area[c];if(C.ocean[c])oc[k]+=C.area[c];}
   for(let k=0;k<32;k++)oc[k]=w[k]>0?oc[k]/w[k]:s.oceanFrac;s._oc=oc;s._ock=lock+'|'+s.evap;}
- const run=()=>E.globalClimate(climIn(s,s.atm.CO2));
+ const run=()=>E.globalClimate(climIn(s,s.lagC==null?s.atm.CO2:Math.exp(0.6*Math.log(s.atm.CO2)+0.4*s.lagC)));
  let gc=run();s.ebmT=gc.T; // 앞 단계의 온도에서 이어 풀기 때문에 눈덩이 상태에는 이력(되돌리기 어려움)이 생깁니다
  const Tb=E.boilT(P);
  if(!s.evap&&s.oceanFrac>0.02&&(gc.runaway||gc.Ts>Tb-5||s.moist>=1)){const dry=s.moist>=1;s.evap=true;s.atm.H2O+=(dry?1:260)*s.oceanFrac*Math.pow(p.mass,0.5);s.P=P+s.atm.H2O;for(let c=0;c<N;c++)C.ocean[c]=0;logEv(s,'tip',dry?'Tipping point: moist greenhouse — water vapour reached the hot stratosphere, was split by ultraviolet light, and the oceans were lost to space':'Tipping point: runaway greenhouse — water vapour trapped heat, the heat evaporated more water, and the oceans boiled away','tip_hot');s.ebmT=null;gc=run();s.ebmT=gc.T;}
@@ -690,7 +690,7 @@ function findMate(s,A,a,p,V,r){const W=s.W,H=s.H;let j=head[a.c];while(j>=0){con
 const toLs=g=>(GA[GI.size]+g[GI.size]*GB[GI.size])/Math.LN10;
 function clone(g,s,sig,r,evo){const o=newG();o.set(g);mutate(o,sig,r,evo);return o;}
 // 새끼의 유전체(짝이 없어 못 낳으면 null)
-function breed(s,A,a,p,r){const V=p.V,evo=s.cfg.evo*(1+2*s.fx.evo),k2=1+2*s.fx.evo;
+function breed(s,A,a,p,r){const V=p.V,evo=s.cfg.evo*(1+2*s.fx.evo)*MT,k2=(1+2*s.fx.evo)*Math.sqrt(MT);
  if(p.sexUse>0&&r()<p.sexUse){
   if(!(p.ext&&!p.int&&!(s.cell.ocean[a.c]||s.cell.coast[a.c]))){const mate=findMate(s,A,a,p,V,r);
    if(mate){const g=newG(),x=a.g,y=mate.g;for(let k=0;k<NG;k++)g[k]=r()<0.5?x[k]:y[k];mutate(g,p.sigma*0.8*k2,r,evo);return g;}
@@ -708,29 +708,30 @@ const NST=48,NSP=53,NSL=62,NSW=63,OXS=0.052,CXS=[0.0345,0.0345],CXW=28;E.INNOV={
 /* Animals need more innovations after the body plan (NST). Leaving the water's edge takes air-breathing organs, skin that does not dry out and legs that carry weight (NSL); warm blood takes hair or feathers, a four-chambered heart and heat-saving passages in the nose (NSW).
  On Earth animals took about 100–300 million years to come ashore and about 300–500 million years to become warm-blooded */
 const hadA=p=>p.V.thermo_i>0?NSW:p.V.habitat>HIN&&p.V.motility>0.2?NSL:NST,NEED=[NSW,NSP];
-function complexity(s,g,p,r,tk,oc){const k=p.wP>0.5?1:0,x=s.cx||(s.cx=[0,0,-1,-1]);if(p.multi>0.5&&x[k]<NEED[k]){const d=k?(oc?CXW:p.V.habitat>0.55?NSP:0):hadA(p);if(d>x[k])x[k]=d;}/* Animals and plants brought in from outside already have their body blueprint */if(x[k]<NEED[k]&&x[2+k]!==s.t){x[2+k]=s.t;if(r()<CXS[k]*tk*s.cfg.evo){x[k]++;
+function complexity(s,g,p,r,tk,oc){const k=p.wP>0.5?1:0,x=s.cx||(s.cx=[0,0,-1,-1]);if(p.multi>0.5&&x[k]<NEED[k]){const d=k?(oc?CXW:p.V.habitat>0.55?NSP:0):hadA(p);if(d>x[k])x[k]=d;}const wt=winT(s,tk);/* Animals and plants brought in from outside already have their body blueprint */if(x[k]<NEED[k]&&x[2+k]!==wt){x[2+k]=wt;if(r()<CXS[k]*Math.max(1,tk)*s.cfg.evo){x[k]++;
   if(k&&x[1]===CXW)logEv(s,'good','Multicellular seaweed — cells that hold on and cells that gather light divide the work. In water this alone is enough to build a large body','cx2');
-  if(x[k]===(k?NSP:NST))(s.cxT||(s.cxT=[null,null]))[k]=s.t;if(!k&&x[0]===NSL)logEv(s,'good','Ready for life on land — with air-breathing organs, skin that does not dry out and legs that carry weight, animals can now leave the water\'s edge','cx3');if(!k&&x[0]===NSW)logEv(s,'good','Ready for warm blood — with hair or feathers, a four-chambered heart and heat-saving passages in the nose, animals that heat their own bodies can now appear','cx4');if(x[k]===(k?NSP:NST))logEv(s,'good',k?'Blueprint of land plants — genes for a waterproof cuticle, spores that do not dry out and vessels that carry water are in place, so green plants can now climb onto land':'Body blueprint — developmental genes that give each cell its own job are in place, so animals with muscles and guts can now appear','cx'+k);}}
+  if(x[k]===(k?NSP:NST))(s.cxT||(s.cxT=[null,null]))[k]=s.years/1e6;if(!k&&x[0]===NSL)logEv(s,'good','Ready for life on land — with air-breathing organs, skin that does not dry out and legs that carry weight, animals can now leave the water\'s edge','cx3');if(!k&&x[0]===NSW)logEv(s,'good','Ready for warm blood — with hair or feathers, a four-chambered heart and heat-saving passages in the nose, animals that heat their own bodies can now appear','cx4');if(x[k]===(k?NSP:NST))logEv(s,'good',k?'Blueprint of land plants — genes for a waterproof cuticle, spores that do not dry out and vessels that carry water are in place, so green plants can now climb onto land':'Body blueprint — developmental genes that give each cell its own job are in place, so animals with muscles and guts can now appear','cx'+k);}}
  if(x[k]<(k?oc?CXW:NSP:NST)&&p.multi<=0.45)g[GI.multicell]=Math.min(g[GI.multicell],0.4);}
+const winT=(s,tk)=>tk<1?Math.floor(s.years/1e6):s.t; // Rare innovations are tried only once per million years
 function birth(s,A,a,p,r,tk,pEuk,born){const g=breed(s,A,a,p,r);if(!g)return;const V=p.V,W=s.W,H=s.H;let pc=-1;
  /* Photosynthesis that splits water needs two different photosystems and a manganese catalyst. It appears after NST rare innovations build up in turn in anoxygenic photosynthetic bacteria (about a billion years on Earth), and after that it spreads only by descent and gene transfer (Fischer et al. 2016) */
- if(!V.oxygenic_i){if(p.wP>0.4&&!s.ms.oxy){if(s._oxt!==s.t&&(s.oxp||0)<NST){s._oxt=s.t;if(r()<OXS*tk*s.cfg.evo)s.oxp=(s.oxp||0)+1;}if(s.oxp>=NST&&r()<0.1)g[GI.oxygenic]=1;else if(!(s.oxp>=NST))g[GI.oxygenic]=0;}else if(!(s.oxp>=NST))g[GI.oxygenic]=0;}
- if(p.hgtP>0.02&&r()<0.06*p.hgtP){let j=head[a.c];while(j>=0){const b=A[j];if(b.sp!==a.sp){const k=Math.floor(r()*NG);if(!GENES[k].share&&k!==GI.cell&&(k!==GI.oxygenic||b.ph.V.oxygenic_i))g[k]=b.g[k];break;}j=nxt[j];}} // 수평 유전자 전달: 같은 곳 다른 종의 유전자 하나를 받습니다
- if(p.multi<0.5&&r()<0.004*s.cfg.evo){const k=p.euk?2:Math.floor(r()*3);for(let i=0;i<3;i++)g[SHARE[i]]=i===k?1:0;} // Metabolic switch: abilities such as photosynthesis are lost all at once as a gene cluster, or passed between bacteria as a whole cluster (Zeng et al. 2014)
- if(p.euk&&p.multi<0.42&&r()<0.006*s.cfg.evo){g[GI.multicell]=Math.max(g[GI.multicell],0.45+0.2*r());g[GI.size]=clamp(g[GI.size]+0.07+0.07*r(),0,1);const m=toReal(GI.repro,g[GI.repro])|2;g[GI.repro]=m/255;} // Start of multicellularity: a single mutation that keeps divided cells attached makes a clump. Yeast did it in 60 days in the lab (Ratcliff et al. 2012), and in nature it arose independently more than 25 times. Natural selection decides whether it spreads
+ if(!V.oxygenic_i){if(p.wP>0.4&&!s.ms.oxy){if(s._oxt!==winT(s,tk)&&(s.oxp||0)<NST){s._oxt=winT(s,tk);if(r()<OXS*Math.max(1,tk)*s.cfg.evo)s.oxp=(s.oxp||0)+1;}if(s.oxp>=NST&&r()<0.1*MT)g[GI.oxygenic]=1;else if(!(s.oxp>=NST))g[GI.oxygenic]=0;}else if(!(s.oxp>=NST))g[GI.oxygenic]=0;}
+ if(p.hgtP>0.02&&r()<0.06*MT*p.hgtP){let j=head[a.c];while(j>=0){const b=A[j];if(b.sp!==a.sp){const k=Math.floor(r()*NG);if(!GENES[k].share&&k!==GI.cell&&(k!==GI.oxygenic||b.ph.V.oxygenic_i))g[k]=b.g[k];break;}j=nxt[j];}} // 수평 유전자 전달: 같은 곳 다른 종의 유전자 하나를 받습니다
+ if(p.multi<0.5&&r()<0.004*MT*s.cfg.evo){const k=p.euk?2:Math.floor(r()*3);for(let i=0;i<3;i++)g[SHARE[i]]=i===k?1:0;} // Metabolic switch: abilities such as photosynthesis are lost all at once as a gene cluster, or passed between bacteria as a whole cluster (Zeng et al. 2014)
+ if(p.euk&&p.multi<0.42&&r()<0.006*MT*s.cfg.evo){g[GI.multicell]=Math.max(g[GI.multicell],0.45+0.2*r());g[GI.size]=clamp(g[GI.size]+0.07+0.07*r(),0,1);const m=toReal(GI.repro,g[GI.repro])|2;g[GI.repro]=m/255;} // Start of multicellularity: a single mutation that keeps divided cells attached makes a clump. Yeast did it in 60 days in the lab (Ratcliff et al. 2012), and in nature it arose independently more than 25 times. Natural selection decides whether it spreads
  if(p.euk){g[GI.cell]=1;if(p.wP<0.03&&g[GI.photo]>0){g[GI.photo]=0;normShare(g);}/* Once a plastid is lost, photosynthesis does not come back by itself */}else{g[GI.multicell]=Math.min(g[GI.multicell],0.4);/* Bacteria go no further than thread-like chains *//* Rare steps must build up in turn, such as a cytoskeleton that bends the membrane freely, a partnership that takes another cell in, and gene transfer from the mitochondrion. Oxygen speeds this up */
-  if((s.eup||0)<8){if(s._eut!==s.t){s._eut=s.t;if(r()<pEuk)s.eup=(s.eup||0)+1;}g[GI.cell]=0;}
-  else if(g[GI.cell]>=0.5||!s.ms.euk&&r()<0.05){if(!s.ms.euk||r()<0.02*pEuk)endosym(g);else g[GI.cell]=0;}} // 진핵세포는 산소로 숨 쉬는 세균과의 공생(미토콘드리아)에서 단 한 번 생겼습니다: 매우 드물고 되돌아가지 않습니다
+  if((s.eup||0)<8){if(s._eut!==winT(s,tk)){s._eut=winT(s,tk);if(r()<pEuk)s.eup=(s.eup||0)+1;}g[GI.cell]=0;}
+  else if(g[GI.cell]>=0.5||!s.ms.euk&&r()<0.05*MT){if(!s.ms.euk||r()<0.02*pEuk)endosym(g);else g[GI.cell]=0;}} // 진핵세포는 산소로 숨 쉬는 세균과의 공생(미토콘드리아)에서 단 한 번 생겼습니다: 매우 드물고 되돌아가지 않습니다
  if(p.euk)complexity(s,g,p,r,tk,s.cell.ocean[a.c]===1);const wet=p.wP>0.5&&p.multi>0.42&&!(s.cx&&s.cx[1]>=NSP);/* Seaweeds cannot settle on land until they have the genes needed for dry ground */
  const noL=p.euk&&p.wP<=0.5&&(p.multi>0.42||g[GI.multicell]>0.42)&&s.cx[0]<NSL;if(noL){if(V.motility>0.2&&p.multi>0.42)g[GI.habitat]=Math.min(g[GI.habitat],Math.max(a.g[GI.habitat],HIN-0.02));else if(g[GI.habitat]>HIN)g[GI.motility]=Math.min(g[GI.motility],0.19);} // Life that stays put, like fungi, can come ashore first
  if(g[GI.thermo]>a.g[GI.thermo]&&(!s.cx||s.cx[0]<NSW))g[GI.thermo]=a.g[GI.thermo];
- if(p.euk&&p.multi<0.35&&p.ls<-3.5&&V.photo<0.65&&V.aggress>0.25&&r()<PLAST*tk*(s.plast?4:1)){/* Only single-celled predators that swallow prey whole */const hit=findCyano(s,A,a);
+ if(p.euk&&p.multi<0.35&&p.ls<-3.5&&V.photo<0.65&&V.aggress>0.25&&r()<PLAST*MT*(s.plast?4:1)){/* Only single-celled predators that swallow prey whole */const hit=findCyano(s,A,a);
   if(hit){plastid(g,hit.g);if(!s.plast){s.plast=s.years;logEv(s,'ms','Birth of the chloroplast — a eukaryotic cell swallowed a cyanobacterium and kept it alive inside. Algae and land plants descend from this partnership','plastid');}}}
- if(p.euk&&p.multi>0.42){g[GI.size]=clamp(g[GI.size]+gauss(r)*p.sigma*1.5,0,1);g[GI.multicell]=clamp(g[GI.multicell]+gauss(r)*p.sigma,0,1);
+ if(p.euk&&p.multi>0.42){const sg=p.sigma*Math.sqrt(MT);g[GI.size]=clamp(g[GI.size]+gauss(r)*sg*1.5,0,1);g[GI.multicell]=clamp(g[GI.multicell]+gauss(r)*sg,0,1);
   /* Purifying selection: one dot is a group of countless individuals, so harmful mutations that lose the tissues supporting the body vanish before they spread through the group (Kimura 1962). If the offspring group is less well equipped than its parent, it keeps the parent's value */
   {const df=()=>needMul(toLs(g))-g[GI.multicell],d0=Math.max(0,p.mDef)+0.01;if(df()>d0){g[GI.multicell]=Math.max(g[GI.multicell],a.g[GI.multicell]);if(df()>d0)g[GI.size]=Math.min(g[GI.size],a.g[GI.size]);}}} // Body size and number of tissues are changed little by little by hundreds of regulatory genes, so they change fast once the blueprint is in place. Land plants grew from a few cm to 8 m in 45 million years (Stein et al. 2007), and mammals became a thousand times heavier in 25 million years (Smith et al. 2010; Evans et al. 2012)
  /* Cambrian explosion: soon after the animal blueprint was in place, nearly every kind of skeleton (bone, shell, water-filled sac) and circulatory system appeared (Thomas et al. 2000). After that, development became fixed and they changed only rarely */
- if(p.euk&&p.multi>0.42&&p.wP<0.5&&r()<(0.02+0.3*(s.cxT&&s.cxT[0]!=null?Math.exp(-(s.t-s.cxT[0])/50):0))*s.cfg.evo){const k=r()<0.5?GI.skeleton:GI.vasc,n=GNO[k];g[k]=Math.floor(r()*n)/(n-1);}
+ if(p.euk&&p.multi>0.42&&p.wP<0.5&&r()<(0.02+0.3*(s.cxT&&s.cxT[0]!=null?Math.exp(-(s.years/1e6-s.cxT[0])/50):0))*MT*s.cfg.evo){const k=r()<0.5?GI.skeleton:GI.vasc,n=GNO[k];g[k]=Math.floor(r()*n)/(n-1);}
  const off=a.B*p.offFrac;a.B-=off;
  const inf=p.infant*(p.spore&&!s.cell.ocean[a.c]?0.7:1);
  if(r()>inf){
@@ -738,8 +739,8 @@ function birth(s,A,a,p,r,tk,pEuk,born){const g=breed(s,A,a,p,r);if(!g)return;con
   if(dist>0){let x=c%W,y=Math.floor(c/W);x=(x+Math.round((r()*2-1)*dist)+W)%W;y=clamp(y+Math.round((r()*2-1)*dist),0,H-1);c=y*W+x;}
   /* A group that reaches a new habitat: one step is millions of generations, so selection also acts within the survivors. Adapting to estuaries and fresh water happened again and again in many lineages (Jamy et al. 2022) */
   if(wet&&!s.cell.ocean[c])g[GI.multicell]=Math.min(g[GI.multicell],0.4);
-  if(s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&g[GI.habitat]<s.coastThr&&r()<0.08)g[GI.habitat]=s.coastThr+0.04*r();
-  else if(!s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&!(noL&&V.motility>0.2)&&p.V.habitat>=0.2&&g[GI.habitat]<HIN&&r()<0.02)g[GI.habitat]=HIN+0.04*r();
+  if(s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&g[GI.habitat]<s.coastThr&&r()<0.08*MT)g[GI.habitat]=s.coastThr+0.04*r();
+  else if(!s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&!(noL&&V.motility>0.2)&&p.V.habitat>=0.2&&g[GI.habitat]<HIN&&r()<0.02*MT)g[GI.habitat]=HIN+0.04*r();
   let sp=s.species[a.sp];
   if(gdist(g,sp.ref)>s.cfg.spec)sp=newSpecies(s,sp,g);
   born.push({g,sp,c,B:off,sel:a.sel,civ:a.civ,gd:a.gd});}else GP.push(g);}
@@ -751,12 +752,15 @@ function wander(s,a,p,r){const W=s.W,H=s.H,see=p.V.sensing>0.25,tries=see?3:1;le
  if(best!==a.c){a.c=best;a.jx=r();a.jy=r();}}
 function deathCause(s,a,p,dead){if(a.via<(a.B<0.08?0.3:0.6)){const parts={};stressAt(p,s,a.c,parts);let best='',bv=0;for(const k in parts)if(parts[k]>bv){bv=parts[k];best=k;}dead[best]=(dead[best]||0)+1;}else dead.energy=(dead.energy||0)+1;}
 // ④ 사망·번식·이동. AC[10]: 얀젠–코넬 효과로 죽은 수
+/* QK: share of populations that live through this step. MT: time that has passed for a newborn population (Myr). The variance of mutations and the chance of rare ones grow in proportion to it (neutral evolution: Lande 1976). So evolution almost stops during civilizations, when one step is 10 years */
+let QK=1,MT=1,b0=null,occC=null;
 function passLife(s,A,n,tk,pulse,out,born,dead){const r=s.rng,D=s.cell.D,Sp=s.species,cap=s.cfg.cap;
  const capF=n>cap*0.8?Math.max(0.45,Math.pow(Math.max(0,(cap-n)/(cap*0.2)),2)):1;
- const oW=oxW(s),pEuk=Math.min(1,EUK*tk*(0.03+oW/(oW+0.0015)));
+ const oW=oxW(s),pEuk=Math.min(1,EUK*Math.max(1,tk)*(0.03+oW/(oW+0.0015)));
  kL.fill(0);for(let i=0;i<n;i++)kL[hK[i]=kind(A[i].ph.q,s.cell.ocean[hC[i]]===1)]++;const jcK=0.04*Math.min(1,(s.alive.length-1)/4); // 균형 ② 흔한 종일수록 전용 병원체·천적이 따라붙습니다(얀젠–코넬 효과)
  let jcD=0;
  for(let i=0;i<n;i++){const a=A[i],p=a.ph,Q=p.q;
+  if(QK<1){const now=a.civ||a.via<0.25||occC&&occC[a.c];if(!now&&r()>=QK){a.B=b0[i];out.push(a);continue;}MT=now?tk:Math.min(1,tk/QK);}else MT=tk;
   const ref=a.via>0.15&&kL[hK[i]]<=8?0.1:1;/* Refuges: in narrow places such as hot springs, cracks in the ice and meltwater ponds on top of it, a few surviving populations can hold on for a long time. Eukaryotes got through two snowball Earths that way (Hoffman et al. 2017). One dot stands for the population of a wide region, so such narrow places are not resolved; for the last remaining populations the chance of starving is set to one tenth */let die=a.B<0.08&&(ref===1||r()<ref);
   if(!die&&r()<(1-a.via)*(0.22+pulse)*(1-0.6*Q[42]))die=true;
   if(!die&&a.B<1){const d=1-itk[i]/(Q[41]+0.02);if(d>0&&r()<0.2*Math.min(1,d)*(1-0.6*Q[42])*ref)die=true;} // Starvation: a group whose food is cut off collapses within weeks to years. In a step of a million years, the number of groups follows the amount of food almost at once
@@ -776,7 +780,7 @@ function cull(s,out,cap,nb){const m=out.length,k=m-cap,r=s.rng,D=s.cell.D,oc=s.c
  if(!scA||scA.length<m){scA=new Float64Array(m*2);gdA=new Uint8Array(m*2);kdA=new Uint8Array(m*2);scI=new Int32Array(m*2);scS=new Float64Array(m*2);}
  for(let i=0;i<m;i++){const a=out[i],q=a.ph.q,g=guild(q,oc[a.c]===1);gdA[i]=g;gN[g]++;if(i>=m-nb)gB[g]++;cntC[a.c*3+g%3]++;if(q[6]!==1)pk++;kN[kdA[i]=kind(q,oc[a.c]===1)]++;}
  const prot=pk<m*0.12?1:0;/* 미생물은 어디에나 있습니다: 점 하나가 개체군이라 수를 못 나타내므로 최소 몫을 보호 */
- for(let i=0;i<m;i++){const a=out[i],q=a.ph.q;scA[i]=-cntC[a.c*3+gdA[i]%3]*0.15+a.via*a.B/Math.sqrt(q[43])+(prot&&q[6]!==1?1:0)+(q[29]>0.5&&oc[a.c]===1?(q[68]?(s.cell.elev[a.c]>SHELF?0.3:-1):0.5*Math.log(sizW(lqA[a.c],q[20]))):0)/* Floating algae divide every few days, so over a million years the size that takes up nutrients best at the local concentration holds the place (R* rule: Tilman 1982) */+clamp(2-kN[kdA[i]]/(0.01*m),0,1)/* One dot stands for countless individuals, so guilds with only a few dots would vanish by chance more often than in reality. Rare guilds are treated gently in the competition for room */+(a.civ&&(!s.civFull||s.civM[a.civ]&&s.civM[a.civ].pop<cap*0.04)?2:0)/* 문명은 다른 생물에게 밀려나지 않습니다 */+r()*1.2;/* Chance decides about half of who survives. That gives newly born small groups an opportunity to settle */}
+ for(let i=0;i<m;i++){const a=out[i],q=a.ph.q;scA[i]=-cntC[a.c*3+gdA[i]%3]*0.15+a.via*a.B/Math.sqrt(q[43])+(prot&&q[6]!==1?1:0)+(q[29]>0.5&&oc[a.c]===1?(q[68]?(s.cell.elev[a.c]>SHELF?0.3:-1):0.5*Math.log(sizW(lqA[a.c],q[20]))):0)/* Floating algae divide every few days, so over a million years the size that takes up nutrients best at the local concentration holds the place (R* rule: Tilman 1982) */+clamp(2-kN[kdA[i]]/(0.01*m),0,1)/* One dot stands for countless individuals, so guilds with only a few dots would vanish by chance more often than in reality. Rare guilds are treated gently in the competition for room */+(a.civ?!s.civFull||s.civM[a.civ]&&s.civM[a.civ].pop<cap*0.04?2:QK<1?-2:0:0)/* A civilization is not crowded out by other life. Once it reaches the population it can feed, any growth is lost from its own ranks */+r()*1.2;/* Chance decides about half of who survives. That gives newly born small groups an opportunity to settle */}
  {let S0=0,M0=0;gE.fill(0);gM.fill(0);for(let i=0;i<m-nb;i++){const a=out[i],g=gdA[i],v=a.via*Math.max(0,a.B),b=a.ph.q[43];gE[g]+=v;gM[g]+=b;S0+=v;M0+=b;}
   const f0=S0/Math.max(1e-9,M0);let t=0;for(let g=0;g<NGD;g++){const rg=gN[g]<0.03*m?0.2/* Life on land and in the sea does not compete for room, so a guild that is still small is left a minimum of space */:gM[g]>0&&f0>0?clamp(Math.pow(f0*(g%3===2?0.7:1)*gM[g]/Math.max(1e-9,gE[g]),2),0.2,4):1;gB[g]=(nb>0?gB[g]:gN[g])*rg;t+=gB[g];}if(t<=0){t=0;for(let g=0;g<NGD;g++)t+=gB[g]=gN[g];}for(let g=0;g<NGD;g++)gB[g]/=t;}
  /* Life in the sea and on land does not compete for room, so the cap is split by area and productivity. On today's Earth the sea and the land make a similar amount of organic matter each year, 48.5 and 56.4 billion tonnes of carbon (Field et al. 1998). If one side is empty, the other uses its room */
@@ -806,6 +810,10 @@ E.step=function(s){
  const selM={};if(s.sel.length){for(const se of s.sel){se._s=0;se._n=0;}for(const a of A)if(a.sel>=0){const se=s.sel[a.sel];if(se&&se.on){se._s+=a.g[se.gi];se._n++;}}for(const se of s.sel)if(se._n){se.mean=se._s/se._n;selM[se.id]=se;}}
  /* 에너지 흐름 기록(화면용, 진화에는 영향 없음): 영양 단계마다 이번 단계에 새로 얻은 에너지. 1=광합성·화학합성, 2=죽은 유기물과 생산자를 먹은 몫, 3 이상=포식 */
  const fwM=s.eco?s.eco.sp:{};
+ /* When a step is shorter than a million years, populations must be born and vanish in proportion to elapsed time. So only that share (QK) of populations lives through this step and the rest stay as they are.
+  Members of a civilization, life on land it occupies, life in places that suddenly became unlivable, and disasters such as a dust winter show their results within years, so they are not slowed down */
+ QK=tk<1&&s.fx.dust+s.fx.uv<=0.05?Math.max(0.005,tk):1;
+ if(QK<1){if(!b0||b0.length<n)b0=new Float64Array(Math.max(2*n,1024));for(let i=0;i<n;i++)b0[i]=A[i].B;occC=null;if(s.civs.length){occC=new Uint8Array(N);for(const a of A){const v=a.civ&&s.civM[a.civ];if(v&&v.stage>=1)occC[a.c]=1;}}}
  passNeed(s,A,n,o2a);passFeed(s,A,n,o2a,nN2,selM);passHunt(s,A,N,o2a,fwM);
  const cap=s.cfg.cap,out=[],born=[],dead={};
  passLife(s,A,n,tk,pulse,out,born,dead);
@@ -844,14 +852,14 @@ E.step=function(s){
  const Kw=0.05*s.sed/Math.sqrt(0.21),eux0=0.012*s.tip.eux.e;
  if(s.bgO==null)s.bgO=s.o20>0.003?Fr+Kw*Math.sqrt(s.o20):0; // 산소가 있는 채로 시작하면, 그 산소를 지탱하던 광합성 생태계가 이미 있었다고 보고 약 10억 년에 걸쳐 새 생태계에 자리를 내줍니다
  s.FbS=s.FbS==null?Fb:s.FbS+(Fb-s.FbS)*(1-Math.exp(-tk/5)); // 바다 밑 퇴적은 짧은 충격을 약 500만 년에 걸쳐 고르게 합니다
- Fb=Math.max(s.FbS*(1+0.8*s.tip.eux.e)/* 산소 없는 바다에서는 유기물이 덜 썩어 더 많이 묻힙니다 */,s.bgO*Math.exp(-s.years/1e9));
+ Fb=Math.max(s.FbS*(1+0.8*s.tip.eux.e)/* 산소 없는 바다에서는 유기물이 덜 썩어 더 많이 묻힙니다 */,s.bgO*Math.exp(-s.years/1e9))+(s.burG||0)/* extra burial when Evolution toward civilization (switch) is on */;
  let o=oxW(s),net=Fb-Fr;
  if(s.fePool>0&&net>0){const u=Math.min(s.fePool,net*tk*0.6);net-=u/tk;s.fePool-=u;if(s.fePool<=1e-9&&!s.feDone){s.feDone=true;logEv(s,'ms','All the iron dissolved in the ocean has been oxidized — banded iron formations stop forming, and photosynthetic oxygen now builds up in the air','bif');}} // 줄무늬 철광층: 녹은 철이 산소를 먼저 먹어 치웁니다
  {const ns=Math.min(40,Math.max(1,Math.ceil(tk*2))),h=tk/ns;for(let i=0;i<ns;i++){let x=o;for(let q=0;q<6;q++){const rt=Math.sqrt(Math.max(1e-12,x)),lo=net<0?net*x/(x+2e-4):net,f=x-o-h*(lo-Kw*rt-eux0*x),d=1+h*(Kw*0.5/rt+eux0+(net<0?-net*2e-4/((x+2e-4)*(x+2e-4)):0));x=Math.max(1e-9,x-f/d);if(!(x>1e-9))break;}o=Math.min(x,3);}}
  if(o<=2e-9&&net<0)o=0;s.b.Fb=Fb;s.b.Fr=Fr;s.b.Fw=Kw*Math.sqrt(o);at.O2=s.tip.goe.done||o>E.TIP.goe?o:o*OXP;
  if(!s.tip.goe.done&&at.O2>E.TIP.goe){s.tip.goe.done=true;s.tip.goe.y=s.years;logEv(s,'tip','Tipping point: Great Oxidation Event — oxygen overwhelmed the reducing gases, an ozone layer formed and oxygen began to build up on its own. Methane vanishes and the planet cools (irreversible)','tip_goe');}
  // CH₄: 메탄 생성균의 방출과 대기 수명의 균형. 산소가 생기면 수명이 수만 년에서 약 10년으로 줄어듭니다 / Methane settles faster than CO₂, so it is solved first; the other order makes temperature swing when steps are long
- {const fO=x=>1/(1+Math.pow(x/1e-4,0.9)),m=(s.ch40*Math.min(1,fO(at.O2)/fO(s.o20||0))+1.2e-3*Math.min(1.5,gCan/capN/G.can)*fO(at.O2))*Math.min(1,s.oceanFrac*3+0.1);at.CH4+=(m-at.CH4)*(1-Math.exp(-tk*3))*Math.min(1,Math.sqrt(3/tk));}
+ {const fO=x=>1/(1+Math.pow(x/1e-4,0.9)),m=(s.ch40*Math.min(1,fO(at.O2)/fO(s.o20||0))+1.2e-3*Math.min(1.5,gCan/capN/G.can)*fO(at.O2))*Math.min(1,s.oceanFrac*3+0.1)+(s.ch4C||0)/* fields, livestock and fossil fuels of civilizations */;at.CH4+=(m-at.CH4)*(1-Math.exp(-Math.max(tk*3,Math.min(3,s.cfg.tick/(at.O2>1e-5?10:1e4)))))*Math.min(1,Math.sqrt(3/tk));}
  // CO₂: 화산 + 옛 유기물 산화 − 규산염 풍화 − 유기물 매장. 완화 시간이 한 단계보다 짧아 음적으로 풉니다
  s.bas=(s.bas||0)*Math.exp(-tk/15);s.tecW=Math.exp(tecto(s))*(1+s.bas);
  {const F=degas(s)+1.375*(Math.min(s.b.Fw,1.2*Fb)-Fb)*0.5;const c0=Math.max(1e-7,at.CO2);const cl=1.2+0.2*Math.min(10,tk);let lo=Math.log(c0)-cl,hi=Math.log(c0)+cl;
@@ -862,6 +870,10 @@ E.step=function(s){
    if(Math.abs(T1-s.clim.TsBase-LAM*(x1-Math.log(Math.max(1e-7,s.climC||c0))))>1){lo=lo0;hi=hi0;if(g(x1,T1)>0)hi=x1;else lo=x1;
     for(let i=0;i<9;i++){const m=(lo+hi)/2;if(g(m,Tc(m))>0)hi=m;else lo=m;}}}
   at.CO2=Math.max(1e-7,Math.exp((lo+hi)/2));s.b.F=F;s.b.W=weathF(s,at.CO2);}
+ /* CO₂ emitted by civilizations: about half of what stays in the air dissolves in the ocean within centuries, and a third disappears over about 7,000 years as seafloor limestone dissolves. Silicate weathering takes up the rest over hundreds of thousands of years (Archer et al. 2009; Joos et al. 2013) */
+ if(s.fos){const y=s.cfg.tick,f=s.fos,a=f[0]*(1-Math.exp(-y/300)),b=f[1]*(1-Math.exp(-y/7000));f[0]-=a;f[1]-=b;at.CO2=Math.max(1e-7,at.CO2-Math.min(a+b,at.CO2*0.5));if(f[0]+f[1]<1e-7)s.fos=null;}
+ // Thermal inertia of the ocean: when CO₂ jumps, about 60% of the warming appears at once and the rest over centuries as the deep ocean warms (Geoffroy et al. 2013)
+ if(s.cfg.tick<2e4){const l=Math.log(at.CO2);s.lagC=s.lagC==null?l:s.lagC+(l-s.lagC)*(1-Math.exp(-s.cfg.tick/300));}else if(s.lagC!=null)s.lagC=null;
  /* 대기 유출. 별의 X선·극자외선(XUV)이 상층 대기를 데워, 행성의 탈출 속도가 정하는 문턱(우주 해안선 ∝ v⁴: Zahnle & Catling 2017)을 넘으면
   에너지 제한 유출이 켜집니다. 문턱은 원자선 냉각 계산(Nakayama 외 2022, 지구의 약 1000배까지 버팀)을 따릅니다. 자기장이 없으면 항성풍이 이온을 조금씩 쓸어 갑니다 */
  {const X=PH.xuv(s.starB.M,s.star.L,s.starAge)*(1+0.5*s.st.flare)/(s.p.a*s.p.a),v=s.pb.vesc/11.2,Xc=900*Math.pow(v,4)*(1+4*at.CO2/Math.max(1e-6,s.P)),el=0.0057*X/(v*v),hyd=el*Math.exp(-8*Math.max(0,Xc/Math.max(1e-9,X)-1)),ion=2e-6*Math.min(200,X)*(1-s.rad.mshield)/(v*v);

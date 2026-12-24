@@ -236,6 +236,8 @@ function civLandTry(s,c,mem,tk){
 }
 function reDesc(sp){const V=decode(sp.ref),d=E.describe(V);sp._V=null;if(d!==sp.desc){sp.desc=d;sp.kind=E.kindOf(V);sp.ver=(sp.ver||0)+1;}}
 
+/* 공기에 남은 CO₂의 47%는 수백 년, 35%는 수천 년에 걸쳐 바다로 갑니다(engine.js의 s.fos가 거둡니다). 메탄은 10년이면 사라져 쌓이지 않고 배출량에 비례하는 만큼만 남습니다: 농경 시대 약 0.25 ppm, 산업 시대 약 1.3 ppm */
+function fossil(s,x){const f=s.fos||(s.fos=[0,0]);f[0]+=0.47*x;f[1]+=0.35*x;}
 /* ---------- 한 문명의 한 단계 ---------- */
 function civOne(s,c,mem,tk,total,occ){
  const C=s.cell;let land=0,hab=0,via=0,aggr=0,soc=0;for(const a of mem){if(!C.ocean[a.c])land++;hab+=a.ph.V.habitat;via+=a.via;aggr+=a.ph.V.aggress;soc+=a.ph.V.social;}
@@ -248,7 +250,7 @@ function civOne(s,c,mem,tk,total,occ){
  // 다른 생물에 대한 압력(서식지 잠식·사냥)
  if(c.stage>=1){occ.fill(0);for(const a of mem)occ[a.c]=1;const press=Math.min(0.12,0.01*c.stage*(c.wild==='hunt'?1.8:c.wild==='keep'?0.6:1)*Math.min(1,tk/1000));for(const a of s.agents){if(a.civ||!occ[a.c])continue;if(c.wild==='keep'&&a.ph.wP>0.5){a.B=Math.min(a.ph.Bmax,a.B*1.05);continue;}a.B*=1-press;}}
  // 배출(산업 이후). 인류는 약 170년간 대기 CO2를 약 0.00013 bar 늘렸습니다. 문명이 여럿이면 행성 전체의 배출을 인구만큼 나눠 가집니다
- if(c.stage>=3){const e=8e-5*(tk/100)*Math.min(1.5,total/100)*(M/total)*c.emit*(c.stage>=4?1.3:1);s.atm.CO2+=Math.min(e,0.01);s.atm.CH4+=e*0.01;c.co2rate=e/(tk/100);}else{if(c.stage>=1)s.atm.CH4+=2e-7*(tk/100)*(M/total);c.co2rate=0;}
+ if(c.stage>=3){const e=8e-5*(tk/100)*Math.min(1.5,total/100)*(M/total)*c.emit*(c.stage>=4?1.3:1),x=Math.min(e,0.01);s.atm.CO2+=x;fossil(s,x);s.ch4C+=1.3e-6*Math.min(1.5,total/100)*(M/total)*c.emit;c.co2rate=e/(tk/100);}else{if(c.stage>=1)s.ch4C+=2.5e-7*(M/total);c.co2rate=0;}
  c.defense=c.stage>=5?0.95:c.stage>=4?0.5:0;
  let block=null;
  if(c.stage>=1&&c.aquatic)block=L('물속에서는 불을 피울 수 없어 금속·기계 문명으로 나아갈 수 없습니다(육상 적응 50% 이상 필요)','Fire cannot be lit underwater, so it cannot advance to metal and machines (needs 50%+ land adaptation)');
@@ -288,7 +290,7 @@ function pace(s){ // 시간 흐름: 앞선 문명에 맞춰 촘촘하게. 모두
  else if(s.cfg.tick>1000)return;
  const t=act.reduce((m,c)=>Math.min(m,TICK(c)),500);if(s.cfg.tick!==t)E.setTick(s,t);}
 function civTick(s){
- civs(s);if(s.cfg.civ>0.5)guide(s);
+ s.ch4C=0;civs(s);if(s.cfg.civ>0.5)guide(s);
  if(!s.civs.length){if(!s.civWin&&s.t%5===0){const q=civCandidate(s);if(q&&reqOK(q.V,q.sp.n))civForm(s,q.sp);}return;}
  const tk=s.cfg.tick;
  // 문명에 속하지 않은 다른 종도 조건을 갖추면 스스로 문명을 세울 수 있습니다
@@ -333,7 +335,7 @@ function addPops(s,sp,g,n,B,gd){const ph=pheno(g,s),cs=bestCells(s,ph,Math.max(8
 function deadline(s){ // 별의 남은 수명과, 별이 밝아져 바다가 끓기까지(폭주 온실 한계가 행성 궤도를 넘어설 때까지) 남은 시간 중 짧은 쪽에 맞춥니다
  const t=s.baseTick||s.cfg.tick,left=Math.max(0,s.starB.tau-s.starAge),hot=x=>E.hz(E.starAt(s.starB,s.starAge+x))[0]>s.p.a*Math.sqrt(1-Math.min(0.9,s.p.ecc||0)**2);let h=left;
  if(s.evap||hot(0))h=0.6;else if(hot(left*0.98)){let lo=0,hi=left*0.98;for(let i=0;i<30;i++){const m=(lo+hi)/2;if(hot(m))hi=m;else lo=m;}h=lo;}
- return Math.max(30*t,1e9*Math.min(4.2,left*0.45,h*0.78));}
+ return Math.max(30*t,1e9*Math.min(4.2,left*0.45,Math.max(h*0.5,Math.min(h*0.78,h-0.6))));} // 바다가 끓기 6억 년쯤 전부터는 이미 너무 덥습니다. 그 전에 문명이 자리 잡게 합니다
 // 남은 길을 앞당깁니다(지금까지의 진행률은 그대로)
 function hurry(Q,y,D){if(D>=Q.D)return;const f=clamp((y-Q.y0)/(Q.D-Q.y0),0,0.98),T=(D-y)/(1-f);Q.D=D;Q.y0=D-T;}
 function refuge(s,Q,y){
@@ -347,6 +349,7 @@ function refuge(s,Q,y){
 function guide(s){
  let Q=s.guide;const y=s.years;
  if(!Q)Q=s.guide={y0:y,D:deadline(s),n:0};
+ s.burG=Q.oxT>0?clamp(Q.oxT-s.atm.O2,0,0.08):0; // 더 묻히는 유기물(bar/백만 년): 목표 산소에 모자란 만큼. engine.js의 산소 수지에 더해집니다
  if(s.civs.length){Q.done=1; // 스위치로 태어난 문명은 자리를 잡을 때까지(20만 년) 마지막 무리가 사라지지 않게 돕습니다
   const c=s.civs[0];if(y-c.born<2e5&&s.civs.length===1&&!s.over){const m=E.civMembers(s,c);
    if(m.length>=14){if(s.t%10===0){const a=m[Math.floor(m.length/2)];Q.cg=new Float32Array(a.g);Q.csp=a.sp;}}
@@ -387,7 +390,7 @@ function guide(s){
  // 이끄는 계통이 생태계를 독차지하지 않게 전체의 12%까지만 둡니다(먹이와 산소를 대는 생물이 남아야 문명도 오래갑니다)
  {const mxg=Math.max(40,s.cfg.cap*0.12);if(mem.length>mxg){const p=mxg/mem.length;s.agents=s.agents.filter(a=>!a.gd||s.rng()<p);mem=s.agents.filter(a=>a.gd);countSpecies(s);}}
  // 산소를 내놓는 생물이 있으면, 땅에 묻히는 유기물이 늘어 산소가 조금씩 쌓입니다(지구의 신원생대 산소 증가처럼). 산소가 0.1 bar는 되어야 불을 쓸 수 있습니다
- if(s.atm.O2<0.21*u){let ox=0;for(const a of s.agents)if(a.ph.V.photo>0.4&&a.ph.V.oxygenic>0.5)ox++;if(ox>s.agents.length*0.05){s.atm.O2+=Math.min(0.02,(0.21*u-s.atm.O2)*0.5);if(!Q.oxy){Q.oxy=1;U('good','산소 증가 — 죽은 생물의 탄소가 땅에 더 많이 묻히면서 대기에 산소가 쌓이기 시작했습니다(문명을 향한 진화)','Oxygen rise — more carbon from dead organisms is being buried, so oxygen is building up in the air (Evolution toward civilization)');}}}
+ if(s.atm.O2<0.21*u||!(Q.oxT>=0.24*u)){let ox=0;for(const a of s.agents)if(a.ph.V.photo>0.4&&a.ph.V.oxygenic>0.5)ox++;if(ox>s.agents.length*0.05){Q.oxT=0.24*u;if(!Q.oxy){Q.oxy=1;U('good','산소 증가 — 죽은 생물의 탄소가 땅에 더 많이 묻히면서 대기에 산소가 쌓이기 시작했습니다(문명을 향한 진화)','Oxygen rise — more carbon from dead organisms is being buried, so oxygen is building up in the air (Evolution toward civilization)');}}}
  // 수가 적으면 살 만한 곳으로 옮기고 먹이를 보탭니다(문명 이전의 작은 무리는 우연에 쉽게 사라집니다)
  if(mem.length<40){if(!Q.cells||s.t%10===0)Q.cells=bestCells(s,pheno(sp.ref,s),24);for(const a of mem){a.B=Math.max(a.B,0.6);if(a.via<0.4&&s.rng()<0.4)a.c=Q.cells[Math.floor(s.rng()*Q.cells.length)];}
   if(mem.length<12)addPops(s,sp,sp.ref,14-mem.length,1.4,1);}
