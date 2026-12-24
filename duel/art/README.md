@@ -34,7 +34,7 @@ Composited here from public raw data; colours are representative, ordered by wav
 
 ## 2. 직접 계산한 그림 / Computed here
 blackhole · dom_hawking (슈바르츠실트 시공간의 빛 경로), wormhole (모리스-손 웜홀, 건너편 하늘은 hcloud), gwave (블랙홀 두 개의 중력 렌즈), dark · dom_rubin · bigbang (입자 1,124만 개의 중력 계산), tunnel (구리 표면 철 원자 48개가 만든 전자 물결), nucleo, neutron, pulsar, magnetar, kilonova, grb, quasar, whitehole, binary (로슈 퍼텐셜), redgiant, rogue, tidal, hotjup, doppler (빛의 속력의 절반으로 움직이는 근원의 물결을 지연 시각 식으로 계산), observe (단일 슬릿 회절 무늬 sinc²), dom_einstein (중력 퍼텐셜로 휜 격자와 그 위에서 휘는 빛).
-원자·분자 그림은 실제 결합 길이와 각도로 좌표를 만들어 3D 로 그렸습니다. 배경 사진은 생성 그림입니다.
+원자·분자 그림은 실제 결합 길이와 각도로 좌표를 만들어 3D 로 그렸습니다. strong(원자핵)도 3D 로 그렸습니다. 배경 사진은 생성 그림입니다.
 
 ## 3. 생성 그림 / Generated images
 나머지 생명·문명·법칙·사건·영역 그림은 공개 이미지 생성 모델(Z-Image-Turbo, Apache-2.0)로 만들고, 과학적으로 틀린 그림은 버리고 다시 만들었습니다. 실제 사진이 아닙니다.
