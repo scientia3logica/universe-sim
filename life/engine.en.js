@@ -524,7 +524,7 @@ E.longDesc=function(V){
   else if(sym===1)kin=land||sk>=2||V.armor>0.6?'starfish, sea urchins':V.motility>0.3?'jellyfish':'sea anemones, hydras';
   else if(brainOf(V)>0.82)kin=land?'primates, crows':sk===3?'dolphins':'octopuses';
   else if(sk===3&&!land&&V.size<0.005)kin='larvaceans (tiny drifting chordates)';
-  else if(sk===3)kin=land?(warm?(hunt?'wolves, cats':V.size<0.2?'mice, rabbits':eo==='o'?'boars, bears':'deer, cattle'):!(V.repro&32)?(V.size>1.8?'large early amphibians such as Eryops':'salamanders, frogs'):hunt?(V.size>(V.thermo_i===1?0.5:1.8)?'predatory dinosaurs':'lizards, crocodiles'):V.size>(V.thermo_i===1?0.5:2.8)?'long-necked dinosaurs':'tortoises, iguanas'):warm?(hunt?'seals, dolphins':'dugongs, baleen whales'):hunt?'sharks, sea bass':'carp, anchovies';
+  else if(sk===3)kin=land?(warm?(hunt?'wolves, cats':V.size<0.2?'mice, rabbits':eo==='o'?'boars, bears':'deer, cattle'):!(V.repro&32)?(V.size>1.8?'large early amphibians such as Eryops':'salamanders, frogs'):hunt?(V.size>(V.thermo_i===1?0.5:6)?'predatory dinosaurs':'lizards, crocodiles'):V.size>(V.thermo_i===1?0.5:2.8)?'long-necked dinosaurs':'tortoises, iguanas'):warm?(hunt?'seals, dolphins':'dugongs, baleen whales'):hunt?'sharks, sea bass':'carp, anchovies';
   else if(sk===2)kin=land?(hunt?'spiders, mantises, scorpions':'beetles, millipedes'):(hunt?'crabs, lobsters':'shrimp, trilobites');
   else kin=V.size<1e-3?'nematodes, rotifers':land?'earthworms, slugs':V.size>0.03&&V.motility>0.5?'squid, hagfish':sk===1?'marine bristle worms':'flatworms';
  }

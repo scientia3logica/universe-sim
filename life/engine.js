@@ -524,7 +524,7 @@ E.longDesc=function(V){
   else if(sym===1)kin=land||sk>=2||V.armor>0.6?'불가사리·성게':V.motility>0.3?'해파리':'말미잘·히드라';
   else if(brainOf(V)>0.82)kin=land?'영장류·까마귀':sk===3?'돌고래':'문어';
   else if(sk===3&&!land&&V.size<0.005)kin='유형류(물에 떠 사는 작은 척삭동물)';
-  else if(sk===3)kin=land?(warm?(hunt?'늑대·고양잇과':V.size<0.2?'쥐·토끼':eo==='o'?'멧돼지·곰':'사슴·소'):!(V.repro&32)?(V.size>1.8?'에리옵스 같은 옛날의 큰 양서류':'도롱뇽·개구리'):hunt?(V.size>(V.thermo_i===1?0.5:1.8)?'육식 공룡':'도마뱀·악어'):V.size>(V.thermo_i===1?0.5:2.8)?'목이 긴 공룡':'거북·이구아나'):warm?(hunt?'물범·돌고래':'듀공·수염고래'):hunt?'상어·농어':'잉어·멸치';
+  else if(sk===3)kin=land?(warm?(hunt?'늑대·고양잇과':V.size<0.2?'쥐·토끼':eo==='o'?'멧돼지·곰':'사슴·소'):!(V.repro&32)?(V.size>1.8?'에리옵스 같은 옛날의 큰 양서류':'도롱뇽·개구리'):hunt?(V.size>(V.thermo_i===1?0.5:6)?'육식 공룡':'도마뱀·악어'):V.size>(V.thermo_i===1?0.5:2.8)?'목이 긴 공룡':'거북·이구아나'):warm?(hunt?'물범·돌고래':'듀공·수염고래'):hunt?'상어·농어':'잉어·멸치';
   else if(sk===2)kin=land?(hunt?'거미·사마귀·전갈':'딱정벌레·노래기'):(hunt?'게·바닷가재':'새우·삼엽충');
   else kin=V.size<1e-3?'선충·담륜충':land?'지렁이·민달팽이':V.size>0.03&&V.motility>0.5?'오징어·먹장어':sk===1?'갯지렁이':'납작벌레';
  }
