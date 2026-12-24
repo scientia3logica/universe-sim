@@ -78,7 +78,7 @@ const SIM_P=[
 ];
 const STAR_PRE=[['Sun-like G2V',{mass:1,age0:0.6,metal:0}],['Orange dwarf K',{mass:0.75,age0:1,metal:0}],['Red dwarf M',{mass:0.15,age0:1,metal:0}],['Ultracool dwarf (TRAPPIST-1-like)',{mass:0.09,age0:2,metal:0.04}],['Yellow-white F-type',{mass:1.3,age0:0.5,metal:0}],['White A-type',{mass:2,age0:0.1,metal:0}],['Blue-white B-type',{mass:4,age0:0.02,metal:0}]];
 const PLANET_PRE=[
- ['Early Earth-like',{S:0.7535,ecc:0.017,mass:1,tilt:23.4,rot:16,lock:0,ocean:95,grow:24,salinity:35,ph:7,pres:1,co2:12,ch4:0.12,o2:0,mag:1,volc:1.5,cloud:0.67,moon:2,iron:50,phos:2}],
+ ['Early Earth-like',{S:0.7535,ecc:0.017,mass:1,tilt:23.4,rot:12.1,lock:0,ocean:95,grow:24,salinity:35,ph:7,pres:1,co2:12,ch4:0.12,o2:0,mag:1,volc:1.5,cloud:0.6,moon:3.8,iron:50,phos:2}],
  ['Modern Earth-like',{S:1,ecc:0.017,mass:1,tilt:23.4,rot:24,lock:0,ocean:71,salinity:35,ph:8.1,pres:1,co2:0.042,ch4:0.00018,o2:21,mag:1,volc:1,cloud:0.6,moon:1,iron:0.0005,phos:2}],
  ['Tidally locked ocean planet',{S:0.9,ecc:0.01,mass:1.1,tilt:0,rot:200,lock:1,ocean:90,salinity:30,ph:7,pres:1.5,co2:1,ch4:0.03,o2:0,mag:0.6,volc:1.3,cloud:0.5,moon:0,iron:30,phos:1.5}],
  ['Super-Earth',{S:0.85,ecc:0.05,mass:5,tilt:15,rot:30,lock:0,ocean:60,salinity:40,ph:7.2,pres:4,co2:0.3,ch4:0.03,o2:0,mag:2,volc:2,cloud:0.55,moon:0.5,iron:60,phos:2.5}],
@@ -119,7 +119,7 @@ function defaultCfg(){const c={star:Object.assign({flare:E.flareAuto(1)},STAR_PR
 function starL(c){return E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0).L;}
 function applyPlanetPreset(c,v){const o=Object.assign({grow:0},v);delete o.S;Object.assign(c.planet,o);{const t=['co2','ch4','o2'].reduce((a,k)=>a+(+c.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])c.planet[k]*=100/t;}c.planet.a=clamp(E.presetDist(E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0),v),0.01,30);}
 cfg.ext={star:0,planet:0,gene:0};
-try{const raw=localStorage.getItem(LSK);if(raw){const o=JSON.parse(raw);const g=E.fromDNA(o.dna);if(g&&o.star&&o.planet&&o.sim){const q=o.planet;if(q.grow==null){q.grow=0;if(q.ocean===82&&q.co2===6&&q.rot===16&&q.iron===50&&q.volc===1.5&&!o.sim.ch){q.ocean=95;q.grow=24;q.co2=12;}}/* 대륙이 자라지 않던 옛 기본 설정을 그대로 쓰던 사람은 새 기본 설정으로 옮깁니다 */cfg={star:Object.assign(cfg.star,o.star),planet:Object.assign(cfg.planet,o.planet),sim:Object.assign(cfg.sim,o.sim),ext:Object.assign({star:0,planet:0,gene:0},o.ext||{}),genome:g};}}}catch(e){}
+try{const raw=localStorage.getItem(LSK);if(raw){const o=JSON.parse(raw);const g=E.fromDNA(o.dna);if(g&&o.star&&o.planet&&o.sim){const q=o.planet;if(q.grow==null){q.grow=0;if(q.ocean===82&&q.co2===6&&q.rot===16&&q.iron===50&&q.volc===1.5&&!o.sim.ch){q.ocean=95;q.grow=24;q.co2=12;q.rot=12.1;q.cloud=0.6;q.moon=3.8;}}/* 대륙이 자라지 않던 옛 기본 설정을 그대로 쓰던 사람은 새 기본 설정으로 옮깁니다 */cfg={star:Object.assign(cfg.star,o.star),planet:Object.assign(cfg.planet,o.planet),sim:Object.assign(cfg.sim,o.sim),ext:Object.assign({star:0,planet:0,gene:0},o.ext||{}),genome:g};}}}catch(e){}
 E.setGeneExt(cfg.ext.gene);
 {const t=['co2','ch4','o2'].reduce((a,k)=>a+(+cfg.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])cfg.planet[k]*=100/t;}
 function applyChallenge(id){const c=CH(id);if(!c){cfg.sim.ch='';return;}cfg.sim.ch=id;cfg.ext.star=0;cfg.ext.planet=0;Object.assign(cfg.star,STAR_PRE[c.star][1]);cfg.star.flare=E.flareAuto(cfg.star.mass);applyPlanetPreset(cfg,PLANET_PRE.find(x=>x[0]===c.planet)[1]);Object.assign(cfg.sim,CH_SIM);}

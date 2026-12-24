@@ -180,7 +180,7 @@ PH.insol=function(tiltDeg,ecc,lock){const key=tiltDeg.toFixed(2)+'|'+ecc.toFixed
   for(let i=0;i<NB;i++)mu[i]=q[i]>0?mu[i]/q[i]:0.02;}
  const ks=Object.keys(_ins);if(ks.length>40)delete _ins[ks[0]];
  return _ins[key]={q,mu,c1,s1,mxq,mnq};};
-PH.K={rh:0.4,cl0:-0.078,cl1:0.535,clw:49,D0:0.6,land:0.185,desert:0.33,ice:0.52,snow:0.64,w:18,dT:27,rhHot:0.76,Dmax:9,acS:0.65,s0:2,s1:10,rhL:0.3,nu:7,cS:0.25,cO:0.4};
+PH.K={rh:0.4,cl0:-0.078,cl1:0.535,clw:49,D0:0.6,land:0.185,desert:0.33,ice:0.6,snow:0.7,w:18,dT:27,rhHot:0.76,Dmax:9,acS:0.65,s0:2,s1:10,rhL:0.3,nu:7,cS:0.25,cO:0.4};
 /* o: S,P,pCO2,pCH4,pH2O,cloud,oc[NB](바다 비율) 또는 ocean, ecc,tilt,lock,rot(h),g,R,Tstar,Porb(h),dust,evap, T(이전 상태; 없으면 따뜻한 쪽에서 시작) */
 PH.climate=function(o){
  const K=PH.K,P=mx(o.P,1e-6),lock=!!o.lock,I=PH.insol(o.tilt==null?23.4:o.tilt,clamp(o.ecc||0,0,0.97),lock),S=1361/4*o.S*(o.dust==null?1:o.dust),Ts=o.Tstar||5772;
@@ -188,7 +188,7 @@ PH.climate=function(o){
  const Pd=mx(1e-6,P-(o.pH2O||0)),tab=PH.olrTab(Pd,o.pCO2,o.pCH4||0,o.pH2O||0,rh);
  const mw=(28*(P-o.pCO2-(o.pCH4||0))+44*o.pCO2+16*(o.pCH4||0))/P,rot=lock?mx(o.rot||240,24):(o.rot||24);
  const D=K.D0*clamp(P*pw(28.8/mw,2)*clamp(pw(rot/24,0.8),0.25,K.Dmax)/pw(o.R||1,2)/mx(0.2,o.g||1),0,30);
- const w=clamp((5772-Ts)/2772,-0.2,1.1),aIce=K.ice-0.2*w,aSnow=K.snow-0.22*w; // 얼음은 근적외선을 흡수해 붉은 별 둘레에서 덜 하얗다(Shields 외 2013)
+ const w=clamp((5772-Ts)/2772,-0.2,1.1),aIce=K.ice-0.2*w-(o.mud||0),aSnow=K.snow-0.22*w-(o.mud||0); // 얼음은 근적외선을 흡수해 붉은 별 둘레에서 덜 하얗다(Shields 외 2013)
  const aL=K.land*wet+K.desert*(1-wet);
  const dr=mn(1,pC2o(P)),cf0=clamp(o.cloud==null?0.6:o.cloud,0,1)*dr,slow=clamp((rot/24-K.s0)/K.s1,0,1)*Math.sqrt(wet); // 천천히 도는 행성: 한낮 쪽에 두꺼운 대류 구름(Yang 외 2013)
  const Rw=[],cf=[],Ac=[],ao=[],oc=[];

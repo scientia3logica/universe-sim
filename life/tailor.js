@@ -112,7 +112,7 @@ function envFor(g){
   const c={star:Object.assign({},U.cfg.star,STAR_PRE[si][1]),planet:Object.assign({},U.cfg.planet),sim:Object.assign({},U.cfg.sim),genome:g};
   c.star.flare=E.flareAuto(c.star.mass);
   applyPlanetPreset(c,PLANET_PRE[V.aerobic_i>=1?1:0][1]);
-  const P=c.planet;P.lock=0;P.ecc=0.017;P.tilt=23.4;
+  const P=c.planet;P.lock=0;P.ecc=0.017;P.tilt=23.4;P.grow=0;
   P.ocean=land?(V.habitat>0.8?45:60):V.depth>0.6?92:80;
   P.salinity=clamp(V.saltopt,...PR('salinity'));P.ph=clamp(V.phopt,...PR('ph'));
   P.o2=V.aerobic_i===2?21:V.aerobic_i===1?5:0;if(V.aerobic_i===0)P.o2=Math.min(P.o2,V.o2tol*2);

@@ -205,7 +205,7 @@
       saved = { star: {}, planet: {}, sim: {}, dna: dna };
     }
     // 처음 쓰는 사람: 기압·기체 등은 생명 시뮬의 기본값('원시 지구형', 산소 없는 초기 대기)에서 시작한다
-    var P0 = { ecc: 0.017, tilt: 23.4, ocean: 82, salinity: 35, ph: 7, pres: 1, co2: 6, ch4: 0.12, o2: 0, mag: 1, volc: 1.5, cloud: 0.67, moon: 2, iron: 50, phos: 2 };
+    var P0 = { ecc: 0.017, tilt: 23.4, ocean: 82, grow: 0, salinity: 35, ph: 7, pres: 1, co2: 6, ch4: 0.12, o2: 0, mag: 1, volc: 1.5, cloud: 0.6, moon: 1, iron: 50, phos: 2 };
     for (var k in P0) if (saved.planet[k] == null) saved.planet[k] = P0[k];
     saved.star.mass = d.st.mass; saved.star.age0 = d.st.age0; saved.star.metal = d.st.metal;
     try { saved.star.flare = E.flareAuto(d.st.mass); } catch (e) {}
