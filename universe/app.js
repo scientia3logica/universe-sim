@@ -2566,7 +2566,7 @@ function drawPopups(now){if(V.clean)return;
     ctx.font='400 11px "IBM Plex Sans KR",sans-serif';const sub2=sub.length>36?sub.slice(0,35)+'…':sub;const w2=ctx.measureText(sub2).width;
     const bw=Math.max(w1,w2)+20,bh=sub2?38:24;
     let bx=clamp(px-bw/2,6,W-bw-6),by=q===cosmicCur?py:py-bh-12;
-    by=clamp(by,6,H-bh-6);let clash=false;for(const r of placed){if(bx<r[0]+r[2]&&bx+bw>r[0]&&by<r[1]+r[3]&&by+bh>r[1]){clash=true;break;}}
+    for(const r of hudRects())if(bx<r[1]&&bx+bw>r[0]&&by<r[2])by=r[2];by=clamp(by,6,H-bh-6);let clash=false;for(const r of placed){if(bx<r[0]+r[2]&&bx+bw>r[0]&&by<r[1]+r[3]&&by+bh>r[1]){clash=true;break;}}
     if(clash&&q!==cosmicCur)continue;placed.push([bx,by,bw,bh]);
     ctx.globalAlpha=a*0.94;ctx.fillStyle='rgba(8,11,20,0.9)';rrect(bx,by,bw,bh,6);ctx.fill();
     ctx.fillStyle=col;ctx.fillRect(bx,by+5,3,bh-10);
@@ -2695,7 +2695,10 @@ function exoInfo(o,t){
 
 /* ---------- 메인 렌더 ---------- */
 let labs=[];
-function labOK(x,y,w){for(const l of labs)if(x<l[0]+l[2]+4&&x+w+4>l[0]&&Math.abs(y-l[1])<13)return false;labs.push([x,y,w]);return true;}
+/* 시계와 단추가 놓인 자리: 지도 위 글자가 겹치지 않게 피함 (1초에 한 번만 잼) */
+let hudBox=null,hudAt=-1e9;
+function hudRects(){const n=performance.now();if(!hudBox||n-hudAt>1000){hudAt=n;hudBox=['hud','topbtns'].map(i=>{const r=$(i).getBoundingClientRect();return[r.left,r.right,r.bottom+4];});}return hudBox;}
+function labOK(x,y,w){for(const l of labs)if(x<l[0]+l[2]+4&&x+w+4>l[0]&&Math.abs(y-l[1])<13)return false;for(const r of hudRects())if(x<r[1]&&x+w>r[0]&&y-7<r[2])return false;labs.push([x,y,w]);return true;}
 // 화면 위 HUD 아래쪽 경계와 아래 타임라인 높이 (캔버스 글자가 겹치지 않게)
 let _hudB=0,_hudT=0;function HUD_BOT(){const n=performance.now();if(n-_hudT>500){_hudT=n;const h=document.getElementById('hud');_hudB=h?h.getBoundingClientRect().bottom+4:0;}return _hudB;}
 function TL_H(){const e=document.getElementById('bottom');return e?Math.max(0,H-e.getBoundingClientRect().top)+4:150;}

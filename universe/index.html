@@ -33,7 +33,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #zHelp{pointer-events:auto;margin-top:5px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(8,11,20,.82);font-size:11px;line-height:1.5;color:var(--muted);max-width:440px;text-shadow:none}
 #zHelp b{display:block;color:var(--text,#e8e3d8);font-family:var(--mono);font-weight:600;margin-bottom:3px}#zHelp span{display:block}
 #stats{margin-top:2px}
-#topbtns{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:44vw}
+#topbtns{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 330px)}
+@media (min-width:701px) and (max-width:1100px){.sheet{top:98px!important}}
 .tb{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:12.5px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .tb:hover{border-color:rgba(255,191,94,.5)}
 .tb.on{border-color:var(--accent);color:var(--accent)}
@@ -239,7 +240,7 @@ body.auto-speed #speed{opacity:.35}
 .preview{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:12.5px;padding:10px 12px}
 .preview .k{color:var(--muted);white-space:nowrap}
 @media (max-width:700px){
-  #favBar{top:calc(max(10px,env(safe-area-inset-top)) + 150px)}
+  #favBar{top:calc(max(10px,env(safe-area-inset-top)) + 172px)}
   .sheet{left:8px;right:8px;width:auto;top:auto;bottom:110px;max-height:44vh}
   #hud{max-width:56vw}
   #age{font-size:21px}
@@ -527,7 +528,7 @@ body.bright #era{color:#8a3d00}
 (function(){
   const el=document.getElementById('home'),body=document.getElementById('homeBody');let lang=/[?&]lang=en\b/.test(location.search)?'en':'ko',busy=false;
   /* 본문은 시작 화면을 먼저 띄운 뒤 뒤에서 받음. 한 파일로 묶은 오프라인판에는 이미 들어 있어 받을 것이 없음. 파일을 고치면 VER를 바꿈 */
-  const VER='20261224b',got={};
+  const VER='20261224c',got={};
   const load=(f,id)=>got[f]||(got[f]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=f+'?v='+VER;if(id)s.id=id;
     s.onload=()=>{ok();if(id)fetch(s.src,{cache:'force-cache'}).then(r=>r.text()).then(t=>{s.srcText=t;},()=>{});};s.onerror=()=>{got[f]=null;s.remove();no(f);};document.head.appendChild(s);}));
   const str=l=>(l==='en'?typeof _EN:typeof _KO)==='undefined'?load('str.'+l+'.js'):0;
