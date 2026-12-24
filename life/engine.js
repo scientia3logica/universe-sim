@@ -292,7 +292,7 @@ function stressAt(p,s,c,parts){
  {const hot=T+0.25*rng,cold=T+0.4*rng;if(hot>395)v+=(hot-395)/2; // 지금까지 알려진 생명의 한계 122°C(Takai 외 2008)
   if(euk&&hot>333)v+=(hot-333)/1.5; // 약 60°C가 넘는 곳에서 한살이를 마치는 진핵생물은 없습니다(Clarke 2014)
   if(Q[29]>0.5&&hot>346)v+=hot-346; // 엽록소를 담은 막은 약 73°C에서 풀립니다. 온천에서도 그보다 뜨거운 물에는 광합성 세균이 없습니다(Havig 2021)
-  if(multi>0.5&&hot>322)v+=(hot-322)/2*(1-0.4*thermo); // 다세포 동식물은 약 50°C
+  if(multi>0.42&&hot>322)v+=(hot-322)/2*(1-0.4*thermo); // 다세포 동식물은 약 50°C
   if(cold<256)v+=(256-cold)/8*(1-0.6*thermo);} // 여름에도 −17°C를 못 넘으면 액체 물이 없어 자라지 못합니다
  S+=v;if(parts)parts.temp=v;
  let pH=ocean?(s.seaPH==null?s.p.ph:s.seaPH)-0.6*s.fx.acid:C.soil[c];if(ch>0.3&&dep>0.4&&Q[9]<pH)pH=Math.max(3.3,Q[9]); // 굴뚝에서 나오는 물은 산성이라, 바닷물과 섞이는 자리마다 산성도도 층을 이룹니다(Reysenbach 외 2006)
@@ -304,7 +304,7 @@ function stressAt(p,s,c,parts){
  v=Math.max(0,uv+part-Q[14]-0.12)*1.1;S+=v;if(parts)parts.rad=v;
  v=rad.o2s*Q[15]*Q[16]*1.6*(ch>0.3&&dep>0.4?0.2:1)/* 굴뚝 속 뜨거운 물에는 산소가 없습니다 */;S+=v;if(parts)parts.oxy=v;
  v=Math.max(0,Q[17]-aer*rad.o2b*1.15*Q[19])*4;
- if(multi>0.4)v+=Math.max(0,Q[20]+2.3-0.5*lgO2(s.atm.O2)-Q[22])*0.45*Q[21]; // 피크 확산: 순환계가 없으면 산소가 스미는 두께가 √O₂에 비례해 얇아집니다
+ if(multi>0.4){const x=Math.max(0,Q[20]+2.3-0.5*lgO2(s.atm.O2)-Q[22]);v+=(0.45*x+0.3*Math.pow(Math.max(0,x-1.5),2))*Q[21];} // 피크 확산: 순환계가 없으면 산소가 스미는 두께가 √O₂에 비례해 얇아집니다. 몸이 그보다 수십 배 두꺼우면 속이 통째로 질식합니다
  S+=v;if(parts)parts.o2need=v;
  v=ocean?0:Math.max(0,(Q[20]+(s.lgG==null?s.lgG=Math.log10(s.pb.g):s.lgG)+2.2)/3-Q[23]-0.25)*1.6; // 뼈가 견디는 크기는 중력에 반비례합니다(갈릴레이의 제곱–세제곱 법칙)
  v+=Q[24]; // 외골격은 몸이 클수록 짐이 됩니다. 껍데기 무게의 비율이 늘고(Prange 1977), 벗을 때마다 물렁한 몸이 드러납니다. 몇 cm부터 뼈대가 안에 있는 동물이 조금씩 유리해지고, 2 m를 넘으면 사실상 불가능합니다(가장 컸던 바다전갈이 2.5 m). 식물은 관다발 벽에 쌓은 목질(리그닌)이 뼈 노릇을 해서 이 한계가 없습니다. 나무의 한계는 물을 끌어올리는 높이(약 120 m: Koch 외 2004)입니다
@@ -399,7 +399,7 @@ E.init=function(cfg,opts){
  updateClimate(s,true);
  s.humMean=0;s.rootF=0;s.reg={refuge:0,jc:0,rec:0.5,nut:1,bw:1};
  s.tip={goe:{done:cfg.planet.o2>0.3,y:null},eux:{on:false,e:0,D:0,y:null,n:0,armed:false},col:{on:false,R:0,armed:false,Smax:1,y:null,n:0},soil:{gf:0,peak:0,state:'none',y:null,n:0},cold:{on:s.clim.ice>0.85,S:0,T:0,melt:0,y:null,n:0,w:0},hot:{on:s.evap,S:0,T:0,y:null,n:0,w:0}};s.Tbase=s.clim.Ts;tempTick(s);
- s.wNorm=1;s.wNorm=degas(s)/Math.max(1e-9,weathF(s,s.atm.CO2)); // 시작 상태를 탄소 순환의 정상 상태로 봅니다(이 행성의 풍화되기 쉬운 정도가 정해집니다)
+ s.wNorm=0.0433; // 풍화 상수: 지금 지구(15°C, CO₂ 280 ppm, 뭍 29%, 흙과 뿌리)에서 규산염 풍화가 화산이 내놓는 CO₂와 비기는 값입니다. 바위의 성질은 같다고 보고 모든 행성에 똑같이 씁니다. 그래서 오랜 기온은 처음에 고른 CO₂가 아니라 화산, 햇빛, 뭍의 넓이가 정합니다(Walker 외 1981; Kadoya & Tajika 2014)
  // 첫 생명
  const g0=normShare(new Float32Array(cfg.genome));
  const root=newSpecies(s,null,g0);
@@ -582,7 +582,7 @@ function updateClimate(s){
    C.q[c]=q;}
   s._q=1;s._qk=p.tilt+'|'+p.ecc+'|'+lock;
  }
- const Ts=s.clim.Ts,gT=gc.T,bd=s._bd;let minOT=1e9;
+ const Ts=s.clim.Ts,gT=gc.T,bd=s._bd;let minOT=1e9,wL=0,aL=0;
  if(!C.open){C.open=new Float32Array(N);C.hmax=new Float32Array(N).fill(1.48);}
  /* 산불: 산소가 대기의 16%보다 적으면 불이 나지 않고, 19~22%에서 급히 늘어납니다(Belcher 외 2010). 비가 너무 적으면 탈 것이 없고 늘 젖은 숲은 타지 않아, 건기가 있는 곳에서 가장 자주 납니다. 불이 없다면 지금의 빽빽한 숲은 두 배로 늘어납니다(Bond 외 2005) */
  const fireO=clamp((s.atm.O2/Math.max(0.05,P)-0.16)/0.05,0,1.2);
@@ -595,11 +595,12 @@ function updateClimate(s){
   if(!oc&&!s.evap){const Tj=T+0.5*gc.rl[b0];if(Tj<274)T-=PH.iceSheet(C.dist[c]===255?10:C.dist[c]*170,s.pb.g,P,C.lat[c])*clamp((274-Tj)/4,0,1)*Math.min(1,s.oceanFrac/0.1);} // 여름에도 녹지 않는 추운 뭍에는 두꺼운 얼음 고원이 쌓여 표면이 더 차가워집니다
   C.T[c]=T;
   C.rng[c]=((oc?gc.ro[b0]:gc.rl[b0]+gc.dday)*(1-0.6*(fx.mild||0)))*(s.tideRng||1); // 한 해의 최고–최저 차이(땅은 일교차 포함)
-  if(!oc){const pr=s.evap?0:PH.precip(C.lat[c],s.dayH||p.rot,Ts,T,C.dist[c]===255?40:C.dist[c],s.oceanFrac,lock,C.q[c]/4);const ai=pr/PH.pet(T);C.arid[c]=clamp(1-ai/0.65,0,1);C.hmax[c]=1.48+1.5*Math.log10(clamp(ai/0.65,0.05,1));C.open[c]=Math.min(0.9,0.05+0.1*fireO*clamp((ai-0.05)/0.25,0,1)*clamp(2-ai,0,1));C.npp[c]=clamp(PH.npp(T+0.15*C.rng[c],pr)/900,0.02,1.8);} // 건조 지수(강수/증발산 < 0.65: UNEP), 순생산(마이애미 모형)
+  if(!oc){const pr=s.evap?0:PH.precip(C.lat[c],s.dayH||p.rot,Ts,T,C.dist[c]===255?40:C.dist[c],s.oceanFrac,lock,C.q[c]/4);const ai=pr/PH.pet(T);C.arid[c]=clamp(1-ai/0.65,0,1);C.hmax[c]=1.48+1.5*Math.log10(clamp(ai/0.65,0.05,1));C.open[c]=Math.min(0.9,0.05+0.1*fireO*clamp((ai-0.05)/0.25,0,1)*clamp(2-ai,0,1));C.npp[c]=clamp(PH.npp(T+0.15*C.rng[c],pr)/900,0.02,1.8);aL+=C.area[c];wL+=C.area[c]*(1-C.arid[c]);} // 건조 지수(강수/증발산 < 0.65: UNEP), 순생산(마이애미 모형)
   C.ice[c]=(C.ocean[c]&&T<271)?1:0;
   if(C.ocean[c]&&T<minOT)minOT=T;
   const x=S*C.q[c]*trans;C.light[c]=x/(0.35+x)*1.35;
  }
+ s.wetL=aL>0?wL/aL:1; // 비가 내리는 땅의 몫
  const deepBase=s.evap?0:Math.max(273,Math.min(Math.max(273,Ts),Math.max(271.3,minOT<1e8?minOT:Ts)+2)); // 깊은 바다는 극지방에서 가라앉은 찬물
  for(let c=0;c<N;c++)C.Tdeep[c]=deepBase+48*Math.min(1.6,C.chem[c])*s.live.volc/1.2;
  const uvTop=S*(E.uvRel(star.T)+(st.flare+s.flareNow)*0.9);
@@ -911,7 +912,7 @@ E.step=function(s){
   if(!s.evap&&(ch4Mv(s)>0.05||Math.abs((lo+hi)/2-Math.log(Math.max(1e-7,s.climC||c0)))>0.02)){const Tc=x=>E.globalClimate(climIn(s,Math.exp(x),1)).Ts,x1=(lo+hi)/2,T1=Tc(x1);
    if(Math.abs(T1-s.clim.TsBase-LAM*(x1-Math.log(Math.max(1e-7,s.climC||c0))))>1){lo=lo0;hi=hi0;if(g(x1,T1)>0)hi=x1;else lo=x1;
     for(let i=0;i<9;i++){const m=(lo+hi)/2;if(g(m,Tc(m))>0)hi=m;else lo=m;}}}
-  at.CO2=Math.max(1e-7,Math.exp((lo+hi)/2));s.b.F=F;s.b.W=weathF(s,at.CO2);}
+  at.CO2=Math.max(1e-7,Math.min(Math.exp((lo+hi)/2),s.evap?1e9:dryIce(s.ebmT)));s.b.F=F;s.b.W=weathF(s,at.CO2);}
  /* 문명이 내뿜은 CO₂: 공기에 남은 몫의 절반쯤은 수백 년 안에 바다에 녹고, 3분의 1은 바다 밑 석회암이 녹으며 약 7천 년에 걸쳐 사라집니다. 나머지는 규산염 풍화가 수십만 년 동안 거둡니다(Archer 외 2009; Joos 외 2013) */
  if(s.fos){const y=s.cfg.tick,f=s.fos,a=f[0]*(1-Math.exp(-y/300)),b=f[1]*(1-Math.exp(-y/7000));f[0]-=a;f[1]-=b;at.CO2=Math.max(1e-7,at.CO2-Math.min(a+b,at.CO2*0.5));if(f[0]+f[1]<1e-7)s.fos=null;}
  // 바다의 열 관성: CO₂가 갑자기 늘면 온난화의 60%쯤은 곧바로, 나머지는 깊은 바다가 데워지는 수백 년에 걸쳐 나타납니다(Geoffroy 외 2013)
@@ -992,9 +993,16 @@ const LAM=4.7; // CO₂가 e배가 될 때의 기온 변화(두 배에 약 3.2°
 const TCP=[600,197,113,61,37],TCA=[0.35,0.25,0.2,0.14,0.1]; // 주기(백만 년)와 세기
 function tecto(s){const p=s.tecP;if(!p)return 0;const f=x=>{let v=0;for(let i=0;i<5;i++)v+=TCA[i]*Math.sin(2*Math.PI*(x/TCP[i]+(i<2?p[i]:7.13*p[0]*i+3.71*p[1]+0.618*i)));return v;},y=s.years/1e6;const e=Math.exp(-y/300);return (f(y)-f(0)*e-0.2*(1-e))*Math.min(1,s.live.volc);}
 E.tecto=tecto;
-function weathF(s,c,T0){const T=T0!=null?T0:s.clim.TsBase+LAM*Math.log(c/Math.max(1e-7,s.climC||c));return s.wNorm*(1+1.5*(s.humMean||0)*(0.2+0.8*(s.rootF||0)))/* 뿌리 깊은 식물과 토양이 풍화를 두 배 안팎으로 빠르게(아이슬란드 숲에서 잰 값은 약 4배: Moulton 외 2000. 흙이 두꺼워지면 바위에 물이 덜 닿아 지구 전체로는 이보다 작습니다). 이끼 같은 얇은 덮개의 몫은 5분의 1 */*Math.pow(Math.max(c,1e-7)/4e-4,0.4)*Math.exp(clamp((T-288)/22,-12,12))/* 지난 1억 년의 기록에 맞추면, 풍화가 두 배가 되려면 15~31°C가 더워져야 합니다(Krissansen-Totton & Catling 2017) */*(s.tecW||1)*(0.35+(1-0.35)*(1-s.oceanFrac)/0.29)/* 뭍이 좁으면 바다 밑 현무암이 풍화를 더 맡습니다(Krissansen-Totton 외 2018) */*(s.evap?0.003:1);}
+/* 가장 추운 위도 띠의 한 해 평균이 CO₂의 서리점보다 차가우면, CO₂가 드라이아이스로 쌓여 더 늘지 못합니다. 화성의 기압이 이렇게 정해지고(Leighton & Murray 1966), 별에서 먼 행성이 눈덩이에서 빠져나오지 못하는 까닭이기도 합니다(Turbet 외 2017) */
+const dryIce=T=>{let t=1e9;for(const x of T)if(x<t)t=x;return 1.2264e7*Math.exp(-3167.8/t);};
+function weathF(s,c,T0){const T=T0!=null?T0:s.clim.TsBase+LAM*Math.log(c/Math.max(1e-7,s.climC||c));return s.wNorm*(1+1.5*(s.humMean||0)*(0.2+0.8*(s.rootF||0)))/* 뿌리 깊은 식물과 토양이 풍화를 두 배 안팎으로 빠르게(아이슬란드 숲에서 잰 값은 약 4배: Moulton 외 2000. 흙이 두꺼워지면 바위에 물이 덜 닿아 지구 전체로는 이보다 작습니다). 이끼 같은 얇은 덮개의 몫은 5분의 1 */*Math.pow(Math.max(c,1e-7)/4e-4,0.4)*Math.exp(clamp((T-288)/22,-12,12))/* 지난 1억 년의 기록에 맞추면, 풍화가 두 배가 되려면 15~31°C가 더워져야 합니다(Krissansen-Totton & Catling 2017) */*(s.tecW||1)*(0.35+(1-0.35)*(1-s.oceanFrac)/0.29*(s.wetL==null?1:s.wetL/0.79))/* 뭍이 좁으면 바다 밑 현무암이 풍화를 더 맡습니다(Krissansen-Totton 외 2018). 뭍의 풍화는 흘러내리는 물의 양을 따르므로, 비가 오지 않는 땅의 몫은 뺍니다(Graham & Pierrehumbert 2020) */*(s.evap?0:1)/* 물이 없으면 풍화도 없습니다. 바다를 잃은 행성에 CO₂가 쌓여 금성처럼 되는 까닭입니다 */;}
 // 대기에 1 bar를 더하려면 바다가 녹여 갖는 몫까지 채워야 합니다(탄산염 완충)
 const carbBuf=(s,c)=>1+(s.evap?0:60*Math.min(1,s.oceanFrac/0.7)*Math.pow(Math.max(c,1e-6)/2.8e-4,-0.5));
+/* 탄소 순환이 맞춰 갈 기온: 화산이 내놓는 CO₂와 풍화가 거두는 CO₂가 비기는 곳을 찾습니다(흙과 뿌리가 없고, 땅이 풍화되기 쉬운 정도가 오랜 평균일 때). cyc는 얼었다 녹기를 되풀이하는 행성입니다 */
+E.settle=function(s){if(s.evap||!(s.oceanFrac>0.02))return null;const F=degas(s)/0.8,T0=s.clim.Ts<255?s.ebmT:null;let lo=Math.log(1e-6),hi=Math.log(20),a=null,b=null;
+ for(let i=0;i<14;i++){const m=(lo+hi)/2,c=Math.exp(m),g=E.globalClimate(Object.assign(climIn(s,c,1),{T:T0}));if(weathF(s,c,g.Ts)>F||c>dryIce(g.T)){hi=m;b=g;}else{lo=m;a=g;}}
+ const g=b||a;return {T:g.Ts,CO2:Math.exp(hi),ice:g.ice,cyc:!!(a&&b&&a.ice>0.85&&b.ice<=0.85)};};
+E.volcFor=s=>s.evap||!(s.oceanFrac>0.02)?null:0.8*s.live.volc*weathF(s,s.atm.CO2)/Math.max(1e-9,degas(s)); // 지금 기온과 CO₂가 오래 이어지려면 화산이 얼마나 세야 하는지
 E.co2Land=co2Land;E.co2Sea=co2Sea;E.budget={degas,weath:s=>weathF(s,s.atm.CO2)};
 
 /* ---------- 사건 ---------- */

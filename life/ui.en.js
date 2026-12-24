@@ -79,7 +79,7 @@ const SIM_P=[
 const STAR_PRE=[['Sun-like G2V',{mass:1,age0:0.6,metal:0}],['Orange dwarf K',{mass:0.75,age0:1,metal:0}],['Red dwarf M',{mass:0.15,age0:1,metal:0}],['Ultracool dwarf (TRAPPIST-1-like)',{mass:0.09,age0:2,metal:0.04}],['Yellow-white F-type',{mass:1.3,age0:0.5,metal:0}],['White A-type',{mass:2,age0:0.1,metal:0}],['Blue-white B-type',{mass:4,age0:0.02,metal:0}]];
 const PLANET_PRE=[
  ['Early Earth-like',{S:0.7535,ecc:0.017,mass:1,tilt:23.4,rot:12.1,lock:0,ocean:95,grow:24,salinity:35,ph:7,pres:1,co2:12,ch4:0.12,o2:0,mag:1,volc:1.5,cloud:0.6,moon:3.8,iron:50,phos:2}],
- ['Modern Earth-like',{S:1,ecc:0.017,mass:1,tilt:23.4,rot:24,lock:0,ocean:71,salinity:35,ph:8.1,pres:1,co2:0.042,ch4:0.00018,o2:21,mag:1,volc:1,cloud:0.6,moon:1,iron:0.0005,phos:2}],
+ ['Modern Earth-like',{S:1,age:4.57,ecc:0.017,mass:1,tilt:23.4,rot:24,lock:0,ocean:71,salinity:35,ph:8.1,pres:1,co2:0.042,ch4:0.00018,o2:21,mag:1,volc:1,cloud:0.6,moon:1,iron:0.0005,phos:2}],
  ['Tidally locked ocean planet',{S:0.9,ecc:0.01,mass:1.1,tilt:0,rot:200,lock:1,ocean:90,salinity:30,ph:7,pres:1.5,co2:1,ch4:0.03,o2:0,mag:0.6,volc:1.3,cloud:0.5,moon:0,iron:30,phos:1.5}],
  ['Super-Earth',{S:0.85,ecc:0.05,mass:5,tilt:15,rot:30,lock:0,ocean:60,salinity:40,ph:7.2,pres:4,co2:0.3,ch4:0.03,o2:0,mag:2,volc:2,cloud:0.55,moon:0.5,iron:60,phos:2.5}],
  ['Desert planet',{S:1.05,ecc:0.08,mass:0.8,tilt:25,rot:28,lock:0,ocean:12,salinity:120,ph:7.5,pres:0.7,co2:1,ch4:0.01,o2:0,mag:0.8,volc:1,cloud:0.3,moon:0.3,iron:5,phos:3}],
@@ -117,7 +117,7 @@ const LSK='evo-life-sim-v2',TOURK='evo-life-tour-seen';
 let cfg=defaultCfg();
 function defaultCfg(){const c={star:Object.assign({flare:E.flareAuto(1)},STAR_PRE[0][1]),planet:{},sim:{civ:0,tick:1e6,seeds:12,start:'auto',cap:2200,impact:1,events:1,inter:1,power:1,autoSeed:1,ch:'',evo:1,spec:0.12,seed:Math.floor(Math.random()*1e6)},genome:genomeFromPreset(GENOME_PRE[0][1])};applyPlanetPreset(c,PLANET_PRE[0][1]);return c;}
 function starL(c){return E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0).L;}
-function applyPlanetPreset(c,v){const o=Object.assign({grow:0},v);delete o.S;Object.assign(c.planet,o);{const t=['co2','ch4','o2'].reduce((a,k)=>a+(+c.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])c.planet[k]*=100/t;}c.planet.a=clamp(E.presetDist(E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0),v,c.star),0.01,30);}
+function applyPlanetPreset(c,v){const o=Object.assign({grow:0},v);delete o.S;delete o.age;Object.assign(c.planet,o);{const b=E.starBase(c.star.mass,c.star.metal),d=STAR_PRE.find(z=>z[1].mass===c.star.mass);if(v.age){if(v.age<0.9*b.tau)c.star.age0=v.age;}else if(d&&c.star.age0===4.57)c.star.age0=d[1].age0;}/* Present-day Earth belongs to a star 4.57 billion years old. A planet of a young star is hot inside, and its volcanoes release more than twice as much CO₂ */{const t=['co2','ch4','o2'].reduce((a,k)=>a+(+c.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])c.planet[k]*=100/t;}c.planet.a=clamp(E.presetDist(E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0),v,c.star),0.01,30);}
 cfg.ext={star:0,planet:0,gene:0};
 try{const raw=localStorage.getItem(LSK);if(raw){const o=JSON.parse(raw);const g=E.fromDNA(o.dna);if(g&&o.star&&o.planet&&o.sim){const q=o.planet;if(q.grow==null){q.grow=0;if(q.ocean===82&&q.co2===6&&q.rot===16&&q.iron===50&&q.volc===1.5&&!o.sim.ch){q.ocean=95;q.grow=24;q.co2=12;q.rot=12.1;q.cloud=0.6;q.moon=3.8;}}/* 대륙이 자라지 않던 옛 기본 설정을 그대로 쓰던 사람은 새 기본 설정으로 옮깁니다 */cfg={star:Object.assign(cfg.star,o.star),planet:Object.assign(cfg.planet,o.planet),sim:Object.assign(cfg.sim,o.sim,{tick:Math.min(3e6,+o.sim.tick||1e6)}),ext:Object.assign({star:0,planet:0,gene:0},o.ext||{}),genome:g};}}}catch(e){}
 E.setGeneExt(cfg.ext.gene);
@@ -406,7 +406,9 @@ function drawPlanetStats(s){
  let n='';
  if(s.evap)n+='<b style="color:var(--bad)">It is so hot that the oceans boil away (runaway greenhouse).</b> ';
  else if(c.Ts<250&&cfg.planet.ocean>0)n+='Most of the surface ocean is frozen. Life can hold out at vents beneath the ice. ';
- n+='Once started, volcanic CO₂ outgassing and rock weathering balance each other and regulate the climate.';$('climNote').innerHTML=n;
+ const z=E.settle(s);n+='Once started, volcanic CO₂ outgassing and rock weathering balance each other and regulate the climate.';
+ if(z)n+=z.ice>0.85?' With these settings the planet is so cold that it will probably stay frozen.':z.cyc?' With these settings the planet will probably freeze over and thaw again and again. More volcanism or a closer orbit makes it warmer.':` With these settings the temperature settles near ${fx(z.T-273.15,0)}°C. Stronger volcanism or less land makes it warmer, and plants covering the land cool it by a few degrees.`;
+ $('climNote').innerHTML=n;
 }
 function startGlobePrev(s){
  const cv=$('cvGlobe');if(!cv)return;cancelAnimationFrame(prevRAF);const gl=glr();let td=null;

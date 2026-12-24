@@ -292,7 +292,7 @@ function stressAt(p,s,c,parts){
  {const hot=T+0.25*rng,cold=T+0.4*rng;if(hot>395)v+=(hot-395)/2; // 지금까지 알려진 생명의 한계 122°C(Takai 외 2008)
   if(euk&&hot>333)v+=(hot-333)/1.5; // no eukaryote completes its life cycle above about 60°C (Clarke 2014)
   if(Q[29]>0.5&&hot>346)v+=hot-346; // membranes that hold chlorophyll fall apart at about 73°C; even in hot springs no photosynthetic bacteria live in hotter water (Havig 2021)
-  if(multi>0.5&&hot>322)v+=(hot-322)/2*(1-0.4*thermo); // 다세포 동식물은 약 50°C
+  if(multi>0.42&&hot>322)v+=(hot-322)/2*(1-0.4*thermo); // 다세포 동식물은 약 50°C
   if(cold<256)v+=(256-cold)/8*(1-0.6*thermo);} // 여름에도 −17°C를 못 넘으면 액체 물이 없어 자라지 못합니다
  S+=v;if(parts)parts.temp=v;
  let pH=ocean?(s.seaPH==null?s.p.ph:s.seaPH)-0.6*s.fx.acid:C.soil[c];if(ch>0.3&&dep>0.4&&Q[9]<pH)pH=Math.max(3.3,Q[9]); // Vent fluid is acidic, so acidity is also layered where it mixes with seawater (Reysenbach et al. 2006)
@@ -304,7 +304,7 @@ function stressAt(p,s,c,parts){
  v=Math.max(0,uv+part-Q[14]-0.12)*1.1;S+=v;if(parts)parts.rad=v;
  v=rad.o2s*Q[15]*Q[16]*1.6*(ch>0.3&&dep>0.4?0.2:1)/* Hot water inside a chimney holds no oxygen */;S+=v;if(parts)parts.oxy=v;
  v=Math.max(0,Q[17]-aer*rad.o2b*1.15*Q[19])*4;
- if(multi>0.4)v+=Math.max(0,Q[20]+2.3-0.5*lgO2(s.atm.O2)-Q[22])*0.45*Q[21]; // 피크 확산: 순환계가 없으면 산소가 스미는 두께가 √O₂에 비례해 얇아집니다
+ if(multi>0.4){const x=Math.max(0,Q[20]+2.3-0.5*lgO2(s.atm.O2)-Q[22]);v+=(0.45*x+0.3*Math.pow(Math.max(0,x-1.5),2))*Q[21];} // Fickian diffusion: without circulation, the depth oxygen can reach shrinks with √O₂. A body tens of times thicker than that suffocates inside
  S+=v;if(parts)parts.o2need=v;
  v=ocean?0:Math.max(0,(Q[20]+(s.lgG==null?s.lgG=Math.log10(s.pb.g):s.lgG)+2.2)/3-Q[23]-0.25)*1.6; // 뼈가 견디는 크기는 중력에 반비례합니다(갈릴레이의 제곱–세제곱 법칙)
  v+=Q[24]; // An exoskeleton becomes a burden as the body grows. The shell takes up a larger share of the weight (Prange 1977), and each molt leaves a soft body exposed. From a few cm on, animals with an inner skeleton gain a growing advantage, and beyond 2 m a shell is practically impossible (the largest sea scorpion was 2.5 m). Plants are free of this limit because lignin in their vessel walls acts as bone. Trees are limited by how high they can lift water (about 120 m: Koch et al. 2004)
@@ -399,7 +399,7 @@ E.init=function(cfg,opts){
  updateClimate(s,true);
  s.humMean=0;s.rootF=0;s.reg={refuge:0,jc:0,rec:0.5,nut:1,bw:1};
  s.tip={goe:{done:cfg.planet.o2>0.3,y:null},eux:{on:false,e:0,D:0,y:null,n:0,armed:false},col:{on:false,R:0,armed:false,Smax:1,y:null,n:0},soil:{gf:0,peak:0,state:'none',y:null,n:0},cold:{on:s.clim.ice>0.85,S:0,T:0,melt:0,y:null,n:0,w:0},hot:{on:s.evap,S:0,T:0,y:null,n:0,w:0}};s.Tbase=s.clim.Ts;tempTick(s);
- s.wNorm=1;s.wNorm=degas(s)/Math.max(1e-9,weathF(s,s.atm.CO2)); // 시작 상태를 탄소 순환의 정상 상태로 봅니다(이 행성의 풍화되기 쉬운 정도가 정해집니다)
+ s.wNorm=0.0433; // Weathering constant: the value at which silicate weathering balances the CO₂ from volcanoes on today's Earth (15°C, 280 ppm CO₂, 29% land, soils and roots). Rocks are assumed to behave alike everywhere, so every planet uses the same value. The long-term temperature is therefore set by volcanism, starlight and land area, not by the CO₂ chosen at the start (Walker et al. 1981; Kadoya & Tajika 2014)
  // 첫 생명
  const g0=normShare(new Float32Array(cfg.genome));
  const root=newSpecies(s,null,g0);
@@ -582,7 +582,7 @@ function updateClimate(s){
    C.q[c]=q;}
   s._q=1;s._qk=p.tilt+'|'+p.ecc+'|'+lock;
  }
- const Ts=s.clim.Ts,gT=gc.T,bd=s._bd;let minOT=1e9;
+ const Ts=s.clim.Ts,gT=gc.T,bd=s._bd;let minOT=1e9,wL=0,aL=0;
  if(!C.open){C.open=new Float32Array(N);C.hmax=new Float32Array(N).fill(1.48);}
  /* Wildfire: nothing burns when oxygen is below 16% of the air, and fire increases steeply between 19 and 22% (Belcher et al. 2010). Where rain is too scarce there is no fuel and always-wet forest does not burn, so places with a dry season burn most often. Without fire, today's closed forests would double in area (Bond et al. 2005) */
  const fireO=clamp((s.atm.O2/Math.max(0.05,P)-0.16)/0.05,0,1.2);
@@ -595,11 +595,12 @@ function updateClimate(s){
   if(!oc&&!s.evap){const Tj=T+0.5*gc.rl[b0];if(Tj<274)T-=PH.iceSheet(C.dist[c]===255?10:C.dist[c]*170,s.pb.g,P,C.lat[c])*clamp((274-Tj)/4,0,1)*Math.min(1,s.oceanFrac/0.1);} // 여름에도 녹지 않는 추운 뭍에는 두꺼운 얼음 고원이 쌓여 표면이 더 차가워집니다
   C.T[c]=T;
   C.rng[c]=((oc?gc.ro[b0]:gc.rl[b0]+gc.dday)*(1-0.6*(fx.mild||0)))*(s.tideRng||1); // 한 해의 최고–최저 차이(땅은 일교차 포함)
-  if(!oc){const pr=s.evap?0:PH.precip(C.lat[c],s.dayH||p.rot,Ts,T,C.dist[c]===255?40:C.dist[c],s.oceanFrac,lock,C.q[c]/4);const ai=pr/PH.pet(T);C.arid[c]=clamp(1-ai/0.65,0,1);C.hmax[c]=1.48+1.5*Math.log10(clamp(ai/0.65,0.05,1));C.open[c]=Math.min(0.9,0.05+0.1*fireO*clamp((ai-0.05)/0.25,0,1)*clamp(2-ai,0,1));C.npp[c]=clamp(PH.npp(T+0.15*C.rng[c],pr)/900,0.02,1.8);} // 건조 지수(강수/증발산 < 0.65: UNEP), 순생산(마이애미 모형)
+  if(!oc){const pr=s.evap?0:PH.precip(C.lat[c],s.dayH||p.rot,Ts,T,C.dist[c]===255?40:C.dist[c],s.oceanFrac,lock,C.q[c]/4);const ai=pr/PH.pet(T);C.arid[c]=clamp(1-ai/0.65,0,1);C.hmax[c]=1.48+1.5*Math.log10(clamp(ai/0.65,0.05,1));C.open[c]=Math.min(0.9,0.05+0.1*fireO*clamp((ai-0.05)/0.25,0,1)*clamp(2-ai,0,1));C.npp[c]=clamp(PH.npp(T+0.15*C.rng[c],pr)/900,0.02,1.8);aL+=C.area[c];wL+=C.area[c]*(1-C.arid[c]);} // 건조 지수(강수/증발산 < 0.65: UNEP), 순생산(마이애미 모형)
   C.ice[c]=(C.ocean[c]&&T<271)?1:0;
   if(C.ocean[c]&&T<minOT)minOT=T;
   const x=S*C.q[c]*trans;C.light[c]=x/(0.35+x)*1.35;
  }
+ s.wetL=aL>0?wL/aL:1; // share of land that gets rain
  const deepBase=s.evap?0:Math.max(273,Math.min(Math.max(273,Ts),Math.max(271.3,minOT<1e8?minOT:Ts)+2)); // 깊은 바다는 극지방에서 가라앉은 찬물
  for(let c=0;c<N;c++)C.Tdeep[c]=deepBase+48*Math.min(1.6,C.chem[c])*s.live.volc/1.2;
  const uvTop=S*(E.uvRel(star.T)+(st.flare+s.flareNow)*0.9);
@@ -738,7 +739,7 @@ const pace=(s,k)=>{const e=s.en;if(!e)return 1;const x=(k===2?(s.gl&&s.gl.an||0)
  It is assumed that NST innovations must build up in turn, such as cells sticking together, signaling, and switching genes on and off at the right time. Eaters (0) and photosynthesizers (1) are counted separately */
 /* Animals need more innovations after the body plan (NST). Leaving the water's edge takes air-breathing organs, skin that does not dry out and legs that carry weight (NSL); warm blood takes hair or feathers, a four-chambered heart and heat-saving passages in the nose (NSW).
  On Earth animals took about 100–300 million years to come ashore and about 300–500 million years to become warm-blooded */
-const plR=(s,p)=>p.wP>0.5&&p.multi>0.42&&!!s.cx&&s.cx[1]>=NSP; // 육상 식물의 설계도를 갖춘 식물인가
+const plR=(s,p)=>p.wP>0.5&&p.multi>0.42&&!!s.cx&&s.cx[1]>=NSP; // does this plant have the body plan of a land plant?
 const landN=V=>NSL+(V.skeleton_i===3?1:0); // Arthropods already had a hard outer shell and legs, so they came ashore first; vertebrates needed about 60 million more years for fins to turn into legs
 const hadA=p=>p.V.thermo_i>0?NSW:p.V.habitat>HIN&&p.V.motility>0.2?landN(p.V):NST,NEED=[NSW,NSD];
 function complexity(s,g,p,r,tk,oc){const k=p.wP>0.5?1:0,x=s.cx||(s.cx=[0,0,-1,-1]);if(k&&x[1]>=NSP&&(oc||p.multi<=0.42))return;const wt=winT(s,tk);if(x[k]<NEED[k]&&x[2+k]!==wt){x[2+k]=wt;if(r()<CXS*Math.max(1,tk)*s.cfg.evo*pace(s,k)){x[k]++;
@@ -911,7 +912,7 @@ E.step=function(s){
   if(!s.evap&&(ch4Mv(s)>0.05||Math.abs((lo+hi)/2-Math.log(Math.max(1e-7,s.climC||c0)))>0.02)){const Tc=x=>E.globalClimate(climIn(s,Math.exp(x),1)).Ts,x1=(lo+hi)/2,T1=Tc(x1);
    if(Math.abs(T1-s.clim.TsBase-LAM*(x1-Math.log(Math.max(1e-7,s.climC||c0))))>1){lo=lo0;hi=hi0;if(g(x1,T1)>0)hi=x1;else lo=x1;
     for(let i=0;i<9;i++){const m=(lo+hi)/2;if(g(m,Tc(m))>0)hi=m;else lo=m;}}}
-  at.CO2=Math.max(1e-7,Math.exp((lo+hi)/2));s.b.F=F;s.b.W=weathF(s,at.CO2);}
+  at.CO2=Math.max(1e-7,Math.min(Math.exp((lo+hi)/2),s.evap?1e9:dryIce(s.ebmT)));s.b.F=F;s.b.W=weathF(s,at.CO2);}
  /* CO₂ emitted by civilizations: about half of what stays in the air dissolves in the ocean within centuries, and a third disappears over about 7,000 years as seafloor limestone dissolves. Silicate weathering takes up the rest over hundreds of thousands of years (Archer et al. 2009; Joos et al. 2013) */
  if(s.fos){const y=s.cfg.tick,f=s.fos,a=f[0]*(1-Math.exp(-y/300)),b=f[1]*(1-Math.exp(-y/7000));f[0]-=a;f[1]-=b;at.CO2=Math.max(1e-7,at.CO2-Math.min(a+b,at.CO2*0.5));if(f[0]+f[1]<1e-7)s.fos=null;}
  // Thermal inertia of the ocean: when CO₂ jumps, about 60% of the warming appears at once and the rest over centuries as the deep ocean warms (Geoffroy et al. 2013)
@@ -992,9 +993,16 @@ const LAM=4.7; // Temperature change when CO₂ grows by a factor of e (about 3.
 const TCP=[600,197,113,61,37],TCA=[0.35,0.25,0.2,0.14,0.1]; // periods (Myr) and strengths
 function tecto(s){const p=s.tecP;if(!p)return 0;const f=x=>{let v=0;for(let i=0;i<5;i++)v+=TCA[i]*Math.sin(2*Math.PI*(x/TCP[i]+(i<2?p[i]:7.13*p[0]*i+3.71*p[1]+0.618*i)));return v;},y=s.years/1e6;const e=Math.exp(-y/300);return (f(y)-f(0)*e-0.2*(1-e))*Math.min(1,s.live.volc);}
 E.tecto=tecto;
-function weathF(s,c,T0){const T=T0!=null?T0:s.clim.TsBase+LAM*Math.log(c/Math.max(1e-7,s.climC||c));return s.wNorm*(1+1.5*(s.humMean||0)*(0.2+0.8*(s.rootF||0)))/* Deep-rooted plants and soil roughly double weathering (a forest in Iceland measured about four times: Moulton et al. 2000; once the soil is thick, less water reaches the rock, so the global effect is smaller). Thin covers such as moss do a fifth of that */*Math.pow(Math.max(c,1e-7)/4e-4,0.4)*Math.exp(clamp((T-288)/22,-12,12))/* Fitted to the record of the last 100 million years, 15–31°C of warming is needed to double weathering (Krissansen-Totton & Catling 2017) */*(s.tecW||1)*(0.35+(1-0.35)*(1-s.oceanFrac)/0.29)/* When land is scarce, basalt on the sea floor takes over more of the weathering (Krissansen-Totton et al. 2018) */*(s.evap?0.003:1);}
+/* When the yearly mean of the coldest latitude band falls below the frost point of CO₂, CO₂ piles up as dry ice and the air cannot hold more. This sets the air pressure of Mars (Leighton & Murray 1966), and it is why planets far from their star cannot escape a snowball (Turbet et al. 2017) */
+const dryIce=T=>{let t=1e9;for(const x of T)if(x<t)t=x;return 1.2264e7*Math.exp(-3167.8/t);};
+function weathF(s,c,T0){const T=T0!=null?T0:s.clim.TsBase+LAM*Math.log(c/Math.max(1e-7,s.climC||c));return s.wNorm*(1+1.5*(s.humMean||0)*(0.2+0.8*(s.rootF||0)))/* Deep-rooted plants and soil roughly double weathering (a forest in Iceland measured about four times: Moulton et al. 2000; once the soil is thick, less water reaches the rock, so the global effect is smaller). Thin covers such as moss do a fifth of that */*Math.pow(Math.max(c,1e-7)/4e-4,0.4)*Math.exp(clamp((T-288)/22,-12,12))/* Fitted to the record of the last 100 million years, 15–31°C of warming is needed to double weathering (Krissansen-Totton & Catling 2017) */*(s.tecW||1)*(0.35+(1-0.35)*(1-s.oceanFrac)/0.29*(s.wetL==null?1:s.wetL/0.79))/* When land is scarce, basalt on the sea floor takes over more of the weathering (Krissansen-Totton et al. 2018). Weathering on land follows the water that runs off, so land without rain is left out (Graham & Pierrehumbert 2020) */*(s.evap?0:1)/* Without water there is no weathering. This is why CO₂ builds up on a planet that has lost its oceans, making it like Venus */;}
 // 대기에 1 bar를 더하려면 바다가 녹여 갖는 몫까지 채워야 합니다(탄산염 완충)
 const carbBuf=(s,c)=>1+(s.evap?0:60*Math.min(1,s.oceanFrac/0.7)*Math.pow(Math.max(c,1e-6)/2.8e-4,-0.5));
+/* The temperature the carbon cycle settles at: finds where the CO₂ from volcanoes equals the CO₂ removed by weathering (without soils and roots, and with land as easy to weather as its long-term mean). cyc marks a planet that freezes over and thaws again and again */
+E.settle=function(s){if(s.evap||!(s.oceanFrac>0.02))return null;const F=degas(s)/0.8,T0=s.clim.Ts<255?s.ebmT:null;let lo=Math.log(1e-6),hi=Math.log(20),a=null,b=null;
+ for(let i=0;i<14;i++){const m=(lo+hi)/2,c=Math.exp(m),g=E.globalClimate(Object.assign(climIn(s,c,1),{T:T0}));if(weathF(s,c,g.Ts)>F||c>dryIce(g.T)){hi=m;b=g;}else{lo=m;a=g;}}
+ const g=b||a;return {T:g.Ts,CO2:Math.exp(hi),ice:g.ice,cyc:!!(a&&b&&a.ice>0.85&&b.ice<=0.85)};};
+E.volcFor=s=>s.evap||!(s.oceanFrac>0.02)?null:0.8*s.live.volc*weathF(s,s.atm.CO2)/Math.max(1e-9,degas(s)); // how strong volcanism must be for the present temperature and CO₂ to last
 E.co2Land=co2Land;E.co2Sea=co2Sea;E.budget={degas,weath:s=>weathF(s,s.atm.CO2)};
 
 /* ---------- 사건 ---------- */

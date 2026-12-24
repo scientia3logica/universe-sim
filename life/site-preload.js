@@ -219,6 +219,8 @@
     if (d.pl.T != null) {
       var fit = null; try { fit = fitCO2(E, saved, d.pl.T); } catch (e) {}
       if (fit) { pl.co2 = fit.co2; pl.ch4 = fit.ch4; d.fit = fit; }
+      // 그 기온이 오래 이어지려면 화산이 얼마나 세야 하는지 거꾸로 셈해 넣는다(탄소 순환: 화산의 CO₂ = 풍화)
+      try { var v0 = E.volcFor(E.init({ star: saved.star, planet: pl, sim: { tick: 1e6, seeds: 0, start: 'auto', cap: 500, evo: 1, spec: 0.12, seed: 1 }, genome: E.fromDNA(saved.dna) })); if (v0 > 0) pl.volc = clamp(+v0.toPrecision(2), 0.05, 3); } catch (e) {}
     }
     saved.sim.ch = ''; // 도전 과제는 항성·행성을 고정하므로 자유 실험 모드로
     // 첫 생명: 지적 생명이 사는 행성이면 그 종족(형질을 옮긴 유전체), 미생물만 사는 행성이면 그 행성에 맞춘 원시 미생물

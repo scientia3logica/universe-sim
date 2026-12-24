@@ -79,7 +79,7 @@ const SIM_P=[
 const STAR_PRE=[['태양형 G2V',{mass:1,age0:0.6,metal:0}],['주황 왜성 K',{mass:0.75,age0:1,metal:0}],['적색 왜성 M',{mass:0.15,age0:1,metal:0}],['초저온 왜성(트라피스트-1형)',{mass:0.09,age0:2,metal:0.04}],['황백색 F형',{mass:1.3,age0:0.5,metal:0}],['백색 A형',{mass:2,age0:0.1,metal:0}],['청백색 B형',{mass:4,age0:0.02,metal:0}]];
 const PLANET_PRE=[
  ['원시 지구형',{S:0.7535,ecc:0.017,mass:1,tilt:23.4,rot:12.1,lock:0,ocean:95,grow:24,salinity:35,ph:7,pres:1,co2:12,ch4:0.12,o2:0,mag:1,volc:1.5,cloud:0.6,moon:3.8,iron:50,phos:2}],
- ['현재 지구형',{S:1,ecc:0.017,mass:1,tilt:23.4,rot:24,lock:0,ocean:71,salinity:35,ph:8.1,pres:1,co2:0.042,ch4:0.00018,o2:21,mag:1,volc:1,cloud:0.6,moon:1,iron:0.0005,phos:2}],
+ ['현재 지구형',{S:1,age:4.57,ecc:0.017,mass:1,tilt:23.4,rot:24,lock:0,ocean:71,salinity:35,ph:8.1,pres:1,co2:0.042,ch4:0.00018,o2:21,mag:1,volc:1,cloud:0.6,moon:1,iron:0.0005,phos:2}],
  ['조석 고정 바다 행성',{S:0.9,ecc:0.01,mass:1.1,tilt:0,rot:200,lock:1,ocean:90,salinity:30,ph:7,pres:1.5,co2:1,ch4:0.03,o2:0,mag:0.6,volc:1.3,cloud:0.5,moon:0,iron:30,phos:1.5}],
  ['슈퍼지구',{S:0.85,ecc:0.05,mass:5,tilt:15,rot:30,lock:0,ocean:60,salinity:40,ph:7.2,pres:4,co2:0.3,ch4:0.03,o2:0,mag:2,volc:2,cloud:0.55,moon:0.5,iron:60,phos:2.5}],
  ['사막 행성',{S:1.05,ecc:0.08,mass:0.8,tilt:25,rot:28,lock:0,ocean:12,salinity:120,ph:7.5,pres:0.7,co2:1,ch4:0.01,o2:0,mag:0.8,volc:1,cloud:0.3,moon:0.3,iron:5,phos:3}],
@@ -117,7 +117,7 @@ const LSK='evo-life-sim-v2',TOURK='evo-life-tour-seen';
 let cfg=defaultCfg();
 function defaultCfg(){const c={star:Object.assign({flare:E.flareAuto(1)},STAR_PRE[0][1]),planet:{},sim:{civ:0,tick:1e6,seeds:12,start:'auto',cap:2200,impact:1,events:1,inter:1,power:1,autoSeed:1,ch:'',evo:1,spec:0.12,seed:Math.floor(Math.random()*1e6)},genome:genomeFromPreset(GENOME_PRE[0][1])};applyPlanetPreset(c,PLANET_PRE[0][1]);return c;}
 function starL(c){return E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0).L;}
-function applyPlanetPreset(c,v){const o=Object.assign({grow:0},v);delete o.S;Object.assign(c.planet,o);{const t=['co2','ch4','o2'].reduce((a,k)=>a+(+c.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])c.planet[k]*=100/t;}c.planet.a=clamp(E.presetDist(E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0),v,c.star),0.01,30);}
+function applyPlanetPreset(c,v){const o=Object.assign({grow:0},v);delete o.S;delete o.age;Object.assign(c.planet,o);{const b=E.starBase(c.star.mass,c.star.metal),d=STAR_PRE.find(z=>z[1].mass===c.star.mass);if(v.age){if(v.age<0.9*b.tau)c.star.age0=v.age;}else if(d&&c.star.age0===4.57)c.star.age0=d[1].age0;}/* 지금의 지구는 별이 태어난 지 45.7억 년 된 행성입니다. 젊은 별 곁의 행성은 속이 뜨거워 화산이 CO₂를 두 배 넘게 내놓습니다 */{const t=['co2','ch4','o2'].reduce((a,k)=>a+(+c.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])c.planet[k]*=100/t;}c.planet.a=clamp(E.presetDist(E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0),v,c.star),0.01,30);}
 cfg.ext={star:0,planet:0,gene:0};
 try{const raw=localStorage.getItem(LSK);if(raw){const o=JSON.parse(raw);const g=E.fromDNA(o.dna);if(g&&o.star&&o.planet&&o.sim){const q=o.planet;if(q.grow==null){q.grow=0;if(q.ocean===82&&q.co2===6&&q.rot===16&&q.iron===50&&q.volc===1.5&&!o.sim.ch){q.ocean=95;q.grow=24;q.co2=12;q.rot=12.1;q.cloud=0.6;q.moon=3.8;}}/* 대륙이 자라지 않던 옛 기본 설정을 그대로 쓰던 사람은 새 기본 설정으로 옮깁니다 */cfg={star:Object.assign(cfg.star,o.star),planet:Object.assign(cfg.planet,o.planet),sim:Object.assign(cfg.sim,o.sim,{tick:Math.min(3e6,+o.sim.tick||1e6)}),ext:Object.assign({star:0,planet:0,gene:0},o.ext||{}),genome:g};}}}catch(e){}
 E.setGeneExt(cfg.ext.gene);
@@ -406,7 +406,9 @@ function drawPlanetStats(s){
  let n='';
  if(s.evap)n+='<b style="color:var(--bad)">너무 뜨거워 바다가 끓어 증발합니다(폭주 온실).</b> ';
  else if(c.Ts<250&&cfg.planet.ocean>0)n+='표면 바다가 대부분 얼어 있습니다. 생명은 얼음 아래 열수구에서 버틸 수 있습니다. ';
- n+='시작 후에는 화산의 CO₂ 방출과 암석 풍화가 균형을 이루며 기후를 조절합니다.';$('climNote').innerHTML=n;
+ const z=E.settle(s);n+='시작 후에는 화산의 CO₂ 방출과 암석 풍화가 균형을 이루며 기후를 조절합니다.';
+ if(z)n+=z.ice>0.85?' 이 설정은 너무 추워서 행성이 얼어붙은 채로 지내기 쉽습니다.':z.cyc?' 이 설정은 행성이 얼어붙었다 녹기를 되풀이하기 쉽습니다. 화산 활동을 키우거나 별에 가까이 두면 따뜻해집니다.':` 이 설정이면 기온이 약 ${fx(z.T-273.15,0)}°C로 맞춰집니다. 화산이 셀수록, 뭍이 좁을수록 더워지고, 식물이 뭍을 덮으면 몇 도 내려갑니다.`;
+ $('climNote').innerHTML=n;
 }
 function startGlobePrev(s){
  const cv=$('cvGlobe');if(!cv)return;cancelAnimationFrame(prevRAF);const gl=glr();let td=null;
