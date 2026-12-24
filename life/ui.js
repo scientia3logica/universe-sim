@@ -454,7 +454,7 @@ function verdict(){
  else if(ok&&(esc2||d.viable>0.08)){cls='ok';title='살아남을 수 있습니다';}else if(d.via>0.25&&d.net>-0.01){cls='warn';title='아슬아슬합니다';}else{cls='bad';title='금방 멸종할 가능성이 큽니다';}
  const ps=parts.length?'주요 부담: '+parts.map(([k])=>E.SNAMES[k]+(k==='temp'?` (최적 ${fmtGene(GI.topt,d.ph.V.topt)}, 그곳 ${fx(d.s.cell.T[d.best]-273.15,0)}°C)`:'')).join(', '):'환경 스트레스 없음';
  const tips=[];const V=d.ph.V,ph=d.ph;
- if(d.net<0.01&&ph.wP>0.25){const tb=E.pigTables(d.s.star.T);const oc=d.s.cell.ocean[d.best];let bq=0,bv=0;for(let q=0;q<256;q++){const v=oc?tb.aq[q*E.ZL+ph.zi]:tb.land[q];if(v>bv){bv=v;bq=q;}}const cur=oc?tb.aq[ph.pig*E.ZL+ph.zi]:tb.land[ph.pig];if(bv>cur*1.3)tips.push(`이 별빛과 수심에는 색소 파장 약 ${Math.round(380+bq/255*720)} nm가 유리합니다(효율 ${Math.round(cur*100)}% → ${Math.round(bv*100)}%).`);if(oc&&V.depth>0.3)tips.push('얕은 곳으로 올라오면 빛을 더 받습니다.');}
+ if(d.net<0.01&&ph.wP>0.25){const tb=E.pigTables(d.s.star.T),oc=d.s.cell.ocean[d.best],ox=V.oxygenic_i,bp=E.bestPig(d.s.star.T,ox,oc?ph.zi:null),bv=bp.v,cur=(oc?tb.aq[ph.pig*E.ZL+ph.zi]:tb.land[ph.pig])*E.pigU(V.pigment,ox);if(bv>cur*1.3)tips.push(`이 별빛과 수심에는 색소 파장 약 ${Math.round(bp.l)} nm가 유리합니다(효율 ${Math.round(cur*100)}% → ${Math.round(bv*100)}%).`);if(oc&&V.depth>0.3)tips.push('얕은 곳으로 올라오면 빛을 더 받습니다.');}
  if(d.parts.temp>0.3)tips.push(`그곳 온도(${fx(d.s.cell.T[d.best]-273.15,0)}°C)에 맞게 최적 온도나 내성 폭을 조정해 보세요.`);
  if(d.net<0.01&&ph.wC>0.3&&V.depth<0.5)tips.push('화학합성은 깊은 열수구 근처(수심 선호 ↑)에서 잘 됩니다.');
  if(d.parts.o2need>0.2)tips.push('큰 몸은 호기성 호흡과 대기 산소가 필요합니다. 산소가 없는 행성이라면 작게 시작하세요.');
@@ -464,7 +464,7 @@ function verdict(){
  if(d.net<0.01&&!tips.length&&!esc2)tips.push(`얻는 에너지가 유지비(${fx(ph.cost*100,1)}%/단계)를 못 따라갑니다. 비싼 형질을 낮추거나 영양 방식 비율을 바꿔 보세요.`);
  el.innerHTML=`<div class="verdict ${cls}"><b>${title}</b>가장 좋은 곳: ${esc(d.place)} · 살 수 있는 면적 ${Math.round(d.viable*100)}% · 에너지 수지 ${d.net>0?'흑자':'적자'} (${d.net>=0?'+':''}${fx(d.net*100,1)}%/단계)<br><span class="mut">${esc(ps)}</span>${tips.length?'<br>'+tips.map(t=>'· '+esc(t)).join('<br>'):''}${esc2?'<br>🌱 '+esc(esc2.note):''}</div>`;
 }
-function drawSumPrev(s){const cv=$('cvSum');if(!cv)return;const {ctx,W,H}=fit(cv);const tex=document.createElement('canvas');D.texture(s,'terrain',tex);ctx.imageSmoothingEnabled=true;ctx.drawImage(tex,0,0,W,H);
+function drawSumPrev(s){const cv=$('cvSum');if(!cv)return;const {ctx,W,H}=fit(cv);const gl=glr();let tex=null;if(gl&&W>20){if(glOwner!==s){gl.update(s,D.fields(s),{size:1024});glOwner=s;}tex=gl.shot(cv.width,cv.height,D.air(s),{lock:s.p.lock>0.5});}if(!tex){tex=document.createElement('canvas');D.texture(s,'terrain',tex);}ctx.imageSmoothingEnabled=true;ctx.drawImage(tex,0,0,W,H);
  const c=diag.best;const x=((c%s.W)+0.5)/s.W*W,y=(Math.floor(c/s.W)+0.5)/s.H*H;ctx.strokeStyle='#4fe3b0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.stroke();ctx.fillStyle='#4fe3b0';ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill();
  const b=s.starB;$('stSum').innerHTML=stHTML([['항성',E.specType(b.T)+' · '+fx(s.star.L,3)+' L☉'],['남은 수명',fmtGyr(Math.max(0,b.tau-cfg.star.age0))],['표면 기온',climateTxt(s)],['기압',fx(s.P,2)+' bar'],['첫 생명',E.describe(E.decode(cfg.genome))],['시작점',diag.place]]);}
 function copyText(t,btn){const done=m=>{if(btn){const o=btn.textContent;btn.textContent=m;setTimeout(()=>btn.textContent=o,1400);}};
@@ -1283,21 +1283,21 @@ function roadmap(){const A=S.agents,n=Math.max(1,A.length),th=Math.max(3,n*0.01)
   const sz=clamp((Math.log10(Math.max(1e-7,V.size))+6)/6,0,1);mx.multi=Math.max(mx.multi,p.euk?Math.min(1,p.multi/0.5)*(V.size>1e-4?1:0.9):Math.min(0.3,p.multi));mx.pred=Math.max(mx.pred,p.pred/0.4);
   mx.land=Math.max(mx.land,V.habitat/E.LAND*(S.cell.ocean[a.c]?0.95:1));mx.big=Math.max(mx.big,sz);mx.endo=Math.max(mx.endo,p.thermo/0.6);
   const sm=Math.min(1,p.neural/0.85)*Math.min(1,(Math.log10(Math.max(1e-7,V.size))+6)/4);mx.smart=Math.max(mx.smart,sm);mx.civ=Math.max(mx.civ,Math.min(sm,V.social/E.CIV_REQ.social));}
- const cx=S.cx||[0,0],body=clamp(cx[0]/X.body,0,1),weed=clamp(cx[1]/X.weed,0,1),plant=clamp(cx[1]/X.body,0,1),pc=v=>Math.round(v*100)+'%';
+ const cx=S.cx||[0,0],body=clamp(cx[0]/X.body,0,1),weed=clamp(cx[1]/X.weed,0,1),plant=clamp(cx[1]/X.plant,0,1),legs=clamp(cx[0]/X.land,0,1),warm=clamp(cx[0]/X.warm,0,1),pc=v=>Math.round(v*100)+'%';
  const O2=S.atm.O2,lowO2=O2<0.03,uv=S.rad.uv;const o2w=lowO2?` 지금 산소가 ${fmtP(O2)}로 부족합니다 — 큰 몸은 약 30 mbar 이상에서 잘 삽니다.`:'';
  return [
   ['oxy','산소 광합성',(S.oxp||0)>=X.body?Math.max(0.95,mx.oxy):0.95*clamp((S.oxp||0)/X.body,0,1),`물을 쪼개는 광합성에는 서로 다른 두 광계와 망간 촉매가 모두 필요합니다. 광합성 세균에서 드문 혁신이 차례로 쌓여야 하고(지금 ${pc(clamp((S.oxp||0)/X.body,0,1))}), 다 쌓이는 데 약 10억 년이 걸립니다. 유전체에서 "산소 발생형"을 고르면 처음부터 갖고 시작합니다.`,'지구에서는 약 27억~30억 년 전 남세균이 시작했습니다.'],
   ['tip_goe','대산화 사건',S.tip.goe.done?1:clamp((Math.log10(Math.max(1e-7,O2))+7)/(Math.log10(0.001)+7),0,1),`산소가 1 mbar를 넘으면 일어납니다(지금 ${fmtP(O2)}). 화산 기체가 산소를 먹으므로 화산이 강하면 늦어집니다.`,'산소가 쌓이고 오존층이 생겨 이후 모든 복잡한 생명의 토대가 됩니다.'],
   ['euk','진핵세포',euk?Math.min(1,0.9+0.1*euk/th):0.9*clamp((S.eup||0)/X.euk,0,1),`핵을 가진 세포는 세균끼리의 드문 공생으로 생깁니다. 드문 단계 ${X.euk}개가 차례로 이루어져야 합니다(지금 ${Math.min(X.euk,S.eup||0)}개). 종 정보의 조작 탭에서 세포 구조를 "진핵"으로 바꿔 줄 수도 있습니다.`+(O2<0.0015?' 산소가 1.5 mbar를 넘으면 열 배 넘게 빨라집니다.':''),'지구에서는 약 18억~22억 년 전.'],
   ['plastid','조류 (엽록체)',alga?1:euk?0.5:0,'세포를 통째로 삼켜 먹는 진핵세포가 뭍가에서 남세균을 삼킨 뒤 소화하지 않고 살려 두어야 합니다. 우연에 달린 사건입니다.','조류와 육상 식물이 모두 이 공생에서 갈라져 나왔습니다. 지구에서는 약 16억~21억 년 전.'],
-  ['sex','유성생식',Math.min(1,sex/n/0.01),'번식 방식에 "유성"이 있는 생물이 퍼져야 합니다. 환경이 자주 바뀌거나 병원체가 많을수록 유리합니다.','유전자 조합을 섞어 진화 속도를 높입니다.'],
+  ['sex','유성생식',Math.min(1,sex/n/0.01),'번식 방식에 "유성"이 있는 생물이 퍼져야 합니다. 핵을 가진 세포와 거의 함께 나타나고, 환경이 자주 바뀌거나 병원체가 많을수록 유리합니다.','유전자 조합을 섞어 진화 속도를 높입니다. 지금 사는 모든 진핵생물의 공통 조상도 이미 유성생식을 했습니다.'],
   ['multi','다세포 생물',body>=1||weed>=1?Math.max(0.9,mx.multi):0.9*Math.max(body,weed),`진핵세포가 여럿 모인 덩어리는 쉽게 생기지만, 세포마다 다른 일을 맡기려면 붙고 신호하고 유전자를 켜고 끄는 혁신이 차례로 쌓여야 합니다(바닷말 ${pc(weed)}, 동물 ${pc(body)}).`+o2w,'지구에서는 여러 세포로 된 조류가 약 10억~16억 년 전, 동물이 약 6억 년 전에 나왔습니다.'],
   ['pred','포식자',mx.pred,'섭취 비중과 공격성이 높은 생물이 생겨야 합니다. 먹잇감이 충분히 많아야 포식이 이득입니다.','포식은 갑옷·속도·감각의 군비 경쟁을 불러옵니다(캄브리아기 대폭발).'],
   ['land','육지 진출 (미생물)',mx.land,'서식지 유전자가 육지 쪽(0.42 이상)이고 건조·자외선을 견뎌야 합니다.'+(uv>0.6?` 지금 자외선이 강합니다(오존층 부족) — 산소가 더 쌓여야 합니다.`:''),'지구에서는 약 32억 년 전 미생물이 이미 뭍에 살았습니다.'],
   ['lplant','육상 식물',lp?Math.min(1,0.9+0.1*lp/th):0.9*plant,`바닷말 다음 단계입니다. 물을 지키는 겉껍질, 마르지 않는 홀씨, 물을 나르는 관을 만드는 유전자가 갖춰져야 합니다(지금 ${pc(plant)}).`,'지구에서는 약 4억 7천만 년 전. 풍화를 빠르게 하고 산소를 지금 수준으로 올렸습니다.'],
-  ['lanim','뭍의 동물',la?Math.min(1,0.9+0.1*la/5):0.6*body+(lp?0.25:0),`몸의 설계도를 갖춘 동물(지금 ${pc(body)})이 해안을 거쳐 올라옵니다. 뭍에 먹을 식물이 있어야 자리 잡습니다.`,'지구에서는 약 4억 2천만 년 전 노래기 같은 절지동물이 먼저 자리 잡았습니다.'],
+  ['lanim','뭍의 동물',la?Math.min(1,0.9+0.1*la/5):0.65*legs+(lp?0.25:0),`몸의 설계도 다음 단계입니다. 공기로 숨 쉬는 기관, 마르지 않는 살갗, 몸무게를 받치는 다리가 갖춰져야 물가를 떠납니다(지금 ${pc(legs)}). 뭍에 먹을 식물이 있어야 자리 잡습니다.`,'지구에서는 약 4억 2천만 년 전 노래기 같은 절지동물이 먼저 자리 잡았습니다.'],
   ['big','몸길이 1 m',mx.big,'몸 크기 유전자가 커지고 다세포·골격이 받쳐 줘야 합니다.'+o2w,'큰 몸은 산소를 몸속 깊이 보내야 해서 산소 농도에 크게 좌우됩니다.'],
-  ['endo','항온 동물',mx.endo,'체온 조절 유전자가 높고, 몸이 뭍에서는 약 4 cm, 물속에서는 약 1 m를 넘어야 열을 지킬 수 있습니다. 에너지가 몇 배로 들어 먹이가 풍부해야 유리합니다.','추운 곳과 밤에도 활동할 수 있게 됩니다.'],
+  ['endo','항온 동물',warm<1?0.85*warm:Math.max(0.85,mx.endo),`털이나 깃털, 네 칸 심장, 콧속의 열 교환 구조가 갖춰져야 합니다(지금 ${pc(warm)}). 몸이 뭍에서는 약 4 cm, 물속에서는 약 1 m를 넘어야 열을 지킬 수 있습니다. 에너지가 몇 배로 들지만, 추울수록 사냥과 도망에서 앞서 유리해집니다.`,'추운 곳과 밤에도 활동할 수 있게 됩니다. 지구에서는 약 2억 3천만 년 전에 나왔습니다.'],
   ['smart','지적 생명체',mx.smart,'신경 복잡도가 0.85 이상인 개체군이 3개 이상 있어야 합니다. 뉴런의 수는 몸 크기를 따르므로 몸이 약 36 cm는 되어야 합니다. 신경은 유지비가 커서 먹이를 잘 찾아야 이득입니다.','뇌는 몸무게의 2%로 에너지의 20%를 씁니다.'],
   ['civ','문명',S.civ||S.civHist&&S.civHist.length?1:mx.civ,`지적 생명체가 사회성 ${E.CIV_REQ.social} 이상을 갖추면 문명이 생깁니다. 불을 쓰려면 육지에 살고 산소가 100 mbar 이상이어야 합니다.`,'협동과 언어가 지식을 쌓게 합니다.']];}
 // 이룬 때를 돌려줍니다(아직이면 null)
@@ -1568,7 +1568,9 @@ window.__GRPL={get S(){return S;},get running(){return running;},set running(v){
  get cfg(){return cfg;},get step(){return step;},get tourI(){return tourI;},startSim,goStep,afterSteps:afterSteps0,toast,openSheet,closeSheet,unlockSheet(){sheetLock=false;},renderHUD,renderPanel,buildSimUI,updPlay,setTab,STAR_P,PLANET_G,STEPS};
 if(window.__GRP_READY)window.__GRP_READY(window.__GRPL);
 /* 타임랩스(timelapse.js)가 쓰는 연결 고리 */
-window.EVO_UI={get S(){return S;},get running(){return running;},set running(v){running=!!v;updPlay();},get tourI(){return tourI;},
+/* 지금 행성의 평평한 지도 한 장(구름은 옅게). 그래픽 칩으로 그리지 않을 때는 null */
+function mapShot(w,h){const g=S&&glr();if(!g)return null;if(glOwner!==S||layer!=='terrain')g.update(S,D.fields(S),{size:1024});glOwner=S;const A=D.air(S);A.cover*=0.55;return g.shot(w,h,A,{lock:S.p.lock>0.5,cMap:0.2});}
+window.EVO_UI={mapShot,get S(){return S;},get running(){return running;},set running(v){running=!!v;updPlay();},get tourI(){return tourI;},
  openSheet,closeSheet,unlockSheet(){sheetLock=false;},renderPanel,renderHUD,toast,showEnding,paneEco,paneFb:(P,f)=>{if(window.EVO_FB)EVO_FB.pane(P,f);},paneTree,paneCiv,line,stack,MET,SHC,fmtP,fx,esc,
  withView(v,fn){const o=S,tm=treeMode,cc=E.civCandidate;S=v;treeMode='alive';if('cand' in v)E.civCandidate=()=>v.cand;try{return fn();}finally{S=o;treeMode=tm;E.civCandidate=cc;}}};
 /* 유전체 맞춤(tailor.js)이 쓰는 연결 고리 */

@@ -143,12 +143,20 @@ function make(cv,opt){opt=opt||{};let gl=null;try{gl=cv.getContext('webgl2',{alp
   for(const t of [surf,nor]){gl.bindTexture(gl.TEXTURE_2D,t.t);gl.generateMipmap(gl.TEXTURE_2D);}gl.bindFramebuffer(gl.FRAMEBUFFER,null);W0=W;H0=H;}
  function layer(src){if(lost)return;if(!layT)layT=tex(0);gl.bindTexture(gl.TEXTURE_2D,layT.t);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);layT.w=src.width;}
  /* 한 프레임. o={W,H(픽셀), globe, cx,cy,R, rot,tilt(도), lock, time, A(대기: DRAW.air), lay, bg, L} */
- function draw(o){if(lost||!surf)return false;const {W,H,A}=o;if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;gl.viewport(0,0,W,H);gl.disable(gl.BLEND);const T={surf,nor,nz:noise,tl:tile,d3:D[3]};T.lay=o.lay&&layT?layT:noise;const u=use(PV,T),f=(k,v)=>gl.uniform1f(u[k],v);
+ let last=null,shF=null,shT=null,shC=null,shB=null;
+ function draw(o){if(lost||!surf)return false;if(cv.width!==o.W)cv.width=o.W;if(cv.height!==o.H)cv.height=o.H;last=o;return paint(o);}
+ /* 화면에 올라간 그림은 다음 프레임이면 읽을 수 없으므로, 화면을 베껴 쓰는 쪽은 이것을 먼저 부른다 */
+ cv.redraw=()=>{if(last)draw(last);};
+ /* 평평한 세계 지도 한 장을 w×h 크기의 2D 캔버스로 돌려준다(타임랩스 기록, 시작 화면의 작은 지도) */
+ function shot(w,h,A,o){if(lost||!surf)return null;if(!shT||shT.w!==w||shT.h!==h){if(shT){gl.deleteTexture(shT.t);gl.deleteFramebuffer(shF);}shT=tex(w,h,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,null);shF=fbo(shT);shB=new Uint8Array(w*h*4);shC=document.createElement('canvas');shC.width=w;shC.height=h;}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,shF);paint(Object.assign({W:w,H:h,time:0},o,{A,globe:false,lay:false}));gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,shB);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  const x=shC.getContext('2d'),m=x.createImageData(w,h),r=w*4;for(let y=0;y<h;y++)m.data.set(shB.subarray((h-1-y)*r,(h-y)*r),y*r);x.putImageData(m,0,0);return shC;}
+ function paint(o){const {W,H,A}=o;gl.viewport(0,0,W,H);gl.disable(gl.BLEND);const T={surf,nor,nz:noise,tl:tile,d3:D[3]};T.lay=o.lay&&layT?layT:noise;const u=use(PV,T),f=(k,v)=>gl.uniform1f(u[k],v);
   gl.uniform2f(u.res,W,H);gl.uniform2f(u.ctr,o.cx||0,o.cy||0);gl.uniform2f(u.csz,W0,H0);f('R',o.R||1);f('rot',(o.rot||0)*Math.PI/180);f('tilt',(o.tilt||0)*Math.PI/180);f('time',o.time||0);f('globe',o.globe?1:0);f('lock',o.lock?1:0);f('useLay',o.lay?1:0);f('cover',o.lay?0:A.cover);f('seed',seed);f('aD',A.d);f('hz',A.hz);f('amb',A.amb);f('bg',o.bg===false?0:1);f('cMap',o.cMap==null?.34:o.cMap);f('city',A.city||0);
   let l=o.L||(o.globe?[-.52,.36,.78]:[-.45,.52,.72]);if(o.globe&&o.lock){/* 조석 고정: 별은 늘 경도 0, 위도 0 위에 있다 */const lo=-(o.rot||0)*Math.PI/180,p=(o.tilt||0)*Math.PI/180;l=[Math.sin(lo),-Math.sin(p)*Math.cos(lo),Math.cos(p)*Math.cos(lo)];}const n=Math.hypot(l[0],l[1],l[2]);gl.uniform3f(u.L,l[0]/n,l[1]/n,l[2]/n);gl.uniform3fv(u.aC,A.c);gl.uniform3fv(u.hC,A.hc);gl.uniform3fv(u.sC,A.sun);gl.uniform3fv(u.cC,A.cc);gl.drawArrays(gl.TRIANGLES,0,3);return true;}
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;if(opt.onlost)opt.onlost();});
  cv.addEventListener('webglcontextrestored',()=>{if(opt.onrestored)opt.onrestored();});
  try{init();ready(PG);ready(PS);ready(PV);}catch(e){console.error(e);return null;}
- return {gl,cv,soft,update,layer,draw,get lost(){return lost;}};}
+ return {gl,cv,soft,update,layer,draw,shot,get lost(){return lost;}};}
 window.EVO_GL={make};
 })();

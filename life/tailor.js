@@ -17,7 +17,7 @@ const PL={photo:1,chemo:0,hetero:0,oxygenic:1,pigment:670,cell:1,aerobic:2,o2tol
 const a=(...o)=>Object.assign({},...o);
 const KINDS=[
  {g:'micro',id:'cyano',e:'🟢',ko:'시아노박테리아',en:'Cyanobacteria',dk:'물을 쪼개 산소를 내놓는 광합성 세균',de:'Photosynthetic bacteria that split water and release oxygen',v:{photo:0.9,chemo:0.02,hetero:0.08,oxygenic:1,pigment:680,aerobic:1,o2tol:0.55,topt:303,ttol:18,depth:0.12,radres:0.45,nfix:0.5,hgt:0.4}},
- {g:'micro',id:'purple',e:'🟣',ko:'홍색세균',en:'Purple bacteria',dk:'황화수소를 쓰는 원시 광합성 세균',de:'Primitive photosynthesis using hydrogen sulfide',v:{photo:0.9,chemo:0.05,hetero:0.05,oxygenic:0,pigment:800,depth:0.03,ttol:25,topt:305}},
+ {g:'micro',id:'purple',e:'🟣',ko:'홍색세균',en:'Purple bacteria',dk:'황화수소를 쓰는 원시 광합성 세균',de:'Primitive photosynthesis using hydrogen sulfide',v:{photo:0.9,chemo:0.05,hetero:0.05,oxygenic:0,pigment:850,depth:0.03,ttol:25,topt:305}},
  {g:'micro',id:'vent',e:'🌋',ko:'열수구 화학합성 세균',en:'Vent chemosynthetic microbe',dk:'심해 열수구의 화학 에너지로 사는 세균',de:'Lives on chemical energy at deep-sea vents',v:{photo:0.05,chemo:0.8,hetero:0.15,pigment:850,topt:330,ttol:18,depth:0.8,o2tol:0.1,nfix:0.2,hgt:0.5}},
  {g:'micro',id:'extremo',e:'🔥',ko:'극한 고세균',en:'Extremophile archaea',dk:'뜨겁고 짜고 산성인 곳에서도 사는 미생물',de:'Thrives where it is hot, salty and acidic',v:{photo:0,chemo:0.9,hetero:0.1,topt:355,ttol:25,phopt:2.5,saltopt:150,radres:0.95,dormancy:0.6,depth:0.85,armor:0.4,repro:1|4,dryTol:0.8,hgt:0.4}},
  {g:'micro',id:'rot',e:'🍂',ko:'부패 세균',en:'Decomposer bacteria',dk:'죽은 생물과 유기물을 분해',de:'Breaks down dead matter',v:{photo:0,chemo:0.05,hetero:0.95,aggress:0.1,motility:0.2}},
@@ -67,7 +67,6 @@ const setSP=v=>{SP=v;try{if(v)localStorage.setItem(SPK,JSON.stringify(v));else l
 const needsEscort=g=>E.decode(g).hetero>=0.5;
 const dnaOf=g=>{try{return E.toDNA(g);}catch(e){return '';}};
 const isSP=cfg=>!!(SP&&cfg&&cfg.genome&&dnaOf(cfg.genome)===SP.dna);
-const pigFor=T=>clamp(3.67e6/(T||5772)+45,400,1050); // 별빛 광자 수가 가장 많은 파장 바로 위(지구 약 680 nm)
 const oDiag=E.diagnose,oInit=E.init,oStep=E.step;
 const okOf=d=>d.via>0.6&&d.net>0.045&&d.viable>0.08;
 function score(d){return Math.min(1,d.via)+4*clamp(d.net,-0.25,0.25)+d.viable;}
@@ -75,7 +74,7 @@ const prodCache=new Map();
 function producerFor(cfg,d0){
  const key=JSON.stringify([cfg.star,cfg.planet]);if(prodCache.has(key))return prodCache.get(key);
  const s=d0.s,T=s.clim.Ts,aer=(+cfg.planet.o2||0)>1;
- const a0={photo:0.9,chemo:0.03,hetero:0.07,oxygenic:aer?1:0,aerobic:aer?1:0,o2tol:aer?0.7:0.15,pigment:pigFor(s.star.T),topt:clamp(T+5,240,370),ttol:24,depth:0.12,radres:0.5,nfix:0.4,hgt:0.4,saltopt:clamp(+cfg.planet.salinity||35,0,250),phopt:clamp(+cfg.planet.ph||7,1,13)};
+ const a0={photo:0.9,chemo:0.03,hetero:0.07,oxygenic:aer?1:0,aerobic:aer?1:0,o2tol:aer?0.7:0.15,pigment:E.bestPig(s.star.T,aer?1:0,2).l,topt:clamp(T+5,240,370),ttol:24,depth:0.12,radres:0.5,nfix:0.4,hgt:0.4,saltopt:clamp(+cfg.planet.salinity||35,0,250),phopt:clamp(+cfg.planet.ph||7,1,13)};
  const cands=[a0,Object.assign({},a0,{photo:0.3,chemo:0.65,hetero:0.05,depth:0.6,topt:clamp(T+20,250,370),ttol:30}),Object.assign({},a0,{photo:0.05,chemo:0.85,hetero:0.1,depth:0.8,pigment:850,topt:clamp(Math.max(T+35,300),250,380),ttol:25,dormancy:0.5})];
  let best=null;for(const v of cands){const g=genomeFromPreset(v);const d=oDiag(Object.assign({},cfg,{genome:g}));const sc=score(d);if(!best||sc>best.sc)best={g,d,sc};if(okOf(d))break;}
  if(prodCache.size>40)prodCache.clear();prodCache.set(key,best);return best;}

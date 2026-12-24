@@ -25,7 +25,8 @@
     if (!texCv) { texCv = document.createElement('canvas'); smallCv = document.createElement('canvas'); smallCv.width = 384; smallCv.height = 192; }
     // 지도가 방금 구운 지형 그림이 있으면 그것을 씁니다(같은 768×384 그림을 두 번 굽지 않습니다)
     const L = D.lastTex, gap = TEX_GAP * (1 + ((window.EVO_PERF && window.EVO_PERF.lv) || 0));
-    const src = L && L.s === S && L.layer === 'terrain' && performance.now() - L.at < gap && L.cv.width ? L.cv : D.texture(S, 'terrain', texCv);
+    const U = window.EVO_UI, chip = U && U.S === S && U.mapShot ? U.mapShot(smallCv.width, smallCv.height) : null;
+    const src = chip || (L && L.s === S && L.layer === 'terrain' && performance.now() - L.at < gap && L.cv.width ? L.cv : D.texture(S, 'terrain', texCv));
     const c = smallCv.getContext('2d');
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(src, 0, 0, smallCv.width, smallCv.height);

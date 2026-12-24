@@ -316,12 +316,12 @@ const GOAL={multicell:0.95,neural:0.94,social:0.88,size:0.06,motility:0.5,sensin
 function bestCells(s,ph,k){const N=s.W*s.H,sc=[];for(let c=0;c<N;c++)sc.push([c,stressAt(ph,s,c,null)*(0.25+Math.min(1,energyAt(ph,s,c)))]);sc.sort((a,b)=>b[1]-a[1]||a[0]-b[0]);return sc.slice(0,k).map(x=>x[0]);}
 function set(g,k,v){g[GI[k]]=toNorm(GI[k],v);}
 function fitTo(s,g0,smart){ // 유전체를 지금 이 행성의 환경에 맞춥니다(가장 견딜 만한 칸을 찾아 그 칸의 온도·염도·산성도에 적응)
- const C=s.cell,N=s.W*s.H,sun=E.pigTables(s.star.T);let best=null;
+ const C=s.cell,N=s.W*s.H;let best=null;
  const lands=[0,1].filter(l=>l?s.oceanFrac<0.98:s.oceanFrac>0.01&&!s.evap);if(!lands.length)lands.push(1);
  for(const land of lands)for(const dp of land?[0.1]:[0.1,0.85])for(const src of ['photo','chemo','hetero']){if(src==='hetero'&&(!smart||s.agents.length<80))continue;
   const g=new Float32Array(g0),V=decode(g);set(g,'habitat',land?0.75:Math.min(0.2,V.habitat));set(g,'depth',dp);
   const mix=smart?0.35:0.15;for(const k of ['photo','chemo','hetero'])g[GI[k]]=k===src?1-mix:0;g[GI.hetero]=Math.max(g[GI.hetero],mix);normShare(g);
-  let q=0,bv=-1;for(let i=0;i<256;i++){const v=land?sun.land[i]:sun.aq[i*E.ZL+Math.round(dp*(E.ZL-1))];if(v>bv){bv=v;q=i;}}set(g,'pigment',380+q/255*720);
+  set(g,'pigment',E.bestPig(s.star.T,V.oxygenic_i,land?null:Math.round(dp*(E.ZL-1))).l);
   set(g,'phopt',s.seaPH==null?s.p.ph:s.seaPH);set(g,'saltopt',land?5:s.p.salinity);set(g,'ttol',Math.max(V.ttol,30));if(land)set(g,'dryTol',Math.max(V.dryTol,0.7));
   const o=s.atm.O2;if(o>0.003){set(g,'o2tol',Math.max(V.o2tol,0.7));set(g,'aerobic',o>0.01?2:1);}else if(!smart)set(g,'aerobic',0);
   set(g,'radres',clamp(Math.max(V.radres,(s.rad.uv*(land?1:0.3)+s.rad.part)/1.5),0,0.95));set(g,'armor',Math.max(V.armor,s.rad.uv+s.rad.part>0.6?0.5:0));

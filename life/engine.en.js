@@ -118,18 +118,25 @@ E.photonSpec=function(T){const a=new Float32Array(73);let m=0;for(let i=0;i<73;i
 function waterK(l){return l<480?0.02+(480-l)*0.0006:l<580?0.03+(l-480)*0.0012:l<700?0.15+(l-580)*0.004:0.63+(l-700)*0.012;}
 const ZL=16;E.ZL=ZL;
 E.depthM=d=>0.2+40*d*d;
-const _pigCache={};
+const _pigCache={},PTAIL=0.25;
+const gau=(l,c,w)=>Math.exp(-((l-c)**2)/(2*w*w));
+/* Light reaching the ground: air scatters part of the blue light back to space (Rayleigh scattering), and water vapor eats light at 720, 820 and 940 nm */
+const skyT=l=>(1-0.12*gau(l,722,8))*(1-0.16*gau(l,822,14))*(1-0.5*gau(l,942,24))/(1+0.0062*Math.pow(l/1000,-4.05));
+/* How useful a pigment wavelength is. A pigment catches light best at its own wavelength, and accessory pigments gather shorter wavelengths and pass the energy on (PTAIL). A longer wavelength can therefore collect more photons, but each photon carries less energy.
+ Water-splitting photosynthesis with two photosystems reaches only about 750 nm (chlorophyll f). Using longer light takes three photosystems in series, which raises the cost of one oxygen from 8 to 12 photons and needs more machinery (Kiang et al. 2007). Around a Sun-like star about 680 nm is therefore best, and around a red dwarf about 1000 nm. Bacteria that do not split water use light up to about 1040 nm */
+E.pigU=(l,ox)=>ox?(0.5+(1-0.5)/(1+Math.exp((l-728)/11)))/(1+Math.exp((l-1060)/20)):1/(1+Math.exp((l-1040)/25));
+E.bestPig=function(T,ox,zi){const tb=E.pigTables(T);let b=0,bv=-1;for(let q=0;q<256;q++){const v=(zi==null?tb.land[q]:tb.aq[q*ZL+zi])*E.pigU(380+q/255*720,ox);if(v>bv){bv=v;b=q;}}return {l:380+b/255*720,q:b,v:bv};};
 E.pigTables=function(T){
  const key=Math.round(T/25);if(_pigCache[key])return _pigCache[key];
- const sp=E.photonSpec(T);
- const ref=E._pigRef||(E._pigRef=(function(){const sp=E.photonSpec(5778);let s=0,n=0;for(let i=0;i<73;i++){const l=380+i*10;const w=Math.exp(-((l-680)**2)/(2*55*55));s+=sp[i]*w;n+=w;}return s/n;})());
+ const sp=E.photonSpec(T);for(let i=0;i<73;i++)sp[i]*=skyT(380+i*10);
+ const ref=E._pigRef||(E._pigRef=(function(){const sp=E.photonSpec(5778);let s=0,n=0;for(let i=0;i<73;i++){const l=380+i*10;const w=gau(l,680,55);s+=sp[i]*skyT(l)*(l<680?w+PTAIL*(1-w):w);n+=w;}return s/n;})());
  const land=new Float32Array(256),aq=new Float32Array(256*ZL);
  const zs=[];for(let k=0;k<ZL;k++)zs.push(E.depthM(k/(ZL-1)));
  const tr=[];for(let i=0;i<73;i++){const l=380+i*10;const row=[];for(let k=0;k<ZL;k++)row.push(Math.exp(-waterK(l)*zs[k]));tr.push(row);}
  for(let q=0;q<256;q++){const lam=380+q/255*720;let sl=0,n=0;const sa=new Float32Array(ZL);
-  for(let i=0;i<73;i++){const l=380+i*10;const w=Math.exp(-((l-lam)**2)/(2*55*55));n+=w;if(w<1e-4)continue;const b=sp[i]*w;sl+=b;const row=tr[i];for(let k=0;k<ZL;k++)sa[k]+=b*row[k];}
+  for(let i=0;i<73;i++){const l=380+i*10;const g=gau(l,lam,55),w=l<lam?g+PTAIL*(1-g):g;n+=g;if(w<1e-4)continue;const b=sp[i]*w;sl+=b;const row=tr[i];for(let k=0;k<ZL;k++)sa[k]+=b*row[k];}
   land[q]=Math.min(1.3,sl/n/ref);
-  for(let k=0;k<ZL;k++)aq[q*ZL+k]=Math.min(1.3,sa[k]/n/ref)*Math.exp(-0.02*zs[k]);}
+  for(let k=0;k<ZL;k++)aq[q*ZL+k]=Math.min(1.3,sa[k]/n/ref)*Math.exp(-0.02*zs[k])*(1+0.3*(1-Math.exp(-zs[k]/0.8)));}
  return _pigCache[key]={land,aq};
 };
 
@@ -215,7 +222,7 @@ function pheno(g,s){
  p.Bmax=2.6+5*V.storage+1.5*p.multi;
  p.pig=clamp(Math.round((V.pigment-380)/720*255),0,255);
  // 380~1100 nm 밖: 1100 nm보다 긴 빛은 광화학 반응을 일으킬 에너지가 모자라고, 380 nm보다 짧은 자외선은 별빛에 적고 색소를 망가뜨린다
- p.pigF=V.pigment>1100?Math.exp(-(V.pigment-1100)/60):V.pigment<380?Math.exp(-(380-V.pigment)/35):1;p.zi=Math.round(V.depth*(ZL-1));
+ p.pigF=(V.pigment>1100?Math.exp(-(V.pigment-1100)/60):V.pigment<380?Math.exp(-(380-V.pigment)/35):1)*E.pigU(V.pigment,V.oxygenic_i);p.zi=Math.round(V.depth*(ZL-1));
  const genY=0.008*Math.pow(V.size/1e-6,0.5)*Math.pow(10,1-2*V.maturity)*Math.exp(clamp(7543*(1/V.topt-1/293),-3,3)); // 세대: 1 µm ≈ 며칠, 1 m ≈ 10년(Bonner 1965). 온도 의존은 대사 이론의 활성화 에너지 0.65 eV(Gillooly 외 2001)
  p.genY=genY;
  const gpt=s.cfg.tick/genY;
@@ -378,7 +385,7 @@ E.init=function(cfg,opts){
  const g0=normShare(new Float32Array(cfg.genome));
  const root=newSpecies(s,null,g0);
  const ph=pheno(g0,s);
- if(ph.V.oxygenic_i)s.oxp=NST;if(ph.euk){s.eup=8;if(ph.wP>0.4)s.plast=1;if(ph.multi>0.42)s.cx=ph.wP>0.5?[0,NST,-1,-1]:[NST,0,-1,-1];} // When starting with an already evolved organism, the rare innovations its body needs count as done
+ if(ph.V.oxygenic_i)s.oxp=NST;if(ph.euk){s.eup=8;if(ph.wP>0.4)s.plast=1;if(ph.multi>0.42)s.cx=ph.wP>0.5?[0,NSP,-1,-1]:[hadA(ph),0,-1,-1];} // When starting with an already evolved organism, the rare innovations its body needs count as done
  const cands=[];const mode=cfg.sim.start;
  for(let c=0;c<N;c++){let ok=true;
   if(mode==='vent')ok=C.ocean[c]&&C.chem[c]>0.3;else if(mode==='shallow')ok=C.ocean[c]&&C.elev[c]>SHELF*2;else if(mode==='deep')ok=C.ocean[c]&&C.elev[c]<-2.5;else if(mode==='land')ok=!C.ocean[c];
@@ -638,19 +645,19 @@ function passFeed(s,A,n,o2a,nN2,selM){let f1L=0;const Sp=s.species,C=s.cell,oc=C
  Prey size: predators are best at catching prey about a tenth of their own length (predator:prey mass ratio ≈ 1000: Brose et al. 2006). They cannot beat much larger prey, and tiny prey is not worth the effort.
  So food levels stack up by size, from plankton to sharks */
 let cs=null,cl=null,dmix=null;const DEC=0.06,PRF=8,PRM=0.9;
-function passHunt(s,A,N,o2a,fwM){const r=s.rng,D=s.cell.D,oc=s.cell.ocean,Sp=s.species,W=s.W,H=s.H,n=A.length;let refN=0,refS=0,gT=AC[5];
+function passHunt(s,A,N,o2a,fwM){const r=s.rng,CT=s.cell.T,D=s.cell.D,oc=s.cell.ocean,Sp=s.species,W=s.W,H=s.H,n=A.length;let refN=0,refS=0,gT=AC[5];
  if(!cs||cs.length!==N+1)cs=new Int32Array(N+1);if(!cl||cl.length<n)cl=new Int32Array(Math.max(2*n,1024));
  cs.fill(0);for(let i=0;i<n;i++)cs[A[i].c+1]++;for(let c=0;c<N;c++)cs[c+1]+=cs[c];for(let i=n-1;i>=0;i--)cl[--cs[A[i].c+1]]=i;for(let c=0;c<N;c++)cs[c]=cs[c+1];cs[N]=n;
  for(let i=0;i<n;i++){const a=A[i],p=a.ph,Q=p.q;if(Q[48]<0.08||a.B<0.1)continue;
-  let need=Math.min(a.B*8*(1-0.5*Math.min(1,Q[8]))*(Q[41]+0.02),Q[43]-a.B)*Math.min(1,a.via*1.2);/* The most an animal can eat is a multiple of its upkeep: about 8 times for invertebrates and about 4 times for warm-blooded animals (Yodzis & Innes 1992; Brose et al. 2006) */if(need<0.05)continue;
-  const x0=a.c%W,y0=(a.c-x0)/W,packs=p.V.social>0.4?0.6*p.V.social:0,chew0=p.multi>0.4&&p.ls>-3.2,yf=YF[p.aerT],roam=Q[58]>0.3||oc[a.c]===1,atk=p.atk*(1+packs),fg=Math.min(1.4,p.forage),cv=chew0?0.9*clamp((p.V.aggress-0.6)/0.3,0,1):0;/* Flesh-tearing teeth and a short gut can hardly live on grass, and grinding teeth and a long gut are poor at hunting */
+  let need=Math.min(a.B*8*(1-0.3*Math.min(1,Q[8]))*(Q[41]+0.02),Q[43]-a.B)*Math.min(1,a.via*1.2);/* The most an animal can eat is a multiple of its upkeep: about 8 times for invertebrates and about 4 times for warm-blooded animals (Yodzis & Innes 1992; Brose et al. 2006) */if(need<0.05)continue;
+  const x0=a.c%W,y0=(a.c-x0)/W,packs=p.V.social>0.4?0.6*p.V.social:0,chew0=p.multi>0.4&&p.ls>-3.2,yf=YF[p.aerT],roam=Q[58]>0.3||oc[a.c]===1,cw=p.thermo>0.1?p.thermo*clamp((303-CT[a.c])/25,0,1.2):0,fg=Math.min(1.4,p.forage)*(1+0.5*cw),atk=p.atk*(1+packs)*(1+0.4*cw),cv=chew0?0.9*clamp((p.V.aggress-0.6)/0.3,0,1):0;/* Cold-blooded animals slow down in the cold while warm-blooded ones do not, so the colder the water or air, the longer they can chase and the better they escape. That is why seals, dolphins and penguins thrive in cold seas (Bennett & Ruben 1979; Grady et al. 2019) *//* Flesh-tearing teeth and a short gut can hardly live on grass, and grinding teeth and a long gut are poor at hunting */
   const bg=p.multi>0.42&&p.wP<0.5&&Q[58]>0.3?clamp((p.ls+3)/1.5,0,3):0,R=1+Math.floor(bg),nt=PRF*(1+bg);/* Larger animals sweep large areas quickly. The volume searched grows almost in proportion to body mass, but food needs grow only with mass to the 0.75 power (Pawar et al. 2012), so they can live on scarce food */
   for(let t=0,u=0;t<nt&&need>0.03&&u<3*nt;t++,u++){let c=a.c;if(roam&&u>0){const y=y0+Math.floor(r()*(2*R+1))-R;if(y<0||y>=H)continue;c=y*W+(x0+Math.floor(r()*(2*R+1))-R+W)%W;if(oc[c]!==oc[a.c])continue;}
    const m=cs[c+1]-cs[c];if(m<1)continue;const bi=cl[cs[c]+Math.floor(r()*m)],b=A[bi];if(b===a||b.B<0.1)continue;
    if(b.sp===a.sp&&r()>0.05)continue;
    const bp=b.ph,plant=bp.wP>0.5,chew=chew0&&(plant||bp.multi>0.42&&bp.V.motility<0.2),sr=bp.ls-p.ls; // Grazing: multicellular animals with mouthparts such as teeth or a radula can bite pieces off plants much larger than themselves. Single-celled predators eat only what they can swallow
    if(sr>0.5+packs*1.5&&!chew){t-=0.8;continue;}if(chew&&plant&&cv>0&&r()<cv)continue;if(chew&&!plant&&oc[c]!==1&&r()>0.25)continue; // Most fungi spread as threads through soil and wood, so little of them is grazed
-   const dz=sr+1-packs*0.8,def=bp.def+(chew&&sr>-1?0:dz>0?0.45*dz*dz:Math.min(0.7*dz*dz*(1-0.5*clamp((p.ls+2)/2,0,1)),oc[c]===1&&p.multi>0.42&&sr>-3.3?1.2:99));/* In water, gill rakers or baleen can filter prey as small as about 1/2000 of body length. A 3 cm krill filters 20 µm diatoms, and a 20 m baleen whale filters krill. A 2 m filter-feeding arthropod already lived 480 million years ago (Van Roy et al. 2015) */
+   const dz=sr+1-packs*0.8,def=bp.def+(bp.thermo>0.1?0.2*bp.thermo*clamp((303-CT[c])/25,0,1.2):0)+(chew&&sr>-1?0:dz>0?0.45*dz*dz:Math.min(0.7*dz*dz*(1-0.5*clamp((p.ls+2)/2,0,1)),oc[c]===1&&p.multi>0.42&&sr>-3.3?1.2:99));/* In water, gill rakers or baleen can filter prey as small as about 1/2000 of body length. A 3 cm krill filters 20 µm diatoms, and a 20 m baleen whale filters krill. A 2 m filter-feeding arthropod already lived 480 million years ago (Van Roy et al. 2015) */
    const pr=PRM/(1+Math.exp(-(atk+0.5-def)*5));if(pr<0.04){t-=0.8;continue;}/* A hunter spends almost no time on things it cannot eat. It passes by prey that is too strong or too small and keeps looking for suitable prey (optimal foraging: Charnov 1976) */const nb=Sp[b.sp].n,fR=a.sp===b.sp?1:nb*nb/(nb*nb+1); // 균형 ① 드문 먹이는 찾기 어렵습니다(홀링 3형 반응)
    refN++;refS+=1-fR;
    if(r()<pr*fR*fg*(Q[6]===1?1:0.3)/* Bacteria cannot swallow prey because of their cell wall. Engulfing hunters are eukaryotes, and hunting bacteria are rare */){const st=plant?Math.min(1,1.2*bp.tall)*(oc[c]?0.3:1):0,as=0.8-(plant?0.1+0.35*st:0),eff=as*yf,wd=plant&&oc[c]!==1?clamp((bp.ls+1.3)/1.8,0,1)*bp.vasc:0,av=(plant?(oc[c]!==1?0.6-0.45*wd:bp.multi>0.42?0.7:0.85):0.85)*(Math.max(0,bud[bi])+0.05*b.B)-tkn[bi]/* One step is millions of generations, so what is eaten cannot exceed what grew in that time. Of grass a little over half can be grazed, and of trees only leaves and fruit, about 15% */,take=Math.min(b.B*(0.6-0.25*st-0.12*wd),need/eff,av);/* Trees are mostly trunk, so only leaves are eaten. Herbivores take 1–7% of forest production but 25–50% of grassland production (Cyr & Pace 1993; Cebrian 1999) */if(!(take>0.002))continue;
@@ -677,13 +684,16 @@ function findCyano(s,A,a){const C=s.cell,W=s.W,N=W*s.H,x0=a.c%W,y0=a.c-x0;
  for(const cc of [a.c,y0+(x0+1)%W,y0+(x0+W-1)%W,a.c-W,a.c+W]){if(cc<0||cc>=N||C.ocean[cc]&&!s.plast)continue;for(let j=head[cc],k=0;j>=0&&k<12;j=nxt[j],k++){const b=A[j].ph;if(b.V.oxygenic_i&&b.wP>0.5&&(s.plast&&b.euk&&b.multi<0.4||!b.euk&&!C.ocean[cc]))return A[j];}}
  return null;} // After the first plastid, predators that swallow a eukaryotic alga can also gain one. Diatoms, kelp and dinoflagellates came from such secondary endosymbiosis (Keeling 2013)
 // 낳기: 유전체를 만들고, 드문 공생(미토콘드리아·엽록체)과 수평 전달을 거쳐, 살아남으면 퍼집니다
-const NST=48,OXS=0.052,CXS=[0.0345,0.0345],CXW=28;E.INNOV={body:NST,weed:CXW,euk:8}; // How many rare innovations must build up (NST) and the chance of one step (per million years). Set to match how long it took on Earth
+const NST=48,NSP=49,NSL=57,NSW=60,OXS=0.052,CXS=[0.0345,0.0345],CXW=28;E.INNOV={body:NST,plant:NSP,land:NSL,warm:NSW,weed:CXW,euk:8}; // How many rare innovations must build up (NST) and the chance of one step (per million years). Set to match how long it took on Earth
 /* Simple clumps of cells arise easily, but bodies that give each cell its own job and build tissues and organs arose in only six lineages on Earth (animals, land plants, red algae, brown algae and two groups of fungi), about a billion years after the first eukaryotes (Knoll 2011).
  It is assumed that NST innovations must build up in turn, such as cells sticking together, signaling, and switching genes on and off at the right time. Eaters (0) and photosynthesizers (1) are counted separately */
-function complexity(s,g,p,r,tk,oc){const k=p.wP>0.5?1:0,x=s.cx||(s.cx=[0,0,-1,-1]);if(p.multi>0.5&&x[k]<NST){const d=k?(oc?CXW:p.V.habitat>0.55?NST:0):NST;if(d>x[k])x[k]=d;}/* Animals and plants brought in from outside already have their body blueprint */if(x[k]<NST&&x[2+k]!==s.t){x[2+k]=s.t;if(r()<CXS[k]*tk*s.cfg.evo){x[k]++;
+/* Animals need more innovations after the body plan (NST). Leaving the water's edge takes air-breathing organs, skin that does not dry out and legs that carry weight (NSL); warm blood takes hair or feathers, a four-chambered heart and heat-saving passages in the nose (NSW).
+ On Earth animals took about 100–300 million years to come ashore and about 300–500 million years to become warm-blooded */
+const hadA=p=>p.V.thermo_i>0?NSW:p.V.habitat>HIN&&p.V.motility>0.2?NSL:NST,NEED=[NSW,NSP];
+function complexity(s,g,p,r,tk,oc){const k=p.wP>0.5?1:0,x=s.cx||(s.cx=[0,0,-1,-1]);if(p.multi>0.5&&x[k]<NEED[k]){const d=k?(oc?CXW:p.V.habitat>0.55?NSP:0):hadA(p);if(d>x[k])x[k]=d;}/* Animals and plants brought in from outside already have their body blueprint */if(x[k]<NEED[k]&&x[2+k]!==s.t){x[2+k]=s.t;if(r()<CXS[k]*tk*s.cfg.evo){x[k]++;
   if(k&&x[1]===CXW)logEv(s,'good','Multicellular seaweed — cells that hold on and cells that gather light divide the work. In water this alone is enough to build a large body','cx2');
-  if(x[k]===NST)(s.cxT||(s.cxT=[null,null]))[k]=s.t;if(x[k]===NST)logEv(s,'good',k?'Blueprint of land plants — genes for a waterproof cuticle, spores that do not dry out and vessels that carry water are in place, so green plants can now climb onto land':'Body blueprint — developmental genes that give each cell its own job are in place, so animals with muscles and guts can now appear','cx'+k);}}
- if(x[k]<(k&&oc?CXW:NST)&&p.multi<=0.45)g[GI.multicell]=Math.min(g[GI.multicell],0.4);}
+  if(x[k]===(k?NSP:NST))(s.cxT||(s.cxT=[null,null]))[k]=s.t;if(!k&&x[0]===NSL)logEv(s,'good','Ready for life on land — with air-breathing organs, skin that does not dry out and legs that carry weight, animals can now leave the water\'s edge','cx3');if(!k&&x[0]===NSW)logEv(s,'good','Ready for warm blood — with hair or feathers, a four-chambered heart and heat-saving passages in the nose, animals that heat their own bodies can now appear','cx4');if(x[k]===(k?NSP:NST))logEv(s,'good',k?'Blueprint of land plants — genes for a waterproof cuticle, spores that do not dry out and vessels that carry water are in place, so green plants can now climb onto land':'Body blueprint — developmental genes that give each cell its own job are in place, so animals with muscles and guts can now appear','cx'+k);}}
+ if(x[k]<(k?oc?CXW:NSP:NST)&&p.multi<=0.45)g[GI.multicell]=Math.min(g[GI.multicell],0.4);}
 function birth(s,A,a,p,r,tk,pEuk,born){const g=breed(s,A,a,p,r);if(!g)return;const V=p.V,W=s.W,H=s.H;let pc=-1;
  /* Photosynthesis that splits water needs two different photosystems and a manganese catalyst. It appears after NST rare innovations build up in turn in anoxygenic photosynthetic bacteria (about a billion years on Earth), and after that it spreads only by descent and gene transfer (Fischer et al. 2016) */
  if(!V.oxygenic_i){if(p.wP>0.4&&!s.ms.oxy){if(s._oxt!==s.t&&(s.oxp||0)<NST){s._oxt=s.t;if(r()<OXS*tk*s.cfg.evo)s.oxp=(s.oxp||0)+1;}if(s.oxp>=NST&&r()<0.1)g[GI.oxygenic]=1;else if(!(s.oxp>=NST))g[GI.oxygenic]=0;}else if(!(s.oxp>=NST))g[GI.oxygenic]=0;}
@@ -693,7 +703,9 @@ function birth(s,A,a,p,r,tk,pEuk,born){const g=breed(s,A,a,p,r);if(!g)return;con
  if(p.euk){g[GI.cell]=1;if(p.wP<0.03&&g[GI.photo]>0){g[GI.photo]=0;normShare(g);}/* Once a plastid is lost, photosynthesis does not come back by itself */}else{g[GI.multicell]=Math.min(g[GI.multicell],0.4);/* Bacteria go no further than thread-like chains *//* Rare steps must build up in turn, such as a cytoskeleton that bends the membrane freely, a partnership that takes another cell in, and gene transfer from the mitochondrion. Oxygen speeds this up */
   if((s.eup||0)<8){if(s._eut!==s.t){s._eut=s.t;if(r()<pEuk)s.eup=(s.eup||0)+1;}g[GI.cell]=0;}
   else if(g[GI.cell]>=0.5||!s.ms.euk&&r()<0.05){if(!s.ms.euk||r()<0.02*pEuk)endosym(g);else g[GI.cell]=0;}} // 진핵세포는 산소로 숨 쉬는 세균과의 공생(미토콘드리아)에서 단 한 번 생겼습니다: 매우 드물고 되돌아가지 않습니다
- if(p.euk)complexity(s,g,p,r,tk,s.cell.ocean[a.c]===1);const wet=p.wP>0.5&&p.multi>0.42&&!(s.cx&&s.cx[1]>=NST);/* Seaweeds cannot settle on land until they have the genes needed for dry ground */
+ if(p.euk)complexity(s,g,p,r,tk,s.cell.ocean[a.c]===1);const wet=p.wP>0.5&&p.multi>0.42&&!(s.cx&&s.cx[1]>=NSP);/* Seaweeds cannot settle on land until they have the genes needed for dry ground */
+ const noL=p.euk&&p.wP<=0.5&&(p.multi>0.42||g[GI.multicell]>0.42)&&s.cx[0]<NSL;if(noL){if(V.motility>0.2&&p.multi>0.42)g[GI.habitat]=Math.min(g[GI.habitat],Math.max(a.g[GI.habitat],HIN-0.02));else if(g[GI.habitat]>HIN)g[GI.motility]=Math.min(g[GI.motility],0.2);} // Life that stays put, like fungi, can come ashore first
+ if(g[GI.thermo]>a.g[GI.thermo]&&(!s.cx||s.cx[0]<NSW))g[GI.thermo]=a.g[GI.thermo];
  if(p.euk&&p.multi<0.35&&p.ls<-3.5&&V.photo<0.65&&V.aggress>0.25&&r()<PLAST*tk*(s.plast?4:1)){/* Only single-celled predators that swallow prey whole */const hit=findCyano(s,A,a);
   if(hit){plastid(g,hit.g);if(!s.plast){s.plast=s.years;logEv(s,'ms','Birth of the chloroplast — a eukaryotic cell swallowed a cyanobacterium and kept it alive inside. Algae and land plants descend from this partnership','plastid');}}}
  if(p.euk&&p.multi>0.42){g[GI.size]=clamp(g[GI.size]+gauss(r)*p.sigma*1.5,0,1);g[GI.multicell]=clamp(g[GI.multicell]+gauss(r)*p.sigma,0,1);
@@ -709,7 +721,7 @@ function birth(s,A,a,p,r,tk,pEuk,born){const g=breed(s,A,a,p,r);if(!g)return;con
   /* A group that reaches a new habitat: one step is millions of generations, so selection also acts within the survivors. Adapting to estuaries and fresh water happened again and again in many lineages (Jamy et al. 2022) */
   if(wet&&!s.cell.ocean[c])g[GI.multicell]=Math.min(g[GI.multicell],0.4);
   if(s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&g[GI.habitat]<s.coastThr&&r()<0.08)g[GI.habitat]=s.coastThr+0.04*r();
-  else if(!s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&p.V.habitat>=0.2&&g[GI.habitat]<HIN&&r()<0.02)g[GI.habitat]=HIN+0.04*r();
+  else if(!s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&!(noL&&V.motility>0.2)&&p.V.habitat>=0.2&&g[GI.habitat]<HIN&&r()<0.02)g[GI.habitat]=HIN+0.04*r();
   let sp=s.species[a.sp];
   if(gdist(g,sp.ref)>s.cfg.spec)sp=newSpecies(s,sp,g);
   born.push({g,sp,c,B:off,sel:a.sel,civ:a.civ,gd:a.gd});}}

@@ -52,8 +52,14 @@ const L_UV=lut([[0,[8,6,20]],[0.4,[90,40,160]],[1,[230,150,255]]],256);
 function prep(s){
  if(s._tx)return s._tx;
  const {W:HW,H:HH,e,sea}=s.hi;const n=HW*HH;
- const land=new Uint8Array(n),km=new Float32Array(n),sh=new Float32Array(n),edge=new Uint8Array(n);
+ const land=new Uint8Array(n),km=new Float32Array(n);
  for(let i=0;i<n;i++){const v=e[i];if(v>=sea){land[i]=1;km[i]=(v-sea)/Math.max(0.05,1-sea)*5;}else km[i]=-(sea-v)/Math.max(0.05,sea)*5;}
+ return s._tx={land,km,sh:null,img:null};
+}
+/* 그림자, 해안선, 보간 표: 그래픽 칩 없이 지도를 굽거나 온도 같은 값을 색으로 칠할 때만 필요하다 */
+function prepTex(s){
+ const P=prep(s);if(P.sh)return P;
+ const {W:HW,H:HH}=s.hi,n=HW*HH,{land,km}=P,sh=new Float32Array(n),edge=new Uint8Array(n);
  for(let y=0;y<HH;y++)for(let x=0;x<HW;x++){const i=y*HW+x;const xl=y*HW+(x-1+HW)%HW,xr=y*HW+(x+1)%HW,yu=Math.max(0,y-1)*HW+x,yd=Math.min(HH-1,y+1)*HW+x;
   const dx=km[xr]-km[xl],dy=km[yd]-km[yu];const k=land[i]?0.55:0.12;sh[i]=clamp(1+(-dx*0.7-dy*0.7)*k,0.55,1.4);
   if(land[i]!==land[xl]||land[i]!==land[xr]||land[i]!==land[yu]||land[i]!==land[yd])edge[i]=1;}
@@ -61,30 +67,32 @@ function prep(s){
  const W=s.W,H=s.H;const cx0=new Int16Array(HW),cx1=new Int16Array(HW),wx=new Float32Array(HW),cy0=new Int16Array(HH),cy1=new Int16Array(HH),wy=new Float32Array(HH);
  for(let x=0;x<HW;x++){const f=(x+0.5)/HW*W-0.5;const f0=Math.floor(f);cx0[x]=(f0+W)%W;cx1[x]=(f0+1)%W;wx[x]=f-f0;}
  for(let y=0;y<HH;y++){const f=clamp((y+0.5)/HH*H-0.5,0,H-1.0001);const f0=Math.floor(f);cy0[y]=f0;cy1[y]=Math.min(H-1,f0+1);wy[y]=f-f0;}
- return s._tx={land,km,sh,edge,cx0,cx1,wx,cy0,cy1,wy,img:null};
+ return Object.assign(P,{sh,edge,cx0,cx1,wx,cy0,cy1,wy});
 }
 function blur4(arr,W,H){const t=new Float32Array(arr.length);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const o=(y*W+x)*4;for(let dy=-1;dy<=1;dy++){const yy=Math.min(H-1,Math.max(0,y+dy));for(let dx=-1;dx<=1;dx++){const q=(yy*W+(x+dx+W)%W)*4;const w=(dx===0&&dy===0)?4:(dx===0||dy===0)?2:1;t[o]+=arr[q]*w;t[o+1]+=arr[q+1]*w;t[o+2]+=arr[q+2]*w;t[o+3]+=arr[q+3]*w;}}for(let k=0;k<4;k++)t[o+k]/=16;}arr.set(t);}
 // 칸마다 광합성 생물의 양과 색을 더하고 부드럽게 번지게 한다
 function vege(s,vL,vO){const W=s.W,H=s.H,C=s.cell;vL.fill(0);vO.fill(0);for(const a of s.agents){if(a.ph.wP<0.3)continue;const w=a.B*a.ph.wP;const rgb=a.rgbP||(a.rgbP=D.plantRGB(a.ph.V.pigment));const arr=C.ocean[a.c]?vO:vL;const o=a.c*4;arr[o]+=w;arr[o+1]+=rgb[0]*w;arr[o+2]+=rgb[1]*w;arr[o+3]+=rgb[2]*w;}
  blur4(vL,W,H);blur4(vL,W,H);blur4(vO,W,H);blur4(vO,W,H);}
 /* ---------- 그래픽 칩(gl.js)에 넘길 칸별 값 ---------- */
-let _F=null;
-D.fields=function(s){const X=prep(s),N=s.W*s.H,C=s.cell,W=s.W,H=s.H;if(!_F||_F.n!==N)_F={n:N,Tsl:new Float32Array(N),vL:new Float32Array(N*4),vO:new Float32Array(N*4),dryN:new Float32Array(N),cld:new Float32Array(N)};const F=_F;F.tx=X;
+const CITY=[0,0.03,0.08,0.35,0.7,0.85,0.85];let _F=null;
+D.fields=function(s){const X=prep(s),N=s.W*s.H,C=s.cell,W=s.W,H=s.H;if(!_F||_F.n!==N)_F={n:N,Tsl:new Float32Array(N),vL:new Float32Array(N*4),vO:new Float32Array(N*4),dryN:new Float32Array(N),cld:new Float32Array(N),city:new Float32Array(N)};const F=_F;F.tx=X;
  vege(s,F.vL,F.vO);const PH=window.EVO_PHYS,rot=s.dayH||s.p.rot,lock=s.p.lock>0.5,Ts=s.clim.Ts;
  for(let c=0;c<N;c++){F.Tsl[c]=C.T[c]+6.5*Math.max(0,C.elev[c]);const oc=C.ocean[c],pr=s.evap?1500:PH.precip(C.lat[c],rot,Ts,C.T[c],oc?0:C.dist[c]===255?40:C.dist[c],s.oceanFrac,lock,C.q[c]/4);F.cld[c]=(oc?0.62:0.36)+(oc?0.5:0.78)*Math.min(1.1,pr/1300);}
  // 바다 칸의 건조도는 이웃한 뭍에서 가져온다(해안이 축축하게만 보이지 않도록)
  for(let c=0;c<N;c++)F.dryN[c]=C.ocean[c]?-1:C.arid[c];for(let k=0;k<3;k++)for(let c=0;c<N;c++){if(F.dryN[c]>=0)continue;const y=Math.floor(c/W),x=c%W;let a=0,n=0;for(const q of [y*W+(x+1)%W,y*W+(x+W-1)%W,y>0?c-W:c,y<H-1?c+W:c])if(F.dryN[q]>=0){a+=F.dryN[q];n++;}if(n)F.dryN[c]=a/n;}for(let c=0;c<N;c++)if(F.dryN[c]<0)F.dryN[c]=0.35;
  // 산소가 쌓이면 땅의 철이 녹슬어 붉어지고, 산소가 없던 바다는 떠 있는 철 알갱이 때문에 초록빛을 띤다
- const lo=Math.log10(Math.max(1e-9,s.atm.O2)),ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};F.ox=s.P<0.05||s.oceanFrac<0.1&&s.P<0.2?1:ss(-5.3,-2.7,lo);F.gre=(1-ss(-5.5,-3.4,lo))*clamp((s.fe==null?50:s.fe)/50,0,1)*0.75;return F;};
+ const lo=Math.log10(Math.max(1e-9,s.atm.O2)),ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};F.ox=s.P<0.05||s.oceanFrac<0.1&&s.P<0.2?1:ss(-5.3,-2.7,lo);F.gre=(1-ss(-5.5,-3.4,lo))*clamp((s.fe==null?50:s.fe)/50,0,1)*0.75;
+ // 밤의 불빛: 시대가 앞설수록 밝다
+ F.city.fill(0);if(s.civs&&s.civs.length&&s.civM)for(const a of s.agents){const v=a.civ&&s.civM[a.civ];if(v)F.city[a.c]=Math.min(1,F.city[a.c]+(CITY[v.stage]||0));}return F;};
 /* 대기의 모습: 산란하는 양(d), 색(c), 유기물 안개(hz), 구름양과 색, 별빛의 색 */
 D.air=function(s){const P=Math.max(0,s.P),A=s.atm,Ts=s.clim.Ts,lin=c=>c.map(v=>Math.pow(clamp(v/255,0,1),2)),bb=lin(D.bbRGB(s.star.T)),g=Math.max(bb[0],bb[1],bb[2]);const sun=bb.map(v=>1+(v/g-1)*0.62);
  const co=clamp(A.CO2/Math.max(1e-6,P),0,1),thick=clamp(Math.log10(P+1e-4)/2,0,1),dry=s.oceanFrac<0.05,venus=P>8&&Ts>430,steam=s.evap||Ts>345&&s.oceanFrac>0.05;
  let c=[0.17,0.40,0.98];const pale=[0.50,0.62,0.80],w=clamp(co*0.35+thick*0.5,0,0.85);c=c.map((v,i)=>v+(pale[i]-v)*w);if(dry&&P<0.2)c=[0.72,0.44,0.26];if(venus)c=[0.86,0.72,0.42];if(steam)c=[0.72,0.78,0.86];
  const r=A.CO2>0?A.CH4/A.CO2:0,hz=A.O2<1e-3?clamp((r-0.1)/0.4,0,1)*clamp(Math.log10(Math.max(A.CH4,1e-9)/2e-4)/0.7,0,1):0;
  const wet=clamp(s.oceanFrac/0.15,0,1),cover=venus?1.75:steam?1.45:clamp((s.live.cloud==null?0.6:s.live.cloud)*(0.12+0.88*wet)*clamp(P/0.15,0,1),0,1.3);
- return {d:clamp(Math.pow(P,0.45),0,2.4),c,hz,hc:[0.90,0.60,0.30],sun,cc:venus?[0.96,0.88,0.68]:[0.965,0.975,0.99],cover,amb:0.045};};
+ return {d:clamp(Math.pow(P,0.45),0,2.4),c,hz,hc:[0.90,0.60,0.30],sun,cc:venus?[0.96,0.88,0.68]:[0.965,0.975,0.99],cover,amb:0.045,city:s.civs&&s.civs.length?1:0};};
 D.texture=function(s,layer,cv){
- const P=prep(s);const {W:HW,H:HH}=s.hi;const W=s.W,H=s.H,N=W*H,C=s.cell;
+ const P=prepTex(s);const {W:HW,H:HH}=s.hi;const W=s.W,H=s.H,N=W*H,C=s.cell;
  if(cv.width!==HW||cv.height!==HH){cv.width=HW;cv.height=HH;}
  const ctx=cv.getContext('2d');if(!P.img||P.img.width!==HW)P.img=ctx.createImageData(HW,HH);const d=P.img.data;
  // 칸 단위 값

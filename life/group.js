@@ -1139,7 +1139,7 @@
         var src = $('map');
         if (src && src.width) {
           var w = M.thumbW, h = Math.round(w * src.height / src.width), c = memberTick.c || (memberTick.c = document.createElement('canvas'));
-          c.width = w; c.height = h; var x = c.getContext('2d'); x.fillStyle = '#02050a'; x.fillRect(0, 0, w, h); var bg = $('mapbg'); if (bg && bg.width) x.drawImage(bg, 0, 0, w, h); x.drawImage(src, 0, 0, w, h);
+          c.width = w; c.height = h; var x = c.getContext('2d'); x.fillStyle = '#02050a'; x.fillRect(0, 0, w, h); var bg = $('mapbg'); if (bg && bg.width) { if (bg.redraw) bg.redraw(); x.drawImage(bg, 0, 0, w, h); } x.drawImage(src, 0, 0, w, h);
           sendRaw(M.conn, { t: 'img', d: c.toDataURL('image/jpeg', 0.62) });
         }
       } catch (e) {}
