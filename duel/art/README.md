@@ -1,7 +1,21 @@
 # 코스믹 듀얼 그림 출처 / Artwork sources
 
-카드 그림은 `<카드 id>.webp` (640×688), 영역 그림은 `dom_<과학자 id>.webp` (640×768)입니다.
-Card pictures are `<card id>.webp`, domain pictures are `dom_<scientist id>.webp`.
+같은 그림이 세 가지로 들어 있습니다. 이름은 카드 id, 영역은 `dom_<과학자 id>` 입니다.
+Each picture comes in three files, named by card id or `dom_<scientist id>`.
+
+| 폴더 | 크기 | 쓰는 곳 |
+|---|---|---|
+| `s/*.avif` | 384×413 (영역 384×461), 평균 14 KB | 도감·손패·전장의 카드 |
+| `l/*.avif` | 640×688 (영역 640×768), 평균 30 KB | 크게 볼 때 |
+| `*.webp` | 640×688 (영역 640×768) | AVIF 를 못 읽는 오래된 브라우저 |
+
+그림을 바꾸면 세 파일을 모두 바꾸고 `index.html` 의 `ARTV` 를 1 올립니다(저장해 둔 옛 그림을 버리게 하는 번호).
+
+## 움직임 / Motion
+**움직임은 실제 영상이 아닙니다.** 정지 그림 한 장을 기기의 그래픽 칩(WebGL2)이 매 순간 조금씩 밀고, 돌리고, 밝기를 바꿔 계산합니다. 영상 파일은 없습니다. 방향과 빠르기는 보기 좋게 정했으며 실제 속도가 아닙니다(예: 은하의 한 바퀴는 실제로 수억 년).
+The motion is computed live from the still picture and is not footage. Speeds are not to scale.
+
+그림마다 `index.html` 의 `MV` 표에 한 줄씩 움직임이 적혀 있고, 쓰는 말은 그 표 위에 있습니다. 주소 끝에 `?mv=0` 을 붙이면 자동 화질 조절을 끄고 가장 좋은 화질로 볼 수 있습니다.
 
 ## 1. 실제 관측 자료 / Real observations
 공개 원본 자료(FITS)를 내려받아 이 프로젝트에서 직접 색을 입히고 잘랐습니다. 색은 파장 순서에 맞춘 대표색입니다.
