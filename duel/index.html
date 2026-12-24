@@ -310,7 +310,7 @@ a{color:var(--cool)}
 @keyframes holo{from{background-position:120% 120%}to{background-position:-60% -60%}}
 .card .art::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;opacity:var(--sh,0);background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.35),transparent 45%);mix-blend-mode:overlay;transition:opacity .2s}
 .det .big .card,.hero .card{transition:transform .12s ease-out}
-.card.off svg *,.card.off .art::after,.glist .card:not(:hover)::after,.glist .card:not(:hover) .art::after,.glist .card:not(:hover) .nm::after,#hand .card:not(:hover) .nm::after{animation-play-state:paused!important}
+.card.off svg :not(.picin),.card.off .art::after,.glist .card:not(:hover)::after,.glist .card:not(:hover) .art::after,.glist .card:not(:hover) .nm::after,#hand .card:not(:hover) .nm::after{animation-play-state:paused!important}
 #tut{position:fixed;left:50%;top:58px;transition:top .25s,bottom .25s;transform:translateX(-50%);z-index:45;width:min(560px,calc(100vw - 20px));background:rgba(14,20,36,.96);border:1px solid #ffd27a;border-radius:14px;padding:12px 14px 10px;box-shadow:0 10px 40px rgba(0,0,0,.55);font-size:14.5px;line-height:1.55;color:#e8ecf6}
 .btn.warnb{flex-direction:column;align-items:flex-start;display:flex;border-color:#ff9a5a;background:#3a2414;color:#ffd2b0;text-align:left}.btn.warnb .aw{display:block;font-size:11.5px;font-weight:500;color:#ffb38a;margin-top:2px;line-height:1.35;white-space:normal}
 #tut.low{top:auto;bottom:10px}
@@ -2222,7 +2222,7 @@ function needPic(id) {
 // 화면 안(과 그 둘레)에 있는 카드의 그림만 부른다. 카드가 붙거나 스크롤할 때마다 다시 살핀다
 function picScan() {
   document.querySelectorAll('image[data-pic]').forEach(e => { const id = e.dataset.pic; if (id in picCache || picNow.has(id)) return;
-    const b = e.ownerSVGElement.getBoundingClientRect(); if (b.width && b.bottom > -300 && b.top < innerHeight + 300 && b.right > -200 && b.left < innerWidth + 200) needPic(id); });
+    const b = e.ownerSVGElement.getBoundingClientRect(); if (b.width && b.bottom > -600 && b.top < innerHeight + 600 && b.right > -200 && b.left < innerWidth + 200) needPic(id); });
 }
 function picSoon() { if (FAST) return; if (!picT) picT = setTimeout(() => { picT = 0; picScan(); }, 30); clearTimeout(picT2); picT2 = setTimeout(picScan, 500); }
 addEventListener('scroll', picSoon, { capture: true, passive: true }); addEventListener('resize', picSoon);
