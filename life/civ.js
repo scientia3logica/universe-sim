@@ -382,7 +382,7 @@ function guide(s){
    if(must.includes(k)||k in GOAL){const w=F[i]+(T[i]-F[i])*u;if(g[i]<w)g[i]=Math.min(w,g[i]+0.12);}
    else if(G.opt||G.mask){if(k==='cell'||u>0.45)g[i]=T[i];}
    else if(u>0.3){const w=F[i]+(T[i]-F[i])*clamp((u-0.3)/0.5,0,1);g[i]+=(w-g[i])*0.25;}}normShare(g);};
- if(s.t%2===0||f>=1){for(const a of mem){if(f>=1)a.g=new Float32Array(T);else pull(a.g);a.ph=pheno(a.g,s);a.rgb=null;a.rgbP=null;}
+ if(s.t%2===0||f>=1){for(const a of mem){if(f>=1)a.g=new Float32Array(T);else pull(a.g);a.ph=pheno(a.g,s);a.rgb=null;a.rgbP=null;}if(mem.length)E.grantCx(s,mem[0].ph);/* 이끄는 계통에는 몸의 설계도를 줍니다 */
   if(f>=1)sp.ref=new Float32Array(T);else pull(sp.ref);
   if(!Q.base)Q.base=new Float32Array(F);
   if(gdist(sp.ref,Q.base)>s.cfg.spec){sp=newSpecies(s,sp,sp.ref);Q.sp=sp.id;Q.base=new Float32Array(sp.ref);for(const a of mem)a.sp=sp.id;countSpecies(s);} // 형질이 충분히 달라지면 새 종(계통이 이어지는 향상 진화)

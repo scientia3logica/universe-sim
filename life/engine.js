@@ -180,25 +180,25 @@ function noiseField(W,H,rng,octs){
 
 /* ---------- 표현형 ---------- */
 /* 단계마다 모든 개체군이 읽는 숫자를 배열 하나에 모아 둡니다. 메모리에서 붙어 있어 흩어진 값을 읽을 때보다 훨씬 빠릅니다. 차례는 pack()에 적은 그대로입니다 */
-const LF=0.2;
+const LF=0.25;
 const needMul=l=>clamp(l<-0.5?(l+4)/5.5:0.636+0.05*(l+0.5),0,1); // 몸이 클수록 일을 나눠 맡는 세포와 조직의 종류가 늘어야 합니다(Bell & Mooers 1997). 다만 30 cm를 넘으면 더 늘지 않아도 됩니다. 쥐와 고래는 세포의 종류가 비슷합니다
 const crumb=(p,V)=>V.motility>0.2?clamp(1-(p.ls+1.5)/1.75,0.15,1):1; // 부스러기만 먹고 살 수 있는 것은 진드기·지렁이·새우처럼 작은 동물입니다. 몸이 수십 cm를 넘는 동물은 살아 있는 풀이나 고기를 먹어야 합니다
 function pack(p,V){const act=Math.max(p.wH,V.motility),aer=p.aerT;const q=p.q;
  q[0]=V.habitat;q[1]=V.depth;q[2]=V.topt;q[3]=p.ttol;q[4]=1-p.homeo;q[5]=p.migr?1-0.6*p.migr:1;q[6]=p.euk?1:0;q[7]=p.multi;q[8]=p.thermo;q[9]=V.phopt;
  q[10]=V.saltopt;q[11]=12+0.35*V.saltopt;q[12]=Math.exp(-5*(0.12+V.depth));q[13]=1-0.4*V.armor;q[14]=V.radres*1.5;q[15]=1-V.o2tol;q[16]=1-(aer===2?1:aer===1?0.6:0);q[17]=clamp((p.ls+3.3)/4.3,0,1.2)*(0.35+0.65*act)+1.4*Math.max(0,p.neural-0.35)/* 뇌는 무게의 2%로 산소의 20%를 씁니다 */+0.6*p.thermo/* 온혈동물은 쉬는 동안에도 산소를 몇 배로 씁니다. 그래서 순환계가 있어야 하고, 산소가 옅으면 살 수 없습니다. 큰 포유류는 산소가 늘어난 뒤에 나왔습니다(Falkowski 외 2005) */;q[18]=p.aer;q[19]=p.o2cap||1;
- q[20]=p.ls;q[21]=act;q[22]=3.5*(p.vasc||0);q[23]=p.wP>0.5?Math.max(p.skel,0.9*p.vasc):p.skel;q[24]=p.skelT===2&&p.wP<=0.5?0.25*Math.max(0,p.ls+1.5)+1.2*Math.max(0,p.ls-0.3):0;q[25]=1-(p.dry||0);q[26]=p.mDef*2;q[27]=p.mutLoad+0.4*Math.max(0,Math.log((26+2*V.ttol)/62))/* 만능의 대가: 아주 넓은 온도를 견디는 몸은 어느 온도에서도 으뜸이 되지 못합니다. 추위에 맞게 부드러운 효소는 더위에 풀리고, 더위에 맞게 단단한 효소는 추위에 굳기 때문입니다(Seebacher 외 2015) */;q[28]=1-0.25*p.neural;q[29]=p.wP;
+ q[20]=p.ls;q[21]=act;q[22]=3.5*(p.vasc||0);q[23]=p.wP>0.5?Math.max(p.skel,0.9*p.vasc):p.skel;q[24]=p.skelT===2&&p.wP<=0.5?0.25*Math.max(0,p.ls+1.5)+1.2*Math.max(0,p.ls-0.3):0;q[25]=1-(p.dry||0);q[26]=p.mDef*2+(p.euk?0:3*Math.max(0,p.ls+1.7))/* 세포 안에 물질을 나르는 틀이 없는 세균은 확산에만 기대므로 크게 자라지 못합니다. 지금까지 찾은 가장 큰 세균이 약 1~2 cm입니다(Volland 외 2022) */;q[27]=p.mutLoad+0.4*Math.max(0,Math.log((26+2*V.ttol)/62))/* 만능의 대가: 아주 넓은 온도를 견디는 몸은 어느 온도에서도 으뜸이 되지 못합니다. 추위에 맞게 부드러운 효소는 더위에 풀리고, 더위에 맞게 단단한 효소는 추위에 굳기 때문입니다(Seebacher 외 2015) */;q[28]=1-0.25*p.neural;q[29]=p.wP;
  q[30]=p.wC;q[31]=p.wH;q[32]=p.gainMul;q[33]=p.detr;q[34]=p.tall;q[35]=V.oxygenic;q[36]=aer;q[37]=V.symbio;q[38]=p.nfixG;q[39]=p.forage;
  q[40]=p.mito;q[41]=p.cost;q[42]=p.dorm;q[43]=p.Bmax;q[44]=p.pig;q[45]=p.zi;q[46]=p.pigF==null?1:p.pigF;q[47]=V.pigment;q[48]=p.pred;q[49]=p.disease;
  q[50]=1-0.6*p.multi;q[51]=0.3+0.7*V.oxygenic;q[52]=0.3+0.7*V.depth;q[53]=p.euk?0.05+0.95*clamp((p.multi-0.4)/0.2,0,1)*clamp((p.ls+3)/1.5,0,1):0.05;q[54]=p.move;q[55]=p.repro;q[56]=p.sexUse;q[57]=V.sensing;q[58]=V.motility;q[59]=1+0.525*p.tall;
  q[60]=Math.exp((p.euk?clamp(2*(p.ls+4.7),0,3):0)+3.5*p.tall);q[61]=Math.pow(Math.max(1e-7,V.size),0.25);q[62]=Math.log10(Math.max(1e-7,V.size));q[63]=V.aggress;
- q[64]=Math.pow(p.wP,1.5);q[65]=Math.pow(p.wC,1.5);q[66]=Math.pow(p.wH*(1-V.aggress),1.5);q[67]=LF+(1-LF)*Math.min(1,1.3*p.tall);q[68]=p.multi>0.4&&p.ls>-4?1:0;q[69]=p.wP>0.5?p.tall:0;
- q[70]=p.multi>0.4?0.35*crumb(p,V):0.38;q[71]=(p.multi>0.4&&V.motility>0.2?0.45*crumb(p,V):0.9);q[72]=Math.pow(p.wP,1.5)*(p.multi<0.42?1+(2.5-1)*clamp((p.wP-0.5)/0.4,0,1):1);q[73]=p.costM;} // 72: 바다에서 빛을 얻는 능력. 광합성에 몰두하는 플랑크톤은 며칠마다 갈라지므로, 뜯어 먹혀 수가 적어져도 빛과 양분을 거의 다 씁니다. 바다 식물의 무게는 뭍의 500분의 1인데 해마다 만드는 양은 비슷합니다(Field 외 1998; Bar-On 외 2018) // 70·71: 죽은 유기물을 먹는 능력(바다·뭍). 물에 녹은 유기물은 겉면이 넓은 세균이 거의 다 빨아들이고, 뭍에서는 세균과 균사를 뻗는 균류가 분해의 90%쯤을 맡습니다. 돌아다니는 동물은 부스러기만 먹습니다(Azam 외 1983; Swift 외 1979) // 64~66: 빛·화학물질·유기물을 얻는 능력. 여러 가지를 조금씩 하면 하나만 잘하는 쪽보다 효율이 떨어집니다(세포막·효소·유전자를 나눠 써야 합니다). 67: 잎 넓이(뭍), 68: 바닥에 붙어 사는 큰 몸
+ q[64]=Math.pow(p.wP,1.5);q[65]=Math.pow(p.wC,1.5);q[66]=Math.pow(p.wH*(1-V.aggress),1.5);q[67]=p.multi>0.42?0.3+(1-0.3)*Math.pow(Math.min(1,1.3*p.tall),2):LF;/* 뿌리도 물관도 없는 땅 껍질은 비가 온 뒤에만 자라서, 덩어리를 이루어도 지금 육상 생산의 14%쯤에 그칩니다(Planavsky 외 2021). 이끼와 지의류의 숲은 25~30%쯤입니다(Porada 외 2016) */q[68]=p.multi>0.4&&p.ls>-4?1:0;q[69]=p.wP>0.5?p.tall:0;
+ q[70]=p.multi>0.4?0.35*crumb(p,V):0.38;q[71]=(p.multi>0.4&&V.motility>0.2?0.45*crumb(p,V):0.9);q[72]=Math.pow(p.wP,1.5)*(p.multi<0.42?1+(2.5-1)*clamp((p.wP-0.5)/0.4,0,1):1);q[73]=p.costM;q[74]=p.multi>0.42?Math.pow(10,-1.3*Math.max(0,p.ls)):0.1;}/* 74: 불이나 가뭄이 지나간 열린 땅을 먼저 차지하는 능력. 풀과 떨기나무는 몇 주에서 몇 해면 다시 덮지만 큰 나무는 수십 년이 걸립니다 */ // 72: 바다에서 빛을 얻는 능력. 광합성에 몰두하는 플랑크톤은 며칠마다 갈라지므로, 뜯어 먹혀 수가 적어져도 빛과 양분을 거의 다 씁니다. 바다 식물의 무게는 뭍의 500분의 1인데 해마다 만드는 양은 비슷합니다(Field 외 1998; Bar-On 외 2018) // 70·71: 죽은 유기물을 먹는 능력(바다·뭍). 물에 녹은 유기물은 겉면이 넓은 세균이 거의 다 빨아들이고, 뭍에서는 세균과 균사를 뻗는 균류가 분해의 90%쯤을 맡습니다. 돌아다니는 동물은 부스러기만 먹습니다(Azam 외 1983; Swift 외 1979) // 64~66: 빛·화학물질·유기물을 얻는 능력. 여러 가지를 조금씩 하면 하나만 잘하는 쪽보다 효율이 떨어집니다(세포막·효소·유전자를 나눠 써야 합니다). 67: 잎 넓이(뭍), 68: 바닥에 붙어 사는 큰 몸
 /* 몸의 얼개가 허락하는 번식 방식. 몸을 둘로 나누거나 싹을 틔우는 번식은 해면·산호·납작벌레처럼 단순한 동물에게만 남아 있고, 포자로 번식하는 동물은 없습니다. 처녀생식은 코모도왕도마뱀이나 상어 같은 큰 동물도 합니다. 식물과 균류는 곁가지나 균사 조각으로 늘 수 있고, 균류와 씨앗이 없는 뭍식물은 모두 홀씨로 퍼집니다. 고사리와 이끼의 홀씨는 땅에서 싹터 난자와 정자를 만들므로, 물이 있어야 다음 세대로 이어집니다. 몸 안에서 수정하면 정자를 물에 뿌리지 않고, 씨앗을 맺으면 홀씨를 날리지 않습니다 */
 const rpMask=(V,mu)=>(V.cell_i!==1?7:!mu?127:V.photo<0.5&&V.motility>0.2?V.skeleton_i>=2||V.size>0.1||V.neural>0.35&&V.size>1e-3?120:123:126)&(mu&&V.repro&32?V.photo>=0.5&&V.habitat>HIN?107:111:127),rpBase=(V,mu)=>!mu?1:V.photo<0.5&&V.motility>0.2?16:2,rpMust=(V,mu)=>mu&&V.habitat>HIN&&(V.photo>=0.5?!(V.repro&32):V.motility<0.2)?(V.photo>=0.5?20:4):0;
 const rpBits=V=>{const mu=isMC(V),m=V.repro&rpMask(V,mu)|rpMust(V,mu);return m&63?m:m|rpBase(V,mu);};
 const mobA=(p,V)=>p.euk&&p.multi>0.42&&p.wP<0.5&&V.motility>0.2; // 돌아다니는 동물
 /* 새끼는 죽은 집단이 쓰던 자리를 물려받습니다. 한 단계마다 수백 개를 새로 만들고 버리면 브라우저가 메모리를 치우느라 멈칫거리기 때문입니다. own: 새끼로 태어나 자리를 혼자 쓰는 집단만 물려줍니다 */
-const PP=[],GP=[],gone=[],blankP=()=>({V:blankV(),q:new Float64Array(74),own:1,lite:0,wP:0.1,wC:0.1,wH:0.1,ls:0.1,euk:false,multi:0.1,mDef:0.1,neural:0.1,thermo:0.1,ttol:0.1,homeo:0.1,tall:0.1,forage:0.1,fis:0,bud:0,spore:0,parth:0,ext:0,int:0,herm:0,rm:127,rb:1,rs:0,asex:0,sex:0,sexUse:0,dorm:0.1,disp:0.1,aerT:0,aer:0.1,skelT:0,skel:0.1,cost:0.1,costM:0.1,gain:0.1,gainMul:0.1,Bmax:0.1,pig:0,pigF:0.1,zi:0,genY:0.1,sigma:0.1,mutLoad:0.1,repro:0.1,infant:0.1,offFrac:0.1,pred:0.1,atk:0.1,def:0.1,move:0.1,detr:0.1,disease:0.1,mito:0.1,nfixG:0.1,vasc:0.1,o2cap:0.1,dry:0.1,hgtP:0.1,migr:0.1}),newG=()=>GP.length?GP.pop():new Float32Array(NG);
+const PP=[],GP=[],gone=[],blankP=()=>({V:blankV(),q:new Float64Array(75),own:1,lite:0,wP:0.1,wC:0.1,wH:0.1,ls:0.1,euk:false,multi:0.1,mDef:0.1,neural:0.1,thermo:0.1,ttol:0.1,homeo:0.1,tall:0.1,forage:0.1,fis:0,bud:0,spore:0,parth:0,ext:0,int:0,herm:0,rm:127,rb:1,rs:0,asex:0,sex:0,sexUse:0,dorm:0.1,disp:0.1,aerT:0,aer:0.1,skelT:0,skel:0.1,cost:0.1,costM:0.1,gain:0.1,gainMul:0.1,Bmax:0.1,pig:0,pigF:0.1,zi:0,genY:0.1,sigma:0.1,mutLoad:0.1,repro:0.1,infant:0.1,offFrac:0.1,pred:0.1,atk:0.1,def:0.1,move:0.1,detr:0.1,disease:0.1,mito:0.1,nfixG:0.1,vasc:0.1,o2cap:0.1,dry:0.1,hgtP:0.1,migr:0.1}),newG=()=>GP.length?GP.pop():new Float32Array(NG);
 function bury(){for(let i=0;i<gone.length;i++){const a=gone[i];if(a.ph.own===1&&PP.length<4096){PP.push(a.ph);GP.push(a.g);}}gone.length=0;}
 function pheno(g,s,p){
  if(!p){p=blankP();p.own=0;}p.lite=0;const V=decode(g,p.V);
@@ -283,15 +283,16 @@ function stressAt(p,s,c,parts){
  const ocean=C.ocean[c]===1,euk=Q[6]===1,multi=Q[7],thermo=Q[8],hk=Q[4],aer=Q[18],dep=Q[1];
  let S=0,v;
  const coast=!ocean&&C.coast[c]&&!s.evap,ch=ocean?C.chem[c]:0;
- v=ocean?Math.max(0,Q[0]-0.5)*2.6:(coast?Math.max(0,(s.coastThr||0.22)-Q[0])*8:Math.max(0,HIN-Q[0])*3.2);S+=v;if(parts)parts.hab=v;
+ v=ocean?Math.max(0,Q[0]-0.5)*2.6:(coast?Math.max(0,(s.coastThr||0.22)-Q[0])*8:Math.max(0,HIN-Q[0])*3.2+(Q[0]<=HIN&&multi>0.42&&Q[29]<=0.5&&Q[58]>0.2?0.9:0)/* 공기로 숨 쉬는 기관과 마르지 않는 살갗, 몸을 받치는 다리가 없는 동물은 물가를 떠나 살지 못합니다 */);S+=v;if(parts)parts.hab=v;
  let T,rng;
  if(ocean){T=Math.max(271.3,lerp(C.T[c],C.Tdeep[c],dep));rng=C.rng[c]*(1-0.85*dep);if(ch>0.3&&dep>0.4&&Q[2]>T)T=Math.min(Q[2],395);}else{T=C.T[c];rng=C.rng[c];} // 열수구 굴뚝의 벽에는 2°C부터 350°C까지 온도가 층층이 있어, 열을 좋아하는 미생물은 저마다 맞는 층에 삽니다. 생명의 한계는 122°C입니다(Takai 외 2008) // 얼음 밑 바닷물은 어는점(−1.9°C)에 머뭅니다
  rng*=ocean?Q[5]:Q[5]*(1-0.5*Q[42]); // 계절 이동과 겨울잠: 혹독한 철은 다른 곳에서 보내거나, 씨앗·알·겨울잠으로 건너뜁니다
  {const d=T-Q[2];v=Math.max(0,Math.abs(d)+0.35*rng-Q[3])/(d>0?7:11)*hk;} // 더운 쪽이 더 가파릅니다: 효소는 추우면 느려지지만 더우면 풀립니다
  if(!ocean&&T>s.clim.Tb)v+=4;
- {const hot=T+0.25*rng,cold=T+0.4*rng;if(hot>395)v+=(hot-395)/6; // 지금까지 알려진 생명의 한계 122°C(Takai 외 2008)
-  if(euk&&hot>335)v+=(hot-335)/8; // 진핵세포는 약 60°C 이상에서 못 삽니다
-  if(multi>0.5&&hot>322)v+=(hot-322)/8*(1-0.4*thermo); // 다세포 동식물은 약 50°C
+ {const hot=T+0.25*rng,cold=T+0.4*rng;if(hot>395)v+=(hot-395)/2; // 지금까지 알려진 생명의 한계 122°C(Takai 외 2008)
+  if(euk&&hot>333)v+=(hot-333)/1.5; // 약 60°C가 넘는 곳에서 한살이를 마치는 진핵생물은 없습니다(Clarke 2014)
+  if(Q[29]>0.5&&hot>346)v+=hot-346; // 엽록소를 담은 막은 약 73°C에서 풀립니다. 온천에서도 그보다 뜨거운 물에는 광합성 세균이 없습니다(Havig 2021)
+  if(multi>0.5&&hot>322)v+=(hot-322)/2*(1-0.4*thermo); // 다세포 동식물은 약 50°C
   if(cold<256)v+=(256-cold)/8*(1-0.6*thermo);} // 여름에도 −17°C를 못 넘으면 액체 물이 없어 자라지 못합니다
  S+=v;if(parts)parts.temp=v;
  let pH=ocean?(s.seaPH==null?s.p.ph:s.seaPH)-0.6*s.fx.acid:C.soil[c];if(ch>0.3&&dep>0.4&&Q[9]<pH)pH=Math.max(3.3,Q[9]); // 굴뚝에서 나오는 물은 산성이라, 바닷물과 섞이는 자리마다 산성도도 층을 이룹니다(Reysenbach 외 2006)
@@ -309,7 +310,8 @@ function stressAt(p,s,c,parts){
  v+=Q[24]; // 외골격은 몸이 클수록 짐이 됩니다. 껍데기 무게의 비율이 늘고(Prange 1977), 벗을 때마다 물렁한 몸이 드러납니다. 몇 cm부터 뼈대가 안에 있는 동물이 조금씩 유리해지고, 2 m를 넘으면 사실상 불가능합니다(가장 컸던 바다전갈이 2.5 m). 식물은 관다발 벽에 쌓은 목질(리그닌)이 뼈 노릇을 해서 이 한계가 없습니다. 나무의 한계는 물을 끌어올리는 높이(약 120 m: Koch 외 2004)입니다
  S+=v;if(parts)parts.grav=v;
  if(!ocean){const ar=s.evap?1:C.arid[c]*(1-0.35*C.hum[c]);v=ar*0.75*Q[25]*(1+0.8*Q[69]);S+=v;if(parts)parts.dry=v;
-  if(Q[69]>0.3){const w=T+0.4*rng;if(w<283){v=(283-w)/9*(Q[69]-0.3);S+=v;if(parts)parts.temp+=v;}}} // 키 큰 식물일수록 물을 높이 끌어올려야 해서 메마른 곳에 약하고(초원), 여름 평균이 약 6~10°C를 못 넘으면 못 자랍니다(수목 한계선: Körner & Paulsen 2004). // 대륙 안쪽은 메마르고, 흙이 물을 붙잡습니다
+  if(Q[69]>0.3){const w=T+0.4*rng;if(w<283){v=(283-w)/9*clamp((Q[20]+0.3)/0.8,0,1);S+=v;if(parts)parts.temp+=v;}
+   if(C.hmax&&Q[20]>C.hmax[c]){v=2*(Q[20]-C.hmax[c]);S+=v;if(parts)parts.dry+=v;}/* 물이 모자란 곳에서는 뿌리가 대는 물로 높은 잎까지 먹여 살리지 못합니다. 비가 증발량의 절반이면 약 20 m, 5분의 1이면 약 5 m부터 버티기 어려워집니다(Klein 외 2015; Sankaran 외 2005) */}} // 키 큰 식물일수록 물을 높이 끌어올려야 해서 메마른 곳에 약하고(초원), 여름 평균이 약 6~10°C를 못 넘으면 못 자랍니다(수목 한계선: Körner & Paulsen 2004). // 대륙 안쪽은 메마르고, 흙이 물을 붙잡습니다
  v=Q[26];S+=v;if(parts)parts.size=v;
  if(s.fx.anox>0.01&&ocean&&aer>0){v=s.fx.anox*aer*(0.4+dep)*1.6;S+=v;if(parts)parts.anox=v;}
  {const e=s.tip?s.tip.eux.e:0;if(e>0.01&&aer>0){v=e*aer*(ocean?0.12+1.9*Math.max(0,dep-0.12):0.05)/* 황화수소는 깊은 물과 빛이 닿는 층의 아래쪽에 차고, 공기와 맞닿은 겉물은 산소가 남습니다 */;S+=v;if(parts)parts.eux=v;}}
@@ -378,7 +380,7 @@ E.init=function(cfg,opts){
  const elev=new Float32Array(N);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let sum=0;for(let j=0;j<by;j++)for(let i=0;i<bx;i++)sum+=hi[(y*by+j)*HW+x*bx+i];elev[y*W+x]=sum/(bx*by);}
  const vs=Array.from(vent).sort((a,b)=>a-b);const vThr=vs[Math.floor(N*0.92)],hThr=vs[Math.floor(N*0.975)];
- const C=s.cell={ocean:new Uint8Array(N),elev:new Float32Array(N),chem:new Float32Array(N),soil:new Float32Array(N),hum:new Float32Array(N),T:new Float32Array(N),Tdeep:new Float32Array(N),rng:new Float32Array(N),q:new Float32Array(N),light:new Float32Array(N),ice:new Uint8Array(N),area:new Float32Array(N),capP:new Float32Array(N),coast:new Uint8Array(N),capC:new Float32Array(N),D:new Float32Array(N),arid:new Float32Array(N),npp:new Float32Array(N).fill(1),lat:new Float32Array(N),lon:new Float32Array(N),dist:new Uint8Array(N),nutr:new Float32Array(N)};
+ const C=s.cell={ocean:new Uint8Array(N),elev:new Float32Array(N),chem:new Float32Array(N),soil:new Float32Array(N),hum:new Float32Array(N),T:new Float32Array(N),Tdeep:new Float32Array(N),rng:new Float32Array(N),q:new Float32Array(N),light:new Float32Array(N),ice:new Uint8Array(N),area:new Float32Array(N),capP:new Float32Array(N),coast:new Uint8Array(N),capC:new Float32Array(N),D:new Float32Array(N),arid:new Float32Array(N),npp:new Float32Array(N).fill(1),lat:new Float32Array(N),lon:new Float32Array(N),dist:new Uint8Array(N),nutr:new Float32Array(N),open:new Float32Array(N),hmax:new Float32Array(N)};
  const metal=Math.pow(10,cfg.star.metal*0.5);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;
   const lat=90-(y+0.5)/H*180;C.lat[c]=lat;C.lon[c]=(x+0.5)/W*360-180;C.area[c]=Math.cos(lat*Math.PI/180);C.soil[c]=5+soil[c]*4;}
@@ -402,7 +404,7 @@ E.init=function(cfg,opts){
  const g0=normShare(new Float32Array(cfg.genome));
  const root=newSpecies(s,null,g0);
  const ph=pheno(g0,s);
- if(ph.V.oxygenic_i)s.oxp=NST;if(ph.euk){s.eup=8;if(ph.wP>0.4)s.plast=1;if(ph.multi>0.42)s.cx=ph.wP>0.5?[0,ph.int?NSD:NSP,-1,-1]:[hadA(ph),0,-1,-1];} // 이미 진화한 생물로 시작하면, 그 몸에 필요한 드문 혁신은 이루어진 것으로 봅니다
+ if(ph.V.oxygenic_i)s.oxp=NOX;if(ph.euk){s.eup=8;if(ph.wP>0.4)s.plast=1;if(ph.multi>0.42)s.cx=ph.wP>0.5?[0,ph.int?NSD:NSP,-1,-1]:[hadA(ph),0,-1,-1];} // 이미 진화한 생물로 시작하면, 그 몸에 필요한 드문 혁신은 이루어진 것으로 봅니다
  const cands=[];const mode=cfg.sim.start;
  for(let c=0;c<N;c++){let ok=true;
   if(mode==='vent')ok=C.ocean[c]&&C.chem[c]>0.3;else if(mode==='shallow')ok=C.ocean[c]&&C.elev[c]>SHELF*2;else if(mode==='deep')ok=C.ocean[c]&&C.elev[c]<-2.5;else if(mode==='land')ok=!C.ocean[c];
@@ -581,6 +583,9 @@ function updateClimate(s){
   s._q=1;s._qk=p.tilt+'|'+p.ecc+'|'+lock;
  }
  const Ts=s.clim.Ts,gT=gc.T,bd=s._bd;let minOT=1e9;
+ if(!C.open){C.open=new Float32Array(N);C.hmax=new Float32Array(N).fill(1.48);}
+ /* 산불: 산소가 대기의 16%보다 적으면 불이 나지 않고, 19~22%에서 급히 늘어납니다(Belcher 외 2010). 비가 너무 적으면 탈 것이 없고 늘 젖은 숲은 타지 않아, 건기가 있는 곳에서 가장 자주 납니다. 불이 없다면 지금의 빽빽한 숲은 두 배로 늘어납니다(Bond 외 2005) */
+ const fireO=clamp((s.atm.O2/Math.max(0.05,P)-0.16)/0.05,0,1.2);
  const trans=Math.exp(-0.15*Math.pow(P,0.7))*(1-0.3*s.live.cloud)*(1-0.9*fx.dust);
  s.rad.trans=trans;
  for(let c=0;c<N;c++){const y=Math.floor(c/W);
@@ -590,7 +595,7 @@ function updateClimate(s){
   if(!oc&&!s.evap){const Tj=T+0.5*gc.rl[b0];if(Tj<274)T-=PH.iceSheet(C.dist[c]===255?10:C.dist[c]*170,s.pb.g,P,C.lat[c])*clamp((274-Tj)/4,0,1)*Math.min(1,s.oceanFrac/0.1);} // 여름에도 녹지 않는 추운 뭍에는 두꺼운 얼음 고원이 쌓여 표면이 더 차가워집니다
   C.T[c]=T;
   C.rng[c]=((oc?gc.ro[b0]:gc.rl[b0]+gc.dday)*(1-0.6*(fx.mild||0)))*(s.tideRng||1); // 한 해의 최고–최저 차이(땅은 일교차 포함)
-  if(!oc){const pr=s.evap?0:PH.precip(C.lat[c],s.dayH||p.rot,Ts,T,C.dist[c]===255?40:C.dist[c],s.oceanFrac,lock,C.q[c]/4);C.arid[c]=clamp(1-pr/PH.pet(T)/0.65,0,1);C.npp[c]=clamp(PH.npp(T+0.15*C.rng[c],pr)/900,0.02,1.8);} // 건조 지수(강수/증발산 < 0.65: UNEP), 순생산(마이애미 모형)
+  if(!oc){const pr=s.evap?0:PH.precip(C.lat[c],s.dayH||p.rot,Ts,T,C.dist[c]===255?40:C.dist[c],s.oceanFrac,lock,C.q[c]/4);const ai=pr/PH.pet(T);C.arid[c]=clamp(1-ai/0.65,0,1);C.hmax[c]=1.48+1.5*Math.log10(clamp(ai/0.65,0.05,1));C.open[c]=Math.min(0.9,0.05+0.1*fireO*clamp((ai-0.05)/0.25,0,1)*clamp(2-ai,0,1));C.npp[c]=clamp(PH.npp(T+0.15*C.rng[c],pr)/900,0.02,1.8);} // 건조 지수(강수/증발산 < 0.65: UNEP), 순생산(마이애미 모형)
   C.ice[c]=(C.ocean[c]&&T<271)?1:0;
   if(C.ocean[c]&&T<minOT)minOT=T;
   const x=S*C.q[c]*trans;C.light[c]=x/(0.35+x)*1.35;
@@ -625,12 +630,12 @@ const EUK=0.033; // 진핵세포로 가는 드문 단계 하나가 이루어질 
 /* 한 단계의 계산 순서: ① 환경 적합도와 빛·먹이 수요 ② 나눠 먹고 쓰기 ③ 사냥 ④ 죽음·번식·이동 ⑤ 자리 다툼 ⑥ 대기·기후·사건.
  반복이 많은 부분을 작은 함수로 나누고 숫자를 배열에 담아, 브라우저가 빠른 기계어로 바꾸기 쉽게 했습니다. q[]의 자리 번호는 pack()을 보세요 */
 /* 한 점은 넓은 지역에 퍼진 집단이라, 햇빛은 이웃한 네 칸을 묶은 땅(바다와 뭍은 따로)에서 나눠 가집니다. pl: 칸이 속한 묶음, cpP: 묶음에 드는 빛, lfP: 묶음을 덮은 잎 */
-let pl=null,cpP=null,lfP=null,cpS=null,sumB=null,dB=null;const BEN=0.35;/* 얕은 바다 가운데 바닷말이 붙을 단단한 바닥이 있고 빛이 닿는 몫 */
+let pl=null,dO=null,sumO=null,ogP=null,cpP=null,lfP=null,cpS=null,sumB=null,dB=null;const BEN=0.35;/* 얕은 바다 가운데 바닷말이 붙을 단단한 바닥이 있고 빛이 닿는 몫 */
 let head=null,nxt=null,sumP=null,sumD=null,sumC=null,sumH=null,cpE=null,ccE=null,lfill=null,cntC=null,dP=null,dW=null,dC=null,dH=null,bud=null,tkn=null,itk=null,hC=null,hS=null,hK=null,hF=null,hB=null,hX=null,lqA=null;const tmp=[],AC=new Float64Array(20),FW=new Float64Array(8);
 function stepBuf(N,n){
- if(!head||head.length!==N){head=new Int32Array(N);const M=N>>1;pl=new Uint16Array(N);cpP=new Float32Array(M);lfP=new Float32Array(M);sumP=new Float32Array(M);sumD=new Float32Array(M);cpS=new Float32Array(M);sumB=new Float32Array(M);dB=new Float32Array(M);sumC=new Float32Array(N);sumH=new Float32Array(N);cpE=new Float32Array(N);ccE=new Float32Array(N);lfill=new Float32Array(N);cntC=new Uint16Array(N*4);}
- if(!nxt||nxt.length<n){const m=Math.max(n*2,1024);nxt=new Int32Array(m);dP=new Float64Array(m);dW=new Float64Array(m);dC=new Float64Array(m);dH=new Float64Array(m);bud=new Float64Array(m);tkn=new Float64Array(m);itk=new Float64Array(m);hC=new Uint16Array(m);hS=new Int32Array(m);hK=new Uint8Array(m);hF=new Uint8Array(m);hB=new Float64Array(m);hX=new Float64Array(m*4);}
- head.fill(-1);sumP.fill(0);sumD.fill(0);cpS.fill(0);sumB.fill(0);dB.fill(0);sumC.fill(0);sumH.fill(0);AC.fill(0);FW.fill(0);}
+ if(!head||head.length!==N){head=new Int32Array(N);const M=N>>1;pl=new Uint16Array(N);cpP=new Float32Array(M);sumO=new Float32Array(M);ogP=new Float32Array(M);lfP=new Float32Array(M);sumP=new Float32Array(M);sumD=new Float32Array(M);cpS=new Float32Array(M);sumB=new Float32Array(M);dB=new Float32Array(M);sumC=new Float32Array(N);sumH=new Float32Array(N);cpE=new Float32Array(N);ccE=new Float32Array(N);lfill=new Float32Array(N);cntC=new Uint16Array(N*4);}
+ if(!nxt||nxt.length<n){const m=Math.max(n*2,1024);nxt=new Int32Array(m);dP=new Float64Array(m);dO=new Float64Array(m);dW=new Float64Array(m);dC=new Float64Array(m);dH=new Float64Array(m);bud=new Float64Array(m);tkn=new Float64Array(m);itk=new Float64Array(m);hC=new Uint16Array(m);hS=new Int32Array(m);hK=new Uint8Array(m);hF=new Uint8Array(m);hB=new Float64Array(m);hX=new Float64Array(m*4);}
+ head.fill(-1);sumP.fill(0);sumO.fill(0);ogP.fill(0);sumD.fill(0);cpS.fill(0);sumB.fill(0);dB.fill(0);sumC.fill(0);sumH.fill(0);AC.fill(0);FW.fill(0);}
 let nqA=null;
 // ① 적합도와 수요: 빛(dP), 빛 경쟁의 무게(dW), 화학에너지(dC), 죽은 유기물(dH)
 function passNeed(s,A,n,o2a){const C=s.cell,oc=C.ocean,light=C.light,ice=C.ice,chem=C.chem,aq=s.pig.aq,land=s.pig.land,nf=C.nutr,el=C.elev,nP=2.1*Math.min(1.3,Math.pow(s.pO||0.5,1.9)*(s.phF||1));
@@ -640,7 +645,7 @@ function passNeed(s,A,n,o2a){const C=s.cell,oc=C.ocean,light=C.light,ice=C.ice,c
   const lp=ocean?light[c]*(aq[Q[44]*ZL+Q[45]]*Q[46])*(ice[c]?iceL(C.T[c]):1)+(ch>0.2?ch*0.5*clamp((Q[47]-700)/250,0,1)*Q[1]:0):light[c]*land[Q[44]]*Q[46],gm=Q[32];
   const p=B*(ocean?Q[72]:Q[64])*lp*gm*1.1*(ocean?sizG(nqA[c],lqA[c],Q[20],Q[68])*(Q[68]&&el[c]<=SHELF?0.06:1):1),w=p*(ocean?(Q[68]?(el[c]>SHELF?3*Q[59]*clamp(nqA[c],0.1,1):0.02/* 먼바다에는 붙을 바닥이 없습니다. 떠다니는 모자반뿐입니다 */):sizW(lqA[c],Q[20])):Q[60]); // 큰 해조류는 바닥에 붙어 자라 얕은 바다에서만 숲을 이룹니다. 그곳에서는 물 위까지 잎을 펼쳐 빛을 먼저 받습니다. // 뭍의 빛 경쟁: 조금이라도 높은 쪽이 빛을 먼저 받고, 아래쪽 빛은 잎 층을 지나며 지수로 줄어듭니다(비어–람베르트: Monsi & Saeki 1953)
   const q=B*Q[65]*(ocean?Q[52]:0.5)*gm*1.1*(ch>0?1:0),h=B*Q[66]*gm*0.8*Q[39]*(Q[6]===1?(o2a>0.3?Q[40]:1)*(ocean?Q[70]:Q[71]):1.2); // 먹이를 찾아 먹는 속도: 감각·뇌, 진핵세포는 미토콘드리아의 힘, 세균은 몸 밖으로 내보내는 소화 효소
-  dP[i]=p;dW[i]=w;dC[i]=q;dH[i]=h;{const k=pl[c];if(ocean&&Q[68]===1&&el[c]>SHELF){sumB[k]+=w;dB[k]+=p;}else{sumP[k]+=w;sumD[k]+=p;}}sumC[c]+=q;sumH[c]+=h;}
+  dP[i]=p;dW[i]=w;dC[i]=q;dH[i]=h;{const k=pl[c];if(ocean&&Q[68]===1&&el[c]>SHELF){sumB[k]+=w;dB[k]+=p;}else{sumP[k]+=w;sumD[k]+=p;if(!ocean){const o=p*Q[74];dO[i]=o;sumO[k]+=o;}}}sumC[c]+=q;sumH[c]+=h;}
  /* 바닷말은 바닥에 붙어야 하므로 얕은 바다에 드는 빛의 일부만 씁니다. 남는 빛은 떠다니는 조류의 몫입니다. 지금 지구에서 바닷말과 해초가 만드는 유기물은 바다 전체의 약 5%입니다(Duarte & Cebrián 1996) */
  for(let k=0;k<dB.length;k++)if(dB[k]>0){const u=Math.min(dB[k],BEN*cpS[k]);cpS[k]=u;cpP[k]-=u;}}
 /* 에너지 셈. 에너지는 새로 생기지 않으므로, 먹은 것보다 많이 얻을 수 없습니다.
@@ -653,10 +658,12 @@ const LUX=2.2,LITTER=0.25; // 빛·화학에너지 1단위가 만드는 유기�
 const YF=new Float64Array(3),YL=new Float64Array(3),YC=new Float64Array(3);
 function yields(o){YF[0]=0.25;YF[1]=Math.max(0.25,0.75*o);YF[2]=0.05+0.95*o;YL[0]=0.75;YL[1]=Math.max(0.75,0.95*o);YL[2]=0.4+0.6*o;YC[0]=1;YC[1]=Math.max(1,1.65*o);YC[2]=0.2+2.2*o;}
 // ② 나눠 먹고 쓰기. AC: 0 gP 광합성, 1 산소 발생형, 2 그중 뭍의 몫, 3 메탄 생성, 4 호기성, 5 전체, 6 분해, 7 분해자 몫
+/* 새 몸을 짓는 값: 세균부터 포유류까지, 먹어서 얻은 에너지 가운데 살아가는 데 쓰고 남은 것의 75%만 새 몸이 되고 25%는 짓는 일에 태웁니다(Wieser 1994) */
+const GRW=0.25;
 function passFeed(s,A,n,o2a,nN2,selM){let f1L=0;const Sp=s.species,C=s.cell,oc=C.ocean,D=C.D,co2S=co2Sea(s),co2L=co2Land(s),phF=s.phF||1,anE=0.75/(1+((s.gl&&s.gl.an)||0)/45/Math.max(0.3,s.cfg.cap/2200));yields(o2a); // anE: 물 대신 수소·황화수소·녹은 철을 쓰는 광합성은 화산과 열수구가 대는 재료의 양에 묶입니다. 그래서 산소 광합성이 나오기 전의 생물권은 지금의 5~10%였습니다(Canfield 외 2006)
  let gOc=0,gOe=0,gPL=0,gAn=0,gP=0,gPox=0,gPoxL=0,gCan=0,gAer=0,gTot=0,gDet=0,f1=0,f2=0,fwD=0;
  for(let i=0;i<n;i++){const a=A[i],c=a.c,Q=a.ph.q,ocean=oc[c]===1,dp=dP[i],dc=dC[i],dh=dH[i],via=a.via,euk=Q[6]===1,aer=Q[36];
-  const k=pl[c],cp=ocean?cpP[k]:cpP[k]*Q[67],ap=dp>0?(ocean&&Q[68]===1&&C.elev[c]>SHELF?(dB[k]>cpS[k]?Math.min(dp,cpS[k]*dW[i]/sumB[k]):dp):sumD[k]>cp?Math.min(dp,cp*dW[i]/sumP[k]):dp):0; // 뭍: 땅 껍질을 이루는 미생물은 얇아서 햇빛의 일부만 쓰고, 잎을 겹겹이 펼친 식물일수록 많이 씁니다(땅 껍질의 생산은 지금 육상의 약 7%: Elbert 외 2012)
+  const k=pl[c],cp=ocean?cpP[k]:cpP[k]*Q[67],ap=dp>0?(ocean&&Q[68]===1&&C.elev[c]>SHELF?(dB[k]>cpS[k]?Math.min(dp,cpS[k]*dW[i]/sumB[k]):dp):sumD[k]>cp?Math.min(dp,ocean?cp*dW[i]/sumP[k]:cpP[k]>0?Q[67]*((cpP[k]-ogP[k])*dW[i]/sumP[k]+ogP[k]*dO[i]/sumO[k]):0):dp):0; // 뭍: 땅 껍질을 이루는 미생물은 얇아서 햇빛의 일부만 쓰고, 잎을 겹겹이 펼친 식물일수록 많이 씁니다(땅 껍질의 생산은 지금 육상의 약 7%: Elbert 외 2012)
   const ac=dc>0?dc*Math.min(1,ccE[c]/sumC[c]):0;
   const ah=dh>0?dh*Math.min(1,D[c]*0.6/sumH[c]):0;
   const effP=(Q[35]>0.5?1:anE)*(ocean?co2S:co2L);
@@ -666,7 +673,7 @@ function passFeed(s,A,n,o2a,nN2,selM){let f1L=0;const Sp=s.species,C=s.cell,oc=C
   const g1=(ap*effP*YL[aer]+ac*0.75*YC[aer])*LUX*nfx*via*sym*selF,lit=LITTER*g1,x1=g1-lit,x2=ah*via*Math.min(0.95,0.8*YF[aer]*sym*selF),gain=x1+x2;if(ah>0&&Q[63]>0.05&&Q[31]>0.05){const z=Sp[a.sp];z.dt=(z.dt||0)+ah*via;}/* 죽은 유기물에서 얻은 몫(영양 단계 계산용) */
   f1+=x1;f2+=x2;fwD+=x2;if(!ocean)f1L+=x1;
   const cost=Q[41]*a.B*(1-0.45*Q[42]*(via<0.5?1:0));
-  const leak=0.02*a.B;bud[i]=gain-cost-leak;tkn[i]=0;itk[i]=gain;let B=a.B+bud[i],over=0;if(B>Q[43]){over=B-Q[43];B=Q[43];}a.B=B;
+  const leak=0.02*a.B;{const z=gain-cost-leak;bud[i]=z>0&&x2>0?z-GRW*Math.min(z,x2):z;}tkn[i]=0;itk[i]=gain;let B=a.B+bud[i],over=0;if(B>Q[43]){over=B-Q[43];B=Q[43];}a.B=B;
   D[c]+=leak+over+lit-ah*via*0.8;if(D[c]<0)D[c]=0; // 소화하지 못한 20%와, 몸에 다 담지 못한 양분(낙엽·점액)은 죽은 유기물로 돌아갑니다. 생산자는 만든 것의 약 4분의 1을 바로 흘립니다(뿌리 삼출물·바이러스에 터진 플랑크톤)
   const g0=ap*effP*via;gDet+=ah*via;gP+=g0;if(Q[35]<0.5)gAn+=g0;if(!ocean){lfP[k]+=ap*via;gPoxL+=g0*Q[35]*Q[53];gPL+=g0*Q[35];}else{const o=g0*Q[35];gPox+=o*(euk?WE:WB);gOc+=o;if(euk)gOe+=o;}/* 큰 조류는 뭉쳐서 빨리 가라앉아, 작은 세균보다 훨씬 많은 유기물을 깊은 바다로 보냅니다(Buesseler 1998; Siegel 외 2014) */gCan+=(ac+0.1*ah*(aer===0?1:0))*via*(aer===0?1:0.3);gAer+=gain*Q[18]*o2a;gTot+=gain;
  }
@@ -700,7 +707,7 @@ function passHunt(s,A,N,o2a,fwM){for(let i=0;i<eU;i++)eA[eI[i]]=-1;eU=0;const r=
    const pr=PRM/(1+Math.exp(-(atk+0.5-def)*5));if(pr<0.04){t-=0.8;continue;}/* 사냥꾼은 먹을 수 없는 것에 시간을 거의 쓰지 않습니다. 이길 수 없거나 너무 작은 상대는 지나치고 알맞은 먹이를 찾습니다(최적 먹이 이론: Charnov 1976) */const nb=hX[bx+3],fR=same?1:nb*nb/(nb*nb+1); // 균형 ① 드문 먹이는 찾기 어렵습니다(홀링 3형 반응)
    refN++;refS+=1-fR;
    if(r()<pr*fR*fg*(Q[6]===1?1:0.3)/* 세균은 세포벽 때문에 먹이를 삼키지 못합니다. 삼키는 사냥은 진핵세포의 몫이고, 사냥하는 세균은 드뭅니다 */){const b=A[bi],bp=b.ph,st=plant?Math.min(1,1.2*bp.tall)*(oc[c]?0.3:1):0,as=0.8-(plant?0.1+0.35*st:0),eff=as*yf,wd=plant&&oc[c]!==1?clamp((bp.ls+1.3)/1.8,0,1)*bp.vasc:0,av=(plant?(oc[c]!==1?0.6-0.45*wd:bp.multi>0.42?0.7:0.85):0.85)*(Math.max(0,bud[bi])+0.05*b.B)-tkn[bi]/* 한 단계는 수백만 세대라, 그동안 먹히는 양은 그동안 새로 자란 양을 넘을 수 없습니다. 뜯어 먹을 수 있는 부분은 풀에서 절반 남짓, 나무에서는 잎과 열매뿐이라 15%쯤입니다 */,take=Math.min(b.B*(0.6-0.25*st-0.12*wd),need/eff,av);/* 나무는 몸의 대부분이 줄기라 잎만 뜯깁니다. 그래서 초식 동물이 먹는 몫이 숲은 생산의 1~7%, 풀밭은 25~50%입니다(Cyr & Pace 1993; Cebrian 1999) */if(!(take>0.002))continue;
-    b.B=hB[bi]-=take;tkn[bi]+=take;bud[i]+=take*eff;itk[i]+=take*eff;need-=take*eff;a.B=hB[i]+=take*eff-take*bp.V.toxin*0.5;{const h=pairAt(a.sp,b.sp,Sp,fwM);eN[h]++;eT[h]+=take;const l=clamp(eL[h]>=0?eL[h]:1+bp.wH,1,4),k=Math.floor(l),w=l-k;FW[k+1]+=take*eff*(1-w);if(w>0)FW[k+2]+=take*eff*w;if(plant){AC[11]+=take;if(oc[c]!==1)AC[17]+=take;}}D[c]+=take*(1-as);gT+=take*eff; // 소화율: 고기 80%, 조류 70%, 셀룰로스·리그닌이 많은 육상 식물은 35~50%. 소화 못 한 몫은 배설물이 됩니다. 몸이 되는 비율(약 10~30%: Straile 1997)은 여기서 유지비를 뺀 결과로 나옵니다
+    b.B=hB[bi]-=take;tkn[bi]+=take;const e0=take*eff,u=bud[i],e1=u+e0<=0?e0:u<0?-u+(u+e0)*(1-GRW):e0*(1-GRW);bud[i]+=e1;itk[i]+=e0;need-=e0;a.B=hB[i]+=e1-take*bp.V.toxin*0.5;{const h=pairAt(a.sp,b.sp,Sp,fwM);eN[h]++;eT[h]+=take;const l=clamp(eL[h]>=0?eL[h]:1+bp.wH,1,4),k=Math.floor(l),w=l-k;FW[k+1]+=take*eff*(1-w);if(w>0)FW[k+2]+=take*eff*w;if(plant){AC[11]+=take;if(oc[c]!==1)AC[17]+=take;}}D[c]+=take*(1-as);gT+=take*eff; // 소화율: 고기 80%, 조류 70%, 셀룰로스·리그닌이 많은 육상 식물은 35~50%. 소화 못 한 몫은 배설물이 됩니다. 몸이 되는 비율(약 10~30%: Straile 1997)은 여기서 유지비를 뺀 결과로 나옵니다
    }
   }}
  for(let i=0;i<eU;i++){const h=eI[i],x=eA[h],y=eB[h];if(x===y)continue;const sa=Sp[x],sb=Sp[y];sa.eats[y]=(sa.eats[y]||0)+eN[h];sb.eatenBy[x]=(sb.eatenBy[x]||0)+eN[h];(sa.fl||(sa.fl={}))[y]=eT[h];}
@@ -724,26 +731,32 @@ function findCyano(s,A,a){const C=s.cell,W=s.W,N=W*s.H,x0=a.c%W,y0=a.c-x0;
  for(const cc of [a.c,y0+(x0+1)%W,y0+(x0+W-1)%W,a.c-W,a.c+W]){if(cc<0||cc>=N||C.ocean[cc]&&!s.plast)continue;for(let j=head[cc],k=0;j>=0&&k<12;j=nxt[j],k++){const b=A[j].ph;if(b.V.oxygenic_i&&b.wP>0.5&&(s.plast&&b.euk&&b.multi<0.4||!b.euk&&!C.ocean[cc]))return A[j];}}
  return null;} // 첫 엽록체가 생긴 뒤에는 진핵 조류를 삼킨 포식자도 엽록체를 얻습니다. 규조·다시마·와편모조가 이런 2차 공생에서 나왔습니다(Keeling 2013)
 // 낳기: 유전체를 만들고, 드문 공생(미토콘드리아·엽록체)과 수평 전달을 거쳐, 살아남으면 퍼집니다
-const NST=48,NSD=57,NSP=53,NSL=58,NSW=64,OXS=0.052,CXS=[0.0345,0.0345],CXW=28;E.INNOV={body:NST,plant:NSP,seed:NSD,land:NSL,warm:NSW,weed:CXW,euk:8}; // 드문 혁신이 몇 번 쌓여야 하는지(NST)와 한 단계가 이루어질 확률(백만 년). 지구에서 걸린 시간에 맞춘 값입니다
+const NST=20,NSD=23,NSP=20,NSL=25,NSW=28,NOX=15,CXS=0.0167,CXW=10;E.INNOV={oxy:NOX,body:NST,plant:NSP,seed:NSD,land:NSL,warm:NSW,weed:CXW,euk:8}; // 드문 혁신이 몇 번 쌓여야 하는지(NST)와, 지구만 한 생물권에서 한 단계가 이루어질 확률(백만 년). 이 평균 시간은 이론만으로는 알 수 없어 지구에서 걸린 시간을 씁니다
+/* 혁신의 빠르기는 행성마다 다릅니다. 새 돌연변이와 새 종은 생물이 쓰는 에너지에 비례해 생기므로(Allen 외 2006), 진핵생물에게 흐르는 에너지가 많을수록 빨리 쌓입니다. 다만 좋은 돌연변이가 한꺼번에 너무 많아지면 서로 자리를 다퉈, 유전자를 섞는 빠르기가 한계가 됩니다(Weissman & Barton 2012). 그래서 기름진 바다에서는 동물이 일찍, 메마른 바다에서는 늦게 나오거나 끝내 나오지 않습니다(Mills 외 2025) */
+const pace=(s,k)=>{const e=s.en;if(!e)return 1;const x=(k===2?(s.gl&&s.gl.an||0)/75:e[k]/(k?60:250))/Math.max(0.3,s.cfg.cap/2200);return 3*x/(x+2);};/* k: 0 먹는 진핵생물, 1 빛을 쓰는 진핵생물, 2 산소를 내지 않는 광합성 세균 */
 /* 세포가 뭉친 단순한 덩어리는 쉽게 생기지만, 세포마다 다른 일을 맡겨 조직과 기관을 짓는 몸은 지구에서 여섯 갈래(동물, 육상 식물, 홍조류, 갈조류, 두 균류)뿐이고 진핵세포가 나온 뒤로도 약 10억 년이 걸렸습니다(Knoll 2011).
  세포끼리 붙고, 신호를 주고받고, 유전자를 때맞춰 켜고 끄는 혁신이 차례로 NST번 쌓여야 열린다고 보고, 먹는 쪽(0)과 광합성하는 쪽(1)을 따로 셉니다 */
 /* 동물은 몸의 설계도(NST) 뒤에도 혁신이 더 쌓여야 합니다. 공기로 숨 쉬는 기관과 마르지 않는 살갗, 몸무게를 받치는 다리가 갖춰져야 물가를 떠나고(NSL), 털이나 깃털과 네 칸 심장, 콧속의 열 교환 구조까지 갖춰져야 온혈이 됩니다(NSW).
  지구에서는 동물이 나온 뒤 뭍에 오르기까지 약 1~3억 년, 온혈동물까지 약 3~5억 년이 걸렸습니다 */
-const landN=V=>NSL+(V.skeleton_i===3?2:0); // 절지동물은 단단한 겉껍데기와 다리를 이미 갖춰 먼저 뭍에 올랐고, 척추동물은 지느러미가 다리로 바뀌기까지 약 6천만 년이 더 걸렸습니다
+const plR=(s,p)=>p.wP>0.5&&p.multi>0.42&&!!s.cx&&s.cx[1]>=NSP; // 육상 식물의 설계도를 갖춘 식물인가
+const landN=V=>NSL+(V.skeleton_i===3?1:0); // 절지동물은 단단한 겉껍데기와 다리를 이미 갖춰 먼저 뭍에 올랐고, 척추동물은 지느러미가 다리로 바뀌기까지 약 6천만 년이 더 걸렸습니다
 const hadA=p=>p.V.thermo_i>0?NSW:p.V.habitat>HIN&&p.V.motility>0.2?landN(p.V):NST,NEED=[NSW,NSD];
-function complexity(s,g,p,r,tk,oc){const k=p.wP>0.5?1:0,x=s.cx||(s.cx=[0,0,-1,-1]);if(p.multi>0.5&&x[k]<NEED[k]){const d=k?(oc?CXW:p.V.habitat>HIN?p.int?NSD:p.V.habitat>0.55?NSP:0:0):hadA(p);if(d>x[k])x[k]=d;}if(k&&x[1]>=NSP&&(oc||p.multi<=0.42))return;const wt=winT(s,tk);/* 바깥에서 들여온 동물과 식물은 몸의 설계도를 이미 갖고 있습니다 */if(x[k]<NEED[k]&&x[2+k]!==wt){x[2+k]=wt;if(r()<CXS[k]*Math.max(1,tk)*s.cfg.evo){x[k]++;
+function complexity(s,g,p,r,tk,oc){const k=p.wP>0.5?1:0,x=s.cx||(s.cx=[0,0,-1,-1]);if(k&&x[1]>=NSP&&(oc||p.multi<=0.42))return;const wt=winT(s,tk);if(x[k]<NEED[k]&&x[2+k]!==wt){x[2+k]=wt;if(r()<CXS*Math.max(1,tk)*s.cfg.evo*pace(s,k)){x[k]++;
   if(k&&x[1]===CXW)logEv(s,'good','여러 세포로 된 바닷말 — 붙잡는 세포와 빛을 모으는 세포가 일을 나눠 맡습니다. 물속에서는 이것만으로도 큰 몸을 지을 수 있습니다','cx2');
   if(x[k]===(k?NSP:NST))(s.cxT||(s.cxT=[null,null]))[k]=s.years/1e6;if(k&&x[1]===NSD)logEv(s,'good','씨앗의 준비 — 바람에 실려 가는 꽃가루와, 껍질에 싸여 때를 기다리는 씨앗을 만드는 유전자가 갖춰졌습니다. 이제 식물은 빗물이 고이지 않는 땅에서도 자손을 남길 수 있습니다','cx5');if(!k&&x[0]===NSL)logEv(s,'good','뭍에서 살 준비 — 공기로 숨 쉬는 기관, 마르지 않는 살갗, 몸을 받치는 다리가 갖춰져 동물이 물가를 떠날 수 있게 되었습니다','cx3');if(!k&&x[0]===NSW)logEv(s,'good','온혈의 준비 — 털이나 깃털, 네 칸 심장, 콧속의 열 교환 구조가 갖춰져 스스로 몸을 데우는 동물이 나올 수 있게 되었습니다','cx4');if(x[k]===(k?NSP:NST))logEv(s,'good',k?'육상 식물의 설계도 — 물을 지키는 겉껍질, 마르지 않는 홀씨, 물을 나르는 관을 만드는 유전자가 갖춰져, 초록 식물이 뭍으로 올라설 수 있게 되었습니다':'몸의 설계도 — 세포마다 다른 일을 맡기는 발생 유전자가 갖춰져, 근육과 창자를 가진 동물이 나올 수 있게 되었습니다','cx'+k);}}
- if(x[k]<(k?oc?CXW:NSP:NST)&&p.multi<=0.45)g[GI.multicell]=Math.min(g[GI.multicell],0.4);}
+ if(x[k]<(k?oc?CXW:NSP:NST))g[GI.multicell]=Math.min(g[GI.multicell],0.4);/* 바닷말이 광합성을 잃어도 근육과 창자를 가진 동물이 되지는 않습니다. 동물의 몸은 동물 쪽에서 혁신이 따로 쌓여야 나옵니다 */}
+/* 사람이 유전자를 고치거나 바깥에서 들여온 동물과 식물은 몸의 설계도를 이미 갖고 있습니다 */
+function grantCx(s,p){if(!p.euk||p.multi<=0.42)return;const k=p.wP>0.5?1:0,x=s.cx||(s.cx=[0,0,-1,-1]),d=k?(p.V.habitat>HIN?p.int?NSD:NSP:CXW):hadA(p);if(d>x[k])x[k]=d;}
+E.grantCx=grantCx;
 const winT=(s,tk)=>tk<1?Math.floor(s.years/1e6):s.t; // 드문 혁신은 백만 년마다 한 번만 시험합니다
 /* 위도마다 한 칸의 동서 폭이 다릅니다. 같은 거리를 가려면 극지방에서는 더 많은 칸을 건너야 합니다 */
 let xsc=null;const xScale=H=>{if(!xsc||xsc.length!==H){xsc=new Float64Array(H);for(let y=0;y<H;y++)xsc[y]=1/Math.max(0.2,Math.cos(((y+0.5)/H-0.5)*Math.PI));}return xsc;};
 function birth(s,A,a,p,r,tk,pEuk,born){const g=breed(s,A,a,p,r);if(!g){a.B*=1-1*p.offFrac;return;}/* 수정에 실패해도 홀씨와 정자를 만드는 데 든 양분은 사라집니다 */const V=p.V,W=s.W,H=s.H;let pc=-1;
- /* 물을 쪼개는 광합성에는 서로 다른 두 광계와 망간 촉매가 모두 있어야 합니다. 비산소 광합성 세균에서 드문 혁신이 차례로 NST번 쌓여야 나타나고(지구에서는 약 10억 년), 그 뒤로는 자손과 유전자 전달로만 퍼집니다(Fischer 외 2016) */
- if(!V.oxygenic_i){if(p.wP>0.4&&!s.ms.oxy){if(s._oxt!==winT(s,tk)&&(s.oxp||0)<NST){s._oxt=winT(s,tk);if(r()<OXS*Math.max(1,tk)*s.cfg.evo)s.oxp=(s.oxp||0)+1;}if(s.oxp>=NST&&r()<0.1*MT)g[GI.oxygenic]=1;else if(!(s.oxp>=NST))g[GI.oxygenic]=0;}else if(!(s.oxp>=NST))g[GI.oxygenic]=0;}
+ /* 물을 쪼개는 광합성에는 서로 다른 두 광계와 망간 촉매가 모두 있어야 합니다. 비산소 광합성 세균에서 드문 혁신이 차례로 NOX번 쌓여야 나타나고(지구에서는 약 10억 년), 그 뒤로는 자손과 유전자 전달로만 퍼집니다(Fischer 외 2016) */
+ if(!V.oxygenic_i){if(p.wP>0.4&&!s.ms.oxy){if(s._oxt!==winT(s,tk)&&(s.oxp||0)<NOX){s._oxt=winT(s,tk);if(r()<CXS*Math.max(1,tk)*s.cfg.evo*pace(s,2))s.oxp=(s.oxp||0)+1;}if(s.oxp>=NOX&&r()<0.1*MT)g[GI.oxygenic]=1;else if(!(s.oxp>=NOX))g[GI.oxygenic]=0;}else if(!(s.oxp>=NOX))g[GI.oxygenic]=0;}
  if(p.hgtP>0.02&&r()<0.06*MT*p.hgtP){let j=head[a.c];while(j>=0){const b=A[j];if(b.sp!==a.sp){const k=Math.floor(r()*NG);if(!GENES[k].share&&k!==GI.cell&&(k!==GI.oxygenic||b.ph.V.oxygenic_i))g[k]=b.g[k];break;}j=nxt[j];}} // 수평 유전자 전달: 같은 곳 다른 종의 유전자 하나를 받습니다
  if(p.multi<0.5&&r()<0.004*MT*s.cfg.evo){const k=p.euk?2:Math.floor(r()*3);for(let i=0;i<3;i++)g[SHARE[i]]=i===k?1:0;} // 대사 전환: 광합성 같은 능력은 유전자 묶음째로 단번에 잃거나, 세균끼리는 묶음째로 건네받습니다(Zeng 외 2014)
- if(p.euk&&p.multi<0.42&&r()<0.006*MT*s.cfg.evo){g[GI.multicell]=Math.max(g[GI.multicell],0.45+0.2*r());g[GI.size]=clamp(g[GI.size]+0.07+0.07*r(),0,1);const m=toReal(GI.repro,g[GI.repro])|2;g[GI.repro]=m/255;} // 다세포의 시작: 분열한 세포가 떨어지지 않는 돌연변이 하나면 덩어리가 됩니다. 효모는 실험실에서 60일 만에 그렇게 됐고(Ratcliff 외 2012), 자연에서는 25번 넘게 따로 일어났습니다. 퍼질지는 자연선택이 정합니다
+ if(p.euk&&p.multi<0.42&&r()<(p.wP>0.5&&V.oxygenic_i&&!s.cell.ocean[a.c]&&s.cx&&s.cx[1]>=NSP?0.1:0.006)*MT*s.cfg.evo){g[GI.multicell]=Math.max(g[GI.multicell],0.45+0.2*r());g[GI.size]=clamp(g[GI.size]+0.07+0.07*r(),0,1);const m=toReal(GI.repro,g[GI.repro])|2;g[GI.repro]=m/255;} // 다세포의 시작: 분열한 세포가 떨어지지 않는 돌연변이 하나면 덩어리가 됩니다. 효모는 실험실에서 60일 만에 그렇게 됐고(Ratcliff 외 2012), 자연에서는 25번 넘게 따로 일어났습니다. 퍼질지는 자연선택이 정합니다
  if(p.euk){g[GI.cell]=1;if(p.wP<0.03&&g[GI.photo]>0){g[GI.photo]=0;normShare(g);}/* 엽록체를 잃으면 광합성은 저절로 되살아나지 않습니다 */}else{g[GI.multicell]=Math.min(g[GI.multicell],0.4);/* 세균은 실처럼 이어지는 데서 그칩니다 *//* 세포막을 자유롭게 구부리는 세포 골격, 상대를 받아들이는 공생, 미토콘드리아로의 유전자 이동 같은 드문 단계가 차례로 쌓여야 합니다. 산소가 있어야 빨라집니다 */
   if((s.eup||0)<8){if(s._eut!==winT(s,tk)){s._eut=winT(s,tk);if(r()<pEuk)s.eup=(s.eup||0)+1;}g[GI.cell]=0;}
   else if(g[GI.cell]>=0.5||!s.ms.euk&&r()<0.05*MT){if(!s.ms.euk||r()<0.02*pEuk)endosym(g);else g[GI.cell]=0;}} // 진핵세포는 산소로 숨 쉬는 세균과의 공생(미토콘드리아)에서 단 한 번 생겼습니다: 매우 드물고 되돌아가지 않습니다
@@ -766,8 +779,8 @@ function birth(s,A,a,p,r,tk,pEuk,born){const g=breed(s,A,a,p,r);if(!g){a.B*=1-1*
   if(dist>0){let x=c%W,y=Math.floor(c/W);x=(x+Math.round((r()*2-1)*dist*xScale(H)[y])+W)%W;y=clamp(y+Math.round((r()*2-1)*dist),0,H-1);c=y*W+x;}
   /* 새 서식지에 닿은 집단: 한 단계는 수백만 세대라, 살아남은 무리 안에서도 선택이 일어납니다. 강어귀와 민물에 적응하는 일은 여러 계통에서 거듭 일어났습니다(Jamy 외 2022) */
   if(wet&&!s.cell.ocean[c])g[GI.multicell]=Math.min(g[GI.multicell],0.4);
-  if(s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&g[GI.habitat]<s.coastThr&&r()<(mobA(p,V)&&!noL?0.4:0.08)*MT)g[GI.habitat]=s.coastThr+0.04*r();
-  else if(!s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&!(noL&&V.motility>0.2)&&p.V.habitat>=0.2&&g[GI.habitat]<HIN&&r()<(mobA(p,V)?0.6:0.02)*MT)g[GI.habitat]=HIN+0.04*r(); // 준비를 마친 동물은 여러 갈래가 따로 뭍에 올랐습니다. 지네, 거미, 곤충, 척추동물, 지렁이의 조상이 저마다 오르고, 달팽이는 열 번 넘게 올랐습니다
+  if(s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&g[GI.habitat]<s.coastThr&&r()<(mobA(p,V)&&!noL||plR(s,p)?0.4:0.08)*MT)g[GI.habitat]=s.coastThr+0.04*r();
+  else if(!s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&!(noL&&V.motility>0.2)&&p.V.habitat>=0.2&&g[GI.habitat]<HIN&&r()<(mobA(p,V)||plR(s,p)?0.6:0.02)*MT)g[GI.habitat]=HIN+0.04*r(); // 준비를 마친 동물은 여러 갈래가 따로 뭍에 올랐습니다. 지네, 거미, 곤충, 척추동물, 지렁이의 조상이 저마다 오르고, 달팽이는 열 번 넘게 올랐습니다
   if(p.multi>0.42&&!p.int&&!s.cell.ocean[c]&&!s.cell.coast[c]&&!s.evap&&r()<(p.wP>0.5?s.cx[1]>=NSD?0.01:0:V.motility>0.2?0.1:0)*MT)g[GI.repro]=(toReal(GI.repro,g[GI.repro])|32)/255; // 물속을 헤엄치는 정자는 메마른 땅에서 쓸모가 없습니다. 거미, 곤충, 달팽이, 양막류는 저마다 따로 몸 안 수정을 갖추었고, 식물은 뭍에 오른 지 약 1억 년 뒤에 꽃가루와 씨앗을 갖추었습니다
   if(p.wP>0.5&&p.euk&&g[GI.habitat]>HIN&&!(p.int&&V.habitat>HIN&&p.multi>0.42)&&!(s.cx&&s.cx[1]>=NSD)){const m=toReal(GI.repro,g[GI.repro]);if(m&32)g[GI.repro]=((m&~32)||20)/255;} // 씨앗이 나오기 전의 뭍식물은 홀씨와 헤엄치는 정자로만 번식합니다
   let sp=s.species[a.sp];
@@ -787,10 +800,10 @@ function passLife(s,A,n,tk,pulse,out,born,dead){const r=s.rng,D=s.cell.D,Sp=s.sp
  const capF=n>cap*0.8?Math.max(0.45,Math.pow(Math.max(0,(cap-n)/(cap*0.2)),2)):1;
  const oW=oxW(s),pEuk=Math.min(1,EUK*Math.max(1,tk)*(0.03+oW/(oW+0.0015)));
  kL.fill(0);for(let i=0;i<n;i++)kL[hK[i]=kind(A[i].ph.q,s.cell.ocean[hC[i]]===1)]++;const jcK=0.04*Math.min(1,(s.alive.length-1)/4); // 균형 ② 흔한 종일수록 전용 병원체·천적이 따라붙습니다(얀젠–코넬 효과)
- let jcD=0;
+ let jcD=0,enH=0,enP=0;
  for(let i=0;i<n;i++){const a=A[i],p=a.ph,Q=p.q;
   if(QK<1){const now=a.civ||a.via<0.25||occC&&occC[a.c];if(!now&&r()>=QK){a.B=b0[i];out.push(a);continue;}MT=now?tk:Math.min(1,tk/QK);}else MT=tk;
-  const ref=a.via>0.15&&kL[hK[i]]<=8?0.1:1;/* 피난처: 온천, 얼음 틈, 얼음 위에 녹은 물웅덩이 같은 좁은 곳에서는 몇 안 남은 무리가 오래 버팁니다. 진핵생물은 두 번의 눈덩이 지구를 그렇게 견뎠습니다(Hoffman 외 2017). 점 하나가 넓은 지역의 집단이라 그런 좁은 곳이 따로 보이지 않으므로, 마지막 남은 무리는 굶어 죽을 확률을 10분의 1로 봅니다 */let die=a.B<0.08&&(ref===1||r()<ref);
+  const ref=a.via>0.15&&kL[hK[i]]<=8?0.1:1;/* 피난처: 온천, 얼음 틈, 얼음 위에 녹은 물웅덩이 같은 좁은 곳에서는 몇 안 남은 무리가 오래 버팁니다. 진핵생물은 두 번의 눈덩이 지구를 그렇게 견뎠습니다(Hoffman 외 2017). 점 하나가 넓은 지역의 집단이라 그런 좁은 곳이 따로 보이지 않으므로, 마지막 남은 무리는 굶어 죽을 확률을 10분의 1로 봅니다 */if(Q[6]===1)Q[29]>0.5?enP+=itk[i]:enH+=itk[i];let die=a.B<0.08&&(ref===1||r()<ref);
   if(!die&&r()<(1-a.via)*(0.22+pulse)*(1-0.6*Q[42]))die=true;
   if(!die&&a.B<1){const d=1-itk[i]/(Q[41]+0.02);if(d>0&&r()<0.2*Math.min(1,d)*(1-0.6*Q[42])*ref)die=true;} // 굶주림: 먹이가 끊긴 집단은 몇 주에서 몇 년이면 무너집니다. 백만 년짜리 한 단계에서는 집단의 수가 먹이의 양을 거의 바로 따라갑니다
   if(!die&&r()<0.002)die=true;
@@ -801,7 +814,7 @@ function passLife(s,A,n,tk,pulse,out,born,dead){const r=s.rng,D=s.cell.D,Sp=s.sp
   if(a.B>1.3&&r()<Q[55]*capF*Math.min(3,(a.B-0.7)/1.2)/* 새끼의 수는 남는 에너지가 정합니다 */*(a.civ&&s.civM[a.civ]?1+(s.civFull?0.1:0.35)*s.civM[a.civ].stage:1))birth(s,A,a,p,r,tk,pEuk,born);
   if(r()<Q[54])wander(s,a,p,r);
   out.push(a);}
- AC[10]=jcD;}
+ AC[10]=jcD;if(QK>=1){const e=s.en||(s.en=[enH,enP]),w=1-Math.exp(-tk/20);e[0]+=(enH-e[0])*w;e[1]+=(enP-e[1])*w;}/* 진핵 소비자(0)와 진핵 광합성 생물(1)이 쓰는 에너지 */}
 /* ⑤ 점의 수가 상한을 넘으면 약한 집단부터 밀려납니다(출생을 막지 않아 자연선택이 계속됩니다).
  자리 다툼은 같은 자원을 쓰는 이웃끼리만 일어나므로, 생산자, 분해자, 단세포 포식자, 동물을 바다와 뭍에서 따로 셉니다. 밀려나는 수는 새로 태어난 수에 비례하되, 배고픈 무리일수록 많이 줄입니다. 그러면 먹이가 남는 무리는 늘고 모자란 무리는 줄어, 어느 무리나 비슷하게 배부른 쪽으로 맞춰집니다(이상 자유 분포: Fretwell & Lucas 1970). 한 무리 안에서는 하나가 평생 몇을 남기는지(순증식률 R₀)가 승부를 가릅니다 */
 let scA=null,gdA=null,kdA=null,scI=null,scS=null;const gS=new Int32Array(9),gW=new Int32Array(9);const kL=new Int32Array(12),kN=new Int32Array(12),kind=(Q,o)=>Q[29]>0.5?(Q[6]!==1?0:o?1:2):Q[30]>0.5?3:Q[6]!==1?4:Q[7]<0.42?5:(o?6:7)+(Q[58]>0.2?Q[20]>0?4:Q[20]>-1?2:0:0);/* 세균 광합성·바다 조류·뭍 식물·화학합성·분해 세균·원생생물·바다 동물·뭍 동물·10 cm 넘는 바다 동물과 뭍 동물·1 m 넘는 바다 동물과 뭍 동물 *//* gE: 무리가 이번 단계에 번 에너지 */const NGD=8,gN=new Int32Array(NGD),gK=new Int32Array(NGD),gB=new Float64Array(NGD),gE=new Float64Array(NGD),gM=new Float64Array(NGD),guild=(Q,o)=>(Q[29]+Q[30]>0.5?0:!o&&Q[7]>0.42&&Q[58]>0.2?3:Q[63]>0.4?2:1)+(o?0:4);
@@ -830,7 +843,7 @@ E.step=function(s){
  // 균형 ③ 영양분 재순환: 분해자가 죽은 유기물을 되돌릴수록 생산자가 쓸 영양분이 늘어납니다. 붕괴 상태에선 순환이 끊깁니다
  const nu=s.reg.nut*(s.tip.col.on?0.8:1);
  for(let c=0;c<N;c++){cpE[c]=C.capP[c]*nu*(C.ocean[c]?1:0.45+0.75*C.hum[c]);ccE[c]=C.capC[c]*nu;}
- cpP.fill(0);lfP.fill(0);for(let y=0,c=0;y<H;y++)for(let x=0,co=Math.cos(((y|1)/H-0.5)*Math.PI),z=co<0.3?3:co<0.6?2:1/* 극지방으로 갈수록 한 칸이 좁아집니다. 그만큼 더 많은 칸을 묶습니다 */;x<W;x++,c++){const k=(C.ocean[c]?0:N>>2)+(y>>1)*(W>>1)+(x>>z);pl[c]=k;cpP[k]+=cpE[c];if(C.ocean[c]&&C.elev[c]>SHELF)cpS[k]+=cpE[c];}
+ cpP.fill(0);lfP.fill(0);for(let y=0,c=0;y<H;y++)for(let x=0,co=Math.cos(((y|1)/H-0.5)*Math.PI),z=co<0.3?3:co<0.6?2:1/* 극지방으로 갈수록 한 칸이 좁아집니다. 그만큼 더 많은 칸을 묶습니다 */;x<W;x++,c++){const k=(C.ocean[c]?0:N>>2)+(y>>1)*(W>>1)+(x>>z);pl[c]=k;cpP[k]+=cpE[c];if(!C.ocean[c]&&C.open)ogP[k]+=cpE[c]*C.open[c];if(C.ocean[c]&&C.elev[c]>SHELF)cpS[k]+=cpE[c];}
  /* 한 단계 동안 되풀이해 읽는 숫자는 붙여 둡니다. hC: 칸, hS: 종, hK: 무리, hF·hB·hX: 사냥에 쓰는 값 */
  for(let i=0;i<n;i++){const a=A[i],c=a.c;hC[i]=c;hS[i]=a.sp;nxt[i]=head[c];head[c]=i;}
  const pulse=0.25*Math.min(1,s.fx.dust+s.fx.uv+s.fx.anox+0.5*s.fx.acid+0.5*s.fx.heat); // 한 단계보다 짧은 재난은 그 단계에 충격으로 죽습니다
@@ -1088,7 +1101,7 @@ function seedAlien(s){
  const base=topSpecies(s);const g=base?new Float32Array(base.ref):new Float32Array(s.seedG);
  for(let i=0;i<NG;i++){const Gd=GENES[i];if(Gd.type==='cont'){if(!Gd.share&&i!==GI.topt&&i!==GI.saltopt&&i!==GI.phopt)g[i]=clamp(g[i]+gauss(s.rng)*0.18,0,1);}else if(s.rng()<0.3){if(Gd.opt){const n=Gd.opt.length;g[i]=Math.floor(s.rng()*n)/(n-1);}else{let m=toReal(i,g[i])^(1<<Math.floor(s.rng()*7));g[i]=(m||1)/255;}}}
  g[GI.hue]=s.rng();normShare(g);
- const sp=newSpecies(s,null,g);const ph=pheno(g,s);const C=s.cell,N=s.W*s.H;
+ const sp=newSpecies(s,null,g);const ph=pheno(g,s);grantCx(s,ph);const C=s.cell,N=s.W*s.H;
  const sc=[];for(let c=0;c<N;c++)sc.push([c,stressAt(ph,s,c,null)*(0.3+energyAt(ph,s,c))+s.rng()*0.05]);sc.sort((a,b)=>b[1]-a[1]);
  for(let k=0;k<10;k++)addAgent(s,new Float32Array(g),sp,sc[k%20][0],1.2,ph);
  countSpecies(s);return sp;}
@@ -1290,7 +1303,7 @@ E.editSpecies=function(s,spId,g,mode){
  let target=sp,list=mem;
  if(mode==='split'){list=mem.filter((_,i)=>i%2===0);target=newSpecies(s,sp,g,(E.spName(sp)+' (조작)').slice(0,40));}
  else{sp.ref=new Float32Array(g);const V=decode(g);sp.desc=E.describe(V);sp.kind=E.kindOf(V);sp.edited=true;}
- for(const a of list){a.g=new Float32Array(g);a.sp=target.id;a.ph=pheno(a.g,s);a.rgb=null;a.rgbP=null;}
+ for(const a of list){a.g=new Float32Array(g);a.sp=target.id;a.ph=pheno(a.g,s);a.rgb=null;a.rgbP=null;}grantCx(s,list[0].ph);
  countSpecies(s);
  logEv(s,'event','[유전자 조작] '+E.spName(sp)+(mode==='split'?' 개체군 '+list.length+'개를 새 종 '+E.spName(target)+'(으)로 분리':' 전체('+list.length+'개)의 유전체를 다시 썼습니다'));
  return target;

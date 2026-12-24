@@ -191,7 +191,7 @@ PH.insol=function(tiltDeg,ecc,lock){const key=tiltDeg.toFixed(2)+'|'+ecc.toFixed
   for(let i=0;i<NB;i++)mu[i]=q[i]>0?mu[i]/q[i]:0.02;}
  const ks=Object.keys(_ins);if(ks.length>40)delete _ins[ks[0]];
  return _ins[key]={q,mu,c1,s1,mxq,mnq};};
-PH.K={rh:0.4,cl0:-0.078,cl1:0.535,clw:49,D0:0.6,land:0.185,desert:0.33,ice:0.6,snow:0.7,w:18,dT:27,rhHot:0.76,Dmax:9,acS:0.65,s0:2,s1:10,rhL:0.3,nu:7,cS:0.25,cO:0.4};
+PH.K={rh:0.4,cl0:-0.078,cl1:0.535,clw:49,D0:0.6,land:0.185,desert:0.33,ice:0.6,snow:0.7,w:18,dT:27,rhHot:0.76,Dmax:9,acS:0.815,s0:0,s1:12.5,rhL:0.6,F0:2,Fn:3,r0:2.5,r1:2.5,cM:0.96,mb:0.8,Dl:1.6,acL:0.625,nu:7,cS:0.25,cO:0.4};
 /* o: S,P,pCO2,pCH4,pH2O,cloud,oc[NB](바다 비율) 또는 ocean, ecc,tilt,lock,rot(h),g,R,Tstar,Porb(h),dust,evap, T(이전 상태; 없으면 따뜻한 쪽에서 시작) */
 let _rk=null,_rw=null;
 PH.climate=function(o){
@@ -201,21 +201,23 @@ PH.climate=function(o){
  const mw=(28*(P-o.pCO2-(o.pCH4||0))+44*o.pCO2+16*(o.pCH4||0))/P,rot=lock?mx(o.rot||240,24):(o.rot||24);
  /* 바람이 나르는 열은 공기의 양(압력 ÷ 중력)에 비례하고 행성이 클수록 멀리 날라야 해서 줄어듭니다. 하지만 덜 날라 적도와 극의 온도 차가 커지면 폭풍이 세져 열을 더 나르므로, 실제 변화는 그 절반쯤에 그칩니다(온도 차의 2.5제곱에 비례해 세진다고 보고 풉니다) */
  const xD=P*pw(28.8/mw,2)/pw(o.R||1,2)/gr;let dx=xD;if(Math.abs(xD-1)>1e-9)for(let k=0;k<40;k++){const y=Math.exp(0.5*Math.log(dx)+0.5*Math.log(xD*pw((2+6*K.D0)/(2+6*K.D0*dx),2.5)));if(y===dx)break;dx=y;}
- const D=K.D0*clamp(dx*clamp(pw(rot/24,0.8),0.25,K.Dmax),0,30);
+ const D=K.D0*clamp(dx*clamp(pw(rot/24,0.8),0.25,K.Dmax),0,30)*(lock?K.Dl:1);
  const w=clamp((5772-Ts)/2772,-0.2,1.1),aIce=K.ice-0.2*w-(o.mud||0),aSnow=K.snow-0.22*w-(o.mud||0); // 얼음은 근적외선을 흡수해 붉은 별 둘레에서 덜 하얗다(Shields 외 2013)
  const aL=K.land*wet+K.desert*(1-wet);
- const dr=mn(1,pC2o(P)),cf0=clamp(o.cloud==null?0.6:o.cloud,0,1)*dr,slow=clamp((rot/24-K.s0)/K.s1,0,1)*Math.sqrt(wet); // 천천히 도는 행성: 한낮 쪽에 두꺼운 대류 구름(Yang 외 2013)
+ const dr=mn(1,pC2o(P)),cf0=clamp(o.cloud==null?0.6:o.cloud,0,1)*dr,slow=(lock?clamp((rot/24-K.s0)/K.s1,0,1):clamp(Math.log2(rot/24/K.r0)/K.r1,0,1))*Math.sqrt(wet); // 천천히 도는 행성: 한낮 쪽에 두꺼운 대류 구름(Yang 외 2013)
  const pa=Pd/gr,pb=o.pCO2/gr;if(!(_rk&&_rk[0]===pa&&_rk[1]===pb&&_rk[2]===Ts&&_rk[3]===I)){const f=albRow(pa,pb,Ts);_rk=[pa,pb,Ts,I];_rw=[];for(let i=0;i<NB;i++)_rw.push(f(mx(0.02,I.mu[i])));}
- const Rw=_rw,cf=[],Ac=[],ao=[],oc=[];
+ const Rw=_rw,cf=[],Ac=[],ao=[],oc=[],cX=[],aX=[];
   /* 구름의 위도 분포: 적도의 상승 기류와 중위도 폭풍대에는 많고, 하강 기류가 부는 아열대에는 적다. 뭍 위는 바다 위보다 약 4분의 1 적다(King 외 2013, MODIS). 전체 평균은 그대로 */
   const cw=new Float64Array(NB);if(!lock){const had=clamp(30*pw(rot/24,0.5),12,90);let sm=0;for(let i=0;i<NB;i++){const l=Math.abs(90-(i+0.5)*180/NB),of=o.oc?o.oc[i]:ocn;cw[i]=(1+K.cS*(Math.exp(-pw(l/(0.3*had),2))-1.1*Math.exp(-pw((l-0.8*had)/(0.45*had),2))+0.7*clamp((l-1.3*had)/(0.7*had),0,1)))*(1+K.cO*(of-0.7)*wet);sm+=cw[i]*WB[i];}for(let i=0;i<NB;i++)cw[i]/=sm;}else cw.fill(1);
- for(let i=0;i<NB;i++){const m=mx(0.02,I.mu[i]),c0=mn(1,cf0*cw[i]);cf.push(c0+(mx(c0,0.95)-c0)*slow*mn(1,1.2*I.q[i]/2.5)*(I.q[i]>0?1:0)-(lock&&I.q[i]<=0?cf0*0.5:0));{const c=clamp(K.cl0+K.cl1*Math.acos(m),0.05,0.85);Ac.push(c+(mx(c,K.acS)-c)*slow);};ao.push(mn(0.6,0.037/(1.1*pw(m,1.4)+0.15)));oc.push(o.oc?o.oc[i]:ocn);}
+ for(let i=0;i<NB;i++){const m=mx(0.02,I.mu[i]),c0=mn(1,cf0*cw[i]);const fx=slow>0&&I.q[i]>0?slow*mn(1,lock?o.S*I.q[i]:pw(o.S*I.q[i]/K.F0,K.Fn)):0;cf.push(c0-(lock&&I.q[i]<=0?cf0*0.5:0));cX.push((mx(c0,K.cM)-c0)*fx);{const c=clamp(K.cl0+K.cl1*Math.acos(m),0.05,0.85);Ac.push(c);aX.push((mx(c,lock?K.acL:K.acS)-c)*fx);};ao.push(mn(0.6,0.037/(1.1*pw(m,1.4)+0.15)));oc.push(o.oc?o.oc[i]:ocn);}
  const clw=K.clw,sulf=(1-wet)*clamp((P-3)/30,0,1)*clamp((o.pCO2/P-0.5)/0.3,0,1)*clamp(1-(o.pH2O||0)/5,0,1); // 물이 거의 없는 두꺼운 CO₂ 대기에서는 황산 구름이 행성 전체를 덮어 햇빛의 약 4분의 3을 돌려보냅니다(금성)
  const T=new Float64Array(NB);for(let i=0;i<NB;i++)T[i]=o.T?o.T[i]:(o.start||295);
  const a=new Float64Array(NB),b=new Float64Array(NB),c=new Float64Array(NB),r=new Float64Array(NB),alb=new Float64Array(NB),Bp=new Float64Array(NB),olr=new Float64Array(NB),kD=new Float64Array(NB+1);
  for(let i=1;i<NB;i++)kD[i]=D*(1-XE[i]*XE[i])/(XM[i-1]-XM[i]);
  let it=0,gT=0,prev=1e9;const kt=0.8;
- for(;it<160;it++){let ch=0;
+ /* 하루가 이틀보다 긴 행성: ① 한낮의 두꺼운 대류 구름은 햇빛이 셀수록 짙어지고, 물이 얼어붙어 공기가 마르면 사라집니다. ② 공기는 온기뿐 아니라 수증기에 담긴 열도 나르므로, 더울수록 열을 훨씬 많이 나릅니다. 그래서 한낮 쪽만 끓어오르지 않고 밤 쪽까지 고르게 데워집니다. 값은 3차원 기후 모형에 맞췄습니다(Yang 외 2014, Kopparapu 외 2017, Sergeev 외 2022) */
+ const cB=slow>0?cf.slice():null,aB=slow>0?Ac.slice():null,wtg=lock||slow>0,qk=1548.8/P*28.8/mw*K.mb,ms=t=>{const e=611*Math.exp(5423*(1/273.15-1/t));return mn(qk*mn(e/1e5,1)*5423/(t*t),14);},m0=1+ms(288),wm=lock?1:mn(1,3*slow);const kB=wtg?kD.slice():null,mq=slow>0?new Float64Array(NB):null;
+ for(;it<160;it++){let ch=0;if(wtg){for(let i=1;i<NB;i++)kD[i]=kB[i]*(1+wm*((1+ms(clamp((T[i-1]+T[i])/2,150,380)))/m0-1));if(slow>0)for(let i=0;i<NB;i++){const x=clamp((T[i]-248)/25,0,1),m=mq[i]+=(x-mq[i])*(it?it<20?0.6:0.25:1);cf[i]=cB[i]+cX[i]*m;Ac[i]=aB[i]+aX[i]*m;}}
   for(let i=0;i<NB;i++){const t=T[i],fo=oc[i]*clamp((272-t)/K.w,0,1),fl=(1-oc[i])*wet*clamp((273-t)/K.w,0,1),fl0=1-oc[i]-fl;
    const As=(oc[i]-fo)*ao[i]+fo*aIce+fl0*aL+fl*aSnow,A2=Ac[i]+(1-Ac[i])*(1-Ac[i])*As/(1-Ac[i]*As);
    alb[i]=(1-cf[i])*palb(Rw[i],t,As)+cf[i]*palb(Rw[i],mn(t-K.dT,265),A2);if(sulf>0&&t>400)alb[i]+=(mx(alb[i],0.76)-alb[i])*sulf*mn(1,(t-400)/150);

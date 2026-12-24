@@ -877,7 +877,7 @@ function paneEco(P,force){const e=S.eco;
   <h4>먹이 그물</h4><p class="note" style="margin-top:0">위로 갈수록 높은 영양 단계이고, 왼쪽은 바다, 오른쪽은 뭍입니다. 원이 클수록 생물량이 많고, 선이 굵을수록 최근에 많이 먹었습니다(아래 종 → 위 종, 아주 적게 먹은 것은 생략). 원을 누르면 종 정보가 나옵니다.</p>
   <div class="fig" style="aspect-ratio:${innerWidth<600?1:4/3};max-height:480px"><canvas id="cvWeb"></canvas></div><div class="ecoleg">${Object.entries(E.ROLES).map(([k,[n,c]])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i class="key"></i>핵심종</span></div>
   <h4>생태 피라미드</h4><div class="seg" id="pyrMode" role="group" aria-label="생태 피라미드" style="margin:0 0 8px">${[['bio','생물량','지금 살아 있는 양'],['flw','에너지','최근에 흐른 양']].map(([m,n,d])=>`<button type="button" data-m="${m}">${n} <small>${d}</small></button>`).join('')}</div><div data-pyr="bio" id="ecoPyr"></div>
-  <div data-pyr="flw"><div id="ecoFlw"></div><p class="note">막대 옆 숫자는 생산자가 만든 에너지를 100%로 본 값입니다. 먹을 때마다 에너지의 대부분이 열로 빠져나가고 일부만 다음 단계로 넘어갑니다(이 모델에서 포식 효율 약 16%, 실제 생태계는 약 10%). 그래서 먹이사슬은 보통 4~5단계를 넘기 어렵습니다.</p></div>
+  <div data-pyr="flw"><div id="ecoFlw"></div><p class="note">막대 옆 숫자는 생산자가 만든 에너지를 100%로 본 값입니다. 먹을 때마다 에너지의 대부분이 열로 빠져나가고 일부만 다음 단계로 넘어갑니다(이 모델에서는 보통 약 20%, 실제 생태계는 평균 약 10%이고 곳에 따라 1~50%까지 다양합니다). 그래서 먹이사슬은 보통 4~5단계를 넘기 어렵습니다.</p></div>
   <h4>기능 그룹 — 누가 어떤 일을 하나</h4><div id="ecoGrp"></div>
   <h4>서식 공간</h4><div id="ecoHab"></div>
   <h4>핵심종</h4><div id="ecoKey"></div>
@@ -1319,7 +1319,7 @@ function roadmap(){const A=S.agents,n=Math.max(1,A.length),th=Math.max(3,n*0.01)
  const cx=S.cx||[0,0],body=clamp(cx[0]/X.body,0,1),weed=clamp(cx[1]/X.weed,0,1),plant=clamp(cx[1]/X.plant,0,1),legs=clamp(cx[0]/X.land,0,1),warm=clamp(cx[0]/X.warm,0,1),pc=v=>Math.round(v*100)+'%';
  const O2=S.atm.O2,lowO2=O2<0.03,uv=S.rad.uv;const o2w=lowO2?` 지금 산소가 ${fmtP(O2)}로 부족합니다 — 큰 몸은 약 30 mbar 이상에서 잘 삽니다.`:'';
  return [
-  ['oxy','산소 광합성',(S.oxp||0)>=X.body?Math.max(0.95,mx.oxy):0.95*clamp((S.oxp||0)/X.body,0,1),`물을 쪼개는 광합성에는 서로 다른 두 광계와 망간 촉매가 모두 필요합니다. 광합성 세균에서 드문 혁신이 차례로 쌓여야 하고(지금 ${pc(clamp((S.oxp||0)/X.body,0,1))}), 다 쌓이는 데 약 10억 년이 걸립니다. 유전체에서 "산소 발생형"을 고르면 처음부터 갖고 시작합니다.`,'지구에서는 약 27억~30억 년 전 남세균이 시작했습니다.'],
+  ['oxy','산소 광합성',(S.oxp||0)>=X.oxy?Math.max(0.95,mx.oxy):0.95*clamp((S.oxp||0)/X.oxy,0,1),`물을 쪼개는 광합성에는 서로 다른 두 광계와 망간 촉매가 모두 필요합니다. 광합성 세균에서 드문 혁신이 차례로 쌓여야 하고(지금 ${pc(clamp((S.oxp||0)/X.oxy,0,1))}), 다 쌓이는 데 지구만 한 생물권에서 평균 약 10억 년이 걸립니다. 유전체에서 "산소 발생형"을 고르면 처음부터 갖고 시작합니다.`,'지구에서는 약 27억~30억 년 전 남세균이 시작했습니다.'],
   ['tip_goe','대산화 사건',S.tip.goe.done?1:clamp((Math.log10(Math.max(1e-7,O2))+7)/(Math.log10(0.001)+7),0,1),`산소가 1 mbar를 넘으면 일어납니다(지금 ${fmtP(O2)}). 화산 기체가 산소를 먹으므로 화산이 강하면 늦어집니다.`,'산소가 쌓이고 오존층이 생겨 이후 모든 복잡한 생명의 토대가 됩니다.'],
   ['euk','진핵세포',euk?Math.min(1,0.9+0.1*euk/th):0.9*clamp((S.eup||0)/X.euk,0,1),`핵을 가진 세포는 세균끼리의 드문 공생으로 생깁니다. 드문 단계 ${X.euk}개가 차례로 이루어져야 합니다(지금 ${Math.min(X.euk,S.eup||0)}개). 종 정보의 조작 탭에서 세포 구조를 "진핵"으로 바꿔 줄 수도 있습니다.`+(O2<0.0015?' 산소가 1.5 mbar를 넘으면 열 배 넘게 빨라집니다.':''),'지구에서는 약 18억~22억 년 전.'],
   ['plastid','조류 (엽록체)',alga?1:euk?0.5:0,'세포를 통째로 삼켜 먹는 진핵세포가 뭍가에서 남세균을 삼킨 뒤 소화하지 않고 살려 두어야 합니다. 우연에 달린 사건입니다.','조류와 육상 식물이 모두 이 공생에서 갈라져 나왔습니다. 지구에서는 약 16억~21억 년 전.'],
