@@ -193,8 +193,12 @@ function pack(p,V){const act=Math.max(p.wH,V.motility),aer=p.aerT;const q=p.q;
  q[60]=Math.exp((p.euk?clamp(2*(p.ls+4.7),0,3):0)+3.5*p.tall);q[61]=Math.pow(Math.max(1e-7,V.size),0.25);q[62]=Math.log10(Math.max(1e-7,V.size));q[63]=V.aggress;
  q[64]=Math.pow(p.wP,1.5);q[65]=Math.pow(p.wC,1.5);q[66]=Math.pow(p.wH*(1-V.aggress),1.5);q[67]=LF+(1-LF)*Math.min(1,1.3*p.tall);q[68]=p.multi>0.4&&p.ls>-4?1:0;q[69]=p.wP>0.5?p.tall:0;
  q[70]=p.multi>0.4?0.35*crumb(p,V):0.38;q[71]=(p.multi>0.4&&V.motility>0.2?0.45*crumb(p,V):0.9);q[72]=Math.pow(p.wP,1.5)*(p.multi<0.42?1+(2.5-1)*clamp((p.wP-0.5)/0.4,0,1):1);} // 72: ability to gather light in the ocean. Plankton that live only by photosynthesis divide every few days, so even when grazers keep them few they still use nearly all the light and nutrients. Ocean plants weigh 1/500 as much as land plants yet make about as much organic matter each year (Field et al. 1998; Bar-On et al. 2018) // 70·71: ability to eat dead organic matter (sea, land). Bacteria, with their large surface area, take up nearly all dissolved organic matter, and on land bacteria and thread-like fungi do about 90% of decomposition. Moving animals only eat fragments (Azam et al. 1983; Swift et al. 1979) // 64–66: ability to gather light, chemicals and organic matter. Doing a little of everything is less efficient than doing one thing well (membranes, enzymes and genes have to be shared). 67: leaf area (land), 68: large bodies attached to the sea floor
+/* Ways of reproducing that a body plan allows. Splitting in two or budding survives only in simple animals such as sponges, corals and flatworms, and no animal reproduces by spores. Virgin birth also happens in large animals such as Komodo dragons and sharks. Plants and fungi can multiply from side shoots or fragments of thread, and fungi and seedless land plants all spread by spores. Spores of ferns and mosses sprout on the ground and make eggs and sperm there, so the next generation needs water. Species that fertilize inside the body do not release sperm into water, and plants that make seeds do not release spores */
+const rpMask=(V,mu)=>(V.cell_i!==1?7:!mu?127:V.photo<0.5&&V.motility>0.2?V.skeleton_i>=2||V.size>0.1||V.neural>0.35&&V.size>1e-3?120:123:126)&(mu&&V.repro&32?V.photo>=0.5&&V.habitat>HIN?107:111:127),rpBase=(V,mu)=>!mu?1:V.photo<0.5&&V.motility>0.2?16:2,rpMust=(V,mu)=>mu&&V.habitat>HIN&&(V.photo>=0.5?!(V.repro&32):V.motility<0.2)?(V.photo>=0.5?20:4):0;
+const rpBits=V=>{const mu=isMC(V),m=V.repro&rpMask(V,mu)|rpMust(V,mu);return m&63?m:m|rpBase(V,mu);};
+const mobA=(p,V)=>p.euk&&p.multi>0.42&&p.wP<0.5&&V.motility>0.2; // animals that move about
 /* A newborn group takes over the memory of a group that died. Creating and throwing away hundreds of them every step would make the browser stutter while it cleans up. own: only groups that were born here and use their slot alone hand it on */
-const PP=[],GP=[],gone=[],blankP=()=>({V:blankV(),q:new Float64Array(73),own:1,lite:0,wP:0.1,wC:0.1,wH:0.1,ls:0.1,euk:false,multi:0.1,mDef:0.1,neural:0.1,thermo:0.1,ttol:0.1,homeo:0.1,tall:0.1,forage:0.1,fis:0,bud:0,spore:0,parth:0,ext:0,int:0,herm:0,asex:0,sex:0,sexUse:0,dorm:0.1,disp:0.1,aerT:0,aer:0.1,skelT:0,skel:0.1,cost:0.1,gain:0.1,gainMul:0.1,Bmax:0.1,pig:0,pigF:0.1,zi:0,genY:0.1,sigma:0.1,mutLoad:0.1,repro:0.1,infant:0.1,offFrac:0.1,pred:0.1,atk:0.1,def:0.1,move:0.1,detr:0.1,disease:0.1,mito:0.1,nfixG:0.1,vasc:0.1,o2cap:0.1,dry:0.1,hgtP:0.1,migr:0.1}),newG=()=>GP.length?GP.pop():new Float32Array(NG);
+const PP=[],GP=[],gone=[],blankP=()=>({V:blankV(),q:new Float64Array(73),own:1,lite:0,wP:0.1,wC:0.1,wH:0.1,ls:0.1,euk:false,multi:0.1,mDef:0.1,neural:0.1,thermo:0.1,ttol:0.1,homeo:0.1,tall:0.1,forage:0.1,fis:0,bud:0,spore:0,parth:0,ext:0,int:0,herm:0,rm:127,rb:1,rs:0,asex:0,sex:0,sexUse:0,dorm:0.1,disp:0.1,aerT:0,aer:0.1,skelT:0,skel:0.1,cost:0.1,gain:0.1,gainMul:0.1,Bmax:0.1,pig:0,pigF:0.1,zi:0,genY:0.1,sigma:0.1,mutLoad:0.1,repro:0.1,infant:0.1,offFrac:0.1,pred:0.1,atk:0.1,def:0.1,move:0.1,detr:0.1,disease:0.1,mito:0.1,nfixG:0.1,vasc:0.1,o2cap:0.1,dry:0.1,hgtP:0.1,migr:0.1}),newG=()=>GP.length?GP.pop():new Float32Array(NG);
 function bury(){for(let i=0;i<gone.length;i++){const a=gone[i];if(a.ph.own===1&&PP.length<4096){PP.push(a.ph);GP.push(a.g);}}gone.length=0;}
 function pheno(g,s,p){
  if(!p){p=blankP();p.own=0;}p.lite=0;const V=decode(g,p.V);
@@ -204,26 +208,26 @@ function pheno(g,s,p){
  p.multi=Math.min(V.multicell,p.euk?0.3+0.7*clamp((p.ls+4.6)/1.2,0,1):0.35); // A cell is a few µm across, so a body smaller than 0.03 mm has no room for many cells to divide the work. Even the smallest animals are 0.05–0.1 mm
  const needM=needMul(p.ls);
  p.mDef=Math.max(0,needM-p.multi)+(p.euk?0:Math.max(0,p.ls+5.7)*0.4)/* Bacteria move material only by diffusion and make energy on their surface, so growing beyond 2 µm is a loss (Lane & Martin 2010) */;
- p.neural=Math.min(V.neural,p.multi,clamp(0.25+0.235*(p.ls+3),0,1)); // Neuron number follows body size: 302 in a 1 mm nematode, 960,000 in a 1 cm honey bee, 70 million in an 8 cm mouse, 86 billion in a human (Herculano-Houzel 2009)
- p.thermo=V.thermo*(V.habitat>HIN?clamp((p.ls+2.3)/0.9,0,1):clamp((p.ls+0.9)/0.9,0,1)); // Small bodies have a large surface for their volume and lose heat quickly. The smallest warm-blooded animals are about 4 cm on land and about 50 cm in water, which carries heat away 25 times faster
+ const mu=p.euk&&p.multi>0.42,mob=mu&&p.wP<0.5&&V.motility>0.2;/* a body of many cells; an animal that moves about */p.neural=Math.min(V.neural,p.multi,clamp(0.25+0.235*(p.ls+3),0,1))*(mu?p.wP<0.5&&(mob||V.habitat<=HIN)?clamp(V.motility*5-0.25,0,1):0:1);/* Plants and fungi have no nerves, and a sea squirt loses its brain once it settles as an adult */ // Neuron number follows body size: 302 in a 1 mm nematode, 960,000 in a 1 cm honey bee, 70 million in an 8 cm mouse, 86 billion in a human (Herculano-Houzel 2009)
+ p.thermo=(mob?1:0)*V.thermo*(V.habitat>HIN?clamp((p.ls+2.3)/0.9,0,1):clamp((p.ls+0.9)/0.9,0,1)); // Small bodies have a large surface for their volume and lose heat quickly. The smallest warm-blooded animals are about 4 cm on land and about 50 cm in water, which carries heat away 25 times faster
  p.ttol=V.ttol+p.thermo*28+8*p.neural; // 뇌: 그늘·굴을 찾는 행동적 체온 조절
  p.homeo=p.euk?0.12+0.25*p.multi:0.2; // 원핵생물은 극한 환경 내성이 높다 // 다세포: 몸속 환경 유지(항상성)
  p.tall=clamp((p.ls+5)/5.5,0,1.25)*Math.pow(p.multi,0.7); // 키: 빛 경쟁
  p.forage=1+0.45*p.neural+0.2*V.sensing+0.5*p.neural*V.social; // 사회적 뇌: 무리 협동·지식 전수는 똑똑할수록 효과가 크다 // 뇌·감각: 먹이 찾기
- const m=V.repro;const has=b=>(m>>b)&1;
+ p.rm=rpMask(V,mu);p.rb=rpBase(V,mu);p.rs=rpMust(V,mu);let m=V.repro&p.rm|p.rs;if(!(m&63))m|=p.rb;const has=b=>(m>>b)&1;
  p.fis=has(0);p.bud=has(1);p.spore=has(2);p.parth=has(3);p.ext=has(4);p.int=has(5);p.herm=has(6);if(!p.euk)p.parth=p.ext=p.int=p.herm=0; // Meiosis, which shuffles genes into eggs and sperm, belongs to eukaryotes alone. Bacteria only pass genes on one by one (horizontal transfer)
- p.asex=p.fis||p.bud||p.spore||p.parth;p.sex=p.ext||p.int;
+ const lp=mu&&p.wP>0.5&&V.habitat>HIN,sd=p.spore||p.int&&lp;/* land plant; spores or seeds */p.asex=p.fis||p.bud||p.spore&&!lp||p.parth;p.sex=p.ext||p.int;
  if(!p.asex&&!p.sex){p.fis=1;p.asex=1;}
  p.sexUse=p.sex?(p.asex?0.5:1):0;
- p.dorm=Math.min(1,V.dormancy+(p.spore?0.2:0));
- p.disp=Math.min(1.3,V.dispersal+(p.spore?0.25:0)+(p.ext?0.1:0));
+ p.dorm=Math.min(1,V.dormancy+(sd?0.2:0));
+ p.disp=Math.min(1.3,V.dispersal+(sd?0.25:0)+(p.ext?0.1:0));
  const aer=V.aerobic_i;p.aerT=aer;p.aer=V.aerobic;
  const skel=p.euk?V.skeleton_i:0/* Bacteria do not build skeletons */;p.skelT=skel;p.skel=V.skeleton;
  const fK=Math.pow(V.size/1e-6,-0.06);
  p.cost=(0.034+0.024*V.armor+[0,0.008,0.024,0.02][skel]+0.028*V.motility+0.02*V.sensing+0.065*Math.pow(p.neural,1.5)+0.2*p.thermo/* Warm-blooded animals use several times to more than ten times the energy of cold-blooded animals of the same mass (Nagy 2005) */
   +0.022*V.toxin+0.012*V.camo+0.008*V.social+0.02*V.parental+0.01*V.o2tol+0.014*V.radres+0.008*V.storage
   +0.012*p.multi+0.016*(V.ttol/60)+0.026*V.growth+0.008*V.dispersal+0.004*V.oxygenic+(aer===1?0.006:0)+(p.euk?0.014:0)
-  +0.045*(1-(p.wP*p.wP+p.wC*p.wC+p.wH*p.wH))/* 여러 영양 방식을 함께 유지하는 비용 */+0.004*popc(p.euk?m:m&7)+(p.sex?0.012:0)+(p.int?0.01:0)+0.5*p.mDef+0.006)*fK;
+  +0.045*(1-(p.wP*p.wP+p.wC*p.wC+p.wH*p.wH))/* 여러 영양 방식을 함께 유지하는 비용 */+0.004*popc(p.euk?m:m&7)+(p.sex?0.012:0)+(p.int?lp?0.004:0.01:0)+0.5*p.mDef+0.006)*fK;
  p.gain=0.55+0.9*V.growth+0.08*(p.euk?p.wP:1-p.wP);
  p.gainMul=p.gain*(1-0.25*p.dorm)*fK*(1-(0.45*V.armor+0.3*V.toxin)*(1-0.7*p.multi));/* Thick armor and toxins take surface area and energy away from nutrient uptake. That is why fast growers and well-defended species coexist (Winter et al. 2010) */ // 클라이버 법칙: 몸이 크면 단위 무게당 유지비와 섭취가 함께 줄어든다
  p.Bmax=2.6+5*V.storage+1.5*p.multi;
@@ -236,24 +240,24 @@ function pheno(g,s,p){
  p.sigma=Math.min(0.6,0.036*Math.sqrt(V.mutrate/1e-8)*clamp(Math.log10(gpt+1)/9,0.15,1.3)*(p.euk?1.4:1)/* Eukaryotes, which shuffle and duplicate genes, adapt faster (McDonald et al. 2016) */*s.cfg.evo);
  p.mutLoad=Math.max(0,Math.log10(V.mutrate/1e-7))*0.03+Math.max(0,Math.log10(V.mutrate/1e-6))*0.18; // 오류 문턱(아이겐): 너무 높으면 유전 정보가 무너진다
  let rep=0.1+0.32*V.growth+0.14*Math.log10(V.fecund)/4;
- if(p.fis)rep+=V.size<1e-4?0.1:-0.05;
- if(p.bud)rep+=0.04;
+ if(mu)rep-=0.01;else{if(p.fis)rep+=V.size<1e-4?0.1:-0.05;if(p.bud)rep+=0.04;}
  if(!p.euk)rep+=0.08*(1-p.wP);else if(p.multi<0.4)rep+=0.05*p.wP; // Prokaryotes multiply much faster. Photosynthesis is the exception: at the same size, eukaryotic algae grow faster than cyanobacteria (Kremer et al. 2017)
  if(p.multi>0.5&&!p.bud&&!p.parth&&!p.sex)rep*=0.5;
  p.repro=clamp(rep,0.02,0.9);
  p.infant=0.32*Math.log10(V.fecund)/4*(1-V.parental)*(p.int?0.6:1);
  p.offFrac=0.4+0.15*V.parental;
  p.pred=p.wH*V.aggress;
- p.atk=p.pred*(0.45+0.6*V.motility+0.45*V.sensing+0.8*p.neural)*(1+0.3*p.multi)*(p.euk?1:0.35)*(skel===3?1+0.2*clamp((p.ls+2.5)/1.5,0,1):1); // 통째로 삼키는 포식(식세포 작용)은 진핵세포의 능력
- p.def=0.5*V.armor+(skel===2?0.25*clamp(1-(p.ls+2)/2.5,0.4,1):skel===3?0.35*V.motility*clamp((p.ls+2.5)/1.5,0,1):0)/* A shell protects a small body well. In larger bodies an inner skeleton does better: bones are levers for big muscles, so the animal can swim or run away fast */+0.6*V.toxin+0.45*V.camo*clamp((p.ls+4.3)/1.3,0,1)/* Camouflage works only against hunters that use eyes */+0.35*V.motility*V.sensing+0.25*V.social*clamp((p.multi-0.2)/0.4,0,1)+0.15*p.dorm+0.3*p.neural;
- p.move=0.02+0.28*V.motility;
- p.detr=p.wH*(1-0.7*V.aggress);
+ const gait=!mob||V.symmetry_i===2?1:1-(V.habitat>HIN?V.symmetry_i?0.5:0.65:V.symmetry_i?0.45:0.6)*clamp((p.ls+4)/2,0.2,1),mv=V.motility*gait;/* A body with a front and matching left and right sides moves straight ahead and turns quickly by pushing water with its flat sides. Below about 1 mm, where water feels sticky, spinning along in a spiral works just as well; above about 1 cm, where inertia rules, the difference is large. That is why almost all large animals on Earth are bilateral, while animals that look the same all around, such as jellyfish and sea urchins, live slowly (Finnerty et al. 2004; Holló & Novák 2012). Other body shapes are not forbidden. They are only at a disadvantage because they are slower, and natural selection decides whether they survive */p.forage*=0.7+0.3*gait;
+ p.atk=p.pred*(0.45+0.6*mv+0.45*V.sensing+0.8*p.neural)*(1+0.3*p.multi)*(p.euk?1:0.35)*(skel===3?1+0.2*clamp((p.ls+2.5)/1.5,0,1):1); // 통째로 삼키는 포식(식세포 작용)은 진핵세포의 능력
+ p.def=0.5*V.armor+(skel===2?0.25*clamp(1-(p.ls+2)/2.5,0.4,1):skel===3?0.35*mv*clamp((p.ls+2.5)/1.5,0,1):0)/* A shell protects a small body well. In larger bodies an inner skeleton does better: bones are levers for big muscles, so the animal can swim or run away fast */+0.6*V.toxin+0.45*V.camo*clamp((p.ls+4.3)/1.3,0,1)/* Camouflage works only against hunters that use eyes */+0.35*mv*V.sensing+0.25*V.social*clamp((p.multi-0.2)/0.4,0,1)+0.15*p.dorm+0.3*p.neural;
+ p.move=0.02+0.28*mv;
+ p.detr=p.wH*(1-0.7*V.aggress)*(mu&&!mob&&p.wP<0.5&&V.symmetry_i===1?1.08:1);/* For attached animals, radial symmetry is slightly better because food arrives from all sides */
  p.disease=p.sex?0.2:1;
  p.mito=p.euk&&p.aerT>0?1.35:1;
  // 새 형질: 질소 고정·순환계·건조 내성·수평 유전자 전달·계절 이동
  p.nfixG=V.nfix*(p.wP+p.wC)*(p.euk?V.symbio:1);/* Only bacteria have the enzyme that fixes nitrogen, so plants get it only through partners such as root-nodule bacteria */ // 스스로 양분을 만드는 생산자만 질소가 성장의 걸림돌이다
  p.vasc=V.vasc*(p.euk?1:0)*clamp((p.multi-0.3)/0.4,0,1);p.o2cap=1+0.6*p.vasc;p.tall*=1+0.35*p.vasc; // 확산 한계(~1 mm)를 넘는 산소 공급, 식물은 관다발로 키↑
- p.dry=Math.max(V.dryTol,0.6*p.dorm);
+ p.dry=Math.max(V.dryTol,0.6*p.dorm,mob&&skel===2?0.5*clamp((0.5-p.ls)/2,0,1):0);/* A waxed outer shell keeps body water in. That is why most land animals smaller than a few cm are arthropods */
  p.hgtP=V.hgt*(p.euk?0.15:1);p.sigma=Math.min(0.6,p.sigma*(1+0.6*p.hgtP));
  p.migr=V.migrate*V.motility*clamp((p.ls+3)/2,0,1);
  p.cost+=(0.02*V.nfix/* N₂ 하나에 ATP 16개 */+0.016*V.vasc*p.multi+0.01*V.dryTol+0.006*V.hgt+0.012*V.migrate)*fK;
@@ -396,7 +400,7 @@ E.init=function(cfg,opts){
  const g0=normShare(new Float32Array(cfg.genome));
  const root=newSpecies(s,null,g0);
  const ph=pheno(g0,s);
- if(ph.V.oxygenic_i)s.oxp=NST;if(ph.euk){s.eup=8;if(ph.wP>0.4)s.plast=1;if(ph.multi>0.42)s.cx=ph.wP>0.5?[0,NSP,-1,-1]:[hadA(ph),0,-1,-1];} // When starting with an already evolved organism, the rare innovations its body needs count as done
+ if(ph.V.oxygenic_i)s.oxp=NST;if(ph.euk){s.eup=8;if(ph.wP>0.4)s.plast=1;if(ph.multi>0.42)s.cx=ph.wP>0.5?[0,ph.int?NSD:NSP,-1,-1]:[hadA(ph),0,-1,-1];} // When starting with an already evolved organism, the rare innovations its body needs count as done
  const cands=[];const mode=cfg.sim.start;
  for(let c=0;c<N;c++){let ok=true;
   if(mode==='vent')ok=C.ocean[c]&&C.chem[c]>0.3;else if(mode==='shallow')ok=C.ocean[c]&&C.elev[c]>SHELF*2;else if(mode==='deep')ok=C.ocean[c]&&C.elev[c]<-2.5;else if(mode==='land')ok=!C.ocean[c];
@@ -446,69 +450,82 @@ function newSpecies(s,parent,g,custom){
  return sp;
 }
 E.spName=sp=>sp.custom||sp.name;
+/* A change of body plan counts as a new species even if the genes are almost the same: clump of cells ↔ multicellular, sea ↔ land, photosynthesis ↔ feeding, attached ↔ moving, tenfold body length */
+const PLT=[[GI.multicell,0.42],[GI.habitat,HIN],[GI.photo,0.5],[GI.motility,0.2]];
+function newPlan(g,q){for(let k=g[GI.multicell]>0.42?3:2;k>=0;k--){const i=PLT[k][0],t=PLT[k][1],d=g[i]-q[i];if((d>0.1||d<-0.1)&&g[i]<t!==q[i]<t)return true;}const z=g[GI.size]-q[GI.size];return z>0.134||z<-0.134;}
 function gdist(a,b){let d=0;for(let i=0;i<NG;i++){let x;
   if(GT[i]===2){x=popc((toReal(i,a[i])^toReal(i,b[i])))/7*0.6;}else x=a[i]-b[i];
   const w=(i===GI.hue)?0.3:1;d+=w*x*x;}return Math.sqrt(d/NG);}
 E.gdist=gdist;
-// 생물 유형(목록 필터용): micro / plant / animal / colony
-E.kindOf=function(V){const multi=V.multicell>0.45&&V.size>5e-5&&V.cell_i===1;if(!multi)return 'micro';if(V.photo>=0.5)return 'plant';if(V.chemo>=0.5)return 'colony';return 'animal';};
+/*DESC*/
+// Main body groups (used for list filters and drawings): micro single cells or clumps / plant plants and seaweeds / fungus sessile decomposers on land / colony chemosynthetic colonies / animal
+const isMC=V=>V.cell_i===1&&V.multicell>0.42&&V.size>5e-5;
+E.kindOf=function(V){if(!isMC(V))return 'micro';if(V.photo>=0.5)return 'plant';if(V.chemo>=0.5)return 'colony';return V.habitat>HIN&&V.motility<0.2?'fungus':'animal';};
+const brainOf=V=>Math.min(V.neural,clamp(0.25+0.235*(Math.log10(V.size)+3),0,1)); // a small body has no room for many neurons, whatever its genes say
+const szTxt=z=>z<1e-3?`${(z*1e6).toFixed(z<1e-5?1:0)} µm`:z<1e-2?`${(z*1e3).toFixed(1)} mm`:z<1?`${(z*100).toFixed(1)} cm`:`${z.toFixed(1)} m`;
 E.describe=function(V){
- const wP=V.photo,wC=V.chemo,wH=V.hetero;
- const multi=V.multicell>0.45&&V.size>5e-5&&V.cell_i===1;
- const land=V.habitat>HIN;
+ const wP=V.photo,wC=V.chemo,wH=V.hetero,k=E.kindOf(V),land=V.habitat>HIN,sit=V.motility<0.2,lump=V.cell_i===1&&V.size>1e-3;
  const where=land?'Terrestrial':V.depth>0.65?'Deep-sea':'Shallow-water';
  let what;
- if(!multi){
-  if(wP>=wC&&wP>=wH)what=V.oxygenic_i?'oxygenic photosynthetic microbe':'photosynthetic microbe';
-  else if(wC>=wH)what='chemosynthetic microbe';
-  else what=V.aggress>0.5?'predatory protist':'decomposer microbe';
- }else{
-  if(wP>=0.5)what=land?(V.size>2?'giant plant form':V.size>0.05?'plant form':'moss form'):(V.size>0.5?'giant seaweed form':'seaweed form');
-  else if(wC>=0.5)what='chemosynthetic colony';
-  else if(V.neural>0.82)what='intelligent animal';
-  else if(V.aggress>0.55)what=V.size>1?'large predator':V.size>0.01?'predator':'small predator';
-  else if(wP>0.25)what='photosymbiotic animal';
-  else what=V.motility<0.25?'filter-feeding animal':V.size>1?'large herbivore':'herbivorous/omnivorous animal';
- }
+ if(k==='micro'){
+  if(wP>=wC&&wP>=wH)what=lump?'algal clump':V.cell_i?'single-celled alga':V.oxygenic_i?'oxygenic photosynthetic bacterium':'anoxygenic photosynthetic bacterium';
+  else if(wC>=wH)what='chemosynthetic bacterium';
+  else what=lump?'slime-mold-like mass':V.cell_i?(V.aggress>0.5?'predatory protist':'decomposer protist'):(V.aggress>0.5?'predatory bacterium':'decomposer bacterium');
+ }else if(k==='plant')what=land?(V.size>1.2?'tree':V.size>0.05?'herb or shrub':(V.repro&32)?'small herb':'moss-like plant'):(V.size>0.5?'giant seaweed':'seaweed');
+ else if(k==='colony')what='chemosynthetic colony';
+ else if(k==='fungus')what='fungus';
+ else if(brainOf(V)>0.82&&!sit)what='intelligent animal';
+ else if(V.aggress>0.55)what=V.size>1?'large predator':V.size>0.01?'predator':'small predator';
+ else if(wP>0.25)what='photosymbiotic animal';
+ else what=sit?(V.symmetry_i===1?'sessile tentacled animal':'filter-feeding animal'):V.size>1?'large herbivore or omnivore':'herbivore or omnivore';
  return where+' '+what;
 };
-// 긴 설명 + 지구에서 비슷한 생물
+// Body combinations that do not exist on Earth. They are allowed as long as they can survive, and the species card says so
+E.odd=function(V){const k=E.kindOf(V),o=[],z=V.size,land=V.habitat>HIN;if(k==='plant'){if(V.motility>0.3&&z>0.01)o.push('a large plant that moves by itself');if(V.chemo>0.2)o.push('a plant that also gets energy from chemicals');}
+ if(k!=='animal')return o.join(', ');const sym=V.symmetry_i,sk=V.skeleton_i,sit=V.motility<0.2,br=sit?0:brainOf(V);
+ if(land&&!sit&&sym===1)o.push('a land animal whose body spreads the same in every direction');if(land&&!sit&&sym===0&&sk===3)o.push('a land vertebrate whose left and right sides differ');if(land&&sk===3&&sym===2&&z<0.005)o.push('a land vertebrate smaller than 5 mm');
+ if(V.thermo_i===2&&!sit&&z>(land?0.02:0.5)&&sk!==3)o.push('a warm-blooded animal without a backbone');if(V.photo>0.2&&(land||z>0.3&&!sit))o.push('an animal that moves around and also feeds on sunlight');if(V.chemo>0.2&&land)o.push('a land animal that also gets energy from chemicals');
+ if(sk===2&&z>2.6)o.push('an animal over 2.6 m long inside an outer shell');if(sk<2&&land&&z>3)o.push('a boneless land animal over 3 m long');if(br>0.82&&(sk===2||land&&sk<2))o.push('an intelligent animal without a backbone');return o.join(', ');};
+// Long description + a similar organism on Earth (same order as the drawing chosen by creature.js)
+const RPT={micro:['splitting in two','budding','spores','reproduction without fertilization','fusion of gametes','fusion of gametes',''],plantL:['','side shoots and rhizomes','spores','seeds without fertilization','fertilization by swimming sperm','pollination and seeds','both sexes on one plant'],plantS:['','body fragments','spores','reproduction without fertilization','fertilization in the water','internal fertilization','hermaphrodite'],fungus:['','hyphal fragments','spores','asexual spores','hyphae meet and mix genes','hyphae meet and mix genes','self-fertile'],colony:['','budding','spores','reproduction without fertilization','fertilization in the water','internal fertilization','hermaphrodite'],animal:['splitting the body','budding','','parthenogenesis','external fertilization','internal fertilization','hermaphrodite']};
 E.longDesc=function(V){
- const multi=V.multicell>0.45&&V.size>5e-5&&V.cell_i===1;
- const land=V.habitat>HIN;const wP=V.photo,wC=V.chemo,wH=V.hetero;
- const where=land?(V.habitat>0.8?'land':'shore and land'):V.depth>0.65?'deep sea floor':V.depth>0.3?'mid-ocean':'ocean surface';
- const body=multi?'Multicellular':V.multicell>0.15?(V.cell_i?'Colonial eukaryotic':'Colonial prokaryotic'):V.cell_i?'Single-celled eukaryotic':'Single-celled prokaryotic (bacterial)';
+ const k=E.kindOf(V),multi=k!=='micro',land=V.habitat>HIN,wP=V.photo,wC=V.chemo,wH=V.hetero,sit=V.motility<0.2,pl=k==='plant',an=k==='animal',lump=!multi&&V.cell_i===1&&V.size>1e-3;
+ const where=land?(V.habitat>0.46?'land':'shore and land'):V.depth>0.65?'deep sea floor':multi&&sit?'shallow sea floor':V.depth>0.3?'mid-water of the ocean':'surface of the ocean';
+ const body=multi?'multicellular':V.multicell>0.15?(V.cell_i?'colonial eukaryotic':'colonial prokaryotic'):V.cell_i?'single-celled eukaryotic':'single-celled prokaryotic (bacterial)';
  const main=wP>=wC&&wP>=wH?'p':wC>=wH?'c':'h';
- let eat=main==='p'?(V.oxygenic_i?'Makes food by water-splitting photosynthesis and releases oxygen':'Makes food by primitive photosynthesis using substances like hydrogen sulfide'):main==='c'?'Gets energy by oxidizing chemicals from hydrothermal vents':(V.aggress>0.5?'Hunts and eats other organisms':'Feeds by breaking down dead organisms and organic matter');
- const mix=[['Photosynthesis',wP],['Chemosynthesis',wC],['Ingestion',wH]].filter(x=>x[1]>0.2).map(x=>x[0]);
- if(mix.length>1)eat+=` (${mix.join('·')} — mixotrophic)`;
+ let eat=main==='p'?(V.oxygenic_i?'Makes food by water-splitting photosynthesis and releases oxygen':'Makes food by primitive photosynthesis using substances like hydrogen sulfide'):main==='c'?'Gets energy by oxidizing chemicals':k==='fungus'?(V.aggress>0.5?'Breaks down dead organisms and also snares tiny worms with its hyphae':'Breaks down dead organisms and organic matter and absorbs it'):an?(V.aggress>0.55?'Hunts and eats other organisms':sit?(V.symmetry_i===1?'Catches small passing prey with tentacles':'Filters small food drifting in the water'):V.aggress>0.25?'Eats plants, small organisms and debris alike':'Grazes on plants and debris'):V.aggress>0.5?'Catches and eats other organisms':'Feeds by breaking down dead organisms and organic matter';
+ const mix=[['photosynthesis',wP],['chemosynthesis',wC],['ingestion',wH]].filter(x=>x[1]>0.2).map(x=>x[0]);
+ if(mix.length>1)eat+=` (mixotrophic: ${mix.join(' + ')})`;
  const traits=[];
- if(V.aerobic_i===2)traits.push('Aerobic respiration');else if(V.aerobic_i===0)traits.push('Anaerobic, lives without oxygen');
- if(V.thermo_i===2&&V.size>(V.habitat>HIN?0.02:0.5))traits.push('Warm-blooded');
- if(V.toxin>0.5)traits.push('Toxic');if(V.camo>0.5)traits.push('Camouflage');if(V.social>0.6)traits.push('Group living');if(V.dormancy>0.6)traits.push('Dormancy');
- if(V.nfix>0.5)traits.push('Nitrogen fixation');if(V.dryTol>0.6)traits.push('Desiccation tolerance');if(V.vasc_i===2&&multi)traits.push('Closed circulation');else if(V.vasc_i===1&&multi)traits.push('Open circulation');if(V.migrate>0.5&&V.motility>0.3)traits.push('Seasonal migration');
- if(V.topt>335)traits.push('Prefers heat');if(V.topt<265)traits.push('Prefers cold');if(V.phopt<4.5)traits.push('Prefers acidity');if(V.saltopt>120)traits.push('Prefers high salinity');
- if(V.neural>0.7&&multi)traits.push('Developed brain');
- const rp=REPRO.filter((_,b)=>(V.repro>>b)&1&&(V.cell_i===1||b<3));if(!rp.length)rp.push(REPRO[0]);
- let an;
- if(!multi){an=main==='p'?(V.oxygenic_i?'cyanobacteria':'purple and green sulfur bacteria'):main==='c'?'methanogens and sulfur-oxidizing bacteria at vents':(V.aggress>0.5?(V.cell_i?'amoebae, paramecia':'predatory bacteria (Bdellovibrio)'):(V.cell_i?'yeasts, single-celled fungi':'decay bacteria'));
-  if(V.multicell>0.15&&main==='p')an='Volvox, colonial cyanobacteria';}
- else if(main==='p')an=land?(V.size>2?'trees':V.size>0.05?'grasses, shrubs':'mosses'):(V.size>0.5?'kelp':'sea lettuce, green algae');
- else if(main==='c')an='vent tube worms and symbiotic bacterial mats';
+ if(V.aerobic_i===2)traits.push('aerobic respiration');else if(V.aerobic_i===0)traits.push('anaerobic, lives without oxygen');
+ if(an&&V.skeleton_i===2)traits.push('outer shell (exoskeleton)');else if(an&&V.skeleton_i===3)traits.push(V.symmetry_i!==2?'internal skeleton':!land&&V.size<0.005?'notochord (an inner rod that came before the backbone)':'backbone (internal skeleton)');else if(pl&&land&&V.skeleton_i>=2&&V.size>0.3)traits.push('hard woody stem');
+ if(an&&!sit&&V.thermo_i===2&&V.size>(land?0.02:0.5))traits.push('warm-blooded');
+ if(V.toxin>0.5)traits.push('toxic');if(V.camo>0.5&&an)traits.push('camouflage');if(V.social>0.6&&an)traits.push('group living');if(V.dormancy>0.6)traits.push(pl?'overwintering and dormancy':'dormancy');
+ if(V.nfix>0.5&&wP+wC>0.4)traits.push(V.cell_i?'partnership with nitrogen-fixing bacteria':'nitrogen fixation');if(V.dryTol>0.6)traits.push('desiccation tolerance');
+ if(multi&&V.vasc_i>0&&k!=='fungus')traits.push(pl?(land?(V.vasc_i===2?'vascular tissue':'primitive vascular tissue'):'food-conducting tissue'):V.vasc_i===2?'closed circulation':'open circulation');if(V.migrate>0.5&&V.motility>0.3&&multi)traits.push('seasonal migration');
+ if(V.topt>335)traits.push('prefers heat');if(V.topt<265)traits.push('prefers cold');if(V.phopt<4.5)traits.push('prefers acidity');if(V.saltopt>120)traits.push('prefers high salinity');
+ if(brainOf(V)>0.7&&an&&!sit)traits.push('developed brain');
+ const T=RPT[pl?(land?'plantL':'plantS'):k],m=rpBits(V),rp=[...new Set(T.filter((n,b)=>n&&(m>>b)&1).map(n=>pl&&land&&!(V.repro&32)&&n===T[3]?'reproduction without fertilization':n))];
+ let kin;
+ if(!multi){kin=main==='p'?(V.cell_i?(V.multicell>0.15||lump?'Volvox, Spirogyra':V.armor>0.42?'diatoms':'Chlorella, flagellated algae'):V.oxygenic_i?(V.multicell>0.15?'filamentous cyanobacteria such as Oscillatoria':'cyanobacteria'):'purple and green sulfur bacteria'):main==='c'?'methanogens and sulfur-oxidizing bacteria':V.cell_i?(V.aggress>0.5?'amoebae, paramecia':lump?'slime molds':'yeasts, water molds'):(V.aggress>0.5?'bacteria that eat bacteria (Bdellovibrio)':'decay bacteria such as Bacillus');}
+ else if(pl)kin=land?(V.size>1.2?((V.repro&32)?'seed trees such as pines and oaks':'scale trees, tree ferns'):V.size>0.05?((V.repro&32)?'grasses and shrubs':'ferns, clubmosses'):(V.repro&32)?'small herbs such as chickweed':'mosses'):(V.size>0.25?'kelp':'sea lettuce, nori');
+ else if(k==='colony')kin='vent tube worms with symbiotic bacteria';
+ else if(k==='fungus')kin='mushrooms, molds';
  else{
-  const sym=V.symmetry_i,sk=V.skeleton_i;
-  if(sym===0)an='sponges';
-  else if(sym===1)an=V.motility>0.3&&!land?'jellyfish':'starfish, sea anemones';
-  else if(V.neural>0.82)an=land?'primates, crows':'octopuses, dolphins';
-  else if(sk===2)an=land?(V.aggress>0.5?'spiders, mantises':'insects'):(V.aggress>0.5?'lobsters, horseshoe crabs':'shrimp, trilobites');
-  else if(sk===3)an=land?(V.thermo_i===2?(V.aggress>0.5?'wolves, cats':'deer, cattle'):(V.aggress>0.5?'lizards, crocodiles':'tortoises, iguanas')):(V.aggress>0.5?'sharks, predatory fish':'herbivorous fish');
-  else if(sk===1)an=land?'earthworms':'marine worms';
-  else an=V.motility<0.25?'sea squirts, clams':'flatworms, slugs';
+  const sym=V.symmetry_i,sk=V.skeleton_i,hunt=V.aggress>0.5,warm=V.thermo_i===2;
+  if(sit)kin=sym===1?'sea anemones, corals':sym===2?'sea squirts, clams':'sponges';
+  else if(sym===0&&sk!==3)kin=sk===2?(land?'land snails':'sea snails'):land?'slugs':V.size>0.003?'sea slugs':'Trichoplax (placozoans)';
+  else if(sym===0&&!land&&V.size>=0.005&&!warm)kin='flounders, halibut';
+  else if(sym===1)kin=land||sk>=2||V.armor>0.6?'starfish, sea urchins':V.motility>0.3?'jellyfish':'sea anemones, hydras';
+  else if(brainOf(V)>0.82)kin=land?'primates, crows':sk===3?'dolphins':'octopuses';
+  else if(sk===3&&!land&&V.size<0.005)kin='larvaceans (tiny drifting chordates)';
+  else if(sk===3)kin=land?(warm?(hunt?'wolves, cats':V.size<0.2?'mice, rabbits':'deer, cattle'):!(V.repro&32)?'salamanders, frogs':hunt?'lizards, crocodiles':'tortoises, iguanas'):warm?(hunt?'seals, dolphins':'dugongs, baleen whales'):hunt?'sharks, sea bass':'carp, anchovies';
+  else if(sk===2)kin=land?(hunt?'spiders, mantises, scorpions':'beetles, millipedes'):(hunt?'crabs, lobsters':'shrimp, trilobites');
+  else kin=V.size<1e-3?'nematodes, rotifers':land?'earthworms, slugs':V.size>0.03&&V.motility>0.5?'squid, hagfish':sk===1?'marine bristle worms':'flatworms';
  }
- const size=V.size<1e-3?`${(V.size*1e6).toFixed(V.size<1e-5?1:0)} µm`:V.size<1e-2?`${(V.size*1e3).toFixed(1)} mm`:V.size<1?`${(V.size*100).toFixed(1)} cm`:`${V.size.toFixed(1)} m`;
- if(EN)return {text:`An organism of the ${where}, about ${size} in size. Body: ${body.toLowerCase()}. ${eat}.${traits.length?' Traits: '+traits.join(', ').toLowerCase()+'.':''} Reproduction: ${rp.join(', ').toLowerCase()}.`,analog:an};
- return {text:`${where} organism about ${size} in size, ${body}. ${eat}.${traits.length?' Traits: '+traits.join(', ')+'.':''} Reproduction: ${rp.join(', ')}.`,analog:an};
+ return {text:`${body[0].toUpperCase()+body.slice(1)} organism of the ${where}, about ${szTxt(V.size)} in size. ${eat}.${traits.length?' Traits: '+traits.join(', ')+'.':''} Reproduction: ${rp.join(', ')}.`,analog:kin,odd:E.odd(V)};
 };
+/*DESC_END*/
 
 function logEv(s,kind,text,key){const e={t:s.t,y:s.years,kind,text,key};s.events.push(e);s.newEv.push(e);if(s.events.length>500)s.events.shift();}
 E.logEv=logEv;
@@ -608,7 +625,7 @@ const EUK=0.033; // Chance that one rare step toward the eukaryotic cell happens
 let pl=null,cpP=null,lfP=null,cpS=null,sumB=null,dB=null;const BEN=0.35;/* Share of the shallow sea that has hard ground for seaweed and enough light */
 let head=null,nxt=null,sumP=null,sumD=null,sumC=null,sumH=null,cpE=null,ccE=null,lfill=null,cntC=null,dP=null,dW=null,dC=null,dH=null,bud=null,tkn=null,itk=null,hC=null,hS=null,hK=null,hF=null,hB=null,hX=null,lqA=null;const tmp=[],AC=new Float64Array(20),FW=new Float64Array(8);
 function stepBuf(N,n){
- if(!head||head.length!==N){head=new Int32Array(N);const M=N>>1;pl=new Uint16Array(N);cpP=new Float32Array(M);lfP=new Float32Array(M);sumP=new Float32Array(M);sumD=new Float32Array(M);cpS=new Float32Array(M);sumB=new Float32Array(M);dB=new Float32Array(M);sumC=new Float32Array(N);sumH=new Float32Array(N);cpE=new Float32Array(N);ccE=new Float32Array(N);lfill=new Float32Array(N);cntC=new Uint16Array(N*3);}
+ if(!head||head.length!==N){head=new Int32Array(N);const M=N>>1;pl=new Uint16Array(N);cpP=new Float32Array(M);lfP=new Float32Array(M);sumP=new Float32Array(M);sumD=new Float32Array(M);cpS=new Float32Array(M);sumB=new Float32Array(M);dB=new Float32Array(M);sumC=new Float32Array(N);sumH=new Float32Array(N);cpE=new Float32Array(N);ccE=new Float32Array(N);lfill=new Float32Array(N);cntC=new Uint16Array(N*4);}
  if(!nxt||nxt.length<n){const m=Math.max(n*2,1024);nxt=new Int32Array(m);dP=new Float64Array(m);dW=new Float64Array(m);dC=new Float64Array(m);dH=new Float64Array(m);bud=new Float64Array(m);tkn=new Float64Array(m);itk=new Float64Array(m);hC=new Uint16Array(m);hS=new Int32Array(m);hK=new Uint8Array(m);hF=new Uint8Array(m);hB=new Float64Array(m);hX=new Float64Array(m*4);}
  head.fill(-1);sumP.fill(0);sumD.fill(0);cpS.fill(0);sumB.fill(0);dB.fill(0);sumC.fill(0);sumH.fill(0);AC.fill(0);FW.fill(0);}
 let nqA=null;
@@ -673,7 +690,7 @@ function passHunt(s,A,N,o2a,fwM){for(let i=0;i<eU;i++)eA[eI[i]]=-1;eU=0;const r=
    const m=cs[c+1]-cs[c];if(m<1)continue;const bi=cl[cs[c]+Math.floor(r()*m)];if(bi===i||hB[bi]<0.1)continue;
    const same=hS[bi]===a.sp;if(same&&r()>0.05)continue;
    const bx=bi*4,bt=hX[bx+2],plant=(hF[bi]&1)===1,chew=chew0&&hF[bi]>0,sr=hX[bx]-p.ls; // Grazing: multicellular animals with mouthparts such as teeth or a radula can bite pieces off plants much larger than themselves. Single-celled predators eat only what they can swallow
-   if(sr>0.5+packs*1.5&&!chew){t-=0.8;continue;}if(chew&&plant&&cv>0&&r()<cv)continue;if(chew&&!plant&&oc[c]!==1&&r()>0.25)continue; // Most fungi spread as threads through soil and wood, so little of them is grazed
+   if(sr>0.5+packs*1.5&&!chew){t-=0.8;continue;}if(chew&&plant&&cv>0&&r()<cv)continue;if(chew&&plant&&oc[c]!==1&&p.ls>-1.5&&sr>0.7&&r()<0.5)continue;if(chew&&!plant&&oc[c]!==1&&r()>0.25)continue; // The leaves of a tree more than five times as tall as the animal are mostly out of reach for large mouths, so small animals that climb or fly up eat them. Fungi mostly spread as threads through soil and wood, so little of them gets grazed
    const dz=sr+1-packs*0.8,def=hX[bx+1]+(bt>0.1?0.2*bt*clamp((303-CT[c])/25,0,1.2):0)+(chew&&sr>-1?0:dz>0?0.45*dz*dz:Math.min(0.7*dz*dz*(1-0.5*clamp((p.ls+2)/2,0,1)),oc[c]===1&&p.multi>0.42&&sr>-3.3?1.2:99));/* In water, gill rakers or baleen can filter prey as small as about 1/2000 of body length. A 3 cm krill filters 20 µm diatoms, and a 20 m baleen whale filters krill. A 2 m filter-feeding arthropod already lived 480 million years ago (Van Roy et al. 2015) */
    const pr=PRM/(1+Math.exp(-(atk+0.5-def)*5));if(pr<0.04){t-=0.8;continue;}/* A hunter spends almost no time on things it cannot eat. It passes by prey that is too strong or too small and keeps looking for suitable prey (optimal foraging: Charnov 1976) */const nb=hX[bx+3],fR=same?1:nb*nb/(nb*nb+1); // 균형 ① 드문 먹이는 찾기 어렵습니다(홀링 3형 반응)
    refN++;refS+=1-fR;
@@ -692,28 +709,29 @@ function clone(g,s,sig,r,evo){const o=newG();o.set(g);mutate(o,sig,r,evo);return
 // 새끼의 유전체(짝이 없어 못 낳으면 null)
 function breed(s,A,a,p,r){const V=p.V,evo=s.cfg.evo*(1+2*s.fx.evo)*MT,k2=(1+2*s.fx.evo)*Math.sqrt(MT);
  if(p.sexUse>0&&r()<p.sexUse){
-  if(!(p.ext&&!p.int&&!(s.cell.ocean[a.c]||s.cell.coast[a.c]))){const mate=findMate(s,A,a,p,V,r);
+  if(!(p.ext&&!p.int&&!(s.cell.ocean[a.c]||s.cell.coast[a.c]||p.wP<0.5&&V.motility<0.2/* fungi fuse where their threads touch */||!s.evap&&r()<0.5*(1-s.cell.arid[a.c])/* frogs, mosses and ferns can mate only while rainwater stands on the ground */))){const mate=findMate(s,A,a,p,V,r);
    if(mate){const g=newG(),x=a.g,y=mate.g;for(let k=0;k<NG;k++)g[k]=r()<0.5?x[k]:y[k];mutate(g,p.sigma*0.8*k2,r,evo);return g;}
    return clone(a.g,s,p.sigma*0.8*k2,r,evo);} // One dot is a group with both sexes. If no other group is near, they mate within the group
-  return p.asex?clone(a.g,s,p.sigma*k2,r,evo):null;}
+  return p.asex&&!(p.wP>0.5&&p.multi>0.42&&V.habitat>HIN)?clone(a.g,s,p.sigma*k2,r,evo):null;}
  return clone(a.g,s,p.sigma*k2,r,evo);}
 // Partner for plastid endosymbiosis
 function findCyano(s,A,a){const C=s.cell,W=s.W,N=W*s.H,x0=a.c%W,y0=a.c-x0;
  for(const cc of [a.c,y0+(x0+1)%W,y0+(x0+W-1)%W,a.c-W,a.c+W]){if(cc<0||cc>=N||C.ocean[cc]&&!s.plast)continue;for(let j=head[cc],k=0;j>=0&&k<12;j=nxt[j],k++){const b=A[j].ph;if(b.V.oxygenic_i&&b.wP>0.5&&(s.plast&&b.euk&&b.multi<0.4||!b.euk&&!C.ocean[cc]))return A[j];}}
  return null;} // After the first plastid, predators that swallow a eukaryotic alga can also gain one. Diatoms, kelp and dinoflagellates came from such secondary endosymbiosis (Keeling 2013)
 // 낳기: 유전체를 만들고, 드문 공생(미토콘드리아·엽록체)과 수평 전달을 거쳐, 살아남으면 퍼집니다
-const NST=48,NSP=53,NSL=59,NSW=66,OXS=0.052,CXS=[0.0345,0.0345],CXW=28;E.INNOV={body:NST,plant:NSP,land:NSL,warm:NSW,weed:CXW,euk:8}; // How many rare innovations must build up (NST) and the chance of one step (per million years). Set to match how long it took on Earth
+const NST=48,NSD=57,NSP=53,NSL=58,NSW=66,OXS=0.052,CXS=[0.0345,0.0345],CXW=28;E.INNOV={body:NST,plant:NSP,seed:NSD,land:NSL,warm:NSW,weed:CXW,euk:8}; // How many rare innovations must build up (NST) and the chance of one step (per million years). Set to match how long it took on Earth
 /* Simple clumps of cells arise easily, but bodies that give each cell its own job and build tissues and organs arose in only six lineages on Earth (animals, land plants, red algae, brown algae and two groups of fungi), about a billion years after the first eukaryotes (Knoll 2011).
  It is assumed that NST innovations must build up in turn, such as cells sticking together, signaling, and switching genes on and off at the right time. Eaters (0) and photosynthesizers (1) are counted separately */
 /* Animals need more innovations after the body plan (NST). Leaving the water's edge takes air-breathing organs, skin that does not dry out and legs that carry weight (NSL); warm blood takes hair or feathers, a four-chambered heart and heat-saving passages in the nose (NSW).
  On Earth animals took about 100–300 million years to come ashore and about 300–500 million years to become warm-blooded */
-const hadA=p=>p.V.thermo_i>0?NSW:p.V.habitat>HIN&&p.V.motility>0.2?NSL:NST,NEED=[NSW,NSP];
-function complexity(s,g,p,r,tk,oc){const k=p.wP>0.5?1:0,x=s.cx||(s.cx=[0,0,-1,-1]);if(p.multi>0.5&&x[k]<NEED[k]){const d=k?(oc?CXW:p.V.habitat>0.55?NSP:0):hadA(p);if(d>x[k])x[k]=d;}const wt=winT(s,tk);/* Animals and plants brought in from outside already have their body blueprint */if(x[k]<NEED[k]&&x[2+k]!==wt){x[2+k]=wt;if(r()<CXS[k]*Math.max(1,tk)*s.cfg.evo){x[k]++;
+const landN=V=>NSL+(V.skeleton_i===3?2:0); // Arthropods already had a hard outer shell and legs, so they came ashore first; vertebrates needed about 60 million more years for fins to turn into legs
+const hadA=p=>p.V.thermo_i>0?NSW:p.V.habitat>HIN&&p.V.motility>0.2?landN(p.V):NST,NEED=[NSW,NSD];
+function complexity(s,g,p,r,tk,oc){const k=p.wP>0.5?1:0,x=s.cx||(s.cx=[0,0,-1,-1]);if(p.multi>0.5&&x[k]<NEED[k]){const d=k?(oc?CXW:p.V.habitat>HIN?p.int?NSD:p.V.habitat>0.55?NSP:0:0):hadA(p);if(d>x[k])x[k]=d;}if(k&&x[1]>=NSP&&(oc||p.multi<=0.42))return;const wt=winT(s,tk);/* Animals and plants brought in from outside already have their body blueprint */if(x[k]<NEED[k]&&x[2+k]!==wt){x[2+k]=wt;if(r()<CXS[k]*Math.max(1,tk)*s.cfg.evo){x[k]++;
   if(k&&x[1]===CXW)logEv(s,'good','Multicellular seaweed — cells that hold on and cells that gather light divide the work. In water this alone is enough to build a large body','cx2');
-  if(x[k]===(k?NSP:NST))(s.cxT||(s.cxT=[null,null]))[k]=s.years/1e6;if(!k&&x[0]===NSL)logEv(s,'good','Ready for life on land — with air-breathing organs, skin that does not dry out and legs that carry weight, animals can now leave the water\'s edge','cx3');if(!k&&x[0]===NSW)logEv(s,'good','Ready for warm blood — with hair or feathers, a four-chambered heart and heat-saving passages in the nose, animals that heat their own bodies can now appear','cx4');if(x[k]===(k?NSP:NST))logEv(s,'good',k?'Blueprint of land plants — genes for a waterproof cuticle, spores that do not dry out and vessels that carry water are in place, so green plants can now climb onto land':'Body blueprint — developmental genes that give each cell its own job are in place, so animals with muscles and guts can now appear','cx'+k);}}
+  if(x[k]===(k?NSP:NST))(s.cxT||(s.cxT=[null,null]))[k]=s.years/1e6;if(k&&x[1]===NSD)logEv(s,'good','Ready for seeds — the genes are in place for pollen that travels on the wind and for seeds that wait in a coat until the time is right. Plants can now leave offspring even on ground where rainwater never stands','cx5');if(!k&&x[0]===NSL)logEv(s,'good','Ready for life on land — with air-breathing organs, skin that does not dry out and legs that carry weight, animals can now leave the water\'s edge','cx3');if(!k&&x[0]===NSW)logEv(s,'good','Ready for warm blood — with hair or feathers, a four-chambered heart and heat-saving passages in the nose, animals that heat their own bodies can now appear','cx4');if(x[k]===(k?NSP:NST))logEv(s,'good',k?'Blueprint of land plants — genes for a waterproof cuticle, spores that do not dry out and vessels that carry water are in place, so green plants can now climb onto land':'Body blueprint — developmental genes that give each cell its own job are in place, so animals with muscles and guts can now appear','cx'+k);}}
  if(x[k]<(k?oc?CXW:NSP:NST)&&p.multi<=0.45)g[GI.multicell]=Math.min(g[GI.multicell],0.4);}
 const winT=(s,tk)=>tk<1?Math.floor(s.years/1e6):s.t; // Rare innovations are tried only once per million years
-function birth(s,A,a,p,r,tk,pEuk,born){const g=breed(s,A,a,p,r);if(!g)return;const V=p.V,W=s.W,H=s.H;let pc=-1;
+function birth(s,A,a,p,r,tk,pEuk,born){const g=breed(s,A,a,p,r);if(!g){a.B*=1-1*p.offFrac;return;}/* nutrients spent on spores and sperm are lost even if fertilization fails */const V=p.V,W=s.W,H=s.H;let pc=-1;
  /* Photosynthesis that splits water needs two different photosystems and a manganese catalyst. It appears after NST rare innovations build up in turn in anoxygenic photosynthetic bacteria (about a billion years on Earth), and after that it spreads only by descent and gene transfer (Fischer et al. 2016) */
  if(!V.oxygenic_i){if(p.wP>0.4&&!s.ms.oxy){if(s._oxt!==winT(s,tk)&&(s.oxp||0)<NST){s._oxt=winT(s,tk);if(r()<OXS*Math.max(1,tk)*s.cfg.evo)s.oxp=(s.oxp||0)+1;}if(s.oxp>=NST&&r()<0.1*MT)g[GI.oxygenic]=1;else if(!(s.oxp>=NST))g[GI.oxygenic]=0;}else if(!(s.oxp>=NST))g[GI.oxygenic]=0;}
  if(p.hgtP>0.02&&r()<0.06*MT*p.hgtP){let j=head[a.c];while(j>=0){const b=A[j];if(b.sp!==a.sp){const k=Math.floor(r()*NG);if(!GENES[k].share&&k!==GI.cell&&(k!==GI.oxygenic||b.ph.V.oxygenic_i))g[k]=b.g[k];break;}j=nxt[j];}} // 수평 유전자 전달: 같은 곳 다른 종의 유전자 하나를 받습니다
@@ -723,26 +741,30 @@ function birth(s,A,a,p,r,tk,pEuk,born){const g=breed(s,A,a,p,r);if(!g)return;con
   if((s.eup||0)<8){if(s._eut!==winT(s,tk)){s._eut=winT(s,tk);if(r()<pEuk)s.eup=(s.eup||0)+1;}g[GI.cell]=0;}
   else if(g[GI.cell]>=0.5||!s.ms.euk&&r()<0.05*MT){if(!s.ms.euk||r()<0.02*pEuk)endosym(g);else g[GI.cell]=0;}} // 진핵세포는 산소로 숨 쉬는 세균과의 공생(미토콘드리아)에서 단 한 번 생겼습니다: 매우 드물고 되돌아가지 않습니다
  if(p.euk)complexity(s,g,p,r,tk,s.cell.ocean[a.c]===1);const wet=p.wP>0.5&&p.multi>0.42&&!(s.cx&&s.cx[1]>=NSP);/* Seaweeds cannot settle on land until they have the genes needed for dry ground */
- const noL=p.euk&&p.wP<=0.5&&(p.multi>0.42||g[GI.multicell]>0.42)&&s.cx[0]<NSL;if(noL){if(V.motility>0.2&&p.multi>0.42)g[GI.habitat]=Math.min(g[GI.habitat],Math.max(a.g[GI.habitat],HIN-0.02));else if(g[GI.habitat]>HIN)g[GI.motility]=Math.min(g[GI.motility],0.19);} // Life that stays put, like fungi, can come ashore first
- if(!s.cx||s.cx[0]<NSW){if(g[GI.thermo]>a.g[GI.thermo])g[GI.thermo]=a.g[GI.thermo];}else if(!s.ms.endo&&V.thermo_i<2&&V.habitat>HIN&&V.motility>0.3&&p.multi>0.6&&p.ls>-1.4&&r()<0.05*MT)g[GI.thermo]=1; // Once everything is in place, warm blood appears in one lineage of land animals larger than 4 cm
+ const noL=p.euk&&p.wP<=0.5&&(p.multi>0.42||g[GI.multicell]>0.42)&&s.cx[0]<landN(V);if(noL){if(V.motility>0.2&&p.multi>0.42)g[GI.habitat]=Math.min(g[GI.habitat],Math.max(a.g[GI.habitat],HIN-0.02));else if(g[GI.habitat]>HIN)g[GI.motility]=Math.min(g[GI.motility],0.19);} // Life that stays put, like fungi, can come ashore first
+ if(!s.cx||s.cx[0]<NSW||p.wP>0.5||V.motility<0.2){if(g[GI.thermo]>a.g[GI.thermo])g[GI.thermo]=a.g[GI.thermo];}else if(V.thermo_i>0&&p.thermo<0.05)g[GI.thermo]=0;/* In a body too small to hold heat the gene is useless, so it disappears */else if(!s.ms.endo&&V.thermo_i<2&&V.habitat>HIN&&!s.cell.ocean[a.c]&&V.motility>0.3&&p.multi>0.6&&p.ls>-1.4&&r()<0.2*MT)g[GI.thermo]=1; // Once everything is in place, warm blood appears in one lineage of land animals larger than 4 cm
  if(p.euk&&p.multi<0.35&&p.ls<-3.5&&V.photo<0.65&&V.aggress>0.25&&r()<PLAST*MT*(s.plast?4:1)){/* Only single-celled predators that swallow prey whole */const hit=findCyano(s,A,a);
   if(hit){plastid(g,hit.g);if(!s.plast){s.plast=s.years;logEv(s,'ms','Birth of the chloroplast — a eukaryotic cell swallowed a cyanobacterium and kept it alive inside. Algae and land plants descend from this partnership','plastid');}}}
- if(p.euk&&p.multi>0.42){const sg=p.sigma*Math.sqrt(MT);g[GI.size]=clamp(g[GI.size]+gauss(r)*sg*1.5,0,1);g[GI.multicell]=clamp(g[GI.multicell]+gauss(r)*sg,0,1);
+ if(p.euk&&p.multi>0.42){{const m=toReal(GI.repro,g[GI.repro])&p.rm|p.rs;g[GI.repro]=(m&63?m:m|p.rb)/255;if((p.wP>0.5||V.motility<(V.habitat>HIN?0.2:0.1))&&g[GI.neural]>0.05)g[GI.neural]*=1-0.1*Math.min(1,MT);if(p.wP<0.5&&V.habitat>HIN)g[GI.motility]=V.motility<0.2?Math.min(g[GI.motility],0.19):Math.max(g[GI.motility],0.2);}/* Unused genes decay through mutation and disappear. On land, fungi, with cell walls and a body of threads, have never turned into animals, nor walking animals into fungi */
+  const sg=p.sigma*Math.sqrt(MT);g[GI.size]=clamp(g[GI.size]+gauss(r)*sg*1.5,0,1);g[GI.multicell]=clamp(g[GI.multicell]+gauss(r)*sg,0,1);
   /* Purifying selection: one dot is a group of countless individuals, so harmful mutations that lose the tissues supporting the body vanish before they spread through the group (Kimura 1962). If the offspring group is less well equipped than its parent, it keeps the parent's value */
   {const df=()=>needMul(toLs(g))-g[GI.multicell],d0=Math.max(0,p.mDef)+0.01;if(df()>d0){g[GI.multicell]=Math.max(g[GI.multicell],a.g[GI.multicell]);if(df()>d0)g[GI.size]=Math.min(g[GI.size],a.g[GI.size]);}}} // Body size and number of tissues are changed little by little by hundreds of regulatory genes, so they change fast once the blueprint is in place. Land plants grew from a few cm to 8 m in 45 million years (Stein et al. 2007), and mammals became a thousand times heavier in 25 million years (Smith et al. 2010; Evans et al. 2012)
  /* Cambrian explosion: soon after the animal blueprint was in place, nearly every kind of skeleton (bone, shell, water-filled sac) and circulatory system appeared (Thomas et al. 2000). After that, development became fixed and they changed only rarely */
  if(p.euk&&p.multi>0.42&&p.wP<0.5&&r()<(0.02+0.3*(s.cxT&&s.cxT[0]!=null?Math.exp(-(s.years/1e6-s.cxT[0])/50):0))*MT*s.cfg.evo){const k=r()<0.5?GI.skeleton:GI.vasc,n=GNO[k];g[k]=Math.floor(r()*n)/(n-1);}
  const off=a.B*p.offFrac;a.B-=off;
- const inf=p.infant*(p.spore&&!s.cell.ocean[a.c]?0.7:1);
+ let inf=p.infant*(p.spore&&!s.cell.ocean[a.c]?0.7:1);
+ if(p.multi>0.42&&!s.cell.ocean[a.c]){const C=s.cell,q=a.c;inf=1-(1-inf)*(1-0.3*(s.evap?1:C.arid[q]*(1-0.35*C.hum[q]))*(C.coast[q]?0.5:1)*(p.int?0.15:1)*(p.spore?0.75:1))*(p.wP>0.5&&!p.int?1-0.35:1);} // Eggs and seedlings dry out more easily than adults. Eggs with an amnion and seeds keep the embryo wrapped as if in water, which let animals and plants leave the shore and spread into the dry interior
  if(r()>inf){
   let c=pc>=0?pc:a.c;const dist=pc>=0?0:Math.round(p.disp*3*r()+(r()<0.5?1:0));
   if(dist>0){let x=c%W,y=Math.floor(c/W);x=(x+Math.round((r()*2-1)*dist)+W)%W;y=clamp(y+Math.round((r()*2-1)*dist),0,H-1);c=y*W+x;}
   /* A group that reaches a new habitat: one step is millions of generations, so selection also acts within the survivors. Adapting to estuaries and fresh water happened again and again in many lineages (Jamy et al. 2022) */
   if(wet&&!s.cell.ocean[c])g[GI.multicell]=Math.min(g[GI.multicell],0.4);
   if(s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&g[GI.habitat]<s.coastThr&&r()<0.08*MT)g[GI.habitat]=s.coastThr+0.04*r();
-  else if(!s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&!(noL&&V.motility>0.2)&&p.V.habitat>=0.2&&g[GI.habitat]<HIN&&r()<0.02*MT)g[GI.habitat]=HIN+0.04*r();
+  else if(!s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&!(noL&&V.motility>0.2)&&p.V.habitat>=0.2&&g[GI.habitat]<HIN&&r()<(mobA(p,V)?0.1:0.02)*MT)g[GI.habitat]=HIN+0.04*r(); // Once ready, many lineages came ashore separately. The ancestors of centipedes, spiders, insects, vertebrates and earthworms each did so on their own, and snails did it more than ten times
+  if(p.multi>0.42&&!p.int&&!s.cell.ocean[c]&&!s.cell.coast[c]&&!s.evap&&r()<(p.wP>0.5?s.cx[1]>=NSD?0.01:0:V.motility>0.2?0.1:0)*MT)g[GI.repro]=(toReal(GI.repro,g[GI.repro])|32)/255; // Swimming sperm are useless on dry ground. Spiders, insects, snails and amniotes each evolved internal fertilization on their own, and plants gained pollen and seeds about 100 million years after reaching land
+  if(p.wP>0.5&&p.euk&&g[GI.habitat]>HIN&&!(p.int&&V.habitat>HIN&&p.multi>0.42)&&!(s.cx&&s.cx[1]>=NSD)){const m=toReal(GI.repro,g[GI.repro]);if(m&32)g[GI.repro]=((m&~32)||20)/255;} // Before seeds appear, land plants reproduce only by spores and swimming sperm
   let sp=s.species[a.sp];
-  if(gdist(g,sp.ref)>s.cfg.spec)sp=newSpecies(s,sp,g);
+  if(gdist(g,sp.ref)>s.cfg.spec||newPlan(g,sp.ref))sp=newSpecies(s,sp,g);
   born.push({g,sp,c,B:off,sel:a.sel,civ:a.civ,gd:a.gd});}else GP.push(g);}
 // 옮겨 갈 칸(감각이 있으면 세 곳을 견줘 봅니다)
 function wander(s,a,p,r){const W=s.W,H=s.H,see=p.V.sensing>0.25,tries=see?3:1;let best=a.c,bs=see?a.via:-1;
@@ -774,21 +796,21 @@ function passLife(s,A,n,tk,pulse,out,born,dead){const r=s.rng,D=s.cell.D,Sp=s.sp
   out.push(a);}
  AC[10]=jcD;}
 /* ⑤ When the number of dots exceeds the cap, the weakest groups are pushed out first (births are not blocked, so natural selection continues).
- Only neighbors that use the same resource compete for room, so producers, decomposers and predators, and sea and land, are counted separately. The number pushed out is proportional to new births, and hungry guilds shrink more. Guilds with spare food grow and guilds short of food shrink, until all are about equally well fed (ideal free distribution: Fretwell & Lucas 1970). Within a guild, what decides is how many offspring one leaves in a lifetime (net reproduction R₀) */
-let scA=null,gdA=null,kdA=null,scI=null,scS=null;const gS=new Int32Array(7),gW=new Int32Array(7);const kL=new Int32Array(10),kN=new Int32Array(10),kind=(Q,o)=>Q[29]>0.5?(Q[6]!==1?0:o?1:2):Q[30]>0.5?3:Q[6]!==1?4:Q[7]<0.42?5:(o?6:7)+(Q[20]>-1&&Q[58]>0.2?2:0);/* photosynthetic bacteria, marine algae, land plants, chemosynthesizers, decomposer bacteria, protists, marine animals, land animals, marine animals over 10 cm, land animals over 10 cm *//* gE: energy the guild earned in this step */const NGD=6,gN=new Int32Array(NGD),gK=new Int32Array(NGD),gB=new Float64Array(NGD),gE=new Float64Array(NGD),gM=new Float64Array(NGD),guild=(Q,o)=>(Q[29]+Q[30]>0.5?0:Q[63]>0.4?2:1)+(o?0:3);
+ Only neighbors that use the same resource compete for room, so producers, decomposers, single-celled predators and animals are counted separately, in the sea and on land. The number pushed out is proportional to new births, and hungry guilds shrink more. Guilds with spare food grow and guilds short of food shrink, until all are about equally well fed (ideal free distribution: Fretwell & Lucas 1970). Within a guild, what decides is how many offspring one leaves in a lifetime (net reproduction R₀) */
+let scA=null,gdA=null,kdA=null,scI=null,scS=null;const gS=new Int32Array(9),gW=new Int32Array(9);const kL=new Int32Array(10),kN=new Int32Array(10),kind=(Q,o)=>Q[29]>0.5?(Q[6]!==1?0:o?1:2):Q[30]>0.5?3:Q[6]!==1?4:Q[7]<0.42?5:(o?6:7)+(Q[20]>-1&&Q[58]>0.2?2:0);/* photosynthetic bacteria, marine algae, land plants, chemosynthesizers, decomposer bacteria, protists, marine animals, land animals, marine animals over 10 cm, land animals over 10 cm *//* gE: energy the guild earned in this step */const NGD=8,gN=new Int32Array(NGD),gK=new Int32Array(NGD),gB=new Float64Array(NGD),gE=new Float64Array(NGD),gM=new Float64Array(NGD),guild=(Q,o)=>(Q[29]+Q[30]>0.5?0:!o&&Q[7]>0.42&&Q[58]>0.2?3:Q[63]>0.4?2:1)+(o?0:4);
 function cull(s,out,cap,nb){const m=out.length,k=m-cap,r=s.rng,D=s.cell.D,oc=s.cell.ocean;cntC.fill(0);gN.fill(0);gB.fill(0);kN.fill(0);let pk=0;
  if(!scA||scA.length<m){scA=new Float64Array(m*2);gdA=new Uint8Array(m*2);kdA=new Uint8Array(m*2);scI=new Int32Array(m*2);scS=new Float64Array(m*2);}
- for(let i=0;i<m;i++){const a=out[i],q=a.ph.q,g=guild(q,oc[a.c]===1);gdA[i]=g;gN[g]++;if(i>=m-nb)gB[g]++;cntC[a.c*3+g%3]++;if(q[6]!==1)pk++;kN[kdA[i]=kind(q,oc[a.c]===1)]++;}
+ for(let i=0;i<m;i++){const a=out[i],q=a.ph.q,g=guild(q,oc[a.c]===1);gdA[i]=g;gN[g]++;if(i>=m-nb)gB[g]++;cntC[a.c*4+g%4]++;if(q[6]!==1)pk++;kN[kdA[i]=kind(q,oc[a.c]===1)]++;}
  const prot=pk<m*0.12?1:0;/* 미생물은 어디에나 있습니다: 점 하나가 개체군이라 수를 못 나타내므로 최소 몫을 보호 */
- for(let i=0;i<m;i++){const a=out[i],q=a.ph.q;scA[i]=-cntC[a.c*3+gdA[i]%3]*0.15+a.via*a.B/Math.sqrt(q[43])+(prot&&q[6]!==1?1:0)+(q[29]>0.5&&oc[a.c]===1?(q[68]?(s.cell.elev[a.c]>SHELF?0.3:-1):0.5*Math.log(sizW(lqA[a.c],q[20]))):0)/* Floating algae divide every few days, so over a million years the size that takes up nutrients best at the local concentration holds the place (R* rule: Tilman 1982) */+clamp(2-kN[kdA[i]]/(0.01*m),0,1)/* One dot stands for countless individuals, so guilds with only a few dots would vanish by chance more often than in reality. Rare guilds are treated gently in the competition for room */+(a.civ?!s.civFull||s.civM[a.civ]&&s.civM[a.civ].pop<cap*0.04?2:QK<1?-2:0:0)/* A civilization is not crowded out by other life. Once it reaches the population it can feed, any growth is lost from its own ranks */+r()*1.2;/* Chance decides about half of who survives. That gives newly born small groups an opportunity to settle */}
+ for(let i=0;i<m;i++){const a=out[i],q=a.ph.q;scA[i]=-cntC[a.c*4+gdA[i]%4]*0.15+a.via*a.B/Math.sqrt(q[43])+(prot&&q[6]!==1?1:0)+(q[29]>0.5&&oc[a.c]===1?(q[68]?(s.cell.elev[a.c]>SHELF?0.3:-1):0.5*Math.log(sizW(lqA[a.c],q[20]))):0)/* Floating algae divide every few days, so over a million years the size that takes up nutrients best at the local concentration holds the place (R* rule: Tilman 1982) */+clamp(2-kN[kdA[i]]/(0.01*m),0,1)/* One dot stands for countless individuals, so guilds with only a few dots would vanish by chance more often than in reality. Rare guilds are treated gently in the competition for room */+(a.civ?!s.civFull||s.civM[a.civ]&&s.civM[a.civ].pop<cap*0.04?2:QK<1?-2:0:0)/* A civilization is not crowded out by other life. Once it reaches the population it can feed, any growth is lost from its own ranks */+r()*1.2;/* Chance decides about half of who survives. That gives newly born small groups an opportunity to settle */}
  {let S0=0,M0=0;gE.fill(0);gM.fill(0);for(let i=0;i<m-nb;i++){const a=out[i],g=gdA[i],v=a.via*Math.max(0,a.B),b=a.ph.q[43];gE[g]+=v;gM[g]+=b;S0+=v;M0+=b;}
-  const f0=S0/Math.max(1e-9,M0);let t=0;for(let g=0;g<NGD;g++){const rg=gN[g]<0.03*m?0.2/* Life on land and in the sea does not compete for room, so a guild that is still small is left a minimum of space */:gM[g]>0&&f0>0?clamp(Math.pow(f0*(g%3===2?0.7:1)*gM[g]/Math.max(1e-9,gE[g]),2),0.2,4):1;gB[g]=(nb>0?gB[g]:gN[g])*rg;t+=gB[g];}if(t<=0){t=0;for(let g=0;g<NGD;g++)t+=gB[g]=gN[g];}for(let g=0;g<NGD;g++)gB[g]/=t;}
+  const f0=S0/Math.max(1e-9,M0);let t=0;for(let g=0;g<NGD;g++){const rg=gN[g]<0.03*m?0.2/* Life on land and in the sea does not compete for room, so a guild that is still small is left a minimum of space */:gM[g]>0&&f0>0?clamp(Math.pow(f0*(g%4===2?0.7:g%4===3?0.85:1)*gM[g]/Math.max(1e-9,gE[g]),2),0.2,4):1;gB[g]=(nb>0?gB[g]:gN[g])*rg;t+=gB[g];}if(t<=0){t=0;for(let g=0;g<NGD;g++)t+=gB[g]=gN[g];}for(let g=0;g<NGD;g++)gB[g]/=t;}
  /* Life in the sea and on land does not compete for room, so the cap is split by area and productivity. On today's Earth the sea and the land make a similar amount of organic matter each year, 48.5 and 56.4 billion tonnes of carbon (Field et al. 1998). If one side is empty, the other uses its room */
- const nO=gN[0]+gN[1]+gN[2],nL=m-nO,of=s.oceanFrac,tO=Math.round(cap*of/(of+2.5*(1-of))),kO=nO<=tO?0:nL<=cap-tO?k:nO-tO;
- for(let R=0;R<NGD;R+=3){const kR=R?k-kO:kO;gK[R]=gK[R+1]=gK[R+2]=0;if(!(kR>0))continue;let S=0,left=kR;for(let g=R;g<R+3;g++)S+=gB[g];
-  for(let g=R;g<R+3;g++){const x=S>0?kR*gB[g]/S:kR*gN[g]/(R?nL:nO);gK[g]=Math.min(gN[g],Math.floor(x)+(r()<x-Math.floor(x)?1:0));left-=gK[g];}
-  for(let g=R,i=0;left>0;g=R+(g-R+1)%3,i++)if(gK[g]<gN[g]&&(gN[g]>m*0.03||i>2*m)){gK[g]++;left--;}
-  for(let g=R,i=0;left<0;g=R+(g-R+1)%3,i++)if(gK[g]>0&&(gN[g]>m*0.03||i>2*m)){gK[g]--;left++;}}
+ const nO=gN[0]+gN[1]+gN[2]+gN[3],nL=m-nO,of=s.oceanFrac,tO=Math.round(cap*of/(of+2.5*(1-of))),kO=nO<=tO?0:nL<=cap-tO?k:nO-tO;
+ for(let R=0;R<NGD;R+=4){const kR=R?k-kO:kO;gK[R]=gK[R+1]=gK[R+2]=gK[R+3]=0;if(!(kR>0))continue;let S=0,left=kR;for(let g=R;g<R+4;g++)S+=gB[g];
+  for(let g=R;g<R+4;g++){const x=S>0?kR*gB[g]/S:kR*gN[g]/(R?nL:nO);gK[g]=Math.min(gN[g],Math.floor(x)+(r()<x-Math.floor(x)?1:0));left-=gK[g];}
+  for(let g=R,i=0;left>0;g=R+(g-R+1)%4,i++)if(gK[g]<gN[g]&&(gN[g]>m*0.03||i>2*m)){gK[g]++;left--;}
+  for(let g=R,i=0;left<0;g=R+(g-R+1)%4,i++)if(gK[g]>0&&(gN[g]>m*0.03||i>2*m)){gK[g]--;left++;}}
  const drop=new Uint8Array(m);
  gS[0]=0;for(let g=0;g<NGD;g++)gS[g+1]=gS[g]+gN[g];gW.set(gS);for(let i=0;i<m;i++){const k=gW[gdA[i]]++;scI[k]=i;scS[k]=scA[i];} // Sort them by guild
  for(let g=0;g<NGD;g++){const kk=gK[g],p0=gS[g],p1=gS[g+1];if(kk<=0)continue;const v=scS.subarray(p0,p1).sort(),th=v[kk-1],ix=[];for(let p=p0;p<p1;p++)if(scA[scI[p]]<=th)ix.push(scI[p]);
@@ -831,7 +853,7 @@ E.step=function(s){
  tipTick(s,lfill,tk);
  {const F=s.flw||(s.flw={lv:Array.from(fw).slice(0,6),det:fwD});if(F.f1L==null){F.f1L=AC[16];F.hbL=AC[17];F.hbO=AC[11]-AC[17];}for(let i=1;i<6;i++)F.lv[i]+=(fw[i]-F.lv[i])*0.1;F.det+=(fwD-F.det)*0.1;F.f1L+=(AC[16]-F.f1L)*0.1;F.hbL+=(AC[17]-F.hbL)*0.1;F.hbO+=(AC[11]-AC[17]-F.hbO)*0.1;} // f1L: production on land, hbL·hbO: producers eaten on land and in the sea
  s.lastDead=dead;
- countSpecies(s);massCheck(s);
+ countSpecies(s);if(s.t%25===0)relabel(s);massCheck(s);
  // 대기 화학
  const at=s.atm,volc=s.live.volc,hr=PH.heat(s.starAge),G=E.GN;
  /* 산소 수지(bar/백만 년). 지금 지구: 유기 탄소 매장 ≈ 10 Tmol O₂/년 = 0.057, 바다 몫은 약 3분의 1.
@@ -919,6 +941,13 @@ function countSpecies(s){if(!s.mx)s.mx={h:[],n:0,ref:0};
  for(const id of s.alive){const sp=s.species[id];if(sp.n>0){still.push(id);if(sp.n>sp.peak)sp.peak=sp.n;}else if(sp.died<0){sp.died=s.t;sp.diedY=s.years;}}
  s.alive=still;
 }
+/* Mean genome of each species: continuous traits use the mean, pick-one traits the most common value, and pick-several traits whatever more than half of the populations have */
+E.spMean=function(s,only){const M={};
+ for(const a of s.agents){if(only!=null&&a.sp!==only)continue;let q=M[a.sp];if(!q)q=M[a.sp]={n:0,g:new Float32Array(NG),c:new Uint16Array(NG*8)};q.n++;const g=a.g;for(let i=0;i<NG;i++){const t=GT[i];if(t===1)q.c[i*8+Math.round(g[i]*(GNO[i]-1))]++;else if(t===2){const v=toReal(i,g[i]);for(let b=0;b<7;b++)if(v>>b&1)q.c[i*8+b]++;}else q.g[i]+=g[i];}}
+ for(const id in M){const q=M[id],g=q.g;for(let i=0;i<NG;i++){const t=GT[i],o=i*8;if(t===1){let k=0;for(let b=1;b<GNO[i];b++)if(q.c[o+b]>q.c[o+k])k=b;g[i]=k/(GNO[i]-1);}else if(t===2){let m=0;for(let b=0;b<7;b++)if(q.c[o+b]*2>=q.n)m|=1<<b;g[i]=(m||1)/255;}else g[i]/=q.n;}normShare(g);}
+ return M;};
+// Labels (what the organism does) and icons follow the average look of the populations alive now
+function relabel(s){const M=E.spMean(s);for(const id in M){const sp=s.species[id],V=decode(M[id].g),d=E.describe(V);sp.now=M[id].g;sp._V=null;if(d!==sp.desc){sp.desc=d;sp.kind=E.kindOf(V);sp.ver=(sp.ver||0)+1;}}}
 function gauss(r){let u=0,v=0;while(u===0)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
 const ICELL=GI.cell,IHUE=GI.hue;
 function mutate(g,sig,r,evo){

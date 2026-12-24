@@ -253,7 +253,7 @@ const EFM=[['cost','유지비',p=>p.cost,-1,'rel'],['gainMul','에너지 획득'
 const ENVN={nfix:'산소가 적고 질소(N₂)가 많은 대기에서 생산자 에너지 최대 +30%',dryTol:'바다에서 먼 내륙의 건조 피해↓',vasc:'큰 몸의 산소 부족↓, 식물은 키(빛 경쟁)↑',hgt:'같은 곳 다른 종에게서 유전자를 받아 적응이 빨라짐',migrate:'계절 온도 변화를 최대 60% 덜 겪음',photo:'빛이 많을수록 얻는 에너지↑ (별빛·수심에 따라 다름)',chemo:'열수구·화산 근처에서만 에너지를 얻음',hetero:'먹을 생물·유기물이 있어야 함',oxygenic:'물만 있으면 되고, 산소를 내놓아 대기를 바꿈',pigment:'별빛 색과 맞을수록 광합성 효율↑',
  aerobic:'산소가 많으면 에너지 최대 약 2.4배, 산소가 없으면 0.2배',o2tol:'산소가 많은 대기에서 산소 독성↓',topt:'사는 곳 온도와 가까울수록 생존↑ (직접 비용 없음)',phopt:'사는 곳 pH와 가까울수록 생존↑ (직접 비용 없음)',saltopt:'사는 곳 염도와 가까울수록 생존↑ (직접 비용 없음)',
  radres:'자외선·방사선 피해↓',depth:'선호 수심 — 빛과 열수구에 얼마나 가까운지를 정함',habitat:'육지에서 살 수 있음, 대신 물속에서는 불리',size:'큰 몸은 산소와 골격이 필요',cell:'진핵형은 다세포·포식·미토콘드리아의 조건',
- skeleton:'육지에서 몸을 받침(중력)',symmetry:'겉모습과 종 설명만 바뀜 (생존 계산에는 쓰지 않음)',hue:'겉모습만 바뀜 (생존 영향 없음)',aggress:'다른 생물을 사냥하는 성향',symbio:'영양 방식이 다른 이웃이 있으면 에너지 최대 +30%',social:'무리 방어·협동, 문명의 조건',toxin:'포식자에게 먹히기 어려움',camo:'포식자 눈에 덜 띔'};
+ skeleton:'육지에서 몸을 받침(중력)',symmetry:'돌아다니는 동물은 좌우 대칭일 때 가장 빠르고 먹이를 잘 찾음. 다른 모양도 살 수 있지만 몸이 클수록 느려서 불리함',hue:'겉모습만 바뀜 (생존 영향 없음)',aggress:'다른 생물을 사냥하는 성향',symbio:'영양 방식이 다른 이웃이 있으면 에너지 최대 +30%',social:'무리 방어·협동, 문명의 조건',toxin:'포식자에게 먹히기 어려움',camo:'포식자 눈에 덜 띔'};
 function gfxCtx(pre){return {cfg:pre==='ed_'&&S?S.cfg:cfg.sim};}
 function geneEff(g,i,ctx){const ge=G[i];const g1=E.normShare(new Float32Array(g));const g0=new Float32Array(g1);let base;
  if(ge.opt){if(E.toReal(i,g1[i])===0)return {same:`"${ge.opt[0]}"(기준)`};g0[i]=E.toNorm(i,0);base=`"${ge.opt[0]}"일 때보다`;}
@@ -445,7 +445,7 @@ function projGlobe(lat,lon,rot,tiltDeg){const p0=tiltDeg*Math.PI/180,la=lat*Math
 
 function drawCreaturePrev(){const cv=$('cvCrea');if(!cv)return;const {ctx,W,H}=fit(cv);const V=E.decode(cfg.genome);D.creature(ctx,V,W,H,7);
  ctx.fillStyle='rgba(230,238,243,.7)';ctx.font='12px IBM Plex Sans KR, sans-serif';ctx.fillText('크기 '+fmtGene(GI.size,V.size),10,H-10);
- const ph=diag.ph;const ld=E.longDesc(V);$('phTxt').innerHTML=`<div style="font-size:17px;font-weight:600">${esc(E.describe(V))}</div><p class="note" style="margin:4px 0 0">${esc(ld.text)} 지구에서 비슷한 생물: ${esc(ld.analog)}.</p><div class="note">세대 ${fmtGen(ph.genY)} · 유지비 ${fx(ph.cost*100,1)}%/단계</div>`;}
+ const ph=diag.ph;const ld=E.longDesc(V);$('phTxt').innerHTML=`<div style="font-size:17px;font-weight:600">${esc(E.describe(V))}</div><p class="note" style="margin:4px 0 0">${esc(ld.text)} ${ld.odd?`지구에는 없는 몸: ${esc(ld.odd)}. 사는 모습이 비슷한 생물`:'지구에서 비슷한 생물'}: ${esc(ld.analog)}.</p><div class="note">세대 ${fmtGen(ph.genY)} · 유지비 ${fx(ph.cost*100,1)}%/단계</div>`;}
 function fmtGen(y){return y<1/365?fx(y*8760,1)+'시간':y<1?fx(y*365,1)+'일':fx(y,1)+'년';}
 function verdict(){
  const el=$('verd');if(!el)return;const d=diag;const parts=Object.entries(d.parts).filter(([k,v])=>v>0.05).sort((a,b)=>b[1]-a[1]).slice(0,3);
@@ -686,12 +686,12 @@ function renderPanel(force){
  if(tab==='act'&&!force)updCosts();
  if(force&&tab!=='charts'&&tab!=='species'&&tab!=='fav')try{glossify(P);}catch(e){}
 }
-const spV=sp=>sp._V||(sp._V=E.decode(sp.ref));
+const spV=sp=>sp._V||(sp._V=E.decode(sp.now||sp.ref));
 function spIcon(sp){return D.iconAttr(sp.id+'_'+(sp.ver||0),spV(sp),sp.id*31+7);}
-function spMean(sp){let n=0;const m=new Float32Array(NG);for(const a of S.agents)if(a.sp===sp.id){n++;for(let i=0;i<NG;i++)m[i]+=a.g[i];}if(!n)return new Float32Array(sp.ref);for(let i=0;i<NG;i++)m[i]/=n;
- for(let i=0;i<NG;i++){if(G[i].opt){const k=G[i].opt.length-1;m[i]=Math.round(m[i]*k)/k;}else if(G[i].mask){const cnt=new Array(7).fill(0);let nn=0;for(const a of S.agents)if(a.sp===sp.id){nn++;const v=E.toReal(i,a.g[i]);for(let b=0;b<7;b++)if((v>>b)&1)cnt[b]++;}let mm=0;for(let b=0;b<7;b++)if(cnt[b]*2>=nn)mm|=1<<b;m[i]=(mm||1)/255;}}
- return E.normShare(m);}
-const KINDN={micro:'미생물',plant:'식물형',animal:'동물형',colony:'군체'};
+function spMean(sp){const q=E.spMean(S,sp.id)[sp.id];return q?q.g:new Float32Array(sp.now||sp.ref);} // 지금 살아 있는 무리의 평균 유전체
+
+
+const KINDN={micro:'미생물',plant:'식물형',fungus:'균류형',animal:'동물형',colony:'군체'};
 const civsOf=id=>((S&&S.civs)||[]).filter(c=>c.spCnt&&c.spCnt[id]).sort((a,b)=>b.spCnt[id]-a.spCnt[id]); // 이 종이 구성원인 문명들
 const landTryOf=id=>civsOf(id).some(c=>c.landTry);
 const LT_BADGE=`<span class="ltry" style="display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:999px;border:1px solid rgba(79,227,176,.55);background:rgba(79,227,176,.12);color:#7fe8c4;margin-left:6px;vertical-align:middle;white-space:nowrap" title="농업 혁명 단계의 수중 문명이 뭍에 맞게 형질을 바꾸는 중입니다">🏝️ 육상 진화 시도</span>`;
@@ -699,7 +699,7 @@ function spRow(sp,tot,extra){const alive=sp.died<0;
  return `<button class="sprow" data-sp="${sp.id}"><img ${spIcon(sp)} alt=""><span style="min-width:0;flex:1"><span class="nm"><span class="sw" style="background:${D.hsl(sp.hue,75,62)}"></span>${window.EVO_FAV&&EVO_FAV.is(sp.id)?'<span class="fvs" aria-hidden="true">★</span>':''}${esc(E.spName(sp))}${landTryOf(sp.id)?LT_BADGE:''}</span><span class="ds">${esc(sp.desc)} · ${alive?E.fmtYears(Math.max(0,S.years-sp.bornY))+'째':'멸종'}</span></span><span class="ct">${extra!=null?extra:alive?`<b>${sp.n}</b>${tot?fx(sp.n/tot*100,sp.n/tot<0.1?1:0)+'%':''}`:`<b>${sp.peak}</b>최대`}</span></button>`;}
 function bindSp(P){P.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>showSpecies(+b.dataset.sp));}
 const SORTS=[['n-','개체군 많은 순'],['n+','개체군 적은 순'],['born-','최근 출현 순'],['born+','오래된 출현 순'],['size-','몸 큰 순'],['size+','몸 작은 순'],['name','이름순']];
-const FILTS=[['all','전체'],['micro','미생물'],['plant','식물형'],['animal','동물형'],['colony','군체'],['land','육상'],['water','수생']];
+const FILTS=[['all','전체'],['micro','미생물'],['plant','식물형'],['fungus','균류형'],['animal','동물형'],['colony','군체'],['land','육상'],['water','수생']];
 function paneSpecies(P,force){
  if(force||!$('spList')){
   P.innerHTML=`<h4 id="spHead"></h4><div class="spctl"><select id="spSort" aria-label="정렬">${SORTS.map(([k,n])=>`<option value="${k}"${k===spSort?' selected':''}>${n}</option>`).join('')}</select><input class="inp" id="spQ" placeholder="이름 검색" value="${esc(spQuery)}"></div><div class="chips" id="spF" style="margin:8px 0">${FILTS.map(([k,n])=>`<button class="chip${k===spFilt?' on':''}" data-f="${k}">${n}</button>`).join('')}</div><div id="spList"></div><div id="spExt"></div>`;
@@ -957,7 +957,7 @@ function panePlanet(P,force){
  D.starGlow(ctx,cx,cy,Math.max(4,Math.min(H*0.3,st.R*0.00465*sc)),st.T);
  const ang=S.years/1e6*0.7;ctx.fillStyle='#9fd3ff';ctx.beginPath();ctx.arc(cx+Math.cos(ang)*a*sc,cy+Math.sin(ang)*a*sc*0.42,4,0,7);ctx.fill();
  ctx.fillStyle='#8fa2b0';ctx.font='11px IBM Plex Sans KR, sans-serif';ctx.fillText('초록 띠: 생명 가능 지대',8,H-8);
- const c=S.clim;const kv=[['항성 단계',st.phase],['항성 나이',fmtGyr(S.starAge)+' / 수명 '+fmtGyr(S.starB.tau)],['광도',fx(L,L<0.1?4:3)+' L☉'],['표면 온도',Math.round(st.T).toLocaleString()+' K'],['받는 빛(지구=1)',fx(S.S,3)],['표면 평균 기온',fx(c.Ts-273.15,1)+'°C'],['얼음 면적',Math.round(c.ice*100)+'%'],['반사율',fx(c.A,2)],['바다',S.evap?'증발함':Math.round(S.oceanFrac*100)+'%'],['기압',fx(S.P,3)+' bar'],['질소',fmtP(S.atm.N2)],['산소',fmtP(S.atm.O2)],['이산화탄소',fmtP(S.atm.CO2)],['메탄',fmtP(S.atm.CH4)],['수증기',fmtP(S.atm.H2O)],['자기장 차폐',Math.round(S.rad.mshield*100)+'%']];
+ const c=S.clim;const kv=[['항성 단계',st.phase],['항성 나이',fmtGyr(S.starAge)+' / 수명 '+fmtGyr(S.starB.tau)],['광도',fx(L,L<0.1?4:3)+' L☉'],['표면 온도',Math.round(st.T).toLocaleString()+' K'],['받는 빛(지구=1)',fx(S.S,3)],['표면 평균 기온',fx(c.Ts-273.15,1)+'°C'],['얼음 면적',Math.round(c.ice*100)+'%'],['반사율',fx(c.A,2)],['바다',S.evap?'증발함':Math.round(S.oceanFrac*100)+'%'],['기압',fx(S.P,3)+' bar'],['질소',fmtP(S.atm.N2)],['산소',fmtP(S.atm.O2)],['이산화탄소',fmtP(S.atm.CO2)],['메탄',fmtP(S.atm.CH4)],['수증기(평균)',fmtP(S.atm.H2O+(S.evap?0:2.45e-3*S.pb.g*Math.sqrt(Math.min(1,S.oceanFrac/0.5))*Math.exp(5420*(1/288-1/c.Ts))))],['자기장 차폐',Math.round(S.rad.mshield*100)+'%']];
  $('pkv').innerHTML=kv.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
  $('radN').textContent=`지표 자외선 ${fx(S.rad.uv,2)} (원시 지구 ≈ 0.5, 현재 지구 ≈ 0.002). 산소가 오존층을 만들면 크게 줄어 육상 진출이 쉬워집니다. 입자 방사선 ${fx(S.rad.part,3)}.`;
  const F=S.fx,fl=Object.keys(E.FXN).filter(k=>F[k]>0.01).map(k=>`${E.FXN[k][0]} ${Math.round(F[k]*100)}% (약 ${E.fmtYears(E.fxLeft(k,F[k]))} 남음)`);
@@ -1098,7 +1098,7 @@ function showSpecies(id,keepTab){
     const rel=(o)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>{const s=S.species[+k];return `<button class="lk" data-sp="${k}">${esc(E.spName(s))}${s.died>=0?' †':''} <span class="mut">${v}</span></button>`;}).join('')||'<span class="mut">없음</span>';
     const mem=S.agents.filter(a=>a.sp===id);let oc=0,lmin=90,lmax=-90,tsum=0;for(const a of mem){if(S.cell.ocean[a.c])oc++;const la=S.cell.lat[a.c];if(la<lmin)lmin=la;if(la>lmax)lmax=la;tsum+=S.cell.T[a.c];}
     const ph=E.pheno(g,S);
-    B.innerHTML=`<p class="sdesc">${esc(ld.text)}<br><span class="mut">지구에서 비슷한 생물:</span> ${esc(ld.analog)}</p>
+    B.innerHTML=`<p class="sdesc">${esc(ld.text)}<br>${ld.odd?`<b style="color:var(--acc)">지구에는 없는 몸:</b> ${esc(ld.odd)}<br><span class="mut">사는 모습이 비슷한 생물:</span>`:'<span class="mut">지구에서 비슷한 생물:</span>'} ${esc(ld.analog)}</p>
     <details class="det"><summary>자세한 모습 보기</summary><canvas class="crea" id="cvSp"></canvas></details>
     <dl class="kv"><dt>상태</dt><dd>${alive?`생존 · 개체군 ${sp.n}개 (최대 ${sp.peak})`:`멸종 · ${E.fmtYears(sp.diedY)} (최대 ${sp.peak})`}</dd>${(()=>{const M=civsOf(id),F=S.civs.find(c=>c.sp===id);return M.length?`<dt>문명</dt><dd>${M.map(c=>`${esc(c.name)} 구성원 · 개체군 ${c.spCnt[id]}개${id===c.sp?' · 세운 종':''}${c.landTry?' · 육상 진화 시도 중':''}`).join('<br>')}</dd>`:F?`<dt>문명</dt><dd>${esc(F.name)}을(를) 세운 종 · 구성원이 새 종으로 갈라져 지금은 후손 종이 문명을 이어 갑니다</dd>`:'';})()}${alive&&S.eco&&S.eco.sp[id]?`<dt>생태적 역할</dt><dd>${E.ROLES[S.eco.sp[id].role][0]} · 영양 단계 ${fx(S.eco.sp[id].TL,1)}${S.eco.key.includes(id)?' · <b style="color:var(--acc)">핵심종</b>':''}</dd>`:''}<dt>출현</dt><dd>${E.fmtYears(sp.bornY)}${alive?' · '+E.fmtYears(S.years-sp.bornY)+'째':''}</dd><dt>세대 길이</dt><dd>${fmtGen(ph.genY)}</dd><dt>최초 생명과의 유전 거리</dt><dd>${fx(E.gdist(g,firstG),3)}</dd><dt>갈라져 나온 종</dt><dd>${kids.length}종 (생존 ${ak.length})</dd>${mem.length?`<dt>서식지</dt><dd>바다 ${Math.round(oc/mem.length*100)}% · 육지 ${100-Math.round(oc/mem.length*100)}%</dd><dt>위도 범위</dt><dd>${fx(lmin,0)}° ~ ${fx(lmax,0)}°</dd><dt>사는 곳 평균 기온</dt><dd>${fx(tsum/mem.length-273.15,1)}°C</dd>`:''}</dl>
     ${alive?`<h5>분포</h5><div class="fig" style="aspect-ratio:2/1"><canvas id="cvDist"></canvas></div>`:''}
@@ -1310,8 +1310,8 @@ function narrate(){const T=S.clim.Ts-273.15,ice=S.clim.ice,O2=S.atm.O2,A=S.agent
  const tw=T<-10?'얼어붙은':T<5?'추운':T<30?'온화한':T<50?'더운':'뜨거운';
  out.push(`표면 평균 ${fx(T,0)}°C의 ${tw} 행성${ice>0.15?`, 얼음이 표면의 ${Math.round(ice*100)}%를 덮고 있습니다`:'입니다'}. 산소는 ${O2<1e-4?'거의 없습니다(초기 지구처럼)':O2<0.01?'아주 조금 있습니다':O2<0.1?'지구의 절반이 안 됩니다':O2<0.3?'지구만큼 풍부합니다':'지구보다 많습니다'}.`);
  if(!A.length){out.push('생명이 모두 사라졌습니다.');return out;}
- const k={micro:0,plant:0,animal:0,colony:0};for(const id of S.alive)k[S.species[id].kind]++;const h=S.hist[S.hist.length-1];
- const kinds=[[k.micro,'미생물'],[k.colony,'군체'],[k.plant,'식물형'],[k.animal,'동물형']].filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).map(x=>`${x[1]} ${x[0]}`).join(' · ');
+ const k={micro:0,plant:0,fungus:0,animal:0,colony:0};for(const id of S.alive)k[S.species[id].kind]++;const h=S.hist[S.hist.length-1];
+ const kinds=[[k.micro,'미생물'],[k.colony,'군체'],[k.plant,'식물형'],[k.fungus,'균류형'],[k.animal,'동물형']].filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).map(x=>`${x[1]} ${x[0]}`).join(' · ');
  out.push(`생명은 ${S.alive.length}종(${kinds})이고, ${h&&h.land>0.05?`육지에도 ${Math.round(h.land*100)}%가 살고 있습니다`:'아직 물속에서만 삽니다'}.`);
  // 가장 큰 생존 압박
  const parts={},m=Math.min(120,A.length);for(let i=0;i<m;i++){const a=A[Math.floor(i*A.length/m)];const p={};E.stressAt(a.ph,S,a.c,p);for(const q in p)parts[q]=(parts[q]||0)+p[q]/m;}
@@ -1497,7 +1497,7 @@ const TOUR=[
  {page:'sim',sel:'#mapbar',t:'지도 층과 구체',h:'지형·식생, 온도, 빛, 화학에너지, 자외선 층으로 바꿔 볼 수 있습니다. "점: 영양 방식"은 광합성(초록)·화학합성(주황)·섭취(분홍)로 칠하고, "구체 보기"는 행성을 돌려 볼 수 있게 합니다(끌어서 회전).'},
  {page:'sim',sel:'.ctl',t:'재생·속도·중요한 순간',h:'재생/정지, 한 단계씩 진행(+1), 속도를 조절합니다. 오른쪽에 1초에 흐르는 시간이 표시됩니다. 빈 곳에서 스페이스 키로도 멈출 수 있습니다.<br><br><b>중요한 순간 멈춤</b>을 켜 두면 대산화·대멸종·티핑포인트 같은 순간에 자동으로 멈추고 무슨 일인지 설명합니다.'},
  /* ── 옆 패널 ── */
- {page:'sim',pre:()=>setTab('species'),sel:'#side',t:'종 목록',h:'살아있는 모든 종이 나옵니다. <b>개체군 수·출현 시간·몸 크기·이름</b>으로 오름/내림차순 정렬하고, 미생물·식물형·동물형·군체 등으로 걸러 보고, 이름으로 검색할 수 있습니다. 즐겨찾기한 종에는 ★가 붙습니다.',wait:()=>S.alive.length>=3,wt:'종이 갈라지기를 기다리는 중… (시뮬레이션이 진행됩니다)'},
+ {page:'sim',pre:()=>setTab('species'),sel:'#side',t:'종 목록',h:'살아있는 모든 종이 나옵니다. <b>개체군 수·출현 시간·몸 크기·이름</b>으로 오름/내림차순 정렬하고, 미생물·식물형·균류형·동물형·군체 등으로 걸러 보고, 이름으로 검색할 수 있습니다. 즐겨찾기한 종에는 ★가 붙습니다.',wait:()=>S.alive.length>=3,wt:'종이 갈라지기를 기다리는 중… (시뮬레이션이 진행됩니다)'},
  {page:'sim',pre:()=>{tourSp=null;const top=TOUR_SP();if(top)showSpecies(top.id);},sel:'#sheet',t:'종 상세 ① 개요',h:'종을 누르면 이 창이 열립니다. <b>개요</b>에는 어떤 생물인지 설명, 지구의 비슷한 생물, 분포 지도(<b>지도에서 강조</b> 버튼), 개체군 추이, 먹이 관계, 계보가 있습니다. <b>형질</b> 탭에서 44개 형질의 값을, <b>유전체</b> 탭에서 DNA 코드를 봅니다. 유전체 탭의 <b>이 유전체로 새 행성 시작</b>은 이 종을 첫 생명으로 삼아 새로 설정합니다.<br><br>이름 옆 ✎로 <b>이름을 바꿀 수</b> 있습니다.'},
  {page:'sim',pre:()=>{const top=TOUR_SP();if(top)showSpecies(top.id);},sel:'#bFav',t:'종 즐겨찾기 ☆',h:'<b>☆ 즐겨찾기</b>를 눌러 보세요. 즐겨찾기한 종에서 새 종이 갈라지거나, 멸종하거나, 그 종이 나오는 사건이 생기면 지도 위쪽에 2초 동안 크게 알려 줍니다(한 번에 3개, 좁은 화면은 2개). 즐겨찾기는 이번 시뮬 동안만 유지됩니다.'},
  {page:'sim',pre:()=>{const top=TOUR_SP();if(top){showSpecies(top.id);const b=document.querySelector('#spTabs [data-st="edit"]');if(b)b.click();}},sel:'#sheet',t:'종 상세 ② 조작',h:'<b>조작</b> 탭에서는 이 종에 직접 손을 댑니다.<br>· <b>유전자 직접 편집</b>: 레버로 형질을 고친 뒤 <b>이 종 전체에 적용</b>(신의 힘 40)하거나 <b>절반을 새 종으로 분리</b>(30)해 비교 실험을 합니다. 적용하기 전에는 원래와의 유전 거리만 미리 보여 줍니다.<br>· <b>인공 선택</b>(25): 형질 하나와 방향(↑/↓), 세기를 정하면 그 계통이 세대마다 그쪽으로 밀립니다. 진행 중인 선택은 개입 탭에서 멈출 수 있습니다.<br><br>도전 과제 중에는 한 번에 조금씩만 바뀝니다.'},

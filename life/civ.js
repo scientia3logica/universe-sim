@@ -234,7 +234,7 @@ function civLandTry(s,c,mem,tk){
  const refH=0.5+0.22*clamp(c.landFrac*2,0,1);
  for(const id of sps){const sp=s.species[id];if(!sp)continue;push(sp.ref,true,refH);reDesc(sp);}
 }
-function reDesc(sp){const V=decode(sp.ref),d=E.describe(V);sp._V=null;if(d!==sp.desc){sp.desc=d;sp.kind=E.kindOf(V);sp.ver=(sp.ver||0)+1;}}
+function reDesc(sp){sp.now=null;sp._V=null;} // 이름표와 아이콘은 engine.js가 25단계마다 무리의 평균 모습으로 고칩니다
 
 /* 공기에 남은 CO₂의 47%는 수백 년, 35%는 수천 년에 걸쳐 바다로 갑니다(engine.js의 s.fos가 거둡니다). 메탄은 10년이면 사라져 쌓이지 않고 배출량에 비례하는 만큼만 남습니다: 농경 시대 약 0.25 ppm, 산업 시대 약 1.3 ppm */
 function fossil(s,x){const f=s.fos||(s.fos=[0,0]);f[0]+=0.47*x;f[1]+=0.35*x;}
