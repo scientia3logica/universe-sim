@@ -834,6 +834,8 @@ function completeMerge(host,sat,t){
   if(major){host.nMajor++;host.lastMajor=t;host.burstUntil=t+0.2;host.morph=host.Mg>0.25*host.Ms?'pec':ratio<2.2||host.morph==='E'?'E':host.quenched?'S0':'disk';if(host.morph==='S0'||host.morph==='disk')host.bt=Math.min(0.7,host.bt+0.25); /* 가스가 많은 병합은 원반이 되살아나고(Hopkins 외 2009), 가스가 적고 질량이 비슷한 병합은 타원은하를 남김 */host.bar=false;host.qE=rr(0.3,1);host.visVer++;
     if(host.Mbh>1e5&&host.Mg>0.05*host.Ms&&!host.script)igniteQSO(host,t,_t[309]);}
   else host.bt=Math.min(0.7,host.bt+0.06/Math.sqrt(ratio));
+  /* 병합이 거듭되어 별의 절반 넘게 중심 팽대부에 모이고 가스가 거의 없으면 원반이 남지 않음 (Bournaud 외 2007) */
+  let toE=false;if((host.morph==='S0'||host.morph==='disk')&&!host.script&&host.bt>0.5&&host.Mg<0.1*host.Ms){host.morph='E';host.bar=false;host.qE=0.3+0.7*((host.vseed%991)/991);host.visVer++;toE=!major;}
   galRadii(host,z);
   for(const s of sat.stars){s.g=host;host.stars.add(s);if(major){s.r=Math.abs(gauss())*(host.Re+host.Rd)*1.2;s.th=rr(0,TAU);s.dir=rnd()<0.5?1:-1;}else{s.r=rr(1.2,4)*host.Rd;s.th=rr(0,TAU);}
     if(s.famous||s.custom)hist(s,t,_t[310]+host.name+_t[311]+s.r.toFixed(0)+' kpc)');}
@@ -842,6 +844,7 @@ function completeMerge(host,sat,t){
   host.gcN+=sat.gcN;
   sat.stars=new Set();sat.nebs=new Set();
   hist(host,t,typ+': '+sat.name+_t[313]+ratio.toFixed(1)+')'+(major?' → '+MORPH_KO[host.morph]:''));
+  if(toE)hist(host,t,XL('작은 병합이 거듭되며 원반이 흩어져 타원은하가 됨','Repeated small mergers scattered its disk and left an elliptical galaxy'));
   hist(sat,t,host.name+_t[314]);
   sat.dead=true;sat.mergedInto=host;sat.deathT=t;
   const me=emit('merge',sat.mergeTitle||(major?_t[315]:_t[316]),host.name+' + '+sat.name+' · '+typ+_t[317]+ratio.toFixed(1)+')'+(major?' → '+MORPH_KO[host.morph]+_t[318]:''),t,host,major?4:2,!major&&sat.Ms<1e8);me.ref2=sat;
@@ -1037,7 +1040,7 @@ function genPlanets(s){
   const base=s.name.split(' (')[0],letters='bcdefghijk',out=[];
   P.L.forEach(([ai,k],i)=>{let type,m,r,alb=0.3,gh=0;const inHz=ai>0.93*hzC&&ai<1.7*hzC;
     if(k===PK.rock||k===PK.hz){r=k===PK.hz?0.5*Math.pow(3.2,Math.pow(u(),0.8)):tw(1.2*Math.exp(0.7*pod),mq<0.6?0.35:0.5,0.2);if(r>1.85)r=1.1+0.6*u();if(r<0.35)r=0.35+0.3*u();type=r<1.2?_t[388]:_t[419];m=Math.pow(r/(1.008*(0.96+0.08*u())),1/0.279);gh=type===_t[419]?u()*70:u()*45;if(k===PK.hz&&gh<24)gh=24+gh*0.6;}
-    else if(k===PK.sub||k===PK.mini){type=_t[421];r=tw(2.25*Math.exp(0.7*pod),0.1,0.25);if(r>4)r=2.2+u();m=1.74*Math.pow(r,1.58)*Math.exp(0.25*gs());} /* 질량–반지름: Otegi 외 2020 */
+    else if(k===PK.sub||k===PK.mini){type=_t[421];r=tw(2.25*(k===PK.sub?Math.pow(clamp(mq,0.3,1.5),0.24):1)*Math.exp(0.7*pod),0.1,0.25);if(r>4)r=2.2+u();m=1.74*Math.pow(r,1.58)*Math.exp(0.25*gs());} /* 별이 가벼울수록 작음: R ∝ M^0.24 (Petigura 외 2022) · 질량–반지름: Otegi 외 2020 */
     else if(k===PK.sat||k===PK.ice){type=_t[402];m=k===PK.sat?ul(12,60):ul(10,32);r=PHYS.planetR(m)*(0.8+0.3*u());}
     else if(k===PK.icy){type=_t[422];m=ul(0.05,3);r=Math.pow(m,0.27)*1.1;alb=0.5;}
     else{const q=u();m=Math.pow((k===PK.hot?0.2744:0.3485)-q*((k===PK.hot?0.2744:0.3485)-0.0764),-1/0.31); /* dN/dlnM ∝ M^−0.31 (Cumming 외 2008): 30(뜨거운 목성은 65)~4000 M⊕ */
