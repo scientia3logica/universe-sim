@@ -285,7 +285,7 @@ function stressAt(p,s,c,parts){
  const coast=!ocean&&C.coast[c]&&!s.evap,ch=ocean?C.chem[c]:0;
  v=ocean?Math.max(0,Q[0]-0.5)*2.6:(coast?Math.max(0,(s.coastThr||0.22)-Q[0])*8:Math.max(0,HIN-Q[0])*3.2+(Q[0]<=HIN&&multi>0.42&&Q[29]<=0.5&&Q[58]>0.2?0.9:0)/* Animals without organs for breathing air, skin that keeps water in and legs that hold up the body cannot live away from the shore */);S+=v;if(parts)parts.hab=v;
  let T,rng;
- if(ocean){T=Math.max(271.3,lerp(C.T[c],C.Tdeep[c],dep));rng=C.rng[c]*(1-0.85*dep);if(ch>0.3&&dep>0.4&&Q[2]>T)T=Math.min(Q[2],395);}else{T=C.T[c];rng=C.rng[c];} // The wall of a vent chimney is layered from 2°C to 350°C, so each heat-loving microbe lives in the layer that suits it. The limit of life is 122°C (Takai et al. 2008) // Seawater under ice stays at its freezing point (−1.9°C)
+ if(ocean){T=Math.max(271.3+s.dF,lerp(C.T[c],C.Tdeep[c],dep));rng=C.rng[c]*(1-0.85*dep);if(ch>0.3&&dep>0.4&&Q[2]>T)T=Math.min(Q[2],395);}else{T=C.T[c];rng=C.rng[c];} // The wall of a vent chimney is layered from 2°C to 350°C, so each heat-loving microbe lives in the layer that suits it. The limit of life is 122°C (Takai et al. 2008) // Seawater under ice stays at its freezing point (−1.9°C)
  rng*=ocean?Q[5]:Q[5]*(1-0.5*Q[42]); // Migration and winter sleep: the harsh season is spent elsewhere, or skipped as seeds, eggs or in hibernation
  {const d=T-Q[2];v=Math.max(0,Math.abs(d)+0.35*rng-Q[3])/(d>0?7:11)*hk;} // 더운 쪽이 더 가파릅니다: 효소는 추우면 느려지지만 더우면 풀립니다
  if(!ocean&&T>s.clim.Tb)v+=4;
@@ -543,8 +543,10 @@ const ch4Mv=s=>s.climM==null?0:Math.abs(Math.log((s.atm.CH4+1e-6)/(s.climM+1e-6)
  Fitted to day lengths recorded in rocks: 13–15 h 3.2 billion years ago, 17 h at 2.46, 18.7 h at 1.4 and 22 h at 0.62 (values collected by Farhat et al. 2022) */
 function daySpin(s,tk){const p=s.p;if(p.lock>0.5){s.dayH=p.rot;return;}if(s.moonX==null){s.dayH=p.rot;s.moonX=s.tide>0?Math.pow(s.tide,-1/3):0;}
  if(s.moonX>0&&tk>0&&s.dayH<200){const M=p.mass,R=s.pb.R,q=Math.sqrt(M),x=Math.pow(Math.pow(s.moonX,6.5)+4.16e-4*tk*Math.pow(s.dayH/24,2)*Math.pow(R,5)/q,1/6.5),w=24/s.dayH-4.93*(Math.sqrt(x)-Math.sqrt(s.moonX))/(q*R*R);if(w>0.1){s.dayH=24/w;s.moonX=x;s.tide=Math.pow(x,-3);s.coastThr=0.22+0.06*clamp(1-s.tide,0,1)-0.02*clamp(s.tide-1,0,1.5);}}}
-function climIn(s,c,mean){const p=s.p,star=s.star;return {S:s.S,P:s.P+c-s.atm.CO2,pCO2:c,pCH4:s.atm.CH4,pH2O:s.atm.H2O,cloud:s.live.cloud,oc:s.evap?null:s._oc,ocean:s.evap?0:s.oceanFrac,ecc:p.ecc,tilt:p.tilt,lock:p.lock>0.5,rot:s.dayH||p.rot,g:s.pb.g,R:s.pb.R,Tstar:star.T,Porb:Math.sqrt(Math.pow(p.a,3)/s.st.mass)*8766,T:s.ebmT,mean,mud:s.tip&&s.tip.cold.on?0.07*(1-Math.exp(-(s.years-(s.tip.cold.y||0))/4e6)):0};} // In a long snowball, volcanic ash and dust pile up on the ice and darken it, so it melts at only 0.01–0.1 bar of CO₂ (Abbot & Pierrehumbert 2010; after the Marinoan snowball CO₂ was 30–200 times today's: Bao et al. 2008)
-function updateClimate(s){
+function climIn(s,c,mean){const p=s.p,star=s.star;return {S:s.S,P:s.P+c-s.atm.CO2,pCO2:c,pCH4:s.atm.CH4,pH2O:s.atm.H2O,cloud:s.live.cloud,oc:s.evap?null:s._oc,ocean:s.evap?0:s.oceanFrac,dF:s.dF||0,ecc:p.ecc,tilt:p.tilt,lock:p.lock>0.5,rot:s.dayH||p.rot,g:s.pb.g,R:s.pb.R,Tstar:star.T,Porb:Math.sqrt(Math.pow(p.a,3)/s.st.mass)*8766,T:s.ebmT,mean,mud:s.tip&&s.tip.cold.on?0.07*(1-Math.exp(-(s.years-(s.tip.cold.y||0))/4e6)):0};} // In a long snowball, volcanic ash and dust pile up on the ice and darken it, so it melts at only 0.01–0.1 bar of CO₂ (Abbot & Pierrehumbert 2010; after the Marinoan snowball CO₂ was 30–200 times today's: Bao et al. 2008)
+/* Freezing point of sea water, relative to −1.9 °C at 35‰: fresh water +1.9, 120‰ −5.8, 250‰ −19 °C (Fofonoff & Millard 1983) */
+const frz=S=>-0.0575*S+1.71e-3*Math.pow(S,1.5)-2.15e-4*S*S,dFz=S=>S===35?0:frz(S)-frz(35);
+function updateClimate(s){s.dF=dFz(s.p.salinity);
  const st=s.st,p=s.p,C=s.cell,W=s.W,H=s.H,N=W*H,fx=s.fx;
  s.star=E.starAt(s.starB,s.starAge);
  const star=s.star;
@@ -596,12 +598,12 @@ function updateClimate(s){
   C.T[c]=T;
   C.rng[c]=((oc?gc.ro[b0]:gc.rl[b0]+gc.dday)*(1-0.6*(fx.mild||0)))*(s.tideRng||1); // 한 해의 최고–최저 차이(땅은 일교차 포함)
   if(!oc){const pr=s.evap?0:PH.precip(C.lat[c],s.dayH||p.rot,Ts,T,C.dist[c]===255?40:C.dist[c],s.oceanFrac,lock,C.q[c]/4);const ai=pr/PH.pet(T);C.arid[c]=clamp(1-ai/0.65,0,1);C.hmax[c]=1.48+1.5*Math.log10(clamp(ai/0.65,0.05,1));C.open[c]=Math.min(0.9,0.05+0.1*fireO*clamp((ai-0.05)/0.25,0,1)*clamp(2-ai,0,1));C.npp[c]=clamp(PH.npp(T+0.15*C.rng[c],pr)/900,0.02,1.8);aL+=C.area[c];wL+=C.area[c]*(1-C.arid[c]);} // 건조 지수(강수/증발산 < 0.65: UNEP), 순생산(마이애미 모형)
-  C.ice[c]=(C.ocean[c]&&T<271)?1:0;
+  C.ice[c]=(C.ocean[c]&&T<271+s.dF)?1:0;
   if(C.ocean[c]&&T<minOT)minOT=T;
   const x=S*C.q[c]*trans;C.light[c]=x/(0.35+x)*1.35;
  }
  s.wetL=aL>0?wL/aL:1; // share of land that gets rain
- const deepBase=s.evap?0:Math.max(273,Math.min(Math.max(273,Ts),Math.max(271.3,minOT<1e8?minOT:Ts)+2)); // 깊은 바다는 극지방에서 가라앉은 찬물
+ const deepBase=s.evap?0:Math.max(273,Math.min(Math.max(273,Ts),Math.max(271.3+s.dF,minOT<1e8?minOT:Ts)+2)); // 깊은 바다는 극지방에서 가라앉은 찬물
  for(let c=0;c<N;c++)C.Tdeep[c]=deepBase+48*Math.min(1.6,C.chem[c])*s.live.volc/1.2;
  const uvTop=S*(E.uvRel(star.T)+(st.flare+s.flareNow)*0.9);
  const oz=6*Math.pow(PH.ozone(s.atm.O2),0.55)*(1-0.6*fx.uv); // 산소 → 오존 기둥(WACCM6: Cooke 외 2022) → DNA가 받는 자외선
@@ -999,9 +1001,14 @@ function weathF(s,c,T0){const T=T0!=null?T0:s.clim.TsBase+LAM*Math.log(c/Math.ma
 // 대기에 1 bar를 더하려면 바다가 녹여 갖는 몫까지 채워야 합니다(탄산염 완충)
 const carbBuf=(s,c)=>1+(s.evap?0:60*Math.min(1,s.oceanFrac/0.7)*Math.pow(Math.max(c,1e-6)/2.8e-4,-0.5));
 /* The temperature the carbon cycle settles at: finds where the CO₂ from volcanoes equals the CO₂ removed by weathering (without soils and roots, and with land as easy to weather as its long-term mean). cyc marks a planet that freezes over and thaws again and again */
-E.settle=function(s){if(s.evap||!(s.oceanFrac>0.02))return null;const F=degas(s)/0.8,T0=s.clim.Ts<255?s.ebmT:null;let lo=Math.log(1e-6),hi=Math.log(20),a=null,b=null;
- for(let i=0;i<14;i++){const m=(lo+hi)/2,c=Math.exp(m),g=E.globalClimate(Object.assign(climIn(s,c,1),{T:T0}));if(weathF(s,c,g.Ts)>F||c>dryIce(g.T)){hi=m;b=g;}else{lo=m;a=g;}}
- const g=b||a;return {T:g.Ts,CO2:Math.exp(hi),ice:g.ice,cyc:!!(a&&b&&a.ice>0.85&&b.ice<=0.85)};};
+// Share of land that gets rain in that climate (same sums as updateClimate)
+function wetAt(s,g){const C=s.cell,p=s.p,lock=p.lock>0.5,el6=6.5*Math.min(1,s.pb.g)*Math.min(1,s.P/0.05);let w=0,a=0;for(let c=0;c<C.ocean.length;c++){if(C.ocean[c])continue;const b=s._bd[c],b0=clamp(Math.floor(b),0,31),b1=Math.min(31,b0+1),f=clamp(b-b0,0,1);
+  let T=g.T[b0]*(1-f)+g.T[b1]*f-el6*Math.max(0,C.elev[c]);const Tj=T+0.5*g.rl[b0];if(Tj<274)T-=PH.iceSheet(C.dist[c]===255?10:C.dist[c]*170,s.pb.g,s.P,C.lat[c])*clamp((274-Tj)/4,0,1)*Math.min(1,s.oceanFrac/0.1);
+  a+=C.area[c];w+=C.area[c]*clamp(PH.precip(C.lat[c],s.dayH||p.rot,g.Ts,T,C.dist[c]===255?40:C.dist[c],s.oceanFrac,lock,C.q[c]/4)/PH.pet(T)/0.65,0,1);}return a>0?w/a:1;}
+E.settle=function(s){if(s.evap||!(s.oceanFrac>0.02))return null;const F=degas(s)/0.8,wet=s.wetL;
+ const go=T0=>{let lo=Math.log(1e-6),hi=Math.log(20),a=null,b=null;for(let i=0;i<14;i++){const m=(lo+hi)/2,c=Math.exp(m),g=E.globalClimate(Object.assign(climIn(s,c,1),{T:T0}));s.wetL=wetAt(s,g);if(weathF(s,c,g.Ts)>F||c>dryIce(g.T)){hi=m;b=g;}else{lo=m;a=g;}}return [a,b,Math.exp(hi)];};
+ let r=s.clim.Ts<255?go(s.ebmT):null;if(!r||r[1]&&r[1].ice<=0.85)r=go(null); // if the planet starts frozen, first see whether enough CO₂ can build up to thaw it
+ s.wetL=wet;const [a,b,c]=r,g=b||a;return {T:g.Ts,CO2:c,ice:g.ice,cyc:!!(a&&b&&a.ice>0.85&&b.ice<=0.85)};};
 E.volcFor=s=>s.evap||!(s.oceanFrac>0.02)?null:0.8*s.live.volc*weathF(s,s.atm.CO2)/Math.max(1e-9,degas(s)); // how strong volcanism must be for the present temperature and CO₂ to last
 E.co2Land=co2Land;E.co2Sea=co2Sea;E.budget={degas,weath:s=>weathF(s,s.atm.CO2)};
 

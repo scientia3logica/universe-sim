@@ -119,14 +119,13 @@ function envFor(g){
   P.o2=V.aerobic_i===2?21:V.aerobic_i===1?5:0;if(V.aerobic_i===0)P.o2=Math.min(P.o2,V.o2tol*2);
   if(V.chemo>=0.4){P.volc=Math.max(P.volc,2);P.iron=Math.max(P.iron,50);}
   if(V.radres<0.5)P.mag=Math.max(P.mag,1.2);
-  P.co2=Math.max(P.co2,0.3); // 광합성 재료(생산자에게도 필요). 늘어난 온실효과는 아래 궤도 탐색이 맞춘다
   const Lum=starL(c);let lo=0.25,hi=2.2;
-  const c0=P.co2,set=S=>{P.co2=c0;P.a=clamp(Math.sqrt(Lum/S),0.01,30);const s=oDiag(c).s,z=E.settle(s);if(!z||z.ice>0.85)return s.evap?999:s.clim.Ts-273.15;P.co2=clamp(+(z.CO2/P.pres*100).toPrecision(3),0.01,60);return z.T-273.15;}; // 화산과 풍화가 비긴 뒤의 기온을 맞추고, CO₂도 그 값에서 시작합니다
+  const set=S=>{P.co2=0.05;P.a=clamp(Math.sqrt(Lum/S),0.01,30);const s=oDiag(c).s,z=E.settle(s);if(!z||z.ice>0.85)return s.evap?999:s.clim.Ts-273.15;P.co2=clamp(+(z.CO2/P.pres*100).toPrecision(3),0.03,60);return z.T-273.15;}; // 화산과 풍화가 비긴 뒤의 기온을 맞추고, CO₂도 그 값에서 시작합니다
   for(let it=0;it<8;it++){const S=(lo+hi)/2;if(set(S)<tgt)lo=S;else hi=S;}
   // 이분 탐색 끝 근처 몇 곳 중 판정이 가장 좋은 곳
-  let bs=null;for(const f of [0.92,1,1.08]){set((lo+hi)/2*f);const dd=oDiag(c);const sc=needE?Math.min(1,dd.via)+score(producerFor(c,dd).d):score(dd);if(!bs||sc>bs.sc)bs={sc,a:P.a,co2:P.co2,d:dd};}
+  let bs=null;for(const f of [1,0.92,1.08]){set((lo+hi)/2*f);const dd=oDiag(c);const sc=needE?Math.min(1,dd.via)+score(producerFor(c,dd).d):score(dd);if(!bs||sc>bs.sc+0.1)bs={sc,a:P.a,co2:P.co2,d:dd};}
   P.a=bs.a;P.co2=bs.co2;
-  if(!best||bs.sc>best.sc+0.02)best={sc:bs.sc,star:c.star,planet:Object.assign({},P),d:bs.d,si};}
+  if(!best||bs.sc>best.sc+0.1)best={sc:bs.sc,star:c.star,planet:Object.assign({},P),d:bs.d,si};}
  return best;}
 
 /* ---------- 창 ---------- */

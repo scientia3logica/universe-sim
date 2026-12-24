@@ -406,8 +406,8 @@ function drawPlanetStats(s){
  let n='';
  if(s.evap)n+='<b style="color:var(--bad)">It is so hot that the oceans boil away (runaway greenhouse).</b> ';
  else if(c.Ts<250&&cfg.planet.ocean>0)n+='Most of the surface ocean is frozen. Life can hold out at vents beneath the ice. ';
- const z=E.settle(s);n+='Once started, volcanic CO₂ outgassing and rock weathering balance each other and regulate the climate.';
- if(z)n+=z.ice>0.85?' With these settings the planet is so cold that it will probably stay frozen.':z.cyc?' With these settings the planet will probably freeze over and thaw again and again. More volcanism or a closer orbit makes it warmer.':` With these settings the temperature settles near ${fx(z.T-273.15,0)}°C. Stronger volcanism or less land makes it warmer, and plants covering the land cool it by a few degrees.`;
+ const z=E.settle(s);n+=s.evap?'Once the water is gone weathering stops, so the CO₂ from volcanoes keeps building up.':'Once started, volcanic CO₂ outgassing and rock weathering balance each other and regulate the climate.';
+ if(z)n+=z.ice>0.85||z.T<263?' With these settings the planet is so cold that it will probably stay frozen.':z.cyc?' With these settings the planet will probably freeze over and thaw again and again. More volcanism or a closer orbit makes it warmer.':` With these settings the temperature settles near ${fx(z.T-273.15,0)}°C. Stronger volcanism or less land makes it warmer, and plants covering the land cool it by a few degrees.`;
  $('climNote').innerHTML=n;
 }
 function startGlobePrev(s){

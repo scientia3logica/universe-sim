@@ -285,7 +285,7 @@ function stressAt(p,s,c,parts){
  const coast=!ocean&&C.coast[c]&&!s.evap,ch=ocean?C.chem[c]:0;
  v=ocean?Math.max(0,Q[0]-0.5)*2.6:(coast?Math.max(0,(s.coastThr||0.22)-Q[0])*8:Math.max(0,HIN-Q[0])*3.2+(Q[0]<=HIN&&multi>0.42&&Q[29]<=0.5&&Q[58]>0.2?0.9:0)/* 공기로 숨 쉬는 기관과 마르지 않는 살갗, 몸을 받치는 다리가 없는 동물은 물가를 떠나 살지 못합니다 */);S+=v;if(parts)parts.hab=v;
  let T,rng;
- if(ocean){T=Math.max(271.3,lerp(C.T[c],C.Tdeep[c],dep));rng=C.rng[c]*(1-0.85*dep);if(ch>0.3&&dep>0.4&&Q[2]>T)T=Math.min(Q[2],395);}else{T=C.T[c];rng=C.rng[c];} // 열수구 굴뚝의 벽에는 2°C부터 350°C까지 온도가 층층이 있어, 열을 좋아하는 미생물은 저마다 맞는 층에 삽니다. 생명의 한계는 122°C입니다(Takai 외 2008) // 얼음 밑 바닷물은 어는점(−1.9°C)에 머뭅니다
+ if(ocean){T=Math.max(271.3+s.dF,lerp(C.T[c],C.Tdeep[c],dep));rng=C.rng[c]*(1-0.85*dep);if(ch>0.3&&dep>0.4&&Q[2]>T)T=Math.min(Q[2],395);}else{T=C.T[c];rng=C.rng[c];} // 열수구 굴뚝의 벽에는 2°C부터 350°C까지 온도가 층층이 있어, 열을 좋아하는 미생물은 저마다 맞는 층에 삽니다. 생명의 한계는 122°C입니다(Takai 외 2008) // 얼음 밑 바닷물은 어는점(−1.9°C)에 머뭅니다
  rng*=ocean?Q[5]:Q[5]*(1-0.5*Q[42]); // 계절 이동과 겨울잠: 혹독한 철은 다른 곳에서 보내거나, 씨앗·알·겨울잠으로 건너뜁니다
  {const d=T-Q[2];v=Math.max(0,Math.abs(d)+0.35*rng-Q[3])/(d>0?7:11)*hk;} // 더운 쪽이 더 가파릅니다: 효소는 추우면 느려지지만 더우면 풀립니다
  if(!ocean&&T>s.clim.Tb)v+=4;
@@ -543,8 +543,10 @@ const ch4Mv=s=>s.climM==null?0:Math.abs(Math.log((s.atm.CH4+1e-6)/(s.climM+1e-6)
  지층에 남은 하루 길이 32억 년 전 13~15시간, 24.6억 년 전 17시간, 14억 년 전 18.7시간, 6.2억 년 전 22시간(Farhat 외 2022가 모은 값)에 맞췄습니다 */
 function daySpin(s,tk){const p=s.p;if(p.lock>0.5){s.dayH=p.rot;return;}if(s.moonX==null){s.dayH=p.rot;s.moonX=s.tide>0?Math.pow(s.tide,-1/3):0;}
  if(s.moonX>0&&tk>0&&s.dayH<200){const M=p.mass,R=s.pb.R,q=Math.sqrt(M),x=Math.pow(Math.pow(s.moonX,6.5)+4.16e-4*tk*Math.pow(s.dayH/24,2)*Math.pow(R,5)/q,1/6.5),w=24/s.dayH-4.93*(Math.sqrt(x)-Math.sqrt(s.moonX))/(q*R*R);if(w>0.1){s.dayH=24/w;s.moonX=x;s.tide=Math.pow(x,-3);s.coastThr=0.22+0.06*clamp(1-s.tide,0,1)-0.02*clamp(s.tide-1,0,1.5);}}}
-function climIn(s,c,mean){const p=s.p,star=s.star;return {S:s.S,P:s.P+c-s.atm.CO2,pCO2:c,pCH4:s.atm.CH4,pH2O:s.atm.H2O,cloud:s.live.cloud,oc:s.evap?null:s._oc,ocean:s.evap?0:s.oceanFrac,ecc:p.ecc,tilt:p.tilt,lock:p.lock>0.5,rot:s.dayH||p.rot,g:s.pb.g,R:s.pb.R,Tstar:star.T,Porb:Math.sqrt(Math.pow(p.a,3)/s.st.mass)*8766,T:s.ebmT,mean,mud:s.tip&&s.tip.cold.on?0.07*(1-Math.exp(-(s.years-(s.tip.cold.y||0))/4e6)):0};} // 눈덩이가 오래가면 화산재와 먼지가 얼음에 쌓여 어두워지고, CO₂가 0.01~0.1 bar만 되어도 녹습니다(Abbot & Pierrehumbert 2010; 마리노안 눈덩이 뒤의 CO₂는 지금의 30~200배: Bao 외 2008)
-function updateClimate(s){
+function climIn(s,c,mean){const p=s.p,star=s.star;return {S:s.S,P:s.P+c-s.atm.CO2,pCO2:c,pCH4:s.atm.CH4,pH2O:s.atm.H2O,cloud:s.live.cloud,oc:s.evap?null:s._oc,ocean:s.evap?0:s.oceanFrac,dF:s.dF||0,ecc:p.ecc,tilt:p.tilt,lock:p.lock>0.5,rot:s.dayH||p.rot,g:s.pb.g,R:s.pb.R,Tstar:star.T,Porb:Math.sqrt(Math.pow(p.a,3)/s.st.mass)*8766,T:s.ebmT,mean,mud:s.tip&&s.tip.cold.on?0.07*(1-Math.exp(-(s.years-(s.tip.cold.y||0))/4e6)):0};} // 눈덩이가 오래가면 화산재와 먼지가 얼음에 쌓여 어두워지고, CO₂가 0.01~0.1 bar만 되어도 녹습니다(Abbot & Pierrehumbert 2010; 마리노안 눈덩이 뒤의 CO₂는 지금의 30~200배: Bao 외 2008)
+/* 바닷물의 어는점(35‰의 −1.9 °C와의 차이): 민물 +1.9, 120‰ −5.8, 250‰ −19 °C (Fofonoff & Millard 1983) */
+const frz=S=>-0.0575*S+1.71e-3*Math.pow(S,1.5)-2.15e-4*S*S,dFz=S=>S===35?0:frz(S)-frz(35);
+function updateClimate(s){s.dF=dFz(s.p.salinity);
  const st=s.st,p=s.p,C=s.cell,W=s.W,H=s.H,N=W*H,fx=s.fx;
  s.star=E.starAt(s.starB,s.starAge);
  const star=s.star;
@@ -596,12 +598,12 @@ function updateClimate(s){
   C.T[c]=T;
   C.rng[c]=((oc?gc.ro[b0]:gc.rl[b0]+gc.dday)*(1-0.6*(fx.mild||0)))*(s.tideRng||1); // 한 해의 최고–최저 차이(땅은 일교차 포함)
   if(!oc){const pr=s.evap?0:PH.precip(C.lat[c],s.dayH||p.rot,Ts,T,C.dist[c]===255?40:C.dist[c],s.oceanFrac,lock,C.q[c]/4);const ai=pr/PH.pet(T);C.arid[c]=clamp(1-ai/0.65,0,1);C.hmax[c]=1.48+1.5*Math.log10(clamp(ai/0.65,0.05,1));C.open[c]=Math.min(0.9,0.05+0.1*fireO*clamp((ai-0.05)/0.25,0,1)*clamp(2-ai,0,1));C.npp[c]=clamp(PH.npp(T+0.15*C.rng[c],pr)/900,0.02,1.8);aL+=C.area[c];wL+=C.area[c]*(1-C.arid[c]);} // 건조 지수(강수/증발산 < 0.65: UNEP), 순생산(마이애미 모형)
-  C.ice[c]=(C.ocean[c]&&T<271)?1:0;
+  C.ice[c]=(C.ocean[c]&&T<271+s.dF)?1:0;
   if(C.ocean[c]&&T<minOT)minOT=T;
   const x=S*C.q[c]*trans;C.light[c]=x/(0.35+x)*1.35;
  }
  s.wetL=aL>0?wL/aL:1; // 비가 내리는 땅의 몫
- const deepBase=s.evap?0:Math.max(273,Math.min(Math.max(273,Ts),Math.max(271.3,minOT<1e8?minOT:Ts)+2)); // 깊은 바다는 극지방에서 가라앉은 찬물
+ const deepBase=s.evap?0:Math.max(273,Math.min(Math.max(273,Ts),Math.max(271.3+s.dF,minOT<1e8?minOT:Ts)+2)); // 깊은 바다는 극지방에서 가라앉은 찬물
  for(let c=0;c<N;c++)C.Tdeep[c]=deepBase+48*Math.min(1.6,C.chem[c])*s.live.volc/1.2;
  const uvTop=S*(E.uvRel(star.T)+(st.flare+s.flareNow)*0.9);
  const oz=6*Math.pow(PH.ozone(s.atm.O2),0.55)*(1-0.6*fx.uv); // 산소 → 오존 기둥(WACCM6: Cooke 외 2022) → DNA가 받는 자외선
@@ -999,9 +1001,14 @@ function weathF(s,c,T0){const T=T0!=null?T0:s.clim.TsBase+LAM*Math.log(c/Math.ma
 // 대기에 1 bar를 더하려면 바다가 녹여 갖는 몫까지 채워야 합니다(탄산염 완충)
 const carbBuf=(s,c)=>1+(s.evap?0:60*Math.min(1,s.oceanFrac/0.7)*Math.pow(Math.max(c,1e-6)/2.8e-4,-0.5));
 /* 탄소 순환이 맞춰 갈 기온: 화산이 내놓는 CO₂와 풍화가 거두는 CO₂가 비기는 곳을 찾습니다(흙과 뿌리가 없고, 땅이 풍화되기 쉬운 정도가 오랜 평균일 때). cyc는 얼었다 녹기를 되풀이하는 행성입니다 */
-E.settle=function(s){if(s.evap||!(s.oceanFrac>0.02))return null;const F=degas(s)/0.8,T0=s.clim.Ts<255?s.ebmT:null;let lo=Math.log(1e-6),hi=Math.log(20),a=null,b=null;
- for(let i=0;i<14;i++){const m=(lo+hi)/2,c=Math.exp(m),g=E.globalClimate(Object.assign(climIn(s,c,1),{T:T0}));if(weathF(s,c,g.Ts)>F||c>dryIce(g.T)){hi=m;b=g;}else{lo=m;a=g;}}
- const g=b||a;return {T:g.Ts,CO2:Math.exp(hi),ice:g.ice,cyc:!!(a&&b&&a.ice>0.85&&b.ice<=0.85)};};
+// 그 기후에서 비가 내리는 땅의 몫(updateClimate의 셈과 같습니다)
+function wetAt(s,g){const C=s.cell,p=s.p,lock=p.lock>0.5,el6=6.5*Math.min(1,s.pb.g)*Math.min(1,s.P/0.05);let w=0,a=0;for(let c=0;c<C.ocean.length;c++){if(C.ocean[c])continue;const b=s._bd[c],b0=clamp(Math.floor(b),0,31),b1=Math.min(31,b0+1),f=clamp(b-b0,0,1);
+  let T=g.T[b0]*(1-f)+g.T[b1]*f-el6*Math.max(0,C.elev[c]);const Tj=T+0.5*g.rl[b0];if(Tj<274)T-=PH.iceSheet(C.dist[c]===255?10:C.dist[c]*170,s.pb.g,s.P,C.lat[c])*clamp((274-Tj)/4,0,1)*Math.min(1,s.oceanFrac/0.1);
+  a+=C.area[c];w+=C.area[c]*clamp(PH.precip(C.lat[c],s.dayH||p.rot,g.Ts,T,C.dist[c]===255?40:C.dist[c],s.oceanFrac,lock,C.q[c]/4)/PH.pet(T)/0.65,0,1);}return a>0?w/a:1;}
+E.settle=function(s){if(s.evap||!(s.oceanFrac>0.02))return null;const F=degas(s)/0.8,wet=s.wetL;
+ const go=T0=>{let lo=Math.log(1e-6),hi=Math.log(20),a=null,b=null;for(let i=0;i<14;i++){const m=(lo+hi)/2,c=Math.exp(m),g=E.globalClimate(Object.assign(climIn(s,c,1),{T:T0}));s.wetL=wetAt(s,g);if(weathF(s,c,g.Ts)>F||c>dryIce(g.T)){hi=m;b=g;}else{lo=m;a=g;}}return [a,b,Math.exp(hi)];};
+ let r=s.clim.Ts<255?go(s.ebmT):null;if(!r||r[1]&&r[1].ice<=0.85)r=go(null); // 얼어붙은 채 시작하면, CO₂가 쌓여 녹을 수 있는지부터 봅니다
+ s.wetL=wet;const [a,b,c]=r,g=b||a;return {T:g.Ts,CO2:c,ice:g.ice,cyc:!!(a&&b&&a.ice>0.85&&b.ice<=0.85)};};
 E.volcFor=s=>s.evap||!(s.oceanFrac>0.02)?null:0.8*s.live.volc*weathF(s,s.atm.CO2)/Math.max(1e-9,degas(s)); // 지금 기온과 CO₂가 오래 이어지려면 화산이 얼마나 세야 하는지
 E.co2Land=co2Land;E.co2Sea=co2Sea;E.budget={degas,weath:s=>weathF(s,s.atm.CO2)};
 
