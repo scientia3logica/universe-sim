@@ -1458,13 +1458,15 @@ function mvGL(cv, frag) {
 }
 const mvQuiet = matchMedia('(prefers-reduced-motion: reduce)'), mvSee = new Set(), mvTex = new Map(), mvSpec = {}, MVLV = [[1, 30, 40], [.75, 30, 26], [.6, 24, 16], [.5, 15, 9]];
 const mvLock = QS.get('mv'); // 시험용: ?mv=0 이면 자동 조절 없이 그 단계로 고정
-let mvE = null, mvBad = 0, mvLv = +mvLock || 0, mvRaf = 0, mvPrev = 0, mvDue = 0, mvAvg = 0, mvBase = 99, mvN = 0, mvSlow = 0, mvCalm = 0, mvUps = 0, mvHt = 0, mvHid = false;
+let mvE = null, mvBad = 0, mvLv = +mvLock || 0, mvRaf = 0, mvPrev = 0, mvDue = 0, mvAvg = 0, mvBase = 99, mvN = 0, mvSlow = 0, mvCalm = 0, mvUps = 0, mvHt = 0, mvHid = false, mvBack = 2;
+let picWait = 0, picWaitT = 0; const picHold = p => { if (!picWait++) picWaitT = performance.now(); const f = () => { picWait--; }; p.then(f, f); return p; }; // 화면에 보일 그림을 기다리는 수
 const mvWant = () => !FAST && OPT.mv !== 0 && !mvQuiet.matches && mvBad < 3 && mvLv < MVLV.length && 'IntersectionObserver' in window;
 const mvIO = FAST || !('IntersectionObserver' in window) ? null : new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? mvSee.add(e.target) : mvDrop(e.target); mvGo(); }, { rootMargin: '10px' });
 function mvDrop(e) { mvSee.delete(e); if (e.cv) { e.cv.width = 0; e.cv.remove(); e.cv = null; } }
 let mvAny = 0; const mvHas = () => mvAny || (mvAny = Object.keys(picRec).length); // 그림이 한 장이라도 온 뒤에 시작한다
 function mvGo() { if (!mvRaf && mvSee.size && mvHas() && !document.hidden && mvWant()) { mvPrev = 0; mvRaf = requestAnimationFrame(mvFrame); } }
-function mvSet(on) { OPT.mv = on ? 1 : 0; saveOpt(); if (on) { mvLv = mvSlow = mvUps = 0; if (mvIO) document.querySelectorAll('.ph').forEach(e => { mvIO.unobserve(e); e.io = 1; mvIO.observe(e); }); } else [...mvSee].forEach(e => { mvDrop(e); mvSee.add(e); }); }
+const mvWatch = () => mvIO && document.querySelectorAll('.ph').forEach(e => { mvIO.unobserve(e); e.io = 1; mvIO.observe(e); });
+function mvSet(on) { OPT.mv = on ? 1 : 0; saveOpt(); if (on) { mvLv = mvSlow = mvUps = 0; mvBack = 2; mvWatch(); } else [...mvSee].forEach(e => { mvDrop(e); mvSee.add(e); }); }
 function mvStart() {
   const c = document.createElement('canvas'); c.width = c.height = 16;
   try { mvE = mvGL(c, MVF); } catch (e) { mvE = null; }
@@ -1482,16 +1484,17 @@ function mvPic(e, t) {
 }
 function mvLoad(t) { let n = 0; for (const x of mvTex.values()) if (x.b) { try { x.w = x.b.width || x.b.naturalWidth; x.t = mvE.tex(x.b); } catch (e) {} if (x.b.close) x.b.close(); x.b = null; if (++n > 1) break; } if (mvTex.size > 44) for (const [k, x] of mvTex) { if (mvTex.size <= 36 || t - x.at < 3000) break; if (x.t) mvE.g.deleteTexture(x.t); mvTex.delete(k); } }
 function mvFrame(t) {
-  mvRaf = 0; if (document.hidden || !mvWant()) return; if (!mvE) { mvStart(); if (!mvE) return; } mvRaf = requestAnimationFrame(mvFrame);
+  mvRaf = 0; if (document.hidden || !mvWant()) return; if (picWait && t - picWaitT < 3000) { mvPrev = t; mvRaf = requestAnimationFrame(mvFrame); return; } // 그림을 띄우는 일이 먼저다: 보일 그림이 다 오면 움직이기 시작한다
+  if (!mvE) { mvStart(); if (!mvE) return; } mvRaf = requestAnimationFrame(mvFrame);
   try { if (!mvE.ready()) return; } catch (e) { mvE = null; mvTex.clear(); mvBad++; return; }
   if (t > mvHt) { mvHt = t + 400; try { const f = self.frameElement; mvHid = !!f && getComputedStyle(f).visibility === 'hidden'; } catch (e) {} } if (mvHid) { mvPrev = t; return; } // 통합 파일에서 다른 화면을 보는 동안은 쉰다
   // 화면이 버벅이면 해상도 → 초당 장수 → 카드 수 순서로 줄이고, 그래도 느리면 멈춘 그림으로 돌아간다
   const dt = t - mvPrev, d = Math.min(dt, 250); mvPrev = t; if (dt > 4 && dt < 1500) { mvN++; mvAvg = mvN < 2 ? d : mvAvg + (d - mvAvg) * (1 - Math.exp(-d / 350)); mvBase = Math.min(mvBase, d); }
   if (mvN < 12) return; // 먼저 아무것도 그리지 않고 이 화면의 원래 박자(60Hz, 절전 30Hz …)를 잰다
-  if (mvLock == null) {
+  if (mvLock == null && !$('fx').childElementCount && !$('banner')) { // 공격·폭발 효과가 도는 동안의 느려짐은 세지 않는다
     const lim = Math.max(24, mvBase * 1.5); mvSlow = mvAvg > lim ? mvSlow + d : 0; mvCalm = mvAvg < lim * .8 ? mvCalm + d : 0;
-    if (mvSlow > 1100) { mvLv++; mvSlow = mvCalm = 0; mvAvg = lim * .85; if (mvLv >= MVLV.length) { [...mvSee].forEach(mvDrop); return; } }
-    else if (mvCalm > 15000 && mvLv && mvUps < 3) { mvLv--; mvUps++; mvCalm = 0; }
+    if (mvSlow > 1100) { mvLv++; mvSlow = mvCalm = 0; mvAvg = lim * .85; if (mvLv >= MVLV.length) { [...mvSee].forEach(mvDrop); if (mvBack-- > 0) setTimeout(() => { if (mvLv >= MVLV.length) { mvLv = MVLV.length - 1; mvN = 0; mvWatch(); } }, 20000); return; } } // 20초 뒤 한 번 더 해 본다(두 번까지)
+    else if (mvCalm > 12000 && mvLv && mvUps < 4) { mvLv--; mvUps++; mvCalm = 0; }
   }
   const [sc, fps, max] = MVLV[mvLv]; if (t < mvDue - 4) return; mvDue = Math.max(mvDue + 1000 / fps, t);
   mvLoad(t);
@@ -1536,10 +1539,11 @@ const picGet = (n, big, pr) => { const k = (big ? 'l/' : 's/') + n; return picGe
 })().catch(e => { delete picGetting[k]; throw e; }); };
 function needPic(n, pr) {
   if (FAST || picNow.has(n)) return; picNow.add(n);
-  picGet(n, 0, pr).then(r => { picCache[n] = r.url; document.querySelectorAll(`img[data-pic="${n}"]`).forEach(e => { if (e.src === BLANK) { e.src = r.url; e.classList.add('in'); } }); mvGo(); }, () => setTimeout(() => { picNow.delete(n); picSoon(); }, 6000));
+  const p = picGet(n, 0, pr); if (pr === 'high') picHold(p);
+  p.then(r => { picCache[n] = r.url; document.querySelectorAll(`img[data-pic="${n}"]`).forEach(e => { if (e.src === BLANK) { e.src = r.url; e.classList.add('in'); } }); mvGo(); }, () => setTimeout(() => { picNow.delete(n); picSoon(); }, 6000));
 }
 // 크게 보는 그림(확대한 카드·영역): 작은 그림을 먼저 보여 주고 큰 그림이 오면 바꾼다
-function needBig(e) { const n = e.dataset.p, im = e.firstElementChild; if (FAST || e.big) return; e.big = 1; picGet(n, 1, 'high').then(r => { im.dataset.pic = ''; if (im.src === BLANK) im.classList.add('in'); im.src = r.url; mvGo(); }, () => needPic(n, 'high')); }
+function needBig(e) { const n = e.dataset.p, im = e.firstElementChild; if (FAST || e.big) return; e.big = 1; picHold(picGet(n, 1, 'high')).then(r => { im.dataset.pic = ''; if (im.src === BLANK) im.classList.add('in'); im.src = r.url; mvGo(); }, () => needPic(n, 'high')); }
 function miniSet(e) {
   const n = e.dataset.p; if (!miniIm || !miniIm.width || e.mini) return; e.mini = 1;
   if (!(n in miniU)) { const i = MINI_N.indexOf(n), h = n.startsWith('dom_') ? 29 : 26; miniU[n] = ''; if (i >= 0) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 48; c.height = 2 * h; x.imageSmoothingQuality = 'high'; x.filter = 'blur(1.5px)'; x.drawImage(miniIm, i % 13 * 24, Math.floor(i / 13) * 29, 24, h, -1, -1, 50, 2 * h + 2); miniU[n] = c.toDataURL('image/jpeg', .8); } }
