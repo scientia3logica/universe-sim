@@ -2204,7 +2204,9 @@ function paintArt(id) {
    화면에 보이는 카드의 그림만 내려받는다. 한 파일로 묶은 오프라인판은 DUEL_ART 안에 그림이 들어 있다.
    내려받지 못한 그림은 paintArt 가 화면에서 직접 그린다 */
 const picCache = {}, picQ = [], BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-const picURL = n => (window.DUEL_ART || {})[n] || `art/${n}.webp`;
+// 그림 파일을 바꾸면 번호를 올린다: 브라우저에 남아 있는 옛 그림을 쓰지 않게(사이트에서만 붙인다)
+const PICV = location.hostname.endsWith('.github.io') ? '?v=2' : '';
+const picURL = n => (window.DUEL_ART || {})[n] || `art/${n}.webp${PICV}`;
 const picBad = new Set(), picNow = new Set();
 let picBusy = false, picT = 0, picT2 = 0;
 const picOf = id => id in picCache ? picCache[id] : (picCache[id] = (() => { try { return FAST ? null : paintArt(id); } catch (e) { return null; } })());
