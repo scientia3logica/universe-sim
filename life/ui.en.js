@@ -409,15 +409,20 @@ function drawPlanetStats(s){
  n+='Once started, volcanic CO₂ outgassing and rock weathering balance each other and regulate the climate.';$('climNote').innerHTML=n;
 }
 function startGlobePrev(s){
- const tex=document.createElement('canvas');D.texture(s,'terrain',tex);const td=tex.getContext('2d').getImageData(0,0,tex.width,tex.height);
- const cv=$('cvGlobe');if(!cv)return;cancelAnimationFrame(prevRAF);
+ const cv=$('cvGlobe');if(!cv)return;cancelAnimationFrame(prevRAF);const gl=glr();let td=null;
+ if(gl){gl.update(s,D.fields(s),{size:1024});glOwner=s;const A=D.air(s);const loop=()=>{if(!$('cvGlobe')||$('setup').hidden||glOwner!==s||gl.lost)return;const {ctx,W,H}=fit(cv);if(W>20){globeRot+=0.25;const k=cv.width/W;
+   if(gl.draw({W:cv.width,H:cv.height,globe:1,cx:cv.width/2,cy:cv.height/2,R:Math.min(W,H)*0.42*k,rot:cfg.planet.lock>0.5?55:globeRot,tilt:18,lock:cfg.planet.lock>0.5,time:performance.now()/1000,A}))ctx.drawImage(gl.cv,0,0,W,H);}prevRAF=requestAnimationFrame(loop);};loop();return;}
+ {const tex=document.createElement('canvas');D.texture(s,'terrain',tex);td=tex.getContext('2d').getImageData(0,0,tex.width,tex.height);}
  const loop=()=>{if(!$('cvGlobe')||$('setup').hidden)return;const {ctx,W,H}=fit(cv);ctx.fillStyle='#02050a';ctx.fillRect(0,0,W,H);stars(ctx,W,H,3);
   globeRot+=0.25;drawGlobe(ctx,td,W/2,H/2,Math.min(W,H)*0.42,cfg.planet.lock>0.5?55:globeRot,18,s,cfg.planet.lock>0.5);prevRAF=requestAnimationFrame(loop);};
  loop();
 }
 function stars(ctx,W,H,seed){let r=seed*99991;const rn=()=>{r=(r*16807)%2147483647;return r/2147483647;};ctx.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<90;i++){ctx.globalAlpha=0.15+rn()*0.6;ctx.fillRect(rn()*W,rn()*H,1,1);}ctx.globalAlpha=1;}
 
-/* ---------- 구체 렌더링 ---------- */
+/* ---------- 구체 렌더링 ----------
+   그래픽 칩(gl.js)이 있으면 그쪽에서 그리고, 없거나 멈추면 아래의 drawGlobe로 그립니다 */
+let GLR=null,glOff=!window.EVO_GL,glOwner=null;
+function glr(){if(GLR&&!GLR.lost)return GLR;if(glOff)return null;const c=document.createElement('canvas');GLR=window.EVO_GL.make(c,{onlost(){glOff=true;glOwner=null;bgKey='';lastTexT=-1;if(mapBg===c)mapBg=mkBg(c);}});if(!GLR)glOff=true;return GLR;}
 let gCache=null;
 function drawGlobe(ctx,td,cx,cy,R,rot,tiltDeg,s,lock,q,reuse){
  const d=DPR();const Rp=Math.max(10,Math.min(360,Math.round(R*d*(q||1))));const size=Rp*2;
@@ -564,21 +569,28 @@ function perfTick(now){if(PERF.last&&!document.hidden){const dt=Math.min(250,now
  PERF.last=now;PERF.frame++;}
 /* ---------- 지도 ----------
    두 겹: 뒤 캔버스(mapbg)에는 지형 그림·별 배경처럼 가끔만 바뀌는 것을, 앞 캔버스(map)에는 매 프레임 움직이는 점과 효과만 그린다 */
-const mapSz={w:0,h:0};let mapBg=null,bgKey='',texVer=0;
+const mapSz={w:0,h:0};let mapBg=null,bgKey='',texVer=0,airNow=null,texFresh=false;const CALM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+// 평평한 세계 지도 그림이 필요한 곳(종의 분포 지도 등)에서 부른다. 그래픽 칩으로 그리는 동안에는 필요할 때만 굽는다
+function flatTex(){if(!texCv)texCv=document.createElement('canvas');if(!texFresh||!texCv.width||texCv.width<400){D.texture(S,layer,texCv);texFresh=true;}return texCv;}
 {const cv=$('map');if(window.ResizeObserver)new ResizeObserver(en=>{const r=en[en.length-1].contentRect;mapSz.w=r.width;mapSz.h=r.height;}).observe(cv);
- mapBg=document.createElement('canvas');mapBg.id='mapbg';mapBg.setAttribute('aria-hidden','true');cv.parentNode.insertBefore(mapBg,cv);}
+ mapBg=mkBg(null);}
+function mkBg(old,c){c=c||document.createElement('canvas');c.id='mapbg';c.setAttribute('aria-hidden','true');const m=$('map');if(old&&old.parentNode)old.replaceWith(c);else m.parentNode.insertBefore(c,m);return c;}
 function fitMapC(cv,d){if(!mapSz.w){const r=cv.getBoundingClientRect();mapSz.w=r.width;mapSz.h=r.height;}const W=Math.max(10,Math.round(mapSz.w)),H=Math.max(10,Math.round(mapSz.h));const pw=Math.round(W*d),ph=Math.round(H*d);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;}const ctx=cv.getContext('2d');ctx.setTransform(pw/W,0,0,ph/H,0,0);return {ctx,W,H};}
 function drawMap(){
  const cv=$('map');const d=Math.min(DPR(),PQ.dpr[PERF.lv]);const {ctx,W,H}=fitMapC(cv,d);
  if(!texCv)texCv=document.createElement('canvas');
  const now=performance.now();
- if(lastTexT<0||(S.t!==lastTexT&&now-lastTexTime>(running?PQ.tex[PERF.lv]:60))){D.texture(S,layer,texCv);texData=null;lastTexT=S.t;lastTexTime=now;texVer++;}
- // 뒤 캔버스: 바뀔 때만 다시 그린다
- const key=texVer+'|'+W+'|'+H+'|'+d+'|'+(viewGlobe?1:0)+'|'+(S.p.lock>0.5?1:0);
+ const G3=glr();if(G3&&mapBg!==G3.cv)mapBg=mkBg(mapBg,G3.cv);
+ if(lastTexT<0||(G3&&glOwner!==S)||(S.t!==lastTexT&&now-lastTexTime>(running?PQ.tex[PERF.lv]:60))){if(G3){if(layer==='terrain'){G3.update(S,D.fields(S),{size:PERF.lv>1?1024:W*d>1100?2048:1536});airNow=D.air(S);}else{if(glOwner!==S)G3.update(S,D.fields(S),{size:1024});D.texture(S,layer,texCv);G3.layer(texCv);airNow=D.air(S);}glOwner=S;texFresh=layer!=='terrain';}else{D.texture(S,layer,texCv);texFresh=true;}texData=null;lastTexT=S.t;lastTexTime=now;texVer++;}
+ // 뒤 캔버스: 바뀔 때만 다시 그립니다
+ if(G3){const lk=S.p.lock>0.5,pw=Math.round(W*d),ph=Math.round(H*d),k=texVer+'|'+pw+'|'+ph+'|'+(viewGlobe?1:0)+'|'+layer;
+  if(viewGlobe||k!==bgKey||(layer==='terrain'&&!CALM&&PERF.lv<3&&PERF.frame%(PERF.lv?3:2)===0)){bgKey=k;const R=Math.min(W,H)*0.46;
+   if(viewGlobe&&!dragging&&!lk)rot+=running?0.3:0.1;G3.draw({W:pw,H:ph,globe:viewGlobe,cx:pw/2,cy:ph/2,R:R*pw/W,rot:lk?rotOff:rot,tilt:18,lock:lk,time:CALM?0:now/1000,A:airNow,lay:layer!=='terrain'});}}
+ else{const key=texVer+'|'+W+'|'+H+'|'+d+'|'+(viewGlobe?1:0)+'|'+(S.p.lock>0.5?1:0);
  if(key!==bgKey){bgKey=key;const b=fitMapC(mapBg,d),bx=b.ctx;bx.fillStyle='#01040a';bx.fillRect(0,0,W,H);
   if(!viewGlobe){bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(texCv,0,0,W,H);
    if(S.p.lock>0.5){const g=bx.createLinearGradient(0,0,W,0);g.addColorStop(0,'rgba(0,0,10,.55)');g.addColorStop(0.25,'rgba(0,0,10,0)');g.addColorStop(0.75,'rgba(0,0,10,0)');g.addColorStop(1,'rgba(0,0,10,.55)');bx.fillStyle=g;bx.fillRect(0,0,W,H);}}
-  else stars(bx,W,H,5);}
+  else stars(bx,W,H,5);}}
  ctx.clearRect(0,0,W,H);
  const A=S.agents,sw=S.W,sh=S.H;
  dustA+=(S.fx.dust*0.3-dustA)*0.04;
@@ -587,12 +599,12 @@ function drawMap(){
   const cw=W/sw,ch=H/sh;
   for(const a of A){glide(a,sw);dot(ctx,a,a.dx*cw,a.dy*ch,W);}
  }else{
-  if(!texData)texData=texCv.getContext('2d').getImageData(0,0,texCv.width,texCv.height);
-  if(!dragging&&S.p.lock<0.5)rot+=running?0.3:0.1;
   const R=Math.min(W,H)*0.46,cx=W/2,cy=H/2;
+  if(!G3){if(!texData)texData=texCv.getContext('2d').getImageData(0,0,texCv.width,texCv.height);
+  if(!dragging&&S.p.lock<0.5)rot+=running?0.3:0.1;
   const rr=S.p.lock>0.5?rotOff:rot;const sk=PQ.globeSkip[PERF.lv];const reuse=!dragging&&sk>1&&PERF.frame%sk!==0&&globeTexVer===texVer;globeTexVer=texVer;
   if(!dragging&&S.p.lock<0.5&&reuse){/* 다시 그리지 않는 프레임엔 회전도 멈춰 점과 어긋나지 않게 */rot-=running?0.3:0.1;}
-  drawGlobe(ctx,texData,cx,cy,R,S.p.lock>0.5?rotOff:rot,18,S,S.p.lock>0.5,PQ.globeQ[PERF.lv],reuse);
+  drawGlobe(ctx,texData,cx,cy,R,S.p.lock>0.5?rotOff:rot,18,S,S.p.lock>0.5,PQ.globeQ[PERF.lv],reuse);}
   const r2=S.p.lock>0.5?rotOff:rot;
   for(const a of A){glide(a,sw);const la=90-a.dy/sh*180,lo=a.dx/sw*360-180;const pr=projGlobe(la,lo,r2,18);if(pr[2]<=0.02)continue;dot(ctx,a,cx+pr[0]*R,cy-pr[1]*R,W);}
  }
@@ -627,6 +639,7 @@ function dot(ctx,a,x,y,W){const cv=a.civ&&S.civM&&S.civM[a.civ];if(cv&&(cv.stage
  let b=dotB.get(a._fs);if(!b){b=[];dotB.set(a._fs,b);}b.push(x,y,sz);if(hiSp===a.sp)dotHi.push(x,y,sz);}
 function dotFlush(ctx){
  for(let i=0;i<dotGlow.length;i+=3){const c=dotGlow[i+2],r=(2.5+c.stage*1.3)*(mapSz.w<500?0.8:1),R=r*2.2;ctx.drawImage(glowSprite(c.stage,r,CU.col(c).join()),dotGlow[i]-R,dotGlow[i+1]-R,R*2,R*2);}
+ if(hiSp<0){ctx.fillStyle='rgba(3,8,12,.42)';ctx.beginPath();for(const b of dotB.values())for(let i=0;i<b.length;i+=3){const x=b[i],y=b[i+1]+.25,r=b[i+2]+.75;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832);}ctx.fill();}
  for(const [fs,b] of dotB){if(!b.length){if(dotB.size>600)dotB.delete(fs);continue;}ctx.fillStyle=fs;ctx.beginPath();for(let i=0;i<b.length;i+=3){const x=b[i],y=b[i+1],r=b[i+2];ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832);}ctx.fill();}
  if(dotHi.length){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<dotHi.length;i+=3){const x=dotHi[i],y=dotHi[i+1],r=dotHi[i+2];ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832);}ctx.stroke();}}
 {const cv=$('map');let down=null;
@@ -672,7 +685,7 @@ function renderPanel(force){
  if(force&&tab!=='charts'&&tab!=='species'&&tab!=='fav')try{glossify(P);}catch(e){}
 }
 const spV=sp=>sp._V||(sp._V=E.decode(sp.ref));
-function spIcon(sp){return D.iconURL(sp.id+'_'+(sp.ver||0),spV(sp));}
+function spIcon(sp){return D.iconAttr(sp.id+'_'+(sp.ver||0),spV(sp),sp.id*31+7);}
 function spMean(sp){let n=0;const m=new Float32Array(NG);for(const a of S.agents)if(a.sp===sp.id){n++;for(let i=0;i<NG;i++)m[i]+=a.g[i];}if(!n)return new Float32Array(sp.ref);for(let i=0;i<NG;i++)m[i]/=n;
  for(let i=0;i<NG;i++){if(G[i].opt){const k=G[i].opt.length-1;m[i]=Math.round(m[i]*k)/k;}else if(G[i].mask){const cnt=new Array(7).fill(0);let nn=0;for(const a of S.agents)if(a.sp===sp.id){nn++;const v=E.toReal(i,a.g[i]);for(let b=0;b<7;b++)if((v>>b)&1)cnt[b]++;}let mm=0;for(let b=0;b<7;b++)if(cnt[b]*2>=nn)mm|=1<<b;m[i]=(mm||1)/255;}}
  return E.normShare(m);}
@@ -681,7 +694,7 @@ const civsOf=id=>((S&&S.civs)||[]).filter(c=>c.spCnt&&c.spCnt[id]).sort((a,b)=>b
 const landTryOf=id=>civsOf(id).some(c=>c.landTry);
 const LT_BADGE=`<span class="ltry" style="display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:999px;border:1px solid rgba(79,227,176,.55);background:rgba(79,227,176,.12);color:#7fe8c4;margin-left:6px;vertical-align:middle;white-space:nowrap" title="This aquatic agricultural civilization is evolving traits for life on land">🏝️ Land-evolution attempt</span>`;
 function spRow(sp,tot,extra){const alive=sp.died<0;
- return `<button class="sprow" data-sp="${sp.id}"><img src="${spIcon(sp)}" alt=""><span style="min-width:0;flex:1"><span class="nm"><span class="sw" style="background:${D.hsl(sp.hue,75,62)}"></span>${window.EVO_FAV&&EVO_FAV.is(sp.id)?'<span class="fvs" aria-hidden="true">★</span>':''}${esc(E.spName(sp))}${landTryOf(sp.id)?LT_BADGE:''}</span><span class="ds">${esc(sp.desc)} · ${alive?E.fmtYears(Math.max(0,S.years-sp.bornY))+' old':'extinct'}</span></span><span class="ct">${extra!=null?extra:alive?`<b>${sp.n}</b>${tot?fx(sp.n/tot*100,sp.n/tot<0.1?1:0)+'%':''}`:`<b>${sp.peak}</b> peak`}</span></button>`;}
+ return `<button class="sprow" data-sp="${sp.id}"><img ${spIcon(sp)} alt=""><span style="min-width:0;flex:1"><span class="nm"><span class="sw" style="background:${D.hsl(sp.hue,75,62)}"></span>${window.EVO_FAV&&EVO_FAV.is(sp.id)?'<span class="fvs" aria-hidden="true">★</span>':''}${esc(E.spName(sp))}${landTryOf(sp.id)?LT_BADGE:''}</span><span class="ds">${esc(sp.desc)} · ${alive?E.fmtYears(Math.max(0,S.years-sp.bornY))+' old':'extinct'}</span></span><span class="ct">${extra!=null?extra:alive?`<b>${sp.n}</b>${tot?fx(sp.n/tot*100,sp.n/tot<0.1?1:0)+'%':''}`:`<b>${sp.peak}</b> peak`}</span></button>`;}
 function bindSp(P){P.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>showSpecies(+b.dataset.sp));}
 const SORTS=[['n-','Most populations'],['n+','Fewest populations'],['born-','Newest'],['born+','Oldest'],['size-','Largest body'],['size+','Smallest body'],['name','Name']];
 const FILTS=[['all','All'],['micro','Microbe'],['plant','Plant-like'],['animal','Animal-like'],['colony','Colony'],['land','Terrestrial'],['water','Aquatic']];
@@ -1066,7 +1079,7 @@ function showSpecies(id,keepTab){
  const sp=S.species[id];if(!keepTab)spTab='over';const g=spMean(sp);const V=E.decode(g);const alive=sp.died<0;const ld=E.longDesc(V);
  if(editFor!==id){editG=new Float32Array(g);editFor=id;}
  const TB=[['over','Overview'],['traits','Traits'],['dna','Genome'],['edit','Edit']];
- openSheet(`<div class="shh"><img src="${spIcon(sp)}" alt="" class="shicon"><div style="min-width:0;flex:1"><h2 id="spTitle">${esc(E.spName(sp))} <button class="ren" id="bRen" aria-label="Rename">✎</button></h2><div class="ds">${esc(sp.desc)} · ${KINDN[sp.kind]}${landTryOf(id)?LT_BADGE:''}</div>${window.EVO_FAV?EVO_FAV.btn(id):''}</div></div>
+ openSheet(`<div class="shh"><img ${spIcon(sp)} alt="" class="shicon"><div style="min-width:0;flex:1"><h2 id="spTitle">${esc(E.spName(sp))} <button class="ren" id="bRen" aria-label="Rename">✎</button></h2><div class="ds">${esc(sp.desc)} · ${KINDN[sp.kind]}${landTryOf(id)?LT_BADGE:''}</div>${window.EVO_FAV?EVO_FAV.btn(id):''}</div></div>
  <div id="renBox" hidden class="renbox"><input class="inp" id="renIn" maxlength="40" value="${esc(E.spName(sp))}"><button class="btn sm pri" id="renOk">Save</button><button class="btn sm" id="renReset">Original scientific name</button></div>
  <div class="tabs in" id="spTabs">${TB.map(([k,n])=>`<button class="tab${k===spTab?' on':''}" data-st="${k}">${n}</button>`).join('')}</div><div id="spBody"></div>`,
  sh=>{
@@ -1093,7 +1106,7 @@ function showSpecies(id,keepTab){
     ${ak.length?`<h5>Living direct descendants</h5><div class="lin">${ak.slice(0,12).map(s=>`<button class="lk" data-sp="${s.id}">${esc(E.spName(s))} <span class="mut">${s.n}</span></button>`).join('')}</div>`:''}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 2px">${alive?'<button class="btn sm" id="bHi">Highlight on map</button>':''}</div>`;
     B.querySelector('details').addEventListener('toggle',e=>{if(e.target.open){const cv=$('cvSp');const {ctx,W,H}=fit(cv);D.creature(ctx,V,W,H,id*31+7);ctx.fillStyle='rgba(230,238,243,.7)';ctx.font='12px IBM Plex Sans KR, sans-serif';ctx.fillText('Size '+fmtGene(GI.size,V.size),10,H-10);}});
-    if(alive)requestAnimationFrame(()=>{const cv=$('cvDist');if(!cv)return;const {ctx,W,H}=fit(cv);if(texCv)ctx.drawImage(texCv,0,0,W,H);ctx.fillStyle='rgba(2,5,10,.55)';ctx.fillRect(0,0,W,H);ctx.fillStyle=D.hsl(sp.hue,85,65);for(const a of mem){ctx.beginPath();ctx.arc(((a.c%S.W)+0.2+a.jx*0.6)/S.W*W,(Math.floor(a.c/S.W)+0.2+a.jy*0.6)/S.H*H,2.2,0,7);ctx.fill();}});
+    if(alive)requestAnimationFrame(()=>{const cv=$('cvDist');if(!cv)return;const {ctx,W,H}=fit(cv);ctx.drawImage(flatTex(),0,0,W,H);ctx.fillStyle='rgba(2,5,10,.55)';ctx.fillRect(0,0,W,H);ctx.fillStyle=D.hsl(sp.hue,85,65);for(const a of mem){ctx.beginPath();ctx.arc(((a.c%S.W)+0.2+a.jx*0.6)/S.W*W,(Math.floor(a.c/S.W)+0.2+a.jy*0.6)/S.H*H,2.2,0,7);ctx.fill();}});
     requestAnimationFrame(()=>{const cv=$('cvSpH');if(!cv)return;const d=[];for(let i=0;i<sp.h.length;i+=2)d.push([sp.h[i],sp.h[i+1]]);if(!alive&&d.length)d.push([sp.diedY,0]);if(d.length<2){d.unshift([sp.bornY,0]);if(d.length<2)d.push([S.years,sp.n]);}line(cv,[{d,c:D.hsl(sp.hue,80,62)}],{fmt:v=>Math.round(v)});});
     const hb=B.querySelector('#bHi');if(hb)hb.onclick=()=>{hiSp=id;closeSheet();buildSimUI();};
     B.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>showSpecies(+b.dataset.sp));

@@ -42,7 +42,7 @@
  function load(src,cb){const emb=document.getElementById('src-'+src);const s=document.createElement('script');if(emb){s.textContent=emb.textContent;document.body.appendChild(s);cb();}else{s.src=src+'?v=20261224m';s.onload=cb;s.onerror=()=>{home.querySelector('.hmQ').textContent='Load error: '+src;};document.body.appendChild(s);}}
  function start(tour){const en=lang==='en';window.EVO_LANG=lang;window.EVO_TOUR=tour;const b=home.querySelector('.hmBtns');if(b)b.innerHTML=`<span class="hmLoad">${TX[lang].load}</span>`;
   if(en){tr(document.getElementById('app'));document.title='Evolution of Life Simulation';document.documentElement.lang='en';const ax=document.querySelector('.apx');if(ax){ax.textContent='Pause at ';if(ax.nextSibling)ax.nextSibling.nodeValue='key moments';}}
-  const files=['phys.js','civ.js'].concat(['engine','draw','ui'].map(f=>f+(en?'.en':'')+'.js'),['tailor.js','favs.js','feedback.js','info.js']);let i=0;
+  const files=['phys.js','civ.js','gl.js','creature.js'].concat(['engine','draw','ui'].map(f=>f+(en?'.en':'')+'.js'),['tailor.js','favs.js','feedback.js','info.js']);let i=0;
   const next=()=>{if(i>=files.length){cancelAnimationFrame(raf);home.classList.add('out');setTimeout(()=>{home.hidden=true;},350);return;}load(files[i++],next);};
   setTimeout(next,30);}
  render();
