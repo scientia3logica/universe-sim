@@ -451,7 +451,7 @@ const nameSet=s=>{const q=s.species;let M=NAMES.get(q);if(!M||M.k!==q.length){M=
 const dice=id=>{let h=Math.imul(id+1,2654435761)>>>0||1;return ()=>{h^=h<<13;h>>>=0;h^=h>>>17;h^=h<<5;h>>>=0;return h/4294967296;};};
 function newGenus(s,G,id){const M=nameSet(s),r=dice(id);while(M.g.has(G))G=genusName(r);M.g.add(G);return G;}
 function newName(s,G,e,V,id){const M=nameSet(s),r=dice(id);let n=G+' '+agree(G,e);
- if(M.n.has(n)){if(WORD.has(e)){const L=[].concat(...epiKeys(V).map(k=>EPI[k]));for(let i=0;i<L.length&&M.n.has(n);i++)n=G+' '+agree(G,L[(i+id)%L.length]);}while(M.n.has(n))n=G+' '+agree(G,SYL[Math.floor(r()*SYL.length)]+SYL[Math.floor(r()*SYL.length)]+['i','ensis','us','ae','oides','ii'][Math.floor(r()*6)]);}
+ if(M.n.has(n)){if(WORD.has(e)){const L=[].concat(...epiKeys(V).map(k=>EPI[k]));for(let i=0;i<L.length&&M.n.has(n);i++)n=G+' '+agree(G,L[(i+id)%L.length]);}for(let k=0;M.n.has(n);k++)n=G+' '+agree(G,SYL[Math.floor(r()*SYL.length)]+SYL[Math.floor(r()*SYL.length)]+(k<60?'':SYL[Math.floor(r()*SYL.length)])+['i','ensis','us','ae','oides','ii'][Math.floor(r()*6)]);}
  M.n.add(n);M.k++;return n;}
 function newSpecies(s,parent,g,custom){
  const id=s.species.length;const V=decode(g);
