@@ -64,11 +64,14 @@ function prepTex(s){
  for(let y=0;y<HH;y++)for(let x=0;x<HW;x++){const i=y*HW+x;const xl=y*HW+(x-1+HW)%HW,xr=y*HW+(x+1)%HW,yu=Math.max(0,y-1)*HW+x,yd=Math.min(HH-1,y+1)*HW+x;
   const dx=km[xr]-km[xl],dy=km[yd]-km[yu];const k=land[i]?0.55:0.12;sh[i]=clamp(1+(-dx*0.7-dy*0.7)*k,0.55,1.4);
   if(land[i]!==land[xl]||land[i]!==land[xr]||land[i]!==land[yu]||land[i]!==land[yd])edge[i]=1;}
+ // 바다 얼음과 눈의 가장자리가 자로 그은 듯 보이지 않게 하는 잔물결(°C)
+ const nz=new Float32Array(n);{let z=11;const wave=(gw,gh,am)=>{const G=new Float32Array(gw*(gh+1));for(let i=0;i<G.length;i++){z=(Math.imul(z,1103515245)+12345)>>>0;G[i]=am*(z/4294967296-0.5);}
+  for(let y=0;y<HH;y++){const fy=y/HH*gh,y0=Math.floor(fy),ty=fy-y0,uy=ty*ty*(3-2*ty),r0=y0*gw,r1=r0+gw;for(let x=0;x<HW;x++){const fx=x/HW*gw,x0=Math.floor(fx),tx=fx-x0,ux=tx*tx*(3-2*tx),x1=(x0+1)%gw;nz[y*HW+x]+=(G[r0+x0]*(1-ux)+G[r0+x1]*ux)*(1-uy)+(G[r1+x0]*(1-ux)+G[r1+x1]*ux)*uy;}}};wave(14,7,7);wave(37,19,6);wave(90,45,4);wave(190,95,2.5);}
  // 열 단위 쌍선형 보간 표
  const W=s.W,H=s.H;const cx0=new Int16Array(HW),cx1=new Int16Array(HW),wx=new Float32Array(HW),cy0=new Int16Array(HH),cy1=new Int16Array(HH),wy=new Float32Array(HH);
  for(let x=0;x<HW;x++){const f=(x+0.5)/HW*W-0.5;const f0=Math.floor(f);cx0[x]=(f0+W)%W;cx1[x]=(f0+1)%W;wx[x]=f-f0;}
  for(let y=0;y<HH;y++){const f=clamp((y+0.5)/HH*H-0.5,0,H-1.0001);const f0=Math.floor(f);cy0[y]=f0;cy1[y]=Math.min(H-1,f0+1);wy[y]=f-f0;}
- return Object.assign(P,{sh,edge,cx0,cx1,wx,cy0,cy1,wy});
+ return Object.assign(P,{sh,edge,nz,cx0,cx1,wx,cy0,cy1,wy});
 }
 function blur4(arr,W,H){const t=new Float32Array(arr.length);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const o=(y*W+x)*4;for(let dy=-1;dy<=1;dy++){const yy=Math.min(H-1,Math.max(0,y+dy));for(let dx=-1;dx<=1;dx++){const q=(yy*W+(x+dx+W)%W)*4;const w=(dx===0&&dy===0)?4:(dx===0||dy===0)?2:1;t[o]+=arr[q]*w;t[o+1]+=arr[q+1]*w;t[o+2]+=arr[q+2]*w;t[o+3]+=arr[q+3]*w;}}for(let k=0;k<4;k++)t[o+k]/=16;}arr.set(t);}
 // 칸마다 광합성 생물의 양과 색을 더하고 부드럽게 번지게 한다
@@ -104,7 +107,7 @@ D.texture=function(s,layer,cv){
  else if(layer==='chem')for(let c=0;c<N;c++)val[c]=C.chem[c]/1.2;
  if(layer==='terrain')vege(s,vL,vO);
  const evap=s.evap,uvL=s.rad.uv;
- const {land,km,sh,edge,cx0,cx1,wx,cy0,cy1,wy}=P;
+ const {land,km,sh,edge,nz,cx0,cx1,wx,cy0,cy1,wy}=P;
  const bil=(arr,a,b,c2,dd,tx,ty)=>(arr[a]*(1-tx)+arr[b]*tx)*(1-ty)+(arr[c2]*(1-tx)+arr[dd]*tx)*ty;
  for(let y=0;y<HH;y++){const r0=cy0[y]*W,r1=cy1[y]*W,ty=wy[y];
   for(let x=0;x<HW;x++){const i=y*HW+x,o=i*4;const a=r0+cx0[x],b=r0+cx1[x],c2=r1+cx0[x],dd=r1+cx1[x],tx=wx[x];
@@ -114,14 +117,14 @@ D.texture=function(s,layer,cv){
     if(!isL){const q=Math.min(255,(-k/5)*255|0)*3;R=L_OCEAN[q];G=L_OCEAN[q+1];B=L_OCEAN[q+2];
      const vb=vO[a*4]*(1-tx)*(1-ty)+vO[b*4]*tx*(1-ty)+vO[c2*4]*(1-tx)*ty+vO[dd*4]*tx*ty;
      if(vb>0.03){const kk=Math.min(0.42,vb/2.4);const cc=[a,b,c2,dd],ww=[(1-tx)*(1-ty),tx*(1-ty),(1-tx)*ty,tx*ty];let sr=0,sg=0,sb=0,sw=0;for(let j=0;j<4;j++){const m=vO[cc[j]*4];if(m>0){sr+=vO[cc[j]*4+1]*ww[j];sg+=vO[cc[j]*4+2]*ww[j];sb+=vO[cc[j]*4+3]*ww[j];sw+=m*ww[j];}}if(sw>0){R+=(sr/sw-R)*kk;G+=(sg/sw-G)*kk;B+=(sb/sw-B)*kk;}}
-     if(T<273){const ic=clamp((273-T)/5,0,1);R+=(212-R)*ic;G+=(228-G)*ic;B+=(238-B)*ic;}
+     if(T+nz[i]<273){const ic=clamp((273-T-nz[i])/3,0,1);R+=(212-R)*ic;G+=(228-G)*ic;B+=(238-B)*ic;}
      const f=sh[i];R*=f;G*=f;B*=f;}
     else{
      if(evap&&!land[i]){R=150;G=124;B=96;}
      else{const q=clamp((T-220)/160*255,0,255)|0;R=L_LAND[q*3];G=L_LAND[q*3+1];B=L_LAND[q*3+2];}
      const vb=vL[a*4]*(1-tx)*(1-ty)+vL[b*4]*tx*(1-ty)+vL[c2*4]*(1-tx)*ty+vL[dd*4]*tx*ty;
      if(vb>0.02){const kk=Math.min(0.85,vb/0.9);const cc=[a,b,c2,dd],ww=[(1-tx)*(1-ty),tx*(1-ty),(1-tx)*ty,tx*ty];let sr=0,sg=0,sb=0,sw=0;for(let j=0;j<4;j++){const m=vL[cc[j]*4];if(m>0){sr+=vL[cc[j]*4+1]*ww[j];sg+=vL[cc[j]*4+2]*ww[j];sb+=vL[cc[j]*4+3]*ww[j];sw+=m*ww[j];}}if(sw>0){R+=(sr/sw-R)*kk;G+=(sg/sw-G)*kk;B+=(sb/sw-B)*kk;}}
-     if(T<265){const sn=clamp((265-T)/6,0,1);R+=(240-R)*sn;G+=(244-G)*sn;B+=(248-B)*sn;}
+     if(T+nz[i]<265){const sn=clamp((265-T-nz[i])/6,0,1);R+=(240-R)*sn;G+=(244-G)*sn;B+=(248-B)*sn;}
      const f=sh[i];R*=f;G*=f;B*=f;}
    }else{
     let q;
