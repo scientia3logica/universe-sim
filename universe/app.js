@@ -3282,7 +3282,7 @@ function infoBody(orig){
       !pi.status&&[_t[1262],p.tidal?_t[1263]:(p.rot<0?_t[1264]:'')+fmtPeriod(Math.abs(p.rot)/24/365.25)],[_t[1265],(p.m<10?p.m.toFixed(2):p.m.toFixed(0))+' M⊕ · '+p.r.toFixed(2)+' R⊕'],
       !pi.status&&[_t[1266],_t[1267]+Math.round(pi.T)+' K ('+(Tc>=0?'':'−')+Math.abs(Math.round(Tc))+' °C)'],!pi.status&&[_t[1268],p.moons+_t[1161]],!pi.status&&[_t[1269],esc(pi.hab)],pi.status&&[_t[1270],'<span class="bad">'+esc(pi.status)+'</span>'],
       civs.length&&[_t[991],civs.map(c=>ref(c,c.name)).join(', ')+_t[1271]]].filter(Boolean);
-    acts.push(_t[1272]);acts.push('<button class="act'+(V.follow===orig?' on':'')+'" data-act="follow">'+(V.follow===orig?_t[1256]:_t[1257])+'</button>');if(!o.star.dead)acts.push(_t[1273]);acts.push(favBtn(orig));
+    acts.push(_t[1272]);acts.push('<button class="act'+(V.follow===orig?' on':'')+'" data-act="follow">'+(V.follow===orig?_t[1256]:_t[1257])+'</button>');if(!o.star.dead)acts.push(_t[1273]);if(!o.star.dead&&!pi.status)acts.push(walkBtn());acts.push(favBtn(orig));
     acts.push(ivBtn(orig));return{head,type,fields:rows(fields),acts:acts.join(''),extra:p.note?'<p class="note">'+esc(p.note)+'</p>':''};}
   if(o.kind==='civ'){const r=civBody(o,t),dl=civErased(o,t);if(!dl)acts.push(_t[1274]);if(!dl)acts.push(_t[1275]);acts.push('<button class="act'+(V.follow===orig?' on':'')+'" data-act="follow">'+(V.follow===orig?_t[1256]:_t[1257])+'</button>');acts.push(favBtn(orig));acts.push(ivBtn(orig));acts.push(shBtn(orig));return{head:r.head,type:r.type,fields:rows(r.fields),acts:acts.join(''),extra:r.extra};}
   if(o.kind==='wh'||o.kind==='wm'||o.kind==='cs')return exoInfo(orig,t);
@@ -3329,7 +3329,7 @@ function infoBody(orig){
   let extra='';
   if(o.kind==='star'||o.kind==='wd'||o.kind==='ns'||o.kind==='bh'){extra=planetHTML(o,orig,t);}
   if(o.kind!=='gal')acts.push(_t[1358]);
-  if((o.kind==='star'||o.kind==='wd'||o.kind==='ns'||o.kind==='bh'||o.kind==='bd')&&!orig.dead)acts.push(_t[1273]);
+  if((o.kind==='star'||o.kind==='wd'||o.kind==='ns'||o.kind==='bh'||o.kind==='bd')&&!orig.dead){acts.push(_t[1273]);acts.push(walkBtn());}else if(o.kind==='smbh'&&!o.g.dead)acts.push(walkBtn());
   acts.push('<button class="act'+(V.follow===orig?' on':'')+'" data-act="follow">'+(V.follow===orig?_t[1256]:_t[1257])+'</button>');
   acts.push(favBtn(orig));acts.push(ivBtn(orig));acts.push(shBtn(orig));
   return{head,type,fields:rows(fields),acts:acts.join(''),extra};
@@ -3723,10 +3723,33 @@ info.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
   if(b.dataset.act==='shadow'){if(V.sel)shPress(V.sel);return;}
   if(b.dataset.act==='cstat'){if(V.sel&&V.sel.kind==='civ'&&!civErased(V.sel,VT()))openCStat(V.sel);return;}
   if(b.dataset.act==='image'){const st=sysStarOf(V.sel);if(st)ANIM.openStar(st,V.sel.kind==='planet'?V.sel.pl:null);}
+  if(b.dataset.act==='walk'){walkGo(V.sel);return;}
   if(b.dataset.act==='live'){goLive();renderInfo(true);}
   if(b.dataset.act==='follow'){V.follow=V.follow===V.sel?null:V.sel;renderInfo(false);}
   if(b.dataset.act==='fav'){const o=V.sel;if(V.favs.has(o)){V.favs.delete(o);toast(_t[2001]);}else{V.favs.add(o);toast(_t[2002]);}renderInfo(false);}
   if(b.id==='iClose')hideInfo();});
+
+/* ---------- 1인칭 탐험 ----------
+   화면은 walk.js가 따로 그림 (처음 누를 때만 받음). 여기서는 그 순간의 천체를 물리량으로 넘겨줌 */
+const grpOn=()=>!!(window.__GVIEW||window.__GREC&&window.__GREC.on&&window.__GREC.on());
+const walkOn=()=>typeof WALK!=='undefined'&&WALK.on,walkBtn=()=>'<button class="act img" data-act="walk">'+XL('1인칭으로 가 보기','Visit in first person')+'</button>';
+let walkBusy=false;
+const walkLoad=()=>typeof WALK!=='undefined'?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='walk.js?v='+(window.UNI_VER||'');s.onload=()=>ok();s.onerror=()=>{s.remove();no();};document.head.appendChild(s);});
+const walkSky=(g,id)=>{const m=g&&g.morph;return{kind:m==='E'||m==='dE'?'E':m==='disk'||m==='S0'?'disk':'irr',seed:1+(id|0)%6};};
+const WALK_KEY=n=>({[_t[387]]:'mercury',[_t[390]]:'venus',[_t[392]]:'earth',[_t[394]]:'mars',[_t[396]]:'jupiter',[_t[399]]:'saturn',[_t[401]]:'uranus',[_t[404]]:'neptune'})[n]||'';
+/* 천체 하나 → 질량, 반지름, 온도, 별빛, 대기를 정하는 값 */
+function walkRaw(o,t){if(o.kind==='smbh'){const g=o.g;return g.Mbh>0?{what:'star',kind:'bh',name:g.bhName||g.name+_t[165],sub:XL('거대 블랙홀','Supermassive black hole'),M:g.Mbh,R:0,T:0,L:0,G:LAW.G,seed:1+(g.id|0)%97,disk:g.qsoUntil>t?1:0,sky:walkSky(g,g.id)}:null;}
+  if(o.kind!=='planet'){const P=starProps(o,t),k=P.k==='bd'?'bd':o.kind;if(o.dead||P.k==='gone'||P.k==='none'||!(P.M>0))return null;return{what:'star',kind:k,name:o.name,sub:starTypeStr(o,t).replace(/<[^>]*>/g,''),T:P.T,R:P.R,L:P.L,M:P.M,G:LAW.G,age:P.age,seed:1+(o.id|0)%997,spot:stLook(o,P).o.spot||0,disk:0,sky:walkSky(o.g,o.id)};}
+  const s=o.star,p=o.pl,pi=planetInfo(s,p,t);if(s.dead||pi.status)return null;const P=starProps(s,t),civ=(S.civs||[]).find(c=>c.planet===p&&civState(c,t).alive),lk=plLook(s,p,pi,t,civ),c=s.comp&&!s.comp.dead&&s.binA>0?s.comp:null,C=c&&starProps(c,t);
+  return{what:'planet',name:o.name,sub:p.type+' · '+s.name,key:p.real?WALK_KEY(p.name):'',look:lk.o,atm:!!lk.atm,m:p.m,r:p.r,T:pi.T,Teq:pi.Teq,alb:p.alb,a:pi.a,per:pi.per,rot:p.rot,tidal:!!p.tidal,life:p.life||(civ?3:0),age:t-s.tb,G:LAW.G,seed:1+plHash(p)%997,ring:lk.ring||0,sky:walkSky(s.g,s.id),
+    star:{name:s.name,T:P.T||3000,R:P.R,L:Math.max(P.L,0),M:P.M,dark:!(P.L>0)},comp:C&&C.L>0?{name:c.name,T:C.T,R:C.R,L:C.L,sep:s.binA}:null};}
+/* 같은 별 둘레의 다른 천체로 곧바로 옮겨 갈 수 있는 목록 */
+function walkList(o,t){if(o.kind==='smbh')return[];const s=o.kind==='planet'?o.star:o,L=[],put=x=>{let r=null;try{r=walkRaw(x,t);}catch(e){}if(r)L.push({name:r.name,sub:r.what==='star'?XL('별','star'):x.pl.type,raw:()=>walkRaw(x,t)});};put(s);for(const p of genPlanets(s)||[]){put(planetObj(s,p));
+    if(p.real&&p.name===_t[392]&&!planetInfo(s,p,t).status){const e=walkRaw(planetObj(s,p),t);if(e&&t-s.tb>0.1)L.push({name:XL('달','The Moon'),sub:XL('지구의 위성','moon of Earth'),raw:()=>Object.assign(walkRaw(planetObj(s,p),t),{name:XL('달','The Moon'),sub:XL('지구의 위성','Moon of Earth'),key:'moon',look:{k:'rock',seed:5,moon:1,c0:[150,146,140],c1:[96,92,88]},atm:false,m:0.0123,r:0.2727,T:250*Math.pow(e.star.L,0.25),Teq:270*Math.pow(e.star.L,0.25),alb:0.12,rot:655.72,life:0,ring:0,parent:e.look.k==='earth'||e.look.k==='terra'?'earth':'rock'})});}}
+  if(s.comp&&!s.comp.dead)put(s.comp);return L;}
+async function walkGo(o){if(walkBusy||!o||walkOn())return;const t=VT(),v=o.kind==='planet'||o.kind==='smbh'?o:viewObj(o).o;let raw=null;try{raw=walkRaw(v,t);}catch(e){console.error(e);}if(!raw){toast(XL('지금은 갈 수 없는 곳이에요','This place cannot be visited right now'));return;}
+  walkBusy=true;if(typeof WALK==='undefined')toast(XL('1인칭 화면을 불러오는 중…','Loading the first-person view…'));try{await walkLoad();}catch(e){toast(XL('내려받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요','Download failed. Check your connection and try again'));return;}finally{walkBusy=false;}
+  const L=walkList(v,t),go=r=>WALK.open(r,{lang:EN?'en':'ko',list:L,go});go(raw);}
 
 /* ---------- 카메라 ---------- */
 function selPos(o){
@@ -5083,7 +5106,7 @@ const ABOUT=(_t[2690]+(BOX)+_t[2691]);
 /* ---------- 루프 ---------- */
 let last=performance.now(),panelT=0,lastVT=0;
 function loop(now){
-  if(typeof ANIM!=='undefined'&&ANIM.running&&!ANIM.live){requestAnimationFrame(loop);return;}
+  if(typeof ANIM!=='undefined'&&ANIM.running&&!ANIM.live||walkOn()&&!grpOn()){if(walkOn())last=now;requestAnimationFrame(loop);return;} /* 1인칭 화면을 보는 동안 혼자 하는 우주는 멈춤 (단체 실행은 그리기만 쉼) */
   try{frame(now);SND.setMood(moodFor(VT()));SND.tick();}catch(err){console.error('frame error',err);errCount++;if(errCount<4)toast(_t[2692]);}
   requestAnimationFrame(loop);
 }
@@ -5150,7 +5173,7 @@ function frame(now){
   if(V.replay&&tlDrag)lastVT=VT();
   if(fresh.length&&V.panel==='log'&&!holdUI&&now-panelT>500){panelT=now;renderLog();}
   stepOff();stepAnim(now);stepFollow();clampZoom();
-  if(typeof ANIM!=='undefined'&&ANIM.live)return;
+  if(typeof ANIM!=='undefined'&&ANIM.live||walkOn())return;
   /* 시작 전 설정 화면(법칙·모드·초월적 능력)이 열려 있으면 뒤의 우주를 그리지 않음 (일부 기기에서 뒤 화면이 비쳐 깜빡이던 문제) */
   if(!V.started&&(!lawsEl.hidden||!modesEl.hidden||!$('xtScr').hidden))return;
     render(FR,now);drawFx(now);drawTimeline();hud(now);drawFavBar();
@@ -6354,7 +6377,7 @@ const ANIM=(()=>{
     const h='<h2>'+esc(s.name)+'</h2><div class="svT">'+esc(s.kind==='gone'?_t[79]:starTypeStr(s,t))+'</div>'+R.map(r=>'<div class="svR"><span>'+r[0]+'</span><b>'+esc(r[1])+'</b></div>').join('');
     const el2=$('svHud');if(el2.dataset.h!==h){el2.innerHTML=h;el2.dataset.h=h;}
     const pb=$('svPause'),pt=V.playing?_t[2808]:_t[2809];if(pb.textContent!==pt)pb.textContent=pt;}
-  function svFrame(ts){if(!running||!sv)return;raf=requestAnimationFrame(svFrame);const dt=Math.min(0.05,(ts-last)/1000||0);avgDt=avgDt*0.95+Math.min(0.2,(ts-last)/1000||0)*0.05;if(elapsed>3){quality=avgDt>0.055?0:avgDt<0.03?1:quality;adaptRes();}last=ts;elapsed+=dt*SLO.vis;orbN.clear();prN=9e3;try{svDraw(dt);if(sv&&sv.kind==='star'){prN=2e3;nebPic(sv.s.m0>8?'snr':'pn',1+(sv.s.id|0)%4);}}catch(e){console.error(e);}gxTick();}
+  function svFrame(ts){if(!running||!sv)return;raf=requestAnimationFrame(svFrame);if(walkOn()){last=ts;return;}const dt=Math.min(0.05,(ts-last)/1000||0);avgDt=avgDt*0.95+Math.min(0.2,(ts-last)/1000||0)*0.05;if(elapsed>3){quality=avgDt>0.055?0:avgDt<0.03?1:quality;adaptRes();}last=ts;elapsed+=dt*SLO.vis;orbN.clear();prN=9e3;try{svDraw(dt);if(sv&&sv.kind==='star'){prN=2e3;nebPic(sv.s.m0>8?'snr':'pn',1+(sv.s.id|0)%4);}}catch(e){console.error(e);}gxTick();}
   function openStar(s,focusP){if(running)return;initRes();WEB_RE=null;ERAC=null;dprCap=3;sphCap=1024;slowN=fastN=0;elapsed=0;avgDt=0.016;quality=1;
     sloReset();sv={s,kind:s.kind,yaw:0.6,pitch:0.42,zoom:1,zt:1,ox:0,oy:0,fx:0,fy:0,focus:null,dys:0,dyHue:150,hn:-1,hudT:-1,boom:null,pn:null,snr:null,bodies:[],drag:false};
     if((S.civs||[]).some(c=>c.star===s&&['stellar','galactic'].includes(civState(c,S.t).ph)&&civState(c,S.t).alive))sv.dys=1;
@@ -6424,6 +6447,7 @@ const ANIM=(()=>{
   function jump(d){if(d>0){if(si<shots.length-1){elapsed+=shots[si].dur-shotT;si++;shotT=0;}}else{elapsed-=shotT;if(shotT<1&&si>0){si--;elapsed-=shots[si].dur;}shotT=0;elapsed=Math.max(0,elapsed);for(const k in fired)if(k.startsWith(String(si)))delete fired[k];}}
   addEventListener('resize',()=>{if(running)resize();});
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.id==='svWalk'){const f=sv&&sv.focus;walkGo(!sv?null:!f?sv.s:f.kind?f:planetObj(sv.s,f));return;}
     if(b.id==='svClose'){close();return;}if(b.id==='svPause'){V.playing=!V.playing;syncPlay();return;}
     if(b.id==='svSloBtn'){SLO.on=!SLO.on;try{localStorage.setItem('uni-slowmo',SLO.on?'1':'0');}catch(err){}sloBtn();if(!SLO.on){SLO.hold=0;}return;}
     if(b.id==='aClose')close();else if(b.id==='aPause'){if(paused&&si===shots.length-1&&shotT>=shots[si].dur){si=0;shotT=0;elapsed=0;fired={};}paused=!paused;syncBtns();}

@@ -1038,6 +1038,7 @@
     var ms = JSON.stringify(g.MODE); if (ms !== REC.mode) { REC.mode = ms; recX(6, JSON.parse(ms)); }
   }
   window.__GREC = {
+    on: function () { return REC.on; }, /* 단체 실행을 이끄는 중인지 */
     s: function (chunk, rd, step) {
       if (!REC.on) { step(chunk, rd); return; }
       recW(); REC.n.push(0, chunk, rd); REC.inStep++;

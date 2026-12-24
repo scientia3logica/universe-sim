@@ -371,5 +371,5 @@ const GX=(()=>{
   /* 작업자 스레드로 들어온 일 한 가지 */
   function run(m){if(m.k==='neb3')return neb3(m.kind,m.w,m.h,m.seed,m.G);if(m.k==='samp')return{p:samp(m.o,m.n)};if(m.k==='lens')return lensPic(m.w,m.h,m.seed);if(m.k==='turb')return turb(m.N,m.seed);if(m.k==='ion')return ionMap(m.X,m.Y,m.N,m.box,m.x0,m.y0,m.sm);if(m.k==='patch')return patch(m.N,m.seed,m.box,m.rs);if(m.k==='surf')return surf(m.o,m.w,m.h);if(m.k==='bh')return bhMap(m.n,m.inc,24,22,m.T);if(m.k==='sky')return{im:sky(m.w,m.h,m.seed,m.kind),w:m.w,h:m.h};if(m.k==='gal'){const t=performance.now(),r=make(m.o,m.N,m.cu,m.cv,m.hw,m.ex,m.iq,m.rot);r.ms=performance.now()-t;return r;}if(m.k==='web')return{im:web(m.X,m.Y,m.N,m.win,m.x0,m.y0,m.box)};
     if(m.k==='set')return{L:m.L.map(q=>q.neb?{im:neb(q.neb,q.N,q.seed),N:q.N}:make(q.o,q.N))};}
-  return{RM,clamp,rng,noise,ns,model,at,job,rows,finish,make,web,neb,run,surf,surfNew,surfRows,orb,PAD,sky,fb,bhPaint};
+  return{RM,clamp,rng,noise,ns,model,at,job,rows,finish,make,web,neb,run,surf,surfNew,surfRows,orb,PAD,sky,fb,bhPaint,geo:{gn,rdg,craters,landAt,spots,MTN,DES,MARS,MARE}}; /* geo: 1인칭 화면(walk.js)이 같은 지형을 쓰기 위한 것 */
 })();
