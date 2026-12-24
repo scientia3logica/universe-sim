@@ -437,19 +437,29 @@ function addAgent(s,g,sp,c,B,ph,sel){const a=newAgent(g,sp.id,c,B,ph||pheno(g,s)
 const SYL=['ar','bel','cor','den','eth','fu','gal','hy','ix','jor','kal','lum','mor','nax','or','pyr','quin','rho','syl','ther','ul','vor','xen','yr','zo','cha','phy','gno','thra','sel','dro','mer','tal','cyn','os','pel','bry','gla','ven','rax','mi','ta','ne','ko','sa','lu','ri','be','do','ga'];
 const EPI={thermo:['thermophilus','caldarius','ignitus','fervens'],cryo:['cryophilus','glacialis','frigidus','nivalis'],photo:['phototrophus','lucidus','solaris','heliophilus'],chemo:['chemolithus','abyssalis','sulfuricus','profundus'],pred:['rapax','ferox','venator','vorax'],big:['gigas','maximus','titanicus','colossus'],land:['terrestris','arenicola','montanus','campestris'],acid:['acidophilus','acerbus'],halo:['halophilus','salinus'],smart:['sapiens','sagax','prudens'],tox:['venenatus','toxicus'],soc:['socialis','gregarius']};
 function genusName(r){let n='';const k=2+(r()<0.5?1:0);for(let i=0;i<k;i++)n+=SYL[Math.floor(r()*SYL.length)];n=n.replace(/(.)\1\1/g,'$1$1');const end=['us','a','ia','on','ella','ites','ax','or','um','is'][Math.floor(r()*10)];return n[0].toUpperCase()+n.slice(1)+end;}
-function epithet(r,V){const p=[];
+function epiKeys(V){const p=[];
  if(V.neural>0.8&&V.multicell>0.6)p.push('smart');if(V.topt>335)p.push('thermo');if(V.topt<260)p.push('cryo');if(V.size>2)p.push('big');
  if(V.hetero>0.5&&V.aggress>0.55)p.push('pred');if(V.habitat>0.6)p.push('land');if(V.phopt<4)p.push('acid');if(V.saltopt>120)p.push('halo');if(V.toxin>0.6)p.push('tox');if(V.social>0.7)p.push('soc');
- if(V.photo>0.6)p.push('photo');if(V.chemo>0.6)p.push('chemo');
+ if(V.photo>0.6)p.push('photo');if(V.chemo>0.6)p.push('chemo');return p;}
+function epithet(r,V){const p=epiKeys(V);
  if(p.length&&r()<0.35){const a=EPI[p[Math.floor(r()*p.length)]];return a[Math.floor(r()*a.length)];}
  let n='';for(let i=0;i<2;i++)n+=SYL[Math.floor(r()*SYL.length)];return n+['i','ensis','us','a','ae','oides','ii'][Math.floor(r()*7)];}
+/* 학명은 한 속 안에서 두 번 쓸 수 없고, 꾸미는 말은 속 이름의 성을 따릅니다(-us, -a, -um). 국제 동물 명명규약과 국제 조류·균류·식물 명명규약의 규칙입니다. 난수를 쓰지 않아 이름이 진화의 결과를 바꾸지 않습니다 */
+const NAMES=new WeakMap(),NOUN={gigas:1,colossus:1,venator:1,arenicola:1},WORD=new Set([].concat(...Object.values(EPI)));
+const agree=(G,e)=>{if(NOUN[e])return e;const n=/(um|on)$/.test(G),u=n?'um':/(a|is)$/.test(G)?'a':'us';return /us$/.test(e)?e.slice(0,-2)+u:/a$/.test(e)?e.slice(0,-1)+u:n&&/is$/.test(e)?e.slice(0,-2)+'e':e;};
+const nameSet=s=>{const q=s.species;let M=NAMES.get(q);if(!M||M.k!==q.length){M={k:q.length,n:new Set(),g:new Set()};for(const x of q)if(x){M.n.add(x.name);M.g.add(x.genus);}NAMES.set(q,M);}return M;};
+const dice=id=>{let h=Math.imul(id+1,2654435761)>>>0||1;return ()=>{h^=h<<13;h>>>=0;h^=h>>>17;h^=h<<5;h>>>=0;return h/4294967296;};};
+function newGenus(s,G,id){const M=nameSet(s),r=dice(id);while(M.g.has(G))G=genusName(r);M.g.add(G);return G;}
+function newName(s,G,e,V,id){const M=nameSet(s),r=dice(id);let n=G+' '+agree(G,e);
+ if(M.n.has(n)){if(WORD.has(e)){const L=[].concat(...epiKeys(V).map(k=>EPI[k]));for(let i=0;i<L.length&&M.n.has(n);i++)n=G+' '+agree(G,L[(i+id)%L.length]);}while(M.n.has(n))n=G+' '+agree(G,SYL[Math.floor(r()*SYL.length)]+SYL[Math.floor(r()*SYL.length)]+['i','ensis','us','ae','oides','ii'][Math.floor(r()*6)]);}
+ M.n.add(n);M.k++;return n;}
 function newSpecies(s,parent,g,custom){
  const id=s.species.length;const V=decode(g);
  let genus,gid;
- if(!parent){genus=genusName(s.rng);gid=id;}
- else{const gs=s.species[parent.gid];const d=gdist(g,gs.ref);if(d>s.cfg.spec*2.6){genus=genusName(s.rng);gid=id;}else{genus=gs.genus;gid=parent.gid;}}
+ if(!parent){genus=newGenus(s,genusName(s.rng),id);gid=id;}
+ else{const gs=s.species[parent.gid];const d=gdist(g,gs.ref);if(d>s.cfg.spec*2.6){genus=newGenus(s,genusName(s.rng),id);gid=id;}else{genus=gs.genus;gid=parent.gid;}}
  const sp={id,parent:parent?parent.id:-1,gid,genus,ref:new Float32Array(g),born:s.t,bornY:s.years,died:-1,diedY:0,n:0,peak:0,hue:parent?((parent.hue+(s.rng()-0.5)*56)+360)%360:150,kids:0,h:[],eats:{},eatenBy:{},custom:custom||null};
- sp.name=genus+' '+epithet(s.rng,V);if(parent&&parent.di)V.di=sp.di=parent.di;sp.desc=E.describe(V);sp.kind=E.kindOf(V);
+ sp.name=newName(s,genus,epithet(s.rng,V),V,id);if(parent&&parent.di)V.di=sp.di=parent.di;sp.desc=E.describe(V);sp.kind=E.kindOf(V);
  if(parent)parent.kids++;
  s.species.push(sp);s.alive.push(id);
  return sp;
@@ -469,6 +479,16 @@ E.kindOf=function(V){if(!isMC(V))return 'micro';if(V.photo>=0.5)return 'plant';i
 const brainOf=V=>Math.min(V.neural,clamp(0.25+0.235*(Math.log10(V.size)+3),0,1)); // 몸이 작으면 유전자가 있어도 뉴런이 들어갈 자리가 없습니다
 const szTxt=z=>z<1e-3?`${(z*1e6).toFixed(z<1e-5?1:0)} µm`:z<1e-2?`${(z*1e3).toFixed(1)} mm`:z<1?`${(z*100).toFixed(1)} cm`:`${z.toFixed(1)} m`;
 /* 먹이: 실제로 먹은 것(V.di)을 알면 그것으로, 모르면(아직 태어나지 않은 생물) 유전자로 가립니다. h 사냥 / p 초식 / d 찌꺼기 / o 잡식 */const eatOf=V=>{const D=V.di;return D?D[2]>=0.6?'h':D[1]>=0.6?'p':D[0]>=0.6?'d':'o':V.aggress>0.55?'h':'';},preyOf=V=>V.di?V.di[0]<0.5:V.aggress>0.5;
+/* 동물의 몸 얼개: 지구에서 닮은 무리의 이름과 그림(creature.js)이 이 갈래를 함께 씁니다 */const animalOf=E.animalOf=V=>{const land=V.habitat>HIN,sym=V.symmetry_i,sk=V.skeleton_i,z=V.size,hunt=V.di?V.di[2]>=0.5:V.aggress>0.5,omni=!hunt&&eatOf(V)==='o',warm=V.thermo_i===2,mid=V.thermo_i===1,brain=brainOf(V)>0.82,arm=V.armor>0.55;
+ if(V.motility<0.2)return sym===1?'anemone':sym===2?(sk===2?'clam':'tunic'):'sponge';
+ if(sym===0&&sk!==3)return sk===2?(land?'snail':'whelk'):land?'slug':z>0.003?'seaslug':'placozoan';
+ if(sym===1)return land||sk>=2||V.armor>0.6?'star':V.motility>0.3?'jelly':'hydra';
+ if(sk===3){if(!land)return z<0.005?'larvacean':warm?(brain?'dolphin':hunt?(z>6?'orca':'seal'):z>5?'whale':'dugong'):sym===0?'flatfish':arm?'placoderm':hunt?(z>1.2?'shark':'bass'):z>3?'whaleshark':'carp';
+  if(brain)return 'primate';if(warm)return hunt?(z<0.4?'weasel':z>3.5?'rex':'wolf'):z<0.4?'mouse':omni?(z>3.5?'plateo':'bear'):z>8?'sauropod':z>3.5?'elephant':'deer';
+  if(!(V.repro&32))return z>1.8?'eryops':'frog';if(hunt)return z>(mid?0.5:6)?'rex':'lizard';return z>(mid?0.5:2.8)?(arm?'stego':omni?'plateo':'sauropod'):arm?'turtle':'iguana';}
+ if(sk===2)return land?(hunt?(V.social>0.6?'ant':'spider'):V.social>0.6?'bee':V.motility<0.42?'millipede':'beetle'):z<0.004?'copepod':hunt?'crab':'shrimp';
+ return z<1e-3?'nematode':land?(V.motility<0.45&&sk!==1?'slug':'earthworm'):brain?'octopus':z>0.03&&V.motility>0.5?'squid':sk===1?'ragworm':'flatworm';};
+const KIN={anemone:'말미잘·산호',hydra:'말미잘·히드라',clam:'조개·굴',tunic:'멍게',sponge:'해면',snail:'달팽이',whelk:'고둥',slug:'민달팽이',seaslug:'갯민숭이·군소',placozoan:'털납작벌레(판형동물)',star:'불가사리·성게',jelly:'해파리',larvacean:'유형류(물에 떠 사는 작은 척삭동물)',dolphin:'돌고래',orca:'범고래·향고래',seal:'물범·돌고래',whale:'수염고래',dugong:'듀공·매너티',flatfish:'넙치·가자미',placoderm:'둔클레오스테우스 같은 옛날의 갑옷 물고기',shark:'상어',bass:'농어·장어',whaleshark:'고래상어·돌묵상어',carp:'잉어·멸치',primate:'영장류',weasel:'족제비·땃쥐',wolf:'늑대·고양잇과',rex:'육식 공룡',mouse:'쥐·토끼',bear:'멧돼지·곰',deer:'사슴·소',elephant:'코끼리·코뿔소',sauropod:'목이 긴 공룡',plateo:'플라테오사우루스 같은 잡식 공룡',stego:'스테고사우루스 같은 갑옷 공룡',eryops:'에리옵스 같은 옛날의 큰 양서류',frog:'도롱뇽·개구리',lizard:'도마뱀·악어',turtle:'거북',iguana:'이구아나·도마뱀',ant:'개미·말벌',spider:'거미·전갈',bee:'벌·흰개미',millipede:'노래기',beetle:'딱정벌레',copepod:'요각류·물벼룩',crab:'게·바닷가재',shrimp:'새우·삼엽충',nematode:'선충·담륜충',earthworm:'지렁이',octopus:'문어·오징어',squid:'오징어·먹장어',ragworm:'갯지렁이',flatworm:'납작벌레'};
 E.describe=function(V){
  const wP=V.photo,wC=V.chemo,wH=V.hetero,k=E.kindOf(V),land=V.habitat>HIN,sit=V.motility<0.2,lump=V.cell_i===1&&V.size>1e-3,eo=eatOf(V),big=V.size>1?'대형 ':'';
  const where=land?'육상':V.depth>0.65?'심해':'얕은 물';
@@ -517,18 +537,7 @@ E.longDesc=function(V){
  else if(pl)kin=land?(V.size>1.2?((V.repro&32)?'소나무·참나무 같은 씨앗 나무':'석송 나무·나무고사리'):V.size>0.05?((V.repro&32)?'풀과 떨기나무':'고사리·석송'):(V.repro&32)?'별꽃·잔디 같은 작은 풀':'이끼'):(V.size>0.25?'다시마':'파래·김');
  else if(k==='colony')kin='열수구 관벌레와 공생 세균';
  else if(k==='fungus')kin='버섯·곰팡이';
- else{
-  const sym=V.symmetry_i,sk=V.skeleton_i,hunt=V.di?V.di[2]>=0.5:V.aggress>0.5,warm=V.thermo_i===2;
-  if(sit)kin=sym===1?'말미잘·산호':sym===2?'멍게·조개':'해면';
-  else if(sym===0&&sk!==3)kin=sk===2?(land?'달팽이':'고둥'):land?'민달팽이':V.size>0.003?'갯민숭이·군소':'털납작벌레(판형동물)';
-  else if(sym===0&&!land&&V.size>=0.005&&!warm)kin='넙치·가자미';
-  else if(sym===1)kin=land||sk>=2||V.armor>0.6?'불가사리·성게':V.motility>0.3?'해파리':'말미잘·히드라';
-  else if(brainOf(V)>0.82)kin=land?'영장류·까마귀':sk===3?'돌고래':'문어';
-  else if(sk===3&&!land&&V.size<0.005)kin='유형류(물에 떠 사는 작은 척삭동물)';
-  else if(sk===3)kin=land?(warm?(hunt?'늑대·고양잇과':V.size<0.2?'쥐·토끼':eo==='o'?'멧돼지·곰':'사슴·소'):!(V.repro&32)?(V.size>1.8?'에리옵스 같은 옛날의 큰 양서류':'도롱뇽·개구리'):hunt?(V.size>(V.thermo_i===1?0.5:6)?'육식 공룡':'도마뱀·악어'):V.size>(V.thermo_i===1?0.5:2.8)?'목이 긴 공룡':'거북·이구아나'):warm?(hunt?'물범·돌고래':'듀공·수염고래'):hunt?'상어·농어':'잉어·멸치';
-  else if(sk===2)kin=land?(hunt?'거미·사마귀·전갈':'딱정벌레·노래기'):(hunt?'게·바닷가재':'새우·삼엽충');
-  else kin=V.size<1e-3?'선충·담륜충':land?'지렁이·민달팽이':V.size>0.03&&V.motility>0.5?'오징어·먹장어':sk===1?'갯지렁이':'납작벌레';
- }
+ else kin=KIN[animalOf(V)];
  return {text:`${where}에 사는 크기 약 ${szTxt(V.size)}의 ${body} 생물. ${eat}.${traits.length?' 특징: '+traits.join(', ')+'.':''} 번식: ${rp.join(', ')}.`,analog:kin,odd:E.odd(V)};
 };
 /*DESC_END*/

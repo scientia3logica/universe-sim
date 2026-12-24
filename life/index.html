@@ -386,7 +386,7 @@ button.kpi:hover{border-color:rgba(255,255,255,.25)}
 .mapfx .fxc.bad{background-color:rgba(40,10,8,.8)!important}.mapfx .fxc.good{background-color:rgba(4,30,22,.8)!important}.mapfx .fxc.tip{background-color:rgba(40,24,6,.85)!important}
 .hud .sub,.hud .era{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .hud>div:first-child{min-width:0}
-.nar:not(.closed) .narb{box-sizing:content-box;height:calc(1.55em*3);overflow-y:auto;overscroll-behavior:contain}
+.nar:not(.closed) .narb{box-sizing:content-box;height:calc(1.55em*3);overflow-y:auto;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(#000 calc(100% - 9px),transparent calc(100% - 1px));mask-image:linear-gradient(#000 calc(100% - 9px),transparent calc(100% - 1px))}
 .narb p{margin:0}
 @media(max-width:999px){.mapw{margin-left:calc(-1*max(12px,env(safe-area-inset-left)));margin-right:calc(-1*max(12px,env(safe-area-inset-right)));width:auto;border-radius:0;border-left:0;border-right:0}
  .nar:not(.closed) .narb{height:calc(1.55em*4)}}

@@ -22,11 +22,12 @@ D.hslRGB=hslRGB;
 // 색소가 흡수하는 빛의 파장(nm)에 따른 눈에 보이는 색. 지구 색소의 실제 빛깔을 따른다: 카로티노이드(470) 주황, 푸코잔틴(510) 갈색, 피코에리트린(560) 빨강, 피코시아닌(620) 청록, 엽록소(680) 잎의 초록, 세균엽록소(800 이상) 자주~검정
 const PIG=[[380,190,178,74],[430,204,166,54],[470,196,138,46],[510,146,104,48],[540,158,64,50],[565,154,46,72],[595,96,66,128],[620,36,108,124],[645,46,120,88],[668,62,118,54],[685,76,122,44],[715,66,104,40],[745,74,66,50],[790,88,46,74],[870,66,34,60],[950,44,25,42],[1100,28,19,32]];
 D.plantRGB=function(l){let i=1;while(i<PIG.length-1&&l>PIG[i][0])i++;const a=PIG[i-1],b=PIG[i],t=clamp((l-a[0])/(b[0]-a[0]),0,1);return [lerp(a[1],b[1],t),lerp(a[2],b[2],t),lerp(a[3],b[3],t)];};
-D.bodyRGB=function(V){
- if(V.photo>0.45)return D.plantRGB(V.pigment);
+const FUR=[[62,46,38],[104,68,44],[156,92,52],[190,150,98],[150,134,112],[112,108,106],[58,54,54]];// Hair is dead tissue, so only melanins colour it (black, brown, yellow, red). Scales and feathers can also be blue or green through pigment cells and interference, but purple is rare in vertebrates
+D.bodyRGB=function(V){if(V.photo>0.45)return D.plantRGB(V.pigment);
+ if(V.thermo_i===2&&V.skeleton_i===3&&!/rex|plateo|sauropod/.test(E.animalOf(V))){const t=clamp(V.hue/360,0,.9999)*6,i=Math.floor(t),c=FUR[i].map((v,k)=>lerp(v,FUR[i+1][k],t-i));return V.toxin>0.45?[44,40,42]:V.camo>0.5?c.map((v,k)=>lerp(v,[112,102,88][k],.4)):c;}
  let s=0.45,l=0.5;if(V.toxin>0.45){s=0.85;l=0.55;}if(V.camo>0.5){s=0.18;l=0.38;}
  if(V.chemo>0.5&&V.multicell<0.4){s=0.55;l=0.6;}
- return hslRGB(V.hue,s,l);};
+ if(V.skeleton_i===3&&V.multicell>0.42&&V.hue>235&&V.hue<335)s*=0.4;return hslRGB(V.hue,s,l);};
 const shade=(c,k)=>k>0?c.map(v=>v+(255-v)*k):c.map(v=>v*(1+k));
 D.shade=shade;
 

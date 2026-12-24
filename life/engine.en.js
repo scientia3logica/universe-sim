@@ -437,19 +437,29 @@ function addAgent(s,g,sp,c,B,ph,sel){const a=newAgent(g,sp.id,c,B,ph||pheno(g,s)
 const SYL=['ar','bel','cor','den','eth','fu','gal','hy','ix','jor','kal','lum','mor','nax','or','pyr','quin','rho','syl','ther','ul','vor','xen','yr','zo','cha','phy','gno','thra','sel','dro','mer','tal','cyn','os','pel','bry','gla','ven','rax','mi','ta','ne','ko','sa','lu','ri','be','do','ga'];
 const EPI={thermo:['thermophilus','caldarius','ignitus','fervens'],cryo:['cryophilus','glacialis','frigidus','nivalis'],photo:['phototrophus','lucidus','solaris','heliophilus'],chemo:['chemolithus','abyssalis','sulfuricus','profundus'],pred:['rapax','ferox','venator','vorax'],big:['gigas','maximus','titanicus','colossus'],land:['terrestris','arenicola','montanus','campestris'],acid:['acidophilus','acerbus'],halo:['halophilus','salinus'],smart:['sapiens','sagax','prudens'],tox:['venenatus','toxicus'],soc:['socialis','gregarius']};
 function genusName(r){let n='';const k=2+(r()<0.5?1:0);for(let i=0;i<k;i++)n+=SYL[Math.floor(r()*SYL.length)];n=n.replace(/(.)\1\1/g,'$1$1');const end=['us','a','ia','on','ella','ites','ax','or','um','is'][Math.floor(r()*10)];return n[0].toUpperCase()+n.slice(1)+end;}
-function epithet(r,V){const p=[];
+function epiKeys(V){const p=[];
  if(V.neural>0.8&&V.multicell>0.6)p.push('smart');if(V.topt>335)p.push('thermo');if(V.topt<260)p.push('cryo');if(V.size>2)p.push('big');
  if(V.hetero>0.5&&V.aggress>0.55)p.push('pred');if(V.habitat>0.6)p.push('land');if(V.phopt<4)p.push('acid');if(V.saltopt>120)p.push('halo');if(V.toxin>0.6)p.push('tox');if(V.social>0.7)p.push('soc');
- if(V.photo>0.6)p.push('photo');if(V.chemo>0.6)p.push('chemo');
+ if(V.photo>0.6)p.push('photo');if(V.chemo>0.6)p.push('chemo');return p;}
+function epithet(r,V){const p=epiKeys(V);
  if(p.length&&r()<0.35){const a=EPI[p[Math.floor(r()*p.length)]];return a[Math.floor(r()*a.length)];}
  let n='';for(let i=0;i<2;i++)n+=SYL[Math.floor(r()*SYL.length)];return n+['i','ensis','us','a','ae','oides','ii'][Math.floor(r()*7)];}
+/* A species name cannot be used twice within one genus, and a describing word follows the gender of the genus name (-us, -a, -um). These are rules of the International Code of Zoological Nomenclature and the International Code of Nomenclature for algae, fungi, and plants. No random numbers are used, so names do not change the course of evolution */
+const NAMES=new WeakMap(),NOUN={gigas:1,colossus:1,venator:1,arenicola:1},WORD=new Set([].concat(...Object.values(EPI)));
+const agree=(G,e)=>{if(NOUN[e])return e;const n=/(um|on)$/.test(G),u=n?'um':/(a|is)$/.test(G)?'a':'us';return /us$/.test(e)?e.slice(0,-2)+u:/a$/.test(e)?e.slice(0,-1)+u:n&&/is$/.test(e)?e.slice(0,-2)+'e':e;};
+const nameSet=s=>{const q=s.species;let M=NAMES.get(q);if(!M||M.k!==q.length){M={k:q.length,n:new Set(),g:new Set()};for(const x of q)if(x){M.n.add(x.name);M.g.add(x.genus);}NAMES.set(q,M);}return M;};
+const dice=id=>{let h=Math.imul(id+1,2654435761)>>>0||1;return ()=>{h^=h<<13;h>>>=0;h^=h>>>17;h^=h<<5;h>>>=0;return h/4294967296;};};
+function newGenus(s,G,id){const M=nameSet(s),r=dice(id);while(M.g.has(G))G=genusName(r);M.g.add(G);return G;}
+function newName(s,G,e,V,id){const M=nameSet(s),r=dice(id);let n=G+' '+agree(G,e);
+ if(M.n.has(n)){if(WORD.has(e)){const L=[].concat(...epiKeys(V).map(k=>EPI[k]));for(let i=0;i<L.length&&M.n.has(n);i++)n=G+' '+agree(G,L[(i+id)%L.length]);}while(M.n.has(n))n=G+' '+agree(G,SYL[Math.floor(r()*SYL.length)]+SYL[Math.floor(r()*SYL.length)]+['i','ensis','us','ae','oides','ii'][Math.floor(r()*6)]);}
+ M.n.add(n);M.k++;return n;}
 function newSpecies(s,parent,g,custom){
  const id=s.species.length;const V=decode(g);
  let genus,gid;
- if(!parent){genus=genusName(s.rng);gid=id;}
- else{const gs=s.species[parent.gid];const d=gdist(g,gs.ref);if(d>s.cfg.spec*2.6){genus=genusName(s.rng);gid=id;}else{genus=gs.genus;gid=parent.gid;}}
+ if(!parent){genus=newGenus(s,genusName(s.rng),id);gid=id;}
+ else{const gs=s.species[parent.gid];const d=gdist(g,gs.ref);if(d>s.cfg.spec*2.6){genus=newGenus(s,genusName(s.rng),id);gid=id;}else{genus=gs.genus;gid=parent.gid;}}
  const sp={id,parent:parent?parent.id:-1,gid,genus,ref:new Float32Array(g),born:s.t,bornY:s.years,died:-1,diedY:0,n:0,peak:0,hue:parent?((parent.hue+(s.rng()-0.5)*56)+360)%360:150,kids:0,h:[],eats:{},eatenBy:{},custom:custom||null};
- sp.name=genus+' '+epithet(s.rng,V);if(parent&&parent.di)V.di=sp.di=parent.di;sp.desc=E.describe(V);sp.kind=E.kindOf(V);
+ sp.name=newName(s,genus,epithet(s.rng,V),V,id);if(parent&&parent.di)V.di=sp.di=parent.di;sp.desc=E.describe(V);sp.kind=E.kindOf(V);
  if(parent)parent.kids++;
  s.species.push(sp);s.alive.push(id);
  return sp;
@@ -469,6 +479,16 @@ E.kindOf=function(V){if(!isMC(V))return 'micro';if(V.photo>=0.5)return 'plant';i
 const brainOf=V=>Math.min(V.neural,clamp(0.25+0.235*(Math.log10(V.size)+3),0,1)); // a small body has no room for many neurons, whatever its genes say
 const szTxt=z=>z<1e-3?`${(z*1e6).toFixed(z<1e-5?1:0)} µm`:z<1e-2?`${(z*1e3).toFixed(1)} mm`:z<1?`${(z*100).toFixed(1)} cm`:`${z.toFixed(1)} m`;
 /* Diet: from what was actually eaten (V.di) if known, otherwise (organisms not born yet) from the genes. h hunting / p plants / d debris / o mixed */const eatOf=V=>{const D=V.di;return D?D[2]>=0.6?'h':D[1]>=0.6?'p':D[0]>=0.6?'d':'o':V.aggress>0.55?'h':'';},preyOf=V=>V.di?V.di[0]<0.5:V.aggress>0.5;
+/* Animal body plans: the names of similar groups on Earth and the drawings (creature.js) share these branches */const animalOf=E.animalOf=V=>{const land=V.habitat>HIN,sym=V.symmetry_i,sk=V.skeleton_i,z=V.size,hunt=V.di?V.di[2]>=0.5:V.aggress>0.5,omni=!hunt&&eatOf(V)==='o',warm=V.thermo_i===2,mid=V.thermo_i===1,brain=brainOf(V)>0.82,arm=V.armor>0.55;
+ if(V.motility<0.2)return sym===1?'anemone':sym===2?(sk===2?'clam':'tunic'):'sponge';
+ if(sym===0&&sk!==3)return sk===2?(land?'snail':'whelk'):land?'slug':z>0.003?'seaslug':'placozoan';
+ if(sym===1)return land||sk>=2||V.armor>0.6?'star':V.motility>0.3?'jelly':'hydra';
+ if(sk===3){if(!land)return z<0.005?'larvacean':warm?(brain?'dolphin':hunt?(z>6?'orca':'seal'):z>5?'whale':'dugong'):sym===0?'flatfish':arm?'placoderm':hunt?(z>1.2?'shark':'bass'):z>3?'whaleshark':'carp';
+  if(brain)return 'primate';if(warm)return hunt?(z<0.4?'weasel':z>3.5?'rex':'wolf'):z<0.4?'mouse':omni?(z>3.5?'plateo':'bear'):z>8?'sauropod':z>3.5?'elephant':'deer';
+  if(!(V.repro&32))return z>1.8?'eryops':'frog';if(hunt)return z>(mid?0.5:6)?'rex':'lizard';return z>(mid?0.5:2.8)?(arm?'stego':omni?'plateo':'sauropod'):arm?'turtle':'iguana';}
+ if(sk===2)return land?(hunt?(V.social>0.6?'ant':'spider'):V.social>0.6?'bee':V.motility<0.42?'millipede':'beetle'):z<0.004?'copepod':hunt?'crab':'shrimp';
+ return z<1e-3?'nematode':land?(V.motility<0.45&&sk!==1?'slug':'earthworm'):brain?'octopus':z>0.03&&V.motility>0.5?'squid':sk===1?'ragworm':'flatworm';};
+const KIN={anemone:'sea anemones, corals',hydra:'sea anemones, hydras',clam:'clams, oysters',tunic:'sea squirts',sponge:'sponges',snail:'land snails',whelk:'sea snails',slug:'slugs',seaslug:'sea slugs',placozoan:'Trichoplax (placozoans)',star:'starfish, sea urchins',jelly:'jellyfish',larvacean:'larvaceans (tiny drifting chordates)',dolphin:'dolphins',orca:'orcas, sperm whales',seal:'seals, dolphins',whale:'baleen whales',dugong:'dugongs, manatees',flatfish:'flounders, halibut',placoderm:'ancient armoured fish such as Dunkleosteus',shark:'sharks',bass:'sea bass, eels',whaleshark:'whale sharks, basking sharks',carp:'carp, anchovies',primate:'primates',weasel:'weasels, shrews',wolf:'wolves, cats',rex:'predatory dinosaurs',mouse:'mice, rabbits',bear:'boars, bears',deer:'deer, cattle',elephant:'elephants, rhinos',sauropod:'long-necked dinosaurs',plateo:'omnivorous dinosaurs such as Plateosaurus',stego:'armoured dinosaurs such as Stegosaurus',eryops:'large early amphibians such as Eryops',frog:'salamanders, frogs',lizard:'lizards, crocodiles',turtle:'tortoises',iguana:'iguanas, lizards',ant:'ants, wasps',spider:'spiders, scorpions',bee:'bees, termites',millipede:'millipedes',beetle:'beetles',copepod:'copepods, water fleas',crab:'crabs, lobsters',shrimp:'shrimp, trilobites',nematode:'nematodes, rotifers',earthworm:'earthworms',octopus:'octopuses, squid',squid:'squid, hagfish',ragworm:'marine bristle worms',flatworm:'flatworms'};
 E.describe=function(V){
  const wP=V.photo,wC=V.chemo,wH=V.hetero,k=E.kindOf(V),land=V.habitat>HIN,sit=V.motility<0.2,lump=V.cell_i===1&&V.size>1e-3,eo=eatOf(V),big=V.size>1?'large ':'';
  const where=land?'Terrestrial':V.depth>0.65?'Deep-sea':'Shallow-water';
@@ -517,18 +537,7 @@ E.longDesc=function(V){
  else if(pl)kin=land?(V.size>1.2?((V.repro&32)?'seed trees such as pines and oaks':'scale trees, tree ferns'):V.size>0.05?((V.repro&32)?'grasses and shrubs':'ferns, clubmosses'):(V.repro&32)?'small herbs such as chickweed':'mosses'):(V.size>0.25?'kelp':'sea lettuce, nori');
  else if(k==='colony')kin='vent tube worms with symbiotic bacteria';
  else if(k==='fungus')kin='mushrooms, molds';
- else{
-  const sym=V.symmetry_i,sk=V.skeleton_i,hunt=V.di?V.di[2]>=0.5:V.aggress>0.5,warm=V.thermo_i===2;
-  if(sit)kin=sym===1?'sea anemones, corals':sym===2?'sea squirts, clams':'sponges';
-  else if(sym===0&&sk!==3)kin=sk===2?(land?'land snails':'sea snails'):land?'slugs':V.size>0.003?'sea slugs':'Trichoplax (placozoans)';
-  else if(sym===0&&!land&&V.size>=0.005&&!warm)kin='flounders, halibut';
-  else if(sym===1)kin=land||sk>=2||V.armor>0.6?'starfish, sea urchins':V.motility>0.3?'jellyfish':'sea anemones, hydras';
-  else if(brainOf(V)>0.82)kin=land?'primates, crows':sk===3?'dolphins':'octopuses';
-  else if(sk===3&&!land&&V.size<0.005)kin='larvaceans (tiny drifting chordates)';
-  else if(sk===3)kin=land?(warm?(hunt?'wolves, cats':V.size<0.2?'mice, rabbits':eo==='o'?'boars, bears':'deer, cattle'):!(V.repro&32)?(V.size>1.8?'large early amphibians such as Eryops':'salamanders, frogs'):hunt?(V.size>(V.thermo_i===1?0.5:6)?'predatory dinosaurs':'lizards, crocodiles'):V.size>(V.thermo_i===1?0.5:2.8)?'long-necked dinosaurs':'tortoises, iguanas'):warm?(hunt?'seals, dolphins':'dugongs, baleen whales'):hunt?'sharks, sea bass':'carp, anchovies';
-  else if(sk===2)kin=land?(hunt?'spiders, mantises, scorpions':'beetles, millipedes'):(hunt?'crabs, lobsters':'shrimp, trilobites');
-  else kin=V.size<1e-3?'nematodes, rotifers':land?'earthworms, slugs':V.size>0.03&&V.motility>0.5?'squid, hagfish':sk===1?'marine bristle worms':'flatworms';
- }
+ else kin=KIN[animalOf(V)];
  return {text:`${body[0].toUpperCase()+body.slice(1)} organism of the ${where}, about ${szTxt(V.size)} in size. ${eat}.${traits.length?' Traits: '+traits.join(', ')+'.':''} Reproduction: ${rp.join(', ')}.`,analog:kin,odd:E.odd(V)};
 };
 /*DESC_END*/
