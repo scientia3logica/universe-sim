@@ -6,11 +6,12 @@ const PH=window.EVO_PHYS; // 항성·복사·기후 물리(phys.js)
 E.LANG=(typeof window!=='undefined'&&window.EVO_LANG)||'ko';const EN=E.LANG==='en';
 
 /* ---------- 난수 ---------- */
-function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function mulberry(a0){const q=new Int32Array(1);q[0]=a0;return function(){const a=q[0]=q[0]+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 E.mulberry = mulberry;
 const clamp=(x,a,b)=>x<a?a:x>b?b:x;
 const lerp=(a,b,t)=>a+(b-a)*t;
 E.clamp=clamp;
+const iceL=T=>0.15*clamp((T-213)/45,0,1); // Light under ice. Thin sea ice that melts and refreezes each year lets about 15% of sunlight through, but colder ice is thicker, and below −60°C no light gets through
 
 /* ---------- 유전자 정의 ----------
    c: m 대사 / t 환경 내성 / b 신체 / r 생식·생활사 / e 행동·생태
@@ -37,15 +38,15 @@ const GENES=[
  {k:'depth',n:'Preferred depth',c:'t',def:.15,d:'0 is the surface, 1 the deep floor',x:[['photo','Less light with depth'],['chemo','More chemical energy with depth'],['radres','Less UV with depth'],['topt','Deep water has small seasonal changes']]},
  {k:'habitat',n:'Land adaptation',c:'t',def:0,d:'Skin and breathing organs that resist drying. 0 is fully aquatic, 1 fully terrestrial. Coasts can be lived on half-adapted',x:[['planet.ocean','Needs land to move onto'],['skeleton','Growing big on land needs a skeleton'],['planet.o2','An ozone layer reduces UV on land'],['repro','External fertilization fails on land']]},
  {k:'dormancy',n:'Dormancy',c:'t',def:.3,d:'Stops metabolism and waits out bad conditions. Growth is slower instead',x:[['repro','Spore reproduction improves dormancy'],['growth','Growth is slow while dormant']]},
- {k:'size',n:'Body size',c:'b',min:1e-6,max:30,log:1,u:'m',def:1.5e-6,d:'Bigger means longer generations and slower evolution',x:[['multicell','Over 0.1 mm requires multicellularity'],['cell','Prokaryotes top out around 20 µm'],['aerobic','Large bodies need aerobic respiration'],['skeleton','Large land animals need a skeleton (gravity)'],['planet.mass','Stronger gravity requires sturdier bodies'],['maturity','Bigger means longer generations']]},
- {k:'cell',n:'Cell structure',c:'b',opt:['Prokaryote (bacterial)','Eukaryote'],def:0,d:'Prokaryotes are simple and multiply fast; eukaryotes have a nucleus and organelles and can build large, complex bodies',x:[['multicell','Prokaryotes only reach colony level (35%)'],['size','Prokaryotes struggle to exceed 20 µm'],['growth','Prokaryotes multiply faster']]},
+ {k:'size',n:'Body size',c:'b',min:1e-6,max:30,log:1,u:'m',def:1.5e-6,d:'Bigger means longer generations and slower evolution',x:[['multicell','Over 0.1 mm requires multicellularity'],['cell','Prokaryotic cells lose out beyond 2 µm'],['aerobic','Large bodies need aerobic respiration'],['skeleton','Large land animals need a skeleton (gravity)'],['planet.mass','Stronger gravity requires sturdier bodies'],['maturity','Bigger means longer generations']]},
+ {k:'cell',n:'Cell structure',c:'b',opt:['Prokaryote (bacterial)','Eukaryote'],def:0,d:'Prokaryotes are simple and multiply fast; eukaryotes have a nucleus and organelles and can build large, complex bodies',x:[['multicell','Prokaryotes only reach colony level (35%)'],['size','Prokaryotic cells lose out beyond 2 µm'],['growth','Prokaryotes multiply faster']]},
  {k:'multicell',n:'Multicellularity',c:'b',def:0,d:'Degree to which cells cluster and divide labor',x:[['cell','True multicellularity requires a eukaryotic cell'],['size','Prerequisite for a large body'],['neural','Prerequisite for a nervous system']]},
  {k:'skeleton',n:'Skeleton',c:'b',opt:['None','Hydrostatic skeleton','Exoskeleton','Endoskeleton'],vals:[0,.22,.5,.9],def:0,d:'Hydrostatic skeletons are fluid sacs (earthworms), exoskeletons are shell armor (insects, crabs), endoskeletons are bones (vertebrates)',x:[['size','Needed to grow large on land'],['planet.mass','Stronger gravity → stronger skeleton needed'],['armor','Exoskeletons double as armor but rarely exceed 1 m']]},
  {k:'armor',n:'Armor/shell',c:'b',def:.1,d:'Cell wall, shell, armor',x:[['aggress','Protects the body from predators'],['radres','Blocks UV'],['motility','Heavier means higher cost']]},
  {k:'motility',n:'Motility',c:'b',def:.2,d:'Flagella → fins → legs',x:[['sensing','With senses, better hunting and escape'],['hetero','Essential for predation'],['symmetry','Goes well with bilateral symmetry']]},
  {k:'sensing',n:'Sense organs',c:'b',def:.05,d:'Eyespot → eye. Helps choose good habitats and hunt or flee',x:[['neural','Effective together with a brain to process information'],['motility','Moves to better places']]},
- {k:'neural',n:'Neural complexity',c:'b',def:0,d:'Size and complexity of the brain. Very costly to maintain',x:[['multicell','Only expressed up to the level of multicellularity'],['social','Group living and cooperative hunting'],['thermo','Both brain and warm-bloodedness cost lots of energy']]},
- {k:'thermo',n:'Thermoregulation',c:'b',opt:['Ectotherm','Partial endotherm','Endotherm'],vals:[0,.5,1],def:0,d:'Endotherms keep body temperature steady as the outside changes, but use lots of energy (only effective above 1 mm)',x:[['size','Only effective above 1 mm'],['topt','Less sensitive to outside temperature changes'],['planet.tilt','An advantage on planets with strong seasons']]},
+ {k:'neural',n:'Neural complexity',c:'b',def:0,d:'Size and complexity of the brain. Very costly to maintain',x:[['multicell','Only expressed up to the level of multicellularity'],['size','Neuron number follows body size'],['social','Group living and cooperative hunting'],['thermo','Both brain and warm-bloodedness cost lots of energy']]},
+ {k:'thermo',n:'Thermoregulation',c:'b',opt:['Ectotherm','Partial endotherm','Endotherm'],vals:[0,.5,1],def:0,d:'Warm-blooded animals keep their body temperature when the outside changes but use a lot of energy (fully effective from about 4 cm on land and about 1 m in water)',x:[['size','Small bodies have a large surface for their volume and lose heat quickly'],['topt','Less sensitive to outside temperature changes'],['planet.tilt','An advantage on planets with strong seasons']]},
  {k:'symmetry',n:'Body plan',c:'b',opt:['Asymmetric','Radial symmetry','Bilateral symmetry'],vals:[.5,0,1],def:2,d:'Asymmetric (sponges), radial symmetry (jellyfish, starfish), bilateral symmetry (a body with front and back)',x:[['motility','Bilateral symmetry suits fast movement in one direction (shown in appearance)']]},
  {k:'hue',n:'Body color',c:'b',min:0,max:360,u:'°',def:28,d:'Color of the parts without photosynthetic pigment',x:[['toxin','Toxic species turn vivid as a warning'],['camo','Camouflage makes it duller']]},
  {k:'repro',n:'Reproduction',c:'r',mask:REPRO,def:1,d:'Several can be combined. At least one must be chosen',x:[['planet.ocean','External fertilization needs water'],['dormancy','Spores aid dormancy'],['social','Sexual reproduction resists disease when crowded'],['mutrate','Sexual reproduction combines good mutations']]},
@@ -76,11 +77,15 @@ const SHARE=[GI.photo,GI.chemo,GI.hetero];E.SHARE=SHARE;
 const GX={pigment:[300,1500],topt:[150,600],ttol:[1,150],phopt:[0,14],saltopt:[0,400],size:[2e-7,200],fecund:[1,1e7],mutrate:[1e-12,1e-4]};
 for(const g of GENES)if(GX[g.k]){g.min0=g.min;g.max0=g.max;}
 E.GX=GX;E.geneExt=false;
-E.setGeneExt=function(on){on=!!on;E.geneExt=on;for(const g of GENES)if(GX[g.k]){g.min=on?GX[g.k][0]:g.min0;g.max=on?GX[g.k][1]:g.max0;}};
-function toReal(i,v){const g=GENES[i];if(g.opt)return Math.round(v*(g.opt.length-1));if(g.mask)return Math.round(v*255)&127;return g.log?Math.exp(Math.log(g.min)+v*(Math.log(g.max)-Math.log(g.min))):g.min+v*(g.max-g.min);}
+const GT=new Uint8Array(NG),GNO=new Uint8Array(NG),GA=new Float64Array(NG),GB=new Float64Array(NG); // 계산용 표: 형질 종류(0 연속, 1 하나 고르기, 2 여러 개, 3 로그), 선택지 수, 범위
+function geneTab(){for(let i=0;i<NG;i++){const g=GENES[i];GT[i]=g.opt?1:g.mask?2:g.log?3:0;GNO[i]=g.opt?g.opt.length:0;GA[i]=g.log?Math.log(g.min):g.min;GB[i]=g.log?Math.log(g.max)-Math.log(g.min):g.max-g.min;}}geneTab();
+E.setGeneExt=function(on){on=!!on;E.geneExt=on;for(const g of GENES)if(GX[g.k]){g.min=on?GX[g.k][0]:g.min0;g.max=on?GX[g.k][1]:g.max0;}geneTab();};
+function toReal(i,v){const t=GT[i];return t===0?GA[i]+v*GB[i]:t===3?Math.exp(GA[i]+v*GB[i]):t===1?Math.round(v*(GNO[i]-1)):Math.round(v*255)&127;}
 function toNorm(i,x){const g=GENES[i];if(g.opt)return clamp(x,0,g.opt.length-1)/(g.opt.length-1);if(g.mask)return (x&127)/255;const v=g.log?(Math.log(x)-Math.log(g.min))/(Math.log(g.max)-Math.log(g.min)):(x-g.min)/(g.max-g.min);return clamp(v,0,1);}
 E.toReal=toReal;E.toNorm=toNorm;
-function decode(g){const o={};for(let i=0;i<NG;i++){const G=GENES[i],r=toReal(i,g[i]);if(G.opt){o[G.k+'_i']=r;o[G.k]=G.vals?G.vals[r]:r;}else o[G.k]=r;}
+const OV=(i,r)=>{const v=GENES[i].vals;return v?v[r]:r;};
+// 모든 형질을 미리 적은 틀로 만들면 브라우저가 형질을 훨씬 빨리 읽습니다(엔진에서 가장 자주 읽는 값)
+function decode(g){const R=i=>toReal(i,g[i]),ox=R(3),ae=R(5),ce=R(18),sk=R(20),th=R(25),sy=R(26),va=R(41);const o={photo:R(0),chemo:R(1),hetero:R(2),oxygenic_i:ox,oxygenic:OV(3,ox),pigment:R(4),aerobic_i:ae,aerobic:OV(5,ae),o2tol:R(6),growth:R(7),storage:R(8),topt:R(9),ttol:R(10),phopt:R(11),saltopt:R(12),radres:R(13),depth:R(14),habitat:R(15),dormancy:R(16),size:R(17),cell_i:ce,cell:OV(18,ce),multicell:R(19),skeleton_i:sk,skeleton:OV(20,sk),armor:R(21),motility:R(22),sensing:R(23),neural:R(24),thermo_i:th,thermo:OV(25,th),symmetry_i:sy,symmetry:OV(26,sy),hue:R(27),repro:R(28),fecund:R(29),parental:R(30),maturity:R(31),mutrate:R(32),dispersal:R(33),aggress:R(34),social:R(35),toxin:R(36),camo:R(37),symbio:R(38),nfix:R(39),dryTol:R(40),vasc_i:va,vasc:OV(41,va),hgt:R(42),migrate:R(43)};
  const s=o.photo+o.chemo+o.hetero;if(s>0){o.photo/=s;o.chemo/=s;o.hetero/=s;}else{o.photo=o.chemo=o.hetero=1/3;}
  if(!o.repro)o.repro=1;return o;}
 E.decode=decode;
@@ -147,7 +152,7 @@ E.globalClimate=function(o){const r=PH.climate(o);r.tau=Math.max(0,(Math.pow(r.T
 /* CO₂ 이용 효율. 바다: CO₂ 농축 장치가 있는 플랑크톤이라 반포화 농도가 낮습니다(지금 0.89 — 바다 생산을 막는 것은 주로 영양분).
  육지: 루비스코의 CO₂ 고정과 산소가 일으키는 광호흡의 경쟁(Farquhar 외 1980) — 산소가 많을수록 손해입니다. 아주 낮은 CO₂는 C4형 농축이 바닥을 받칩니다 */
 function co2Sea(s){const c=s.atm.CO2;return c/(c+5e-5);}
-function co2Land(s){const c=s.atm.CO2,O=s.atm.O2,ci=0.7*c,gs=4.3e-5*O/0.21,km=2.72e-4*(1+O/0.165);return Math.max(0.55*c/(c+3e-5)/* C₄ 식물 */,Math.min(1.1,2.2*Math.max(0,ci-gs)/(ci+km)));}
+function co2Land(s){const c=s.atm.CO2,ci=0.7*c,G=4.3e-5*s.atm.O2/0.21;return Math.max(0.42*c/(c+3e-5)/* C₄ 식물 */,Math.min(1.1,4.57*Math.max(0,ci-G)/(4*ci+8*G)));} // A dense canopy runs short of light, so the electron-transport-limited equation applies (Farquhar et al. 1980). Going from 280 to 560 ppm CO₂ raises production by about 35%
 
 /* ---------- 지형 노이즈 ---------- */
 function noiseField(W,H,rng,octs){
@@ -162,20 +167,32 @@ function noiseField(W,H,rng,octs){
 }
 
 /* ---------- 표현형 ---------- */
+/* 단계마다 모든 개체군이 읽는 숫자를 배열 하나에 모아 둡니다. 메모리에서 붙어 있어 흩어진 값을 읽을 때보다 훨씬 빠릅니다. 차례는 pack()에 적은 그대로입니다 */
+const LF=0.2;
+function pack(p,V){const act=Math.max(p.wH,V.motility),aer=p.aerT;p.q=Float64Array.of(
+ /*0*/V.habitat,V.depth,V.topt,p.ttol,1-p.homeo,p.migr?1-0.6*p.migr:1,p.euk?1:0,p.multi,p.thermo,V.phopt,
+ /*10*/V.saltopt,12+0.35*V.saltopt,Math.exp(-5*(0.12+V.depth)),1-0.4*V.armor,V.radres*1.5,1-V.o2tol,1-(aer===2?1:aer===1?0.6:0),clamp((p.ls+3.3)/4.3,0,1.2)*(0.35+0.65*act)+1.4*Math.max(0,p.neural-0.35)/* The brain is 2% of body mass but uses 20% of the oxygen */,p.aer,p.o2cap||1,
+ /*20*/p.ls,act,3.5*(p.vasc||0),p.wP>0.5?Math.max(p.skel,0.9*p.vasc):p.skel,p.skelT===2&&p.wP<=0.5?Math.max(0,p.ls+0.5)*1.2:0,1-(p.dry||0),p.mDef*2,p.mutLoad,1-0.25*p.neural,p.wP,
+ /*30*/p.wC,p.wH,p.gainMul,p.detr,p.tall,V.oxygenic,aer,V.symbio,p.nfixG,p.forage,
+ /*40*/p.mito,p.cost,p.dorm,p.Bmax,p.pig,p.zi,p.pigF==null?1:p.pigF,V.pigment,p.pred,p.disease,
+ /*50*/1-0.6*p.multi,0.3+0.7*V.oxygenic,0.3+0.7*V.depth,p.euk?0.05+0.95*clamp((p.multi-0.4)/0.2,0,1)*clamp((p.ls+3)/1.5,0,1):0.05,p.move,p.repro,p.sexUse,V.sensing,V.motility,1+0.525*p.tall,
+ /*60*/Math.exp((p.euk?clamp(2*(p.ls+4.7),0,3):0)+3.5*p.tall),Math.pow(Math.max(1e-7,V.size),0.25),Math.log10(Math.max(1e-7,V.size)),V.aggress,
+ /*64*/Math.pow(p.wP,1.5),Math.pow(p.wC,1.5),Math.pow(p.wH*(1-V.aggress),1.5),LF+(1-LF)*Math.min(1,1.3*p.tall),p.multi>0.4&&p.ls>-4?1:0,p.wP>0.5?p.tall:0,
+ /*70*/p.multi>0.4?0.35:0.38,(p.multi>0.4&&V.motility>0.2?0.45:0.9),Math.pow(p.wP,1.5)*(p.multi<0.42?1+(2.5-1)*clamp((p.wP-0.5)/0.4,0,1):1));} // 72: ability to gather light in the ocean. Plankton that live only by photosynthesis divide every few days, so even when grazers keep them few they still use nearly all the light and nutrients. Ocean plants weigh 1/500 as much as land plants yet make about as much organic matter each year (Field et al. 1998; Bar-On et al. 2018) // 70·71: ability to eat dead organic matter (sea, land). Bacteria, with their large surface area, take up nearly all dissolved organic matter, and on land bacteria and thread-like fungi do about 90% of decomposition. Moving animals only eat fragments (Azam et al. 1983; Swift et al. 1979) // 64–66: ability to gather light, chemicals and organic matter. Doing a little of everything is less efficient than doing one thing well (membranes, enzymes and genes have to be shared). 67: leaf area (land), 68: large bodies attached to the sea floor
 function pheno(g,s){
  const V=decode(g);
- const p={V};
+ const p={V,q:null,wP:0.1,wC:0.1,wH:0.1,ls:0.1,euk:false,multi:0.1,mDef:0.1,neural:0.1,thermo:0.1,ttol:0.1,homeo:0.1,tall:0.1,forage:0.1,fis:0,bud:0,spore:0,parth:0,ext:0,int:0,herm:0,asex:0,sex:0,sexUse:0,dorm:0.1,disp:0.1,aerT:0,aer:0.1,skelT:0,skel:0.1,cost:0.1,gain:0.1,gainMul:0.1,Bmax:0.1,pig:0,pigF:0.1,zi:0,genY:0.1,sigma:0.1,mutLoad:0.1,repro:0.1,infant:0.1,offFrac:0.1,pred:0.1,atk:0.1,def:0.1,move:0.1,detr:0.1,disease:0.1,mito:0.1,nfixG:0.1,vasc:0.1,o2cap:0.1,dry:0.1,hgtP:0.1,migr:0.1};
  p.wP=V.photo;p.wC=V.chemo;p.wH=V.hetero;
  p.ls=Math.log10(V.size);
  p.euk=V.cell_i===1;
- p.multi=p.euk?V.multicell:Math.min(V.multicell,0.35);
- const needM=clamp((p.ls+4)/4.5,0,1);
- p.mDef=Math.max(0,needM-p.multi)+(p.euk?0:Math.max(0,p.ls+4.7)*0.8);
- p.neural=Math.min(V.neural,p.multi);
- p.thermo=V.thermo*clamp((p.ls+3)/2,0,1);
+ p.multi=Math.min(V.multicell,p.euk?0.3+0.7*clamp((p.ls+4.6)/1.2,0,1):0.35); // A cell is a few µm across, so a body smaller than 0.03 mm has no room for many cells to divide the work. Even the smallest animals are 0.05–0.1 mm
+ const needM=clamp((p.ls+4)/5.5,0,1);
+ p.mDef=Math.max(0,needM-p.multi)+(p.euk?0:Math.max(0,p.ls+5.7)*0.4)/* Bacteria move material only by diffusion and make energy on their surface, so growing beyond 2 µm is a loss (Lane & Martin 2010) */;
+ p.neural=Math.min(V.neural,p.multi,clamp(0.25+0.235*(p.ls+3),0,1)); // Neuron number follows body size: 302 in a 1 mm nematode, 960,000 in a 1 cm honey bee, 70 million in an 8 cm mouse, 86 billion in a human (Herculano-Houzel 2009)
+ p.thermo=V.thermo*(V.habitat>0.5?clamp((p.ls+2.3)/0.9,0,1):clamp((p.ls+0.9)/0.9,0,1)); // Small bodies have a large surface for their volume and lose heat quickly. The smallest warm-blooded animals are about 4 cm on land and about 50 cm in water, which carries heat away 25 times faster
  p.ttol=V.ttol+p.thermo*28+8*p.neural; // 뇌: 그늘·굴을 찾는 행동적 체온 조절
  p.homeo=p.euk?0.12+0.25*p.multi:0.2; // 원핵생물은 극한 환경 내성이 높다 // 다세포: 몸속 환경 유지(항상성)
- p.tall=clamp((p.ls+4)/4.5,0,1.4)*p.multi; // 키: 빛 경쟁
+ p.tall=clamp((p.ls+5)/5.5,0,1.25)*Math.pow(p.multi,0.7); // 키: 빛 경쟁
  p.forage=1+0.45*p.neural+0.2*V.sensing+0.5*p.neural*V.social; // 사회적 뇌: 무리 협동·지식 전수는 똑똑할수록 효과가 크다 // 뇌·감각: 먹이 찾기
  const m=V.repro;const has=b=>(m>>b)&1;
  p.fis=has(0);p.bud=has(1);p.spore=has(2);p.parth=has(3);p.ext=has(4);p.int=has(5);p.herm=has(6);
@@ -185,14 +202,14 @@ function pheno(g,s){
  p.dorm=Math.min(1,V.dormancy+(p.spore?0.2:0));
  p.disp=Math.min(1.3,V.dispersal+(p.spore?0.25:0)+(p.ext?0.1:0));
  const aer=V.aerobic_i;p.aerT=aer;p.aer=V.aerobic;
- const skel=V.skeleton_i;p.skelT=skel;p.skel=V.skeleton;
+ const skel=p.euk?V.skeleton_i:0/* Bacteria do not build skeletons */;p.skelT=skel;p.skel=V.skeleton;
  const fK=Math.pow(V.size/1e-6,-0.06);
- p.cost=(0.034+0.024*V.armor+[0,0.008,0.024,0.02][skel]+0.028*V.motility+0.02*V.sensing+0.065*Math.pow(p.neural,1.5)+0.05*p.thermo
+ p.cost=(0.034+0.024*V.armor+[0,0.008,0.024,0.02][skel]+0.028*V.motility+0.02*V.sensing+0.065*Math.pow(p.neural,1.5)+0.2*p.thermo/* Warm-blooded animals use several times to more than ten times the energy of cold-blooded animals of the same mass (Nagy 2005) */
   +0.022*V.toxin+0.012*V.camo+0.008*V.social+0.02*V.parental+0.01*V.o2tol+0.014*V.radres+0.008*V.storage
   +0.012*p.multi+0.016*(V.ttol/60)+0.026*V.growth+0.008*V.dispersal+0.004*V.oxygenic+(aer===1?0.006:0)+(p.euk?0.014:0)
   +0.045*(1-(p.wP*p.wP+p.wC*p.wC+p.wH*p.wH))/* 여러 영양 방식을 함께 유지하는 비용 */+0.004*popc(m)+(p.sex?0.012:0)+(p.int?0.01:0)+0.5*p.mDef+0.006)*fK;
- p.gain=0.55+0.9*V.growth+(p.euk?0:0.08);
- p.gainMul=p.gain*(1-0.25*p.dorm)*fK; // 클라이버 법칙: 몸이 크면 단위 무게당 유지비와 섭취가 함께 줄어든다
+ p.gain=0.55+0.9*V.growth+0.08*(p.euk?p.wP:1-p.wP);
+ p.gainMul=p.gain*(1-0.25*p.dorm)*fK*(1-(0.45*V.armor+0.3*V.toxin)*(1-0.7*p.multi));/* Thick armor and toxins take surface area and energy away from nutrient uptake. That is why fast growers and well-defended species coexist (Winter et al. 2010) */ // 클라이버 법칙: 몸이 크면 단위 무게당 유지비와 섭취가 함께 줄어든다
  p.Bmax=2.6+5*V.storage+1.5*p.multi;
  p.pig=clamp(Math.round((V.pigment-380)/720*255),0,255);
  // 380~1100 nm 밖: 1100 nm보다 긴 빛은 광화학 반응을 일으킬 에너지가 모자라고, 380 nm보다 짧은 자외선은 별빛에 적고 색소를 망가뜨린다
@@ -200,30 +217,33 @@ function pheno(g,s){
  const genY=0.008*Math.pow(V.size/1e-6,0.5)*Math.pow(10,1-2*V.maturity)*Math.exp(clamp(7543*(1/V.topt-1/293),-3,3)); // 세대: 1 µm ≈ 며칠, 1 m ≈ 10년(Bonner 1965). 온도 의존은 대사 이론의 활성화 에너지 0.65 eV(Gillooly 외 2001)
  p.genY=genY;
  const gpt=s.cfg.tick/genY;
- p.sigma=Math.min(0.6,0.036*Math.sqrt(V.mutrate/1e-8)*clamp(Math.log10(gpt+1)/9,0.15,1.3)*s.cfg.evo);
+ p.sigma=Math.min(0.6,0.036*Math.sqrt(V.mutrate/1e-8)*clamp(Math.log10(gpt+1)/9,0.15,1.3)*(p.euk?1.4:1)/* Eukaryotes, which shuffle and duplicate genes, adapt faster (McDonald et al. 2016) */*s.cfg.evo);
  p.mutLoad=Math.max(0,Math.log10(V.mutrate/1e-7))*0.03+Math.max(0,Math.log10(V.mutrate/1e-6))*0.18; // 오류 문턱(아이겐): 너무 높으면 유전 정보가 무너진다
  let rep=0.1+0.32*V.growth+0.14*Math.log10(V.fecund)/4;
  if(p.fis)rep+=V.size<1e-4?0.1:-0.05;
  if(p.bud)rep+=0.04;
- if(!p.euk)rep+=0.08; // 원핵생물은 훨씬 빨리 불어난다
+ if(!p.euk)rep+=0.08*(1-p.wP);else if(p.multi<0.4)rep+=0.05*p.wP; // Prokaryotes multiply much faster. Photosynthesis is the exception: at the same size, eukaryotic algae grow faster than cyanobacteria (Kremer et al. 2017)
  if(p.multi>0.5&&!p.bud&&!p.parth&&!p.sex)rep*=0.5;
  p.repro=clamp(rep,0.02,0.9);
  p.infant=0.32*Math.log10(V.fecund)/4*(1-V.parental)*(p.int?0.6:1);
  p.offFrac=0.4+0.15*V.parental;
  p.pred=p.wH*V.aggress;
  p.atk=p.pred*(0.45+0.6*V.motility+0.45*V.sensing+0.8*p.neural)*(1+0.3*p.multi)*(p.euk?1:0.35); // 통째로 삼키는 포식(식세포 작용)은 진핵세포의 능력
- p.def=0.5*V.armor+(skel===2?0.25:0)+0.6*V.toxin+0.45*V.camo+0.35*V.motility*V.sensing+0.25*V.social+0.15*p.dorm+0.3*p.neural;
+ p.def=0.5*V.armor+(skel===2?0.25:0)+0.6*V.toxin+0.45*V.camo*clamp((p.ls+4.3)/1.3,0,1)/* Camouflage works only against hunters that use eyes */+0.35*V.motility*V.sensing+0.25*V.social*clamp((p.multi-0.2)/0.4,0,1)+0.15*p.dorm+0.3*p.neural;
  p.move=0.02+0.28*V.motility;
  p.detr=p.wH*(1-0.7*V.aggress);
  p.disease=p.sex?0.2:1;
  p.mito=p.euk&&p.aerT>0?1.35:1;
  // 새 형질: 질소 고정·순환계·건조 내성·수평 유전자 전달·계절 이동
- p.nfixG=V.nfix*(p.wP+p.wC); // 스스로 양분을 만드는 생산자만 질소가 성장의 걸림돌이다
+ p.nfixG=V.nfix*(p.wP+p.wC)*(p.euk?V.symbio:1);/* Only bacteria have the enzyme that fixes nitrogen, so plants get it only through partners such as root-nodule bacteria */ // 스스로 양분을 만드는 생산자만 질소가 성장의 걸림돌이다
  p.vasc=V.vasc*(p.euk?1:0)*clamp((p.multi-0.3)/0.4,0,1);p.o2cap=1+0.6*p.vasc;p.tall*=1+0.35*p.vasc; // 확산 한계(~1 mm)를 넘는 산소 공급, 식물은 관다발로 키↑
  p.dry=Math.max(V.dryTol,0.6*p.dorm);
  p.hgtP=V.hgt*(p.euk?0.15:1);p.sigma=Math.min(0.6,p.sigma*(1+0.6*p.hgtP));
  p.migr=V.migrate*V.motility*clamp((p.ls+3)/2,0,1);
- p.cost+=(0.02*V.nfix/* N₂ 하나에 ATP 16개 */+0.016*V.vasc*p.multi+0.01*V.dryTol+0.006*V.hgt+0.012*V.migrate)*fK; // 미토콘드리아: 진핵세포의 산소 호흡 효율
+ p.cost+=(0.02*V.nfix/* N₂ 하나에 ATP 16개 */+0.016*V.vasc*p.multi+0.01*V.dryTol+0.006*V.hgt+0.012*V.migrate)*fK;
+ if(p.multi>0.42&&p.ls>-4&&p.wP<0.5)p.cost*=Math.pow(10,-0.2*3*(1-Math.exp(-(p.ls+4)/3))*clamp(V.motility/0.3,0,1)); // The larger a moving animal, the less food it needs per unit of mass (Kleiber 1932). So it can keep large populations on scarce food, and large animals become more common over time (Cope's rule: Heim et al. 2015)
+ p.cost*=aer===0?0.65:aer===1?0.85:1; // Cells that live without oxygen live slowly and need less upkeep (Tijhuis et al. 1993)
+ pack(p,V); // 미토콘드리아: 진핵세포의 산소 호흡 효율
  return p;
 }
 E.pheno=pheno;
@@ -231,50 +251,82 @@ E.pheno=pheno;
 /* ---------- 환경 스트레스 ---------- */
 const SNAMES={hab:'Habitat (water/land) mismatch',temp:'Temperature',ph:'pH',salt:'Salinity',rad:'Radiation & UV',oxy:'Oxygen toxicity',o2need:'Lack of oxygen (large body)',grav:'Gravity (weak skeleton)',size:'Cell structure too simple for body size',eux:'Ocean euxinia (hydrogen sulfide poisoning)',anox:'Ocean oxygen depletion',dry:'Desiccation (continental interior)'};
 E.SNAMES=SNAMES;
+const HIN=0.42;// Land adaptation needed to live inland, away from the shore
+E.LAND=HIN;let _lo=-1,_lv=0;const lgO2=o=>{if(o!==_lo){_lo=o;_lv=Math.log10(Math.max(1e-6,o)/0.21);}return _lv;}; // 산소는 한 단계 안에서 모두에게 같으므로 로그를 한 번만 구합니다
 function stressAt(p,s,c,parts){
- const V=p.V,C=s.cell;
- const ocean=C.ocean[c]===1;
+ const Q=p.q,C=s.cell,rad=s.rad;
+ const ocean=C.ocean[c]===1,euk=Q[6]===1,multi=Q[7],thermo=Q[8],hk=Q[4],aer=Q[18],dep=Q[1];
  let S=0,v;
- const coast=!ocean&&C.coast[c]&&!s.evap;
- v=ocean?Math.max(0,V.habitat-0.5)*2.6:Math.max(0,(coast?(s.coastThr||0.22):0.55)-V.habitat)*3.2;S+=v;if(parts)parts.hab=v;
+ const coast=!ocean&&C.coast[c]&&!s.evap,ch=ocean?C.chem[c]:0;
+ v=ocean?Math.max(0,Q[0]-0.5)*2.6:(coast?Math.max(0,(s.coastThr||0.22)-Q[0])*8:Math.max(0,HIN-Q[0])*3.2);S+=v;if(parts)parts.hab=v;
  let T,rng;
- if(ocean){T=Math.max(271.3,lerp(C.T[c],C.Tdeep[c],V.depth));rng=C.rng[c]*(1-0.85*V.depth);}else{T=C.T[c];rng=C.rng[c];} // 얼음 밑 바닷물은 어는점(−1.9°C)에 머뭅니다
- if(p.migr)rng*=1-0.6*p.migr; // 계절 이동: 혹독한 철은 다른 곳에서 보냅니다
- {const d=T-V.topt;v=Math.max(0,Math.abs(d)+0.35*rng-p.ttol)/(d>0?7:11)*(1-p.homeo);} // 더운 쪽이 더 가파릅니다: 효소는 추우면 느려지지만 더우면 풀립니다
+ if(ocean){T=Math.max(271.3,lerp(C.T[c],C.Tdeep[c],dep));rng=C.rng[c]*(1-0.85*dep);if(ch>0.3&&dep>0.4&&Q[2]>T)T=Math.min(Q[2],395);}else{T=C.T[c];rng=C.rng[c];} // The wall of a vent chimney is layered from 2°C to 350°C, so each heat-loving microbe lives in the layer that suits it. The limit of life is 122°C (Takai et al. 2008) // Seawater under ice stays at its freezing point (−1.9°C)
+ rng*=Q[5]; // 계절 이동: 혹독한 철은 다른 곳에서 보냅니다
+ {const d=T-Q[2];v=Math.max(0,Math.abs(d)+0.35*rng-Q[3])/(d>0?7:11)*hk;} // 더운 쪽이 더 가파릅니다: 효소는 추우면 느려지지만 더우면 풀립니다
  if(!ocean&&T>s.clim.Tb)v+=4;
  {const hot=T+0.25*rng,cold=T+0.4*rng;if(hot>395)v+=(hot-395)/6; // 지금까지 알려진 생명의 한계 122°C(Takai 외 2008)
-  if(p.euk&&hot>335)v+=(hot-335)/8; // 진핵세포는 약 60°C 이상에서 못 삽니다
-  if(p.multi>0.5&&hot>322)v+=(hot-322)/8*(1-0.4*p.thermo); // 다세포 동식물은 약 50°C
-  if(cold<256)v+=(256-cold)/8*(1-0.6*p.thermo);} // 여름에도 −17°C를 못 넘으면 액체 물이 없어 자라지 못합니다
+  if(euk&&hot>335)v+=(hot-335)/8; // 진핵세포는 약 60°C 이상에서 못 삽니다
+  if(multi>0.5&&hot>322)v+=(hot-322)/8*(1-0.4*thermo); // 다세포 동식물은 약 50°C
+  if(cold<256)v+=(256-cold)/8*(1-0.6*thermo);} // 여름에도 −17°C를 못 넘으면 액체 물이 없어 자라지 못합니다
  S+=v;if(parts)parts.temp=v;
- const pH=ocean?(s.seaPH==null?s.p.ph:s.seaPH)-0.6*s.fx.acid:C.soil[c];
- v=Math.max(0,Math.abs(pH-V.phopt)-1.4)/1.3*(1-p.homeo);S+=v;if(parts)parts.ph=v;
- const sal=ocean?s.p.salinity:coast?s.p.salinity*0.5:2;const win=12+0.35*V.saltopt;
- v=Math.max(0,Math.abs(sal-V.saltopt)-win)/win*1.2*(1-p.homeo);S+=v;if(parts)parts.salt=v;
- const uv=s.rad.uv*(ocean?Math.exp(-5*(0.12+V.depth)):1)*(1-0.4*V.armor);
- const part=s.rad.part*(ocean?0.25:1);
- v=Math.max(0,uv+part-V.radres*1.5-0.12)*1.1;S+=v;if(parts)parts.rad=v;
- const tolA=p.aerT===2?1:p.aerT===1?0.6:0;
- v=s.rad.o2s*(1-V.o2tol)*(1-tolA)*1.6;S+=v;if(parts)parts.oxy=v;
- const need=clamp((p.ls+3.3)/4.3,0,1.2)*(0.35+0.65*Math.max(p.wH,V.motility));
- v=Math.max(0,need-p.aer*s.rad.o2a*1.05*(p.o2cap||1))*2.2;
- if(p.multi>0.4){const act=Math.max(p.wH,V.motility);v+=Math.max(0,p.ls+2.3-0.5*Math.log10(Math.max(1e-6,s.atm.O2)/0.21)-3.5*(p.vasc||0))*0.45*act;} // 피크 확산: 순환계가 없으면 산소가 스미는 두께가 √O₂에 비례해 얇아집니다
+ let pH=ocean?(s.seaPH==null?s.p.ph:s.seaPH)-0.6*s.fx.acid:C.soil[c];if(ch>0.3&&dep>0.4&&Q[9]<pH)pH=Math.max(3.3,Q[9]); // Vent fluid is acidic, so acidity is also layered where it mixes with seawater (Reysenbach et al. 2006)
+ v=Math.max(0,Math.abs(pH-Q[9])-1.4)/1.3*hk;S+=v;if(parts)parts.ph=v;
+ const sal=ocean?s.p.salinity:coast?s.p.salinity*0.5:2;const win=Q[11];
+ v=Math.max(0,Math.abs(sal-Q[10])-win)/win*1.2*hk;S+=v;if(parts)parts.salt=v;
+ const uv=rad.uv*(ocean?Q[12]:1)*Q[13];
+ const part=rad.part*(ocean?0.25:1);
+ v=Math.max(0,uv+part-Q[14]-0.12)*1.1;S+=v;if(parts)parts.rad=v;
+ v=rad.o2s*Q[15]*Q[16]*1.6*(ch>0.3&&dep>0.4?0.2:1)/* Hot water inside a chimney holds no oxygen */;S+=v;if(parts)parts.oxy=v;
+ v=Math.max(0,Q[17]-aer*rad.o2b*1.15*Q[19])*4;
+ if(multi>0.4)v+=Math.max(0,Q[20]+2.3-0.5*lgO2(s.atm.O2)-Q[22])*0.45*Q[21]; // 피크 확산: 순환계가 없으면 산소가 스미는 두께가 √O₂에 비례해 얇아집니다
  S+=v;if(parts)parts.o2need=v;
- v=ocean?0:Math.max(0,(p.ls+Math.log10(s.pb.g)+2.2)/3-p.skel-0.25)*1.6; // 뼈가 견디는 크기는 중력에 반비례합니다(갈릴레이의 제곱–세제곱 법칙)
- if(p.skelT===2)v+=Math.max(0,p.ls+0.5)*1.2; // 외골격의 크기 한계(탈피)
+ v=ocean?0:Math.max(0,(Q[20]+(s.lgG==null?s.lgG=Math.log10(s.pb.g):s.lgG)+2.2)/3-Q[23]-0.25)*1.6; // 뼈가 견디는 크기는 중력에 반비례합니다(갈릴레이의 제곱–세제곱 법칙)
+ v+=Q[24]; // Size limit of an exoskeleton (molting). Plants are free of it because lignin in their vessel walls acts as bone. Trees are limited by how high they can lift water (about 120 m: Koch et al. 2004)
  S+=v;if(parts)parts.grav=v;
- if(!ocean){const ar=s.evap?1:C.arid[c]*(1-0.35*C.hum[c]);v=ar*0.75*(1-(p.dry||0));S+=v;if(parts)parts.dry=v;} // 대륙 안쪽은 메마르고, 흙이 물을 붙잡는다
- v=p.mDef*2;S+=v;if(parts)parts.size=v;
- if(s.fx.anox>0.01&&ocean&&p.aer>0){v=s.fx.anox*p.aer*(0.4+V.depth)*1.6;S+=v;if(parts)parts.anox=v;}
- {const e=s.tip?s.tip.eux.e:0;if(e>0.01&&p.aer>0){v=e*p.aer*(ocean?0.12+1.9*Math.max(0,V.depth-0.12):0.05)/* 황화수소는 깊은 물과 빛이 닿는 층의 아래쪽에 차고, 공기와 맞닿은 겉물은 산소가 남습니다 */;S+=v;if(parts)parts.eux=v;}}
- S+=p.mutLoad;
- S*=1-0.25*p.neural; // 영리한 동물은 위험한 곳을 피하고 피난처를 찾는다
+ if(!ocean){const ar=s.evap?1:C.arid[c]*(1-0.35*C.hum[c]);v=ar*0.75*Q[25]*(1+0.8*Q[69]);S+=v;if(parts)parts.dry=v;
+  if(Q[69]>0.3){const w=T+0.4*rng;if(w<283){v=(283-w)/9*(Q[69]-0.3);S+=v;if(parts)parts.temp+=v;}}} // Taller plants must lift water higher, so they are weak in dry places (grassland), and they cannot grow where the summer mean stays below about 6–10°C (tree line: Körner & Paulsen 2004). // Continental interiors are dry, and soil holds water
+ v=Q[26];S+=v;if(parts)parts.size=v;
+ if(s.fx.anox>0.01&&ocean&&aer>0){v=s.fx.anox*aer*(0.4+dep)*1.6;S+=v;if(parts)parts.anox=v;}
+ {const e=s.tip?s.tip.eux.e:0;if(e>0.01&&aer>0){v=e*aer*(ocean?0.12+1.9*Math.max(0,dep-0.12):0.05)/* 황화수소는 깊은 물과 빛이 닿는 층의 아래쪽에 차고, 공기와 맞닿은 겉물은 산소가 남습니다 */;S+=v;if(parts)parts.eux=v;}}
+ S+=Q[27];
+ S*=Q[28]; // 영리한 동물은 위험한 곳을 피하고 피난처를 찾는다
  return Math.exp(-S);
 }
 E.stressAt=stressAt;
 
 /* ---------- 초기화 ---------- */
 const HW=768,HH=384;let _topo=null;
+/* Elevation distribution. On a planet with moving plates, light continents and dense ocean crust float separately, so elevations fall into two groups. The order of cells is kept, and the areas follow the real Earth (Menard & Smith 1966; ETOPO1).
+ Continental shelf (shallower than 200 m) is only 7.5% of the ocean, and more than half is deeper than 4 km */
+const HYO=[[0,0],[0.075,0.2],[0.119,1],[0.163,2],[0.248,3],[0.457,4],[0.774,5],[0.986,6],[1,8]],HYL=[[0,0],[0.25,0.2],[0.52,0.5],[0.715,1],[0.87,2],[0.945,3],[0.985,4.5],[1,6]],SHELF=-0.3;
+function hypso(C,N,pl,fl){if(!(pl.volc>0.25&&pl.ocean>0))return;
+ for(const o of [1,0]){const L=[];let A=0;for(let c=0;c<N;c++)if(C.ocean[c]===o){L.push(c);A+=C.area[c];}L.sort((a,b)=>o?C.elev[b]-C.elev[a]:C.elev[a]-C.elev[b]);let t=0;const T=o?HYO:HYL;
+  for(const c of L){let u=(t+C.area[c]/2)/A;t+=C.area[c];if(o&&u<fl){C.elev[c]=-(0.05+1.15*u/fl);continue;}if(o)u=(u-fl)/(1-fl);let k=1;while(k<T.length-1&&T[k][0]<u)k++;const a=T[k-1],b=T[k],h=a[1]+(b[1]-a[1])*(u-a[0])/(b[0]-a[0]);C.elev[c]=o?-h:h;}}} // fl: share of the ocean taken by continents still under water. Such seas are only about 1 km deep (Flament et al. 2008)
+/* Growth of the continents. Four billion years ago the mantle was hot, continents floated low and were small, and only a few percent of the planet was dry land. About two thirds of today's land emerged quickly around 2.5 billion years ago (Flament et al. 2013; Bindeman et al. 2018). grow: land that newly emerges over 4 billion years (% of the planet's area) */
+const GR=(t=>x=>(1/(1+Math.exp(-(x-1.5)/0.4))-t)/(1-t))(1/(1+Math.exp(1.5/0.4)));
+E.oceanPct=(pl,years)=>pl.ocean>=100||pl.ocean<=0?pl.ocean:Math.max(1,pl.ocean-clamp(+pl.grow||0,0,60)*GR(years/1e9));
+/* Sea level: areas are added from the lowest cell up until the ocean reaches its set area. Life in cells that switch between sea and land moves with the coastline */
+function shore(s,pct,first){const W=s.W,H=s.H,N=W*H,C=s.cell,tp=s.topo,e=tp.e,vent=tp.vent,was=first?null:C.ocean.slice(),pl=s.p;let lv=2;
+ if(pct<=0)lv=-1;else if(pct<100){const T=s.areaTot*pct/100;let a=0,k=0;while(k<N&&a+C.area[tp.ix[k]]*0.5<T){a+=C.area[tp.ix[k]];k++;}lv=k<N?e[tp.ix[k]]:2;}
+ s.seaLvl=lv;s.hi.sea=lv;s.shoreY=s.years;s.oceanP=pct;s._tx=null;s._oc=null;
+ for(let c=0;c<N;c++){const v=vent[c];let ch=0;if(e[c]<lv){C.ocean[c]=1;C.elev[c]=-(lv-e[c])/Math.max(0.05,lv)*5;ch=0.03;if(v>tp.vThr)ch+=(v-tp.vThr)/(1-tp.vThr)*1.6+0.25;}else{C.ocean[c]=0;C.elev[c]=(e[c]-lv)/Math.max(0.05,1-lv)*5;if(v>tp.hThr)ch=(v-tp.hThr)/(1-tp.hThr)*0.8+0.1;}C.chem[c]=ch*tp.metal;C.coast[c]=0;}
+ {const end=E.oceanPct(pl,4e9);hypso(C,N,pl,pct>0&&pct<100?clamp((pct-end)/pct,0,0.9):0);}
+ {const c2=new Float32Array(C.chem);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;if(!C.ocean[c])continue;let m=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const yy=y+dy;if(yy<0||yy>=H)continue;const cc=yy*W+(x+dx+W)%W;const f=Math.max(Math.abs(dx),Math.abs(dy))===1?0.4:0.15;if(C.chem[cc]*f>m)m=C.chem[cc]*f;}c2[c]=Math.max(C.chem[c],m);}C.chem.set(c2);}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;if(C.ocean[c])continue;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=y+dy;if(yy<0||yy>=H)continue;if(C.ocean[yy*W+(x+dx+W)%W])C.coast[c]=1;}}
+ s.oceanFrac=0;for(let c=0;c<N;c++)if(C.ocean[c])s.oceanFrac+=C.area[c];s.oceanFrac/=s.areaTot;
+ {// 바다까지의 거리(칸): 대륙 안쪽일수록 건조하다
+  const dist=C.dist.fill(255);const q=[];for(let c=0;c<N;c++)if(C.ocean[c]){dist[c]=0;q.push(c);}
+  for(let h=0;h<q.length;h++){const c=q[h],x=c%W,y=(c/W)|0;for(const d of [[1,0],[-1,0],[0,1],[0,-1]]){const yy=y+d[1];if(yy<0||yy>=H)continue;const cc=yy*W+(x+d[0]+W)%W;if(dist[cc]>dist[c]+1){dist[cc]=dist[c]+1;q.push(cc);}}}}
+ /* Ocean nutrient map (mean 1): rich along coasts, in shallow seas and in equatorial and subpolar upwelling, poor in subtropical gyres. The width of the circulation follows the rotation rate.
+  Small cyanobacteria win in the dilute open ocean, large eukaryotic algae where nutrients are rich (Chisholm 1992) */
+ {const nu=C.nutr,h=clamp(30*Math.pow(pl.rot/24,0.5),12,90);let a=0,b=0;
+  for(let c=0;c<N;c++){if(!C.ocean[c]){nu[c]=1;continue;}const la=Math.abs(C.lat[c]);let near=0;const x=c%W,y=(c/W)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=y+dy;if(yy>=0&&yy<H&&!C.ocean[yy*W+(x+dx+W)%W])near=1;}
+   nu[c]=0.55+(C.elev[c]>SHELF?0.45:0)+0.45*near+0.35*Math.exp(-Math.pow(la/(0.2*h),2))-0.25*Math.exp(-Math.pow((la-0.8*h)/(0.35*h),2))+0.4*Math.exp(-Math.pow((la-1.8*h)/(0.4*h),2));a+=nu[c]*C.area[c];b+=C.area[c];}
+  if(b>0)for(let c=0;c<N;c++)if(C.ocean[c])nu[c]*=b/a;}
+ if(first)return;
+ const near=(c,o)=>{const x=c%W,y=(c/W)|0;for(let R=1;R<6;R++)for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==R)continue;const yy=y+dy;if(yy<0||yy>=H)continue;const cc=yy*W+(x+dx+W)%W;if(C.ocean[cc]===o)return cc;}return c;};
+ const to=new Int32Array(N).fill(-1);for(let c=0;c<N;c++)if(was[c]!==C.ocean[c]){to[c]=near(c,was[c]);C.hum[c]=0;}
+ for(const a of s.agents)if(to[a.c]>=0)a.c=to[a.c];}
 E.init=function(cfg,opts){
  opts=opts||{};
  const s={cfg:cfg.sim,st:cfg.star,p:Object.assign({},cfg.planet),seedG:cfg.genome};
@@ -293,50 +345,40 @@ E.init=function(cfg,opts){
  s.flareNow=0;s.evap=false;s.engulfed=false;
  // 지형: 고해상도 높이 → 시뮬 칸은 블록 평균
  if(!_topo||_topo.seed!==cfg.sim.seed>>>0){const r2=mulberry((cfg.sim.seed>>>0)*7+13);const hi=noiseField(HW,HH,r2,[4,8,16,32,64,128]);
-  _topo={seed:cfg.sim.seed>>>0,hi,vent:noiseField(W,H,r2,[6,12,24]),soil:noiseField(W,H,r2,[5,10]),sorted:Array.from(hi.filter((_,i)=>i%7===0)).sort((a,b)=>a-b)};} // 같은 시드의 지형은 다시 계산하지 않습니다
- const hi=_topo.hi,vent=_topo.vent,soil=_topo.soil,sortedHi=_topo.sorted;
- const seaLvl=cfg.planet.ocean>=100?2:cfg.planet.ocean<=0?-1:sortedHi[Math.floor(cfg.planet.ocean/100*(sortedHi.length-1))];
- s.hi={W:HW,H:HH,e:hi,sea:seaLvl};
+  _topo={seed:cfg.sim.seed>>>0,hi,vent:noiseField(W,H,r2,[6,12,24]),soil:noiseField(W,H,r2,[5,10])};} // 같은 시드의 지형은 다시 계산하지 않습니다
+ const hi=_topo.hi,vent=_topo.vent,soil=_topo.soil;
+ s.hi={W:HW,H:HH,e:hi,sea:0};
  const bx=HW/W,by=HH/H;
  const elev=new Float32Array(N);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let sum=0;for(let j=0;j<by;j++)for(let i=0;i<bx;i++)sum+=hi[(y*by+j)*HW+x*bx+i];elev[y*W+x]=sum/(bx*by);}
  const vs=Array.from(vent).sort((a,b)=>a-b);const vThr=vs[Math.floor(N*0.92)],hThr=vs[Math.floor(N*0.975)];
- const C=s.cell={ocean:new Uint8Array(N),elev:new Float32Array(N),chem:new Float32Array(N),soil:new Float32Array(N),hum:new Float32Array(N),T:new Float32Array(N),Tdeep:new Float32Array(N),rng:new Float32Array(N),q:new Float32Array(N),light:new Float32Array(N),ice:new Uint8Array(N),area:new Float32Array(N),capP:new Float32Array(N),coast:new Uint8Array(N),capC:new Float32Array(N),D:new Float32Array(N),arid:new Float32Array(N),npp:new Float32Array(N).fill(1),lat:new Float32Array(N),lon:new Float32Array(N)};
- s.seaLvl=seaLvl;
+ const C=s.cell={ocean:new Uint8Array(N),elev:new Float32Array(N),chem:new Float32Array(N),soil:new Float32Array(N),hum:new Float32Array(N),T:new Float32Array(N),Tdeep:new Float32Array(N),rng:new Float32Array(N),q:new Float32Array(N),light:new Float32Array(N),ice:new Uint8Array(N),area:new Float32Array(N),capP:new Float32Array(N),coast:new Uint8Array(N),capC:new Float32Array(N),D:new Float32Array(N),arid:new Float32Array(N),npp:new Float32Array(N).fill(1),lat:new Float32Array(N),lon:new Float32Array(N),dist:new Uint8Array(N),nutr:new Float32Array(N)};
  const metal=Math.pow(10,cfg.star.metal*0.5);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;
-  const lat=90-(y+0.5)/H*180;C.lat[c]=lat;C.lon[c]=(x+0.5)/W*360-180;C.area[c]=Math.cos(lat*Math.PI/180);
-  const e=elev[c];
-  if(e<seaLvl){C.ocean[c]=1;C.elev[c]=-(seaLvl-e)/Math.max(0.05,seaLvl)*5;}else{C.elev[c]=(e-seaLvl)/Math.max(0.05,1-seaLvl)*5;}
-  const vv=vent[c];let ch=0;
-  if(C.ocean[c]){ch=0.03;if(vv>vThr)ch+=(vv-vThr)/(1-vThr)*1.6+0.25;}else if(vv>hThr)ch=(vv-hThr)/(1-hThr)*0.8+0.1;
-  C.chem[c]=ch*metal;C.soil[c]=5+soil[c]*4;
- }
- {const c2=new Float32Array(C.chem);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;if(!C.ocean[c])continue;let m=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const yy=y+dy;if(yy<0||yy>=H)continue;const cc=yy*W+(x+dx+W)%W;const f=Math.max(Math.abs(dx),Math.abs(dy))===1?0.4:0.15;if(C.chem[cc]*f>m)m=C.chem[cc]*f;}c2[c]=Math.max(C.chem[c],m);}C.chem.set(c2);}
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x;if(C.ocean[c])continue;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=y+dy;if(yy<0||yy>=H)continue;if(C.ocean[yy*W+(x+dx+W)%W])C.coast[c]=1;}}
- s.oceanFrac=0;let at=0;for(let c=0;c<N;c++){at+=C.area[c];if(C.ocean[c])s.oceanFrac+=C.area[c];}s.oceanFrac/=at;s.areaTot=at;
- {// 바다까지의 거리(칸): 대륙 안쪽일수록 건조하다
-  const dist=C.dist=new Uint8Array(N).fill(255);const q=[];for(let c=0;c<N;c++)if(C.ocean[c]){dist[c]=0;q.push(c);}
-  for(let h=0;h<q.length;h++){const c=q[h],x=c%W,y=(c/W)|0;for(const d of [[1,0],[-1,0],[0,1],[0,-1]]){const yy=y+d[1];if(yy<0||yy>=H)continue;const cc=yy*W+(x+d[0]+W)%W;if(dist[cc]>dist[c]+1){dist[cc]=dist[c]+1;q.push(cc);}}}}
+  const lat=90-(y+0.5)/H*180;C.lat[c]=lat;C.lon[c]=(x+0.5)/W*360-180;C.area[c]=Math.cos(lat*Math.PI/180);C.soil[c]=5+soil[c]*4;}
+ s.areaTot=0;for(let c=0;c<N;c++)s.areaTot+=C.area[c];
+ s.topo={e:elev,vent,vThr,hThr,metal,ix:Uint16Array.from(elev.keys()).sort((a,b)=>elev[a]-elev[b]||a-b)};
+ shore(s,E.oceanPct(cfg.planet,0),true);
  {const pl=cfg.planet;
   s.tide=clamp(pl.moon==null?1:+pl.moon,0,20);s.coastThr=0.22+0.06*clamp(1-s.tide,0,1)-0.02*clamp(s.tide-1,0,1.5);s.tideRng=1+0.2*clamp(1-s.tide,0,1); // 조간대가 넓으면 해안 적응이 쉽고, 위성이 없으면 자전축이 요동친다
   s.phos=pl.phos==null?2:+pl.phos;s.phF=0.25+0.75*(s.phos/(s.phos+0.5))/0.8; // 모노 식: 인산염 2 µM에서 1(재활용·풍화로 바닥은 있다)
-  s.fe=pl.iron==null?50:+pl.iron;s.feF=0.85+0.15*Math.log10(1+s.fe)/Math.log10(51);s.fePool=pl.o2>0.3?0:3*Math.min(3,s.fe/50);s.feDone=s.fePool<1e-4; // 녹은 철이 산소를 먼저 흡수한다(bar 환산)
+  s.fe=pl.iron==null?50:+pl.iron;s.feF=0.85+0.15*Math.log10(1+s.fe)/Math.log10(51);s.fePool=pl.o2>0.3?0:1.2*Math.min(3,s.fe/50);s.feDone=s.fePool<1e-4; // 녹은 철이 산소를 먼저 흡수한다(bar 환산)
   s.sed=pl.o2>0.3?0.15:0.3;s.moist=0;s.ch40=s.atm.CH4;s.o20=s.atm.O2;s.co20=s.atm.CO2;s.b={Fb:0,Fr:0,Fw:0,W:0,F:0,esc:0};}
  s.agents=[];s.species=[];s.alive=[];
- s.rad={uv:0,part:0,o2s:0,o2a:0};
+ s.rad={uv:0,part:0,o2s:0,o2a:0,o2b:0};
  s.starAge=cfg.star.age0;
  updateClimate(s,true);
- s.humMean=0;s.reg={refuge:0,jc:0,rec:0.5,nut:1,bw:1};
+ s.humMean=0;s.rootF=0;s.reg={refuge:0,jc:0,rec:0.5,nut:1,bw:1};
  s.tip={goe:{done:cfg.planet.o2>0.3,y:null},eux:{on:false,e:0,D:0,y:null,n:0,armed:false},col:{on:false,R:0,armed:false,Smax:1,y:null,n:0},soil:{gf:0,peak:0,state:'none',y:null,n:0},cold:{on:s.clim.ice>0.85,S:0,T:0,melt:0,y:null,n:0,w:0},hot:{on:s.evap,S:0,T:0,y:null,n:0,w:0}};s.Tbase=s.clim.Ts;tempTick(s);
  s.wNorm=1;s.wNorm=degas(s)/Math.max(1e-9,weathF(s,s.atm.CO2)); // 시작 상태를 탄소 순환의 정상 상태로 봅니다(이 행성의 풍화되기 쉬운 정도가 정해집니다)
  // 첫 생명
  const g0=normShare(new Float32Array(cfg.genome));
  const root=newSpecies(s,null,g0);
  const ph=pheno(g0,s);
+ if(ph.V.oxygenic_i)s.oxp=NST;if(ph.euk){s.eup=8;if(ph.wP>0.4)s.plast=1;if(ph.multi>0.42)s.cx=ph.wP>0.5?[0,NST,-1,-1]:[NST,0,-1,-1];} // When starting with an already evolved organism, the rare innovations its body needs count as done
  const cands=[];const mode=cfg.sim.start;
  for(let c=0;c<N;c++){let ok=true;
-  if(mode==='vent')ok=C.ocean[c]&&C.chem[c]>0.3;else if(mode==='shallow')ok=C.ocean[c]&&C.elev[c]>-1.5;else if(mode==='deep')ok=C.ocean[c]&&C.elev[c]<-2.5;else if(mode==='land')ok=!C.ocean[c];
+  if(mode==='vent')ok=C.ocean[c]&&C.chem[c]>0.3;else if(mode==='shallow')ok=C.ocean[c]&&C.elev[c]>SHELF*2;else if(mode==='deep')ok=C.ocean[c]&&C.elev[c]<-2.5;else if(mode==='land')ok=!C.ocean[c];
   if(ok)cands.push(c);}
  if(!cands.length)for(let c=0;c<N;c++)cands.push(c);
  const sc=cands.map(c=>[c,stressAt(ph,s,c)*(0.3+energyAt(ph,s,c))+s.rng()*0.02]);sc.sort((a,b)=>b[1]-a[1]);
@@ -351,14 +393,15 @@ E.init=function(cfg,opts){
  record(s);
  return s;
 };
-function placeName(s,c){const C=s.cell;if(!C.ocean[c])return C.chem[c]>0.1?'land hot spring':C.coast[c]?'coast':'land';if(C.chem[c]>0.3)return 'hydrothermal vent';return C.elev[c]>-1.5?'shallow sea':'deep sea';}
+function placeName(s,c){const C=s.cell;if(!C.ocean[c])return C.chem[c]>0.1?'land hot spring':C.coast[c]?'coast':'land';if(C.chem[c]>0.3)return 'hydrothermal vent';return C.elev[c]>SHELF?'shallow sea':'deep sea';}
 E.placeName=placeName;
 function aqL(s,p){return s.pig.aq[p.pig*ZL+p.zi]*(p.pigF==null?1:p.pigF);}
 function ventIR(s,p,c){const ch=s.cell.chem[c];return ch>0.2?ch*0.5*clamp((p.V.pigment-700)/250,0,1)*p.V.depth:0;}
-function energyAt(p,s,c){const C=s.cell;const ocean=C.ocean[c];const lp=ocean?C.light[c]*aqL(s,p)*(C.ice[c]?0.15:1)+ventIR(s,p,c):C.light[c]*s.pig.land[p.pig]*(p.pigF==null?1:p.pigF);
+function energyAt(p,s,c){const C=s.cell;const ocean=C.ocean[c];const lp=ocean?C.light[c]*aqL(s,p)*(C.ice[c]?iceL(C.T[c]):1)+ventIR(s,p,c):C.light[c]*s.pig.land[p.pig]*(p.pigF==null?1:p.pigF);
  const ch=C.chem[c]*(ocean?0.3+0.7*p.V.depth:0.5);return p.wP*lp+p.wC*ch+p.wH*0.03;}
 E.energyAt=energyAt;
-function addAgent(s,g,sp,c,B,ph,sel){const a={g,sp:sp.id,c,B,ph:ph||pheno(g,s),jx:s.rng(),jy:s.rng(),via:1,sel:sel==null?-1:sel};s.agents.push(a);return a;}
+const newAgent=(g,sp,c,B,ph,jx,jy,sel,civ,gd)=>({g,sp,c,B,ph,jx,jy,via:1,sel,civ,gd,rgb:null,rgbP:null}); // 모든 개체군이 같은 모양이라야 빠릅니다
+function addAgent(s,g,sp,c,B,ph,sel){const a=newAgent(g,sp.id,c,B,ph||pheno(g,s),s.rng(),s.rng(),sel==null?-1:sel,undefined,undefined);s.agents.push(a);return a;}
 
 /* ---------- 종 ---------- */
 const SYL=['ar','bel','cor','den','eth','fu','gal','hy','ix','jor','kal','lum','mor','nax','or','pyr','quin','rho','syl','ther','ul','vor','xen','yr','zo','cha','phy','gno','thra','sel','dro','mer','tal','cyn','os','pel','bry','gla','ven','rax','mi','ta','ne','ko','sa','lu','ri','be','do','ga'];
@@ -382,8 +425,8 @@ function newSpecies(s,parent,g,custom){
  return sp;
 }
 E.spName=sp=>sp.custom||sp.name;
-function gdist(a,b){let d=0;for(let i=0;i<NG;i++){const G=GENES[i];let x;
-  if(G.mask){x=popc((toReal(i,a[i])^toReal(i,b[i])))/7*0.6;}else x=a[i]-b[i];
+function gdist(a,b){let d=0;for(let i=0;i<NG;i++){let x;
+  if(GT[i]===2){x=popc((toReal(i,a[i])^toReal(i,b[i])))/7*0.6;}else x=a[i]-b[i];
   const w=(i===GI.hue)?0.3:1;d+=w*x*x;}return Math.sqrt(d/NG);}
 E.gdist=gdist;
 // 생물 유형(목록 필터용): micro / plant / animal / colony
@@ -391,7 +434,7 @@ E.kindOf=function(V){const multi=V.multicell>0.45&&V.size>5e-5&&V.cell_i===1;if(
 E.describe=function(V){
  const wP=V.photo,wC=V.chemo,wH=V.hetero;
  const multi=V.multicell>0.45&&V.size>5e-5&&V.cell_i===1;
- const land=V.habitat>0.55;
+ const land=V.habitat>HIN;
  const where=land?'Terrestrial':V.depth>0.65?'Deep-sea':'Shallow-water';
  let what;
  if(!multi){
@@ -411,7 +454,7 @@ E.describe=function(V){
 // 긴 설명 + 지구에서 비슷한 생물
 E.longDesc=function(V){
  const multi=V.multicell>0.45&&V.size>5e-5&&V.cell_i===1;
- const land=V.habitat>0.55;const wP=V.photo,wC=V.chemo,wH=V.hetero;
+ const land=V.habitat>HIN;const wP=V.photo,wC=V.chemo,wH=V.hetero;
  const where=land?(V.habitat>0.8?'land':'shore and land'):V.depth>0.65?'deep sea floor':V.depth>0.3?'mid-ocean':'ocean surface';
  const body=multi?'Multicellular':V.multicell>0.15?(V.cell_i?'Colonial eukaryotic':'Colonial prokaryotic'):V.cell_i?'Single-celled eukaryotic':'Single-celled prokaryotic (bacterial)';
  const main=wP>=wC&&wP>=wH?'p':wC>=wH?'c':'h';
@@ -420,7 +463,7 @@ E.longDesc=function(V){
  if(mix.length>1)eat+=` (${mix.join('·')} — mixotrophic)`;
  const traits=[];
  if(V.aerobic_i===2)traits.push('Aerobic respiration');else if(V.aerobic_i===0)traits.push('Anaerobic, lives without oxygen');
- if(V.thermo_i===2&&V.size>1e-3)traits.push('Warm-blooded');
+ if(V.thermo_i===2&&V.size>(V.habitat>0.5?0.02:0.5))traits.push('Warm-blooded');
  if(V.toxin>0.5)traits.push('Toxic');if(V.camo>0.5)traits.push('Camouflage');if(V.social>0.6)traits.push('Group living');if(V.dormancy>0.6)traits.push('Dormancy');
  if(V.nfix>0.5)traits.push('Nitrogen fixation');if(V.dryTol>0.6)traits.push('Desiccation tolerance');if(V.vasc_i===2&&multi)traits.push('Closed circulation');else if(V.vasc_i===1&&multi)traits.push('Open circulation');if(V.migrate>0.5&&V.motility>0.3)traits.push('Seasonal migration');
  if(V.topt>335)traits.push('Prefers heat');if(V.topt<265)traits.push('Prefers cold');if(V.phopt<4.5)traits.push('Prefers acidity');if(V.saltopt>120)traits.push('Prefers high salinity');
@@ -498,7 +541,7 @@ function updateClimate(s){
   const b=bd[c],b0=clamp(Math.floor(b),0,31),b1=Math.min(31,b0+1),f=clamp(b-b0,0,1),oc=C.ocean[c];
   let T=gT[b0]*(1-f)+gT[b1]*f+(oc?tO:tL);
   const el=C.elev[c]>0?C.elev[c]:0;T-=6.5*Math.min(1,s.pb.g)*el*Math.min(1,P/0.05); // 고도 1 km마다 약 6.5°C
-  if(!oc&&!s.evap&&T<263)T-=PH.iceSheet(C.dist[c]===255?10:C.dist[c]*170,s.pb.g,P,C.lat[c])*clamp((263-T)/3,0,1)*Math.min(1,s.oceanFrac/0.1); // 여름에도 녹지 않는 추운 뭍에는 두꺼운 얼음 고원이 쌓여 표면이 더 차가워집니다
+  if(!oc&&!s.evap){const Tj=T+0.5*gc.rl[b0];if(Tj<274)T-=PH.iceSheet(C.dist[c]===255?10:C.dist[c]*170,s.pb.g,P,C.lat[c])*clamp((274-Tj)/4,0,1)*Math.min(1,s.oceanFrac/0.1);} // 여름에도 녹지 않는 추운 뭍에는 두꺼운 얼음 고원이 쌓여 표면이 더 차가워집니다
   C.T[c]=T;
   C.rng[c]=((oc?gc.ro[b0]:gc.rl[b0]+gc.dday)*(1-0.6*(fx.mild||0)))*(s.tideRng||1); // 한 해의 최고–최저 차이(땅은 일교차 포함)
   if(!oc){const pr=s.evap?0:PH.precip(C.lat[c],p.rot,Ts,T,C.dist[c]===255?40:C.dist[c],s.oceanFrac,lock,C.q[c]/4);C.arid[c]=clamp(1-pr/PH.pet(T)/0.65,0,1);C.npp[c]=clamp(PH.npp(T+0.15*C.rng[c],pr)/900,0.02,1.8);} // 건조 지수(강수/증발산 < 0.65: UNEP), 순생산(마이애미 모형)
@@ -514,11 +557,11 @@ function updateClimate(s){
  const mshield=1-Math.exp(-1.5*s.live.mag*(1-0.9*fx.mag));
  s.rad.part=(0.25+(st.flare+s.flareNow)*1.4+3*fx.uv)*Math.sqrt(S)*(1-mshield)*Math.exp(-0.6*Math.sqrt(P/s.pb.g))*(1-0.75*(fx.shield||0));
  s.rad.o2s=Math.min(1,s.atm.O2/0.08);
- s.rad.o2a=s.atm.O2/(s.atm.O2+0.004);
+ s.rad.o2a=s.atm.O2/(s.atm.O2+0.001);s.rad.o2b=s.atm.O2/(s.atm.O2+0.02); // o2a: oxygen respiration of cells. It reaches half speed at only about 0.5% of today's level (Pasteur point). o2b: large bodies must carry oxygen deep inside, so they need far more (Dahl et al. 2010)
  s.rad.mshield=mshield;
  s.seaPH=clamp(p.ph-0.5*Math.log10(Math.max(1e-7,s.atm.CO2)/Math.max(1e-7,s.co20==null?s.atm.CO2:s.co20)),0,14); // 바다 pH: CO₂가 10배가 되면 약 0.5 내려갑니다(탄산염 완충: Krissansen-Totton 외 2018)
  s.pig=E.pigTables(star.T);const vh=Math.pow(PH.heat(s.starAge)/PH.heat(st.age0),0.7); // 행성 내부가 식을수록 열수구도 약해집니다
- for(let c=0;c<N;c++){C.capP[c]=(C.light[c]*0.5*(C.ocean[c]&&C.ice[c]?0.15:1)+(C.ocean[c]&&C.chem[c]>0.2?C.chem[c]*0.08:0))*C.area[c]*(C.ocean[c]?1:C.npp[c]);C.capC[c]=C.chem[c]*0.55*C.area[c]*s.live.volc/1.2*vh;}
+ for(let c=0;c<N;c++){C.capP[c]=(C.light[c]*0.5*(C.ocean[c]?C.nutr[c]*(C.ice[c]?iceL(C.T[c]):1):1)+(C.ocean[c]&&C.chem[c]>0.2?C.chem[c]*0.08:0))*C.area[c]*(C.ocean[c]?0.75:1.4*C.npp[c]);C.capC[c]=C.chem[c]*0.55*C.area[c]*s.live.volc/1.2*vh;}
  {const pf=s.phF||1,lf=1+0.3*(pf-1),ff=s.feF||1;if(pf!==1||ff!==1)for(let c=0;c<N;c++){if(C.ocean[c]){C.capP[c]*=pf;C.capC[c]*=pf*ff;}else C.capP[c]*=lf;}} // 인산염이 생산의 상한, 녹은 철은 화학합성의 먹이
  {const bl=1+0.8*(fx.bloom||0),vt=1+1.5*(fx.vent||0);if(bl>1||vt>1)for(let c=0;c<N;c++){C.capP[c]*=bl;C.capC[c]*=bl*vt;}}
 }
@@ -526,153 +569,237 @@ E.updateClimate=updateClimate;
 
 /* ---------- 한 단계 ---------- */
 /* 진핵세포의 탄생: 세균을 삼켜 미토콘드리아로 삼은 세포. 산소 호흡, 큰 세포, 삼켜 먹는 능력(식세포 작용)이 함께 옵니다 */
-function endosym(g){const up=(k,v)=>{g[GI[k]]=Math.max(g[GI[k]],toNorm(GI[k],v));};up('size',2e-5);up('aerobic',1);up('o2tol',0.6);up('aggress',0.7);up('motility',0.4);up('multicell',0.1);if(g[GI.photo]<0.6){g[GI.hetero]+=0.6;normShare(g);}}
+function endosym(g){const up=(k,v)=>{g[GI[k]]=Math.max(g[GI[k]],toNorm(GI[k],v));};up('size',2e-5);up('aerobic',1);up('o2tol',0.6);up('aggress',0.7);up('motility',0.4);up('multicell',0.1);g[GI.photo]=0;g[GI.chemo]*=0.2;g[GI.hetero]=1;normShare(g);} // The first eukaryotes lived by eating others. They can photosynthesize only after gaining a plastid
 E.endosym=endosym;
-/* 엽록체의 탄생(1차 공생): 먹이를 삼키던 진핵세포가 남세균을 소화하지 않고 몸 안에 살려 둔 사건. 조류와 육상 식물은 모두 이 자손입니다(Strassert 외 2021).
- 가장 가까운 남세균 친척이 민물에 살아서 민물·뭍가에서 일어났다고 봅니다(Ponce-Toledo 외 2017). 그래서 뭍 칸의 남세균만 상대로 삼고, 같은 곳에 살던 짝의 환경 적응을 물려받습니다 */
-function plastid(g,b){for(const k of ['pigment','depth','habitat','topt','saltopt','phopt','dryTol','radres','dormancy','ttol'])g[GI[k]]=b[GI[k]];g[GI.photo]=1;g[GI.chemo]=0;g[GI.hetero]=0.05;g[GI.oxygenic]=1;g[GI.aggress]*=0.2;g[GI.motility]*=0.4;normShare(g);}
-const PLAST=2e-2; // 후보 하나가 자리 잡을 확률(백만 년). 이론값이 아니라 조류가 나온 시기에 맞춘 값입니다
-E.GN={ox:300,oxL:24,can:25,red:0.0027}; // 생태계가 성숙했을 때의 규격화 값
-const EUK=0.02; // 진핵세포 후보 하나가 자리 잡을 확률(백만 년, 산소가 있을 때)
-let head=null,nxt=null,sumP=null,sumC=null,sumH=null,cpE=null,ccE=null,lfill=null;const tmp=[];
+/* Origin of the plastid (primary endosymbiosis): a eukaryote that swallowed prey kept a cyanobacterium alive inside instead of digesting it. All algae and land plants descend from it (Strassert et al. 2021).
+ Its closest cyanobacterial relative lives in fresh water, so it probably happened in fresh water or on the shore (Ponce-Toledo et al. 2017). So only a eukaryote on the shore and a cyanobacterium in a neighboring land cell can pair up, and the cyanobacterial pigment is added to the environmental adaptation of the host that carries the nucleus */
+function plastid(g,b){g[GI.pigment]=b[GI.pigment];g[GI.depth]=Math.min(g[GI.depth],b[GI.depth]);g[GI.photo]=1;g[GI.chemo]=0;g[GI.hetero]=0.03;g[GI.oxygenic]=1;g[GI.aggress]*=0.15;g[GI.motility]*=0.4;normShare(g);}
+const PLAST=0.05; // 후보 하나가 자리 잡을 확률(백만 년). 이론값이 아니라 조류가 나온 시기에 맞춘 값입니다
+E.GN={ox:90,oxL:140,can:25,red:0.0012}; // 생태계가 성숙했을 때의 규격화 값
+const EUK=0.033; // Chance that one rare step toward the eukaryotic cell happens (per million years, with oxygen present)
+/* 한 단계의 계산 순서: ① 환경 적합도와 빛·먹이 수요 ② 나눠 먹고 쓰기 ③ 사냥 ④ 죽음·번식·이동 ⑤ 자리 다툼 ⑥ 대기·기후·사건.
+ 반복이 많은 부분을 작은 함수로 나누고 숫자를 배열에 담아, 브라우저가 빠른 기계어로 바꾸기 쉽게 했습니다. q[]의 자리 번호는 pack()을 보세요 */
+/* One dot is a group spread over a wide region, so sunlight is shared within a block of four neighboring cells (sea and land separately). pl: block of a cell, cpP: light reaching the block, lfP: leaves covering the block */
+let pl=null,cpP=null,lfP=null,cpS=null,sumB=null,dB=null;const BEN=0.35;/* Share of the shallow sea that has hard ground for seaweed and enough light */
+let head=null,nxt=null,sumP=null,sumD=null,sumC=null,sumH=null,cpE=null,ccE=null,lfill=null,cntC=null,dP=null,dW=null,dC=null,dH=null,bud=null,tkn=null,itk=null;const tmp=[],AC=new Float64Array(20),FW=new Float64Array(8);
+function stepBuf(N,n){
+ if(!head||head.length!==N){head=new Int32Array(N);const M=N>>1;pl=new Uint16Array(N);cpP=new Float32Array(M);lfP=new Float32Array(M);sumP=new Float32Array(M);sumD=new Float32Array(M);cpS=new Float32Array(M);sumB=new Float32Array(M);dB=new Float32Array(M);sumC=new Float32Array(N);sumH=new Float32Array(N);cpE=new Float32Array(N);ccE=new Float32Array(N);lfill=new Float32Array(N);cntC=new Uint16Array(N*3);}
+ if(!nxt||nxt.length<n){const m=Math.max(n*2,1024);nxt=new Int32Array(m);dP=new Float64Array(m);dW=new Float64Array(m);dC=new Float64Array(m);dH=new Float64Array(m);bud=new Float64Array(m);tkn=new Float64Array(m);itk=new Float64Array(m);}
+ head.fill(-1);sumP.fill(0);sumD.fill(0);cpS.fill(0);sumB.fill(0);dB.fill(0);sumC.fill(0);sumH.fill(0);AC.fill(0);FW.fill(0);}
+let nqA=null;
+// ① 적합도와 수요: 빛(dP), 빛 경쟁의 무게(dW), 화학에너지(dC), 죽은 유기물(dH)
+function passNeed(s,A,n,o2a){const C=s.cell,oc=C.ocean,light=C.light,ice=C.ice,chem=C.chem,aq=s.pig.aq,land=s.pig.land,nf=C.nutr,el=C.elev,nP=2.1*Math.min(1.3,Math.pow(s.pO||0.5,1.9)*(s.phF||1));
+ if(!nqA||nqA.length!==nf.length)nqA=new Float32Array(nf.length);{const e=1.8,m=nP*0.6;for(let c=0;c<nf.length;c++)nqA[c]=oc[c]===1?m*Math.pow(nf[c],e):0;}/* Dissolved nitrate and phosphate vary far more than production does. The subtropical open ocean holds a few hundredths of what coasts hold */
+ for(let i=0;i<n;i++){const a=A[i],c=a.c,Q=a.ph.q,B=a.B,ocean=oc[c],ch=chem[c];
+  a.via=stressAt(a.ph,s,c,null);
+  const lp=ocean?light[c]*(aq[Q[44]*ZL+Q[45]]*Q[46])*(ice[c]?iceL(C.T[c]):1)+(ch>0.2?ch*0.5*clamp((Q[47]-700)/250,0,1)*Q[1]:0):light[c]*land[Q[44]]*Q[46],gm=Q[32];
+  const p=B*(ocean?Q[72]:Q[64])*lp*gm*1.1*(ocean?sizG(nqA[c],Q[20],Q[68])*(Q[68]&&el[c]<=SHELF?0.06:1):1),w=p*(ocean?(Q[68]?(el[c]>SHELF?3*Q[59]*clamp(nqA[c],0.1,1):0.02/* The open ocean has no floor to attach to. Only floating Sargassum lives there */):sizW(nqA[c],Q[20])):Q[60]); // Large seaweeds grow attached to the floor and form forests only in shallow seas. There they spread their blades up to the surface and catch the light first. // Competition for light on land: whoever is even slightly taller gets the light first, and the light below falls exponentially through the leaf layers (Beer–Lambert: Monsi & Saeki 1953)
+  const q=B*Q[65]*(ocean?Q[52]:0.5)*gm*1.1*(ch>0?1:0),h=B*Q[66]*gm*0.8*Q[39]*(Q[6]===1?(o2a>0.3?Q[40]:1)*(ocean?Q[70]:Q[71]):1.2); // Speed of finding and eating food: senses and brain, mitochondrial power for eukaryotes, digestive enzymes released outside the cell for bacteria
+  dP[i]=p;dW[i]=w;dC[i]=q;dH[i]=h;{const k=pl[c];if(ocean&&Q[68]===1&&el[c]>SHELF){sumB[k]+=w;dB[k]+=p;}else{sumP[k]+=w;sumD[k]+=p;}}sumC[c]+=q;sumH[c]+=h;}
+ /* Seaweeds must attach to the floor, so they use only part of the light over shallow seas. The rest goes to floating algae. Today seaweeds and seagrasses make about 5% of the ocean's organic matter (Duarte & Cebrián 1996) */
+ for(let k=0;k<dB.length;k++)if(dB[k]>0){const u=Math.min(dB[k],BEN*cpS[k]);cpS[k]=u;cpP[k]-=u;}}
+/* Energy budget. Energy is never created, so no one can gain more than it eats.
+ Food: 80% of what is swallowed is digested. Oxygen respiration uses nearly all of that energy, but fermentation uses only about a quarter and throws the rest away as waste such as methane or lactic acid (observed bacterial growth efficiency: 40–60% with oxygen, 5–15% by fermentation).
+ Light: sugar gathered by day is burned at night, so relying on fermentation is a loss. Chemosynthesis: burning hydrogen sulfide or methane with oxygen gives several times more energy than without it. Order: anaerobic, facultative, aerobic */
+const KG=0.4,sizG=(q,ls,b)=>b?clamp(q,0.3,1.3):clamp(Math.exp(KG*Math.log(Math.max(0.05,q))*clamp(ls+6,-0.5,1.3)),0.3,1.5)*(ls>-4.3?Math.exp(-0.8*(ls+4.3)):1); // Growth rate follows the same rule. With plenty of nutrients, cells of 5–20 µm grow fastest (Marañón et al. 2013)
+const KS=2,sizW=(q,ls)=>clamp(Math.exp(KS*Math.log(Math.max(0.05,q))*clamp(ls+6,-0.5,2)-(ls>-4.3?1.8*(ls+4.3):0)),0.03,3); // How well floating cells compete for light and nutrients. Large cells have little surface for their volume, so they starve in dilute water, but in rich water they store nutrients and grow fast. So the open ocean belongs to small cyanobacteria, and coasts and upwelling zones to large algae (Chisholm 1992; Irwin et al. 2006). Above 0.1 mm they sink quickly
+const WB=0.5,WE=1.35;
+const LUX=2.2,LITTER=0.25; // Organic matter made per unit of light or chemical energy (a unit conversion set so that the number of populations comes close to the cap when the ecosystem is as large as today's Earth)
+const YF=new Float64Array(3),YL=new Float64Array(3),YC=new Float64Array(3);
+function yields(o){YF[0]=0.25;YF[1]=Math.max(0.25,0.75*o);YF[2]=0.05+0.95*o;YL[0]=0.75;YL[1]=Math.max(0.75,0.95*o);YL[2]=0.4+0.6*o;YC[0]=1;YC[1]=Math.max(1,1.65*o);YC[2]=0.2+2.2*o;}
+// ② 나눠 먹고 쓰기. AC: 0 gP 광합성, 1 산소 발생형, 2 그중 뭍의 몫, 3 메탄 생성, 4 호기성, 5 전체, 6 분해, 7 분해자 몫
+function passFeed(s,A,n,o2a,nN2,selM){let f1L=0;const C=s.cell,oc=C.ocean,D=C.D,co2S=co2Sea(s),co2L=co2Land(s),phF=s.phF||1,anE=0.75/(1+((s.gl&&s.gl.an)||0)/45/Math.max(0.3,s.cfg.cap/2200));yields(o2a); // anE: photosynthesis that uses hydrogen, hydrogen sulfide or dissolved iron instead of water is tied to what volcanoes and vents supply. So before oxygenic photosynthesis the biosphere was 5–10% of today's (Canfield et al. 2006)
+ let gOc=0,gOe=0,gPL=0,gAn=0,gP=0,gPox=0,gPoxL=0,gCan=0,gAer=0,gTot=0,gDet=0,f1=0,f2=0,fwD=0;
+ for(let i=0;i<n;i++){const a=A[i],c=a.c,Q=a.ph.q,ocean=oc[c]===1,dp=dP[i],dc=dC[i],dh=dH[i],via=a.via,euk=Q[6]===1,aer=Q[36];
+  const k=pl[c],cp=ocean?cpP[k]:cpP[k]*Q[67],ap=dp>0?(ocean&&Q[68]===1&&C.elev[c]>SHELF?(dB[k]>cpS[k]?Math.min(dp,cpS[k]*dW[i]/sumB[k]):dp):sumD[k]>cp?Math.min(dp,cp*dW[i]/sumP[k]):dp):0; // Land: microbes that form soil crusts are thin and use only part of the sunlight, while plants with layer upon layer of leaves use much more (soil crusts make about 7% of today's land production: Elbert et al. 2012)
+  const ac=dc>0?dc*Math.min(1,ccE[c]/sumC[c]):0;
+  const ah=dh>0?dh*Math.min(1,D[c]*0.6/sumH[c]):0;
+  const effP=(Q[35]>0.5?1:anE)*(ocean?co2S:co2L);
+  let sym=1;if(Q[37]>0.05){let j=head[c],z=0;const wp=Q[29],wh=Q[31];while(j>=0&&z<6){const b=A[j];if(b.sp!==a.sp){const q=b.ph.q;if(Math.abs(q[29]-wp)+Math.abs(q[31]-wh)>0.8){sym=1+0.3*Q[37];break;}}j=nxt[j];z++;}}
+  let selF=1;if(a.sel>=0&&selM[a.sel]){const se=selM[a.sel];selF=clamp(1+se.str*se.dir*(a.g[se.gi]-se.mean)*8,0.35,1.8);}
+  const nfx=Q[38]>0.005?1+0.3*Q[38]*nN2*(1-0.7*o2a*Q[50])*(ocean?Math.min(1.2,phF):1):1; // 질소 고정: 산소는 효소를 망가뜨리고, 인이 부족하면 소용이 적습니다
+  const g1=(ap*effP*YL[aer]+ac*0.75*YC[aer])*LUX*nfx*via*sym*selF,lit=LITTER*g1,x1=g1-lit,x2=ah*via*Math.min(0.95,0.8*YF[aer]*sym*selF),gain=x1+x2;
+  f1+=x1;f2+=x2;fwD+=x2;if(!ocean)f1L+=x1;
+  const cost=Q[41]*a.B*(1-0.45*Q[42]*(via<0.5?1:0));
+  const leak=0.02*a.B;bud[i]=gain-cost-leak;tkn[i]=0;itk[i]=gain;let B=a.B+bud[i],over=0;if(B>Q[43]){over=B-Q[43];B=Q[43];}a.B=B;
+  D[c]+=leak+over+lit-ah*via*0.8;if(D[c]<0)D[c]=0; // The undigested 20% and nutrients the body cannot hold (leaf litter, mucus) become dead organic matter. Producers lose about a quarter of what they make right away (root exudates, plankton burst by viruses)
+  const g0=ap*effP*via;gDet+=ah*via;gP+=g0;if(Q[35]<0.5)gAn+=g0;if(!ocean){lfP[k]+=ap*via;gPoxL+=g0*Q[35]*Q[53];gPL+=g0*Q[35];}else{const o=g0*Q[35];gPox+=o*(euk?WE:WB);gOc+=o;if(euk)gOe+=o;}/* Large algae clump and sink fast, so they send far more organic matter to the deep sea than small bacteria (Buesseler 1998; Siegel et al. 2014) */gCan+=(ac+0.1*ah*(aer===0?1:0))*via*(aer===0?1:0.3);gAer+=gain*Q[18]*o2a;gTot+=gain;
+ }
+ AC[0]=gP;AC[12]=gOc;AC[13]=gOe;AC[14]=gPL;AC[15]=gAn;AC[1]=gPox;AC[2]=gPoxL;AC[3]=gCan;AC[4]=gAer;AC[5]=gTot;AC[6]=gDet;AC[7]=fwD;AC[16]=f1L;FW[1]=f1;FW[2]=f2;}
+/* ③ Hunting. AC: 8 encounters, 9 share missed because the prey was rare
+ One step is a long time, so a hunter meets several groups until it is full (usually eight, more for large bodies). Moving animals also search neighboring cells.
+ Prey size: predators are best at catching prey about a tenth of their own length (predator:prey mass ratio ≈ 1000: Brose et al. 2006). They cannot beat much larger prey, and tiny prey is not worth the effort.
+ So food levels stack up by size, from plankton to sharks */
+let cs=null,cl=null,dmix=null;const DEC=0.06,PRF=8,PRM=0.9;
+function passHunt(s,A,N,o2a,fwM){const r=s.rng,D=s.cell.D,oc=s.cell.ocean,Sp=s.species,W=s.W,H=s.H,n=A.length;let refN=0,refS=0,gT=AC[5];
+ if(!cs||cs.length!==N+1)cs=new Int32Array(N+1);if(!cl||cl.length<n)cl=new Int32Array(Math.max(2*n,1024));
+ cs.fill(0);for(let i=0;i<n;i++)cs[A[i].c+1]++;for(let c=0;c<N;c++)cs[c+1]+=cs[c];for(let i=n-1;i>=0;i--)cl[--cs[A[i].c+1]]=i;for(let c=0;c<N;c++)cs[c]=cs[c+1];cs[N]=n;
+ for(let i=0;i<n;i++){const a=A[i],p=a.ph,Q=p.q;if(Q[48]<0.08||a.B<0.1)continue;
+  let need=Math.min(a.B*8*(1-0.5*Math.min(1,Q[8]))*(Q[41]+0.02),Q[43]-a.B)*Math.min(1,a.via*1.2);/* The most an animal can eat is a multiple of its upkeep: about 8 times for invertebrates and about 4 times for warm-blooded animals (Yodzis & Innes 1992; Brose et al. 2006) */if(need<0.05)continue;
+  const x0=a.c%W,y0=(a.c-x0)/W,packs=p.V.social>0.4?0.6*p.V.social:0,chew0=p.multi>0.4&&p.ls>-3.2,yf=YF[p.aerT],roam=Q[58]>0.3||oc[a.c]===1,atk=p.atk*(1+packs),fg=Math.min(1.4,p.forage),cv=chew0?0.9*clamp((p.V.aggress-0.6)/0.3,0,1):0;/* Flesh-tearing teeth and a short gut can hardly live on grass, and grinding teeth and a long gut are poor at hunting */
+  const bg=p.multi>0.42&&p.wP<0.5&&Q[58]>0.3?clamp((p.ls+3)/1.5,0,2):0,R=1+Math.floor(bg),nt=PRF*(1+bg);/* Larger animals sweep large areas quickly. The volume searched grows almost in proportion to body mass, but food needs grow only with mass to the 0.75 power (Pawar et al. 2012), so they can live on scarce food */
+  for(let t=0;t<nt&&need>0.03;t++){let c=a.c;if(roam&&t>0){const y=y0+Math.floor(r()*(2*R+1))-R;if(y<0||y>=H)continue;c=y*W+(x0+Math.floor(r()*(2*R+1))-R+W)%W;if(oc[c]!==oc[a.c])continue;}
+   const m=cs[c+1]-cs[c];if(m<1)continue;const bi=cl[cs[c]+Math.floor(r()*m)],b=A[bi];if(b===a||b.B<0.1)continue;
+   if(b.sp===a.sp&&r()>0.05)continue;
+   const bp=b.ph,plant=bp.wP>0.5,chew=chew0&&(plant||bp.multi>0.42&&bp.V.motility<0.2),sr=bp.ls-p.ls; // Grazing: multicellular animals with mouthparts such as teeth or a radula can bite pieces off plants much larger than themselves. Single-celled predators eat only what they can swallow
+   if(sr>0.5+packs*1.5&&!chew)continue;if(chew&&plant&&cv>0&&r()<cv)continue;if(chew&&!plant&&oc[c]!==1&&r()>0.25)continue; // Most fungi spread as threads through soil and wood, so little of them is grazed
+   const dz=sr+1-packs*0.8,def=bp.def+(chew&&sr>-1?0:dz>0?0.45*dz*dz:Math.min(0.7*dz*dz*(1-0.5*clamp((p.ls+2)/2,0,1)),oc[c]===1&&p.multi>0.42&&sr>-3.3?1.2:99));/* In water, gill rakers or baleen can filter prey as small as about 1/2000 of body length. A 3 cm krill filters 20 µm diatoms, and a 20 m baleen whale filters krill. A 2 m filter-feeding arthropod already lived 480 million years ago (Van Roy et al. 2015) */
+   const nb=Sp[b.sp].n,fR=a.sp===b.sp?1:nb*nb/(nb*nb+1); // 균형 ① 드문 먹이는 찾기 어렵습니다(홀링 3형 반응)
+   refN++;refS+=1-fR;
+   if(r()<PRM/(1+Math.exp(-(atk+0.5-def)*5))*fR*fg*(Q[6]===1?1:0.3)/* Bacteria cannot swallow prey because of their cell wall. Engulfing hunters are eukaryotes, and hunting bacteria are rare */){const st=plant?Math.min(1,1.2*bp.tall)*(oc[c]?0.3:1):0,as=0.8-(plant?0.1+0.35*st:0),eff=as*yf,wd=plant&&oc[c]!==1?clamp((bp.ls+1.3)/1.8,0,1)*bp.vasc:0,av=(plant?(oc[c]!==1?0.6-0.45*wd:bp.multi>0.42?0.7:0.85):0.85)*(Math.max(0,bud[bi])+0.05*b.B)-tkn[bi]/* One step is millions of generations, so what is eaten cannot exceed what grew in that time. Of grass a little over half can be grazed, and of trees only leaves and fruit, about 15% */,take=Math.min(b.B*(0.6-0.25*st-0.12*wd),need/eff,av);/* Trees are mostly trunk, so only leaves are eaten. Herbivores take 1–7% of forest production but 25–50% of grassland production (Cyr & Pace 1993; Cebrian 1999) */if(!(take>0.002))continue;
+    b.B-=take;tkn[bi]+=take;bud[i]+=take*eff;itk[i]+=take*eff;need-=take*eff;a.B+=take*eff-take*bp.V.toxin*0.5;{const q=fwM[b.sp],l=clamp(q?q.TL:1+bp.wH,1,4),k=Math.floor(l),w=l-k;FW[k+1]+=take*eff*(1-w);if(w>0)FW[k+2]+=take*eff*w;if(plant){AC[11]+=take;if(oc[c]!==1)AC[17]+=take;}}D[c]+=take*(1-as);gT+=take*eff; // Digestibility: 80% for meat, 70% for algae, 35–50% for land plants rich in cellulose and lignin. The rest becomes droppings. The share that becomes body (about 10–30%: Straile 1997) comes out here after upkeep is subtracted
+    if(a.sp!==b.sp){const sa=Sp[a.sp],sb=Sp[b.sp];sa.eats[b.sp]=(sa.eats[b.sp]||0)+1;sb.eatenBy[a.sp]=(sb.eatenBy[a.sp]||0)+1;(sa.fl||(sa.fl={}))[b.sp]=(sa.fl[b.sp]||0)+take;}}
+  }}
+ AC[5]=gT;AC[8]=refN;AC[9]=refS;}
+// 짝 찾기: 같은 칸, 돌아다니는 동물은 이웃 칸까지
+function findMate(s,A,a,p,V,r){const W=s.W,H=s.H;let j=head[a.c];while(j>=0){const b=A[j];if(b!==a&&b.sp===a.sp&&(p.herm||r()<0.6))return b;j=nxt[j];}
+ if(V.motility>0.3||a.civ){const x0=a.c%W,y0=Math.floor(a.c/W);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=y0+dy;if(yy<0||yy>=H||(!dx&&!dy))continue;let q=head[yy*W+(x0+dx+W)%W];while(q>=0){const b=A[q];if(b.sp===a.sp&&(p.herm||r()<0.6))return b;q=nxt[q];}}}
+ return null;}
+const toLs=g=>(GA[GI.size]+g[GI.size]*GB[GI.size])/Math.LN10;
+function clone(g,s,sig,r,evo){const o=new Float32Array(g);mutate(o,sig,r,evo);return o;}
+// 새끼의 유전체(짝이 없어 못 낳으면 null)
+function breed(s,A,a,p,r){const V=p.V,evo=s.cfg.evo*(1+2*s.fx.evo),k2=1+2*s.fx.evo;
+ if(p.sexUse>0&&r()<p.sexUse){
+  if(!(p.ext&&!p.int&&!(s.cell.ocean[a.c]||s.cell.coast[a.c]))){const mate=findMate(s,A,a,p,V,r);
+   if(mate){const g=new Float32Array(NG),x=a.g,y=mate.g;for(let k=0;k<NG;k++)g[k]=r()<0.5?x[k]:y[k];mutate(g,p.sigma*0.8*k2,r,evo);return g;}
+   return clone(a.g,s,p.sigma*0.8*k2,r,evo);} // One dot is a group with both sexes. If no other group is near, they mate within the group
+  return p.asex?clone(a.g,s,p.sigma*k2,r,evo):null;}
+ return clone(a.g,s,p.sigma*k2,r,evo);}
+// Partner for plastid endosymbiosis
+function findCyano(s,A,a){const C=s.cell,W=s.W,N=W*s.H,x0=a.c%W,y0=a.c-x0;
+ for(const cc of [a.c,y0+(x0+1)%W,y0+(x0+W-1)%W,a.c-W,a.c+W]){if(cc<0||cc>=N||C.ocean[cc]&&!s.plast)continue;for(let j=head[cc],k=0;j>=0&&k<12;j=nxt[j],k++){const b=A[j].ph;if(b.V.oxygenic_i&&b.wP>0.5&&(s.plast&&b.euk&&b.multi<0.4||!b.euk&&!C.ocean[cc]))return A[j];}}
+ return null;} // After the first plastid, predators that swallow a eukaryotic alga can also gain one. Diatoms, kelp and dinoflagellates came from such secondary endosymbiosis (Keeling 2013)
+// 낳기: 유전체를 만들고, 드문 공생(미토콘드리아·엽록체)과 수평 전달을 거쳐, 살아남으면 퍼집니다
+const NST=48,OXS=0.052,CXS=[0.039,0.034],CXW=28;E.INNOV={body:NST,weed:CXW,euk:8}; // How many rare innovations must build up (NST) and the chance of one step (per million years). Set to match how long it took on Earth
+/* Simple clumps of cells arise easily, but bodies that give each cell its own job and build tissues and organs arose in only six lineages on Earth (animals, land plants, red algae, brown algae and two groups of fungi), about a billion years after the first eukaryotes (Knoll 2011).
+ It is assumed that NST innovations must build up in turn, such as cells sticking together, signaling, and switching genes on and off at the right time. Eaters (0) and photosynthesizers (1) are counted separately */
+function complexity(s,g,p,r,tk,oc){const k=p.wP>0.5?1:0,x=s.cx||(s.cx=[0,0,-1,-1]);if(p.multi>0.5&&x[k]<NST){const d=k?(oc?CXW:p.V.habitat>0.55?NST:0):NST;if(d>x[k])x[k]=d;}/* Animals and plants brought in from outside already have their body blueprint */if(x[k]<NST&&x[2+k]!==s.t){x[2+k]=s.t;if(r()<CXS[k]*tk*s.cfg.evo){x[k]++;
+  if(k&&x[1]===CXW)logEv(s,'good','Multicellular seaweed — cells that hold on and cells that gather light divide the work. In water this alone is enough to build a large body','cx2');
+  if(x[k]===NST)(s.cxT||(s.cxT=[null,null]))[k]=s.t;if(x[k]===NST)logEv(s,'good',k?'Blueprint of land plants — genes for a waterproof cuticle, spores that do not dry out and vessels that carry water are in place, so green plants can now climb onto land':'Body blueprint — developmental genes that give each cell its own job are in place, so animals with muscles and guts can now appear','cx'+k);}}
+ if(x[k]<(k&&oc?CXW:NST)&&p.multi<=0.45)g[GI.multicell]=Math.min(g[GI.multicell],0.4);}
+function birth(s,A,a,p,r,tk,pEuk,born){const g=breed(s,A,a,p,r);if(!g)return;const V=p.V,W=s.W,H=s.H;let pc=-1;
+ /* Photosynthesis that splits water needs two different photosystems and a manganese catalyst. It appears after NST rare innovations build up in turn in anoxygenic photosynthetic bacteria (about a billion years on Earth), and after that it spreads only by descent and gene transfer (Fischer et al. 2016) */
+ if(!V.oxygenic_i){if(p.wP>0.4&&!s.ms.oxy){if(s._oxt!==s.t&&(s.oxp||0)<NST){s._oxt=s.t;if(r()<OXS*tk*s.cfg.evo)s.oxp=(s.oxp||0)+1;}if(s.oxp>=NST&&r()<0.1)g[GI.oxygenic]=1;else if(!(s.oxp>=NST))g[GI.oxygenic]=0;}else if(!(s.oxp>=NST))g[GI.oxygenic]=0;}
+ if(p.hgtP>0.02&&r()<0.06*p.hgtP){let j=head[a.c];while(j>=0){const b=A[j];if(b.sp!==a.sp){const k=Math.floor(r()*NG);if(!GENES[k].share&&k!==GI.cell&&(k!==GI.oxygenic||b.ph.V.oxygenic_i))g[k]=b.g[k];break;}j=nxt[j];}} // 수평 유전자 전달: 같은 곳 다른 종의 유전자 하나를 받습니다
+ if(p.multi<0.5&&r()<0.004*s.cfg.evo){const k=p.euk?2:Math.floor(r()*3);for(let i=0;i<3;i++)g[SHARE[i]]=i===k?1:0;} // Metabolic switch: abilities such as photosynthesis are lost all at once as a gene cluster, or passed between bacteria as a whole cluster (Zeng et al. 2014)
+ if(p.euk&&p.multi<0.42&&r()<0.006*s.cfg.evo){g[GI.multicell]=Math.max(g[GI.multicell],0.45+0.2*r());g[GI.size]=clamp(g[GI.size]+0.07+0.07*r(),0,1);const m=toReal(GI.repro,g[GI.repro])|2;g[GI.repro]=m/255;} // Start of multicellularity: a single mutation that keeps divided cells attached makes a clump. Yeast did it in 60 days in the lab (Ratcliff et al. 2012), and in nature it arose independently more than 25 times. Natural selection decides whether it spreads
+ if(p.euk){g[GI.cell]=1;if(p.wP<0.03&&g[GI.photo]>0){g[GI.photo]=0;normShare(g);}/* Once a plastid is lost, photosynthesis does not come back by itself */}else{g[GI.multicell]=Math.min(g[GI.multicell],0.4);/* Bacteria go no further than thread-like chains *//* Rare steps must build up in turn, such as a cytoskeleton that bends the membrane freely, a partnership that takes another cell in, and gene transfer from the mitochondrion. Oxygen speeds this up */
+  if((s.eup||0)<8){if(s._eut!==s.t){s._eut=s.t;if(r()<pEuk)s.eup=(s.eup||0)+1;}g[GI.cell]=0;}
+  else if(g[GI.cell]>=0.5||!s.ms.euk&&r()<0.05){if(!s.ms.euk||r()<0.02*pEuk)endosym(g);else g[GI.cell]=0;}} // 진핵세포는 산소로 숨 쉬는 세균과의 공생(미토콘드리아)에서 단 한 번 생겼습니다: 매우 드물고 되돌아가지 않습니다
+ if(p.euk)complexity(s,g,p,r,tk,s.cell.ocean[a.c]===1);const wet=p.wP>0.5&&p.multi>0.42&&!(s.cx&&s.cx[1]>=NST);/* Seaweeds cannot settle on land until they have the genes needed for dry ground */
+ if(p.euk&&p.multi<0.35&&p.ls<-3.5&&V.photo<0.65&&V.aggress>0.25&&r()<PLAST*tk*(s.plast?4:1)){/* Only single-celled predators that swallow prey whole */const hit=findCyano(s,A,a);
+  if(hit){plastid(g,hit.g);if(!s.plast){s.plast=s.years;logEv(s,'ms','Birth of the chloroplast — a eukaryotic cell swallowed a cyanobacterium and kept it alive inside. Algae and land plants descend from this partnership','plastid');}}}
+ if(p.euk&&p.multi>0.42){g[GI.size]=clamp(g[GI.size]+gauss(r)*p.sigma*1.5,0,1);g[GI.multicell]=clamp(g[GI.multicell]+gauss(r)*p.sigma,0,1);
+  /* Purifying selection: one dot is a group of countless individuals, so harmful mutations that lose the tissues supporting the body vanish before they spread through the group (Kimura 1962). If the offspring group is less well equipped than its parent, it keeps the parent's value */
+  {const df=()=>clamp((toLs(g)+4)/5.5,0,1)-g[GI.multicell],d0=Math.max(0,p.mDef)+0.01;if(df()>d0){g[GI.multicell]=Math.max(g[GI.multicell],a.g[GI.multicell]);if(df()>d0)g[GI.size]=Math.min(g[GI.size],a.g[GI.size]);}}} // Body size and number of tissues are changed little by little by hundreds of regulatory genes, so they change fast once the blueprint is in place. Land plants grew from a few cm to 8 m in 45 million years (Stein et al. 2007), and mammals became a thousand times heavier in 25 million years (Smith et al. 2010; Evans et al. 2012)
+ /* Cambrian explosion: soon after the animal blueprint was in place, nearly every kind of skeleton (bone, shell, water-filled sac) and circulatory system appeared (Thomas et al. 2000). After that, development became fixed and they changed only rarely */
+ if(p.euk&&p.multi>0.42&&p.wP<0.5&&r()<(0.02+0.3*(s.cxT&&s.cxT[0]!=null?Math.exp(-(s.t-s.cxT[0])/50):0))*s.cfg.evo){const k=r()<0.5?GI.skeleton:GI.vasc,n=GNO[k];g[k]=Math.floor(r()*n)/(n-1);}
+ const off=a.B*p.offFrac;a.B-=off;
+ const inf=p.infant*(p.spore&&!s.cell.ocean[a.c]?0.7:1);
+ if(r()>inf){
+  let c=pc>=0?pc:a.c;const dist=pc>=0?0:Math.round(p.disp*3*r()+(r()<0.5?1:0));
+  if(dist>0){let x=c%W,y=Math.floor(c/W);x=(x+Math.round((r()*2-1)*dist)+W)%W;y=clamp(y+Math.round((r()*2-1)*dist),0,H-1);c=y*W+x;}
+  /* A group that reaches a new habitat: one step is millions of generations, so selection also acts within the survivors. Adapting to estuaries and fresh water happened again and again in many lineages (Jamy et al. 2022) */
+  if(wet&&!s.cell.ocean[c])g[GI.multicell]=Math.min(g[GI.multicell],0.4);
+  if(s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&g[GI.habitat]<s.coastThr&&r()<0.08)g[GI.habitat]=s.coastThr+0.04*r();
+  else if(!s.cell.coast[c]&&!s.cell.ocean[c]&&!s.evap&&!wet&&p.V.habitat>=0.2&&g[GI.habitat]<HIN&&r()<0.02)g[GI.habitat]=HIN+0.04*r();
+  let sp=s.species[a.sp];
+  if(gdist(g,sp.ref)>s.cfg.spec)sp=newSpecies(s,sp,g);
+  born.push({g,sp,c,B:off,sel:a.sel,civ:a.civ,gd:a.gd});}}
+// 옮겨 갈 칸(감각이 있으면 세 곳을 견줘 봅니다)
+function wander(s,a,p,r){const W=s.W,H=s.H,see=p.V.sensing>0.25,tries=see?3:1;let best=a.c,bs=see?a.via:-1;
+ for(let t=0;t<tries;t++){let x=a.c%W,y=Math.floor(a.c/W);x=(x+(r()<0.5?-1:1)*(r()<0.7?1:0)+W)%W;y=clamp(y+(r()<0.5?-1:1)*(r()<0.6?1:0),0,H-1);const cc=y*W+x;
+  if(tries===1){best=cc;break;}const v=stressAt(p,s,cc,null)*(0.5+energyAt(p,s,cc));if(v>bs){bs=v;best=cc;}}
+ if(a.civ&&s.civM[a.civ]&&s.civM[a.civ].landTry&&!s.cell.ocean[a.c]&&s.cell.ocean[best])best=a.c; // 육상 진화 시도 중: 밭을 일군 뭍을 떠나 물속으로 돌아가지 않습니다
+ if(best!==a.c){a.c=best;a.jx=r();a.jy=r();}}
+function deathCause(s,a,p,dead){if(a.via<(a.B<0.08?0.3:0.6)){const parts={};stressAt(p,s,a.c,parts);let best='',bv=0;for(const k in parts)if(parts[k]>bv){bv=parts[k];best=k;}dead[best]=(dead[best]||0)+1;}else dead.energy=(dead.energy||0)+1;}
+// ④ 사망·번식·이동. AC[10]: 얀젠–코넬 효과로 죽은 수
+function passLife(s,A,n,tk,pulse,out,born,dead){const r=s.rng,D=s.cell.D,Sp=s.species,cap=s.cfg.cap;
+ const capF=n>cap*0.8?Math.max(0.45,Math.pow(Math.max(0,(cap-n)/(cap*0.2)),2)):1;
+ const pEuk=Math.min(1,EUK*tk*(0.03+s.atm.O2/(s.atm.O2+0.0015)));
+ const jcK=0.04*Math.min(1,(s.alive.length-1)/4); // 균형 ② 흔한 종일수록 전용 병원체·천적이 따라붙습니다(얀젠–코넬 효과)
+ let jcD=0;
+ for(let i=0;i<n;i++){const a=A[i],p=a.ph,Q=p.q;
+  let die=a.B<0.08;
+  if(!die&&r()<(1-a.via)*(0.22+pulse)*(1-0.6*Q[42]))die=true;
+  if(!die&&a.B<1){const d=1-itk[i]/(Q[41]+0.02);if(d>0&&r()<0.2*Math.min(1,d)*(1-0.6*Q[42]))die=true;} // Starvation: a group whose food is cut off collapses within weeks to years. In a step of a million years, the number of groups follows the amount of food almost at once
+  if(!die&&r()<0.002)die=true;
+  if(!die&&jcK>0){const sh=Sp[a.sp].n/n;if(sh>0.15&&r()<jcK*(sh-0.15)*(a.civ?0.3:1)){D[a.c]+=Math.max(0,a.B)*0.6;jcD++;continue;}}
+  if(die){D[a.c]+=Math.max(0,a.B)*0.6;deathCause(s,a,p,dead);continue;}
+  let same=0;{let j=head[a.c],k=0;const sp=a.sp;while(j>=0&&k<8){if(A[j].sp===sp)same++;j=nxt[j];k++;}}
+  if(same>1&&r()<0.012*(same-1)*Q[49])a.B*=0.5;
+  if(a.B>1.3&&r()<Q[55]*capF*Math.min(3,(a.B-0.7)/1.2)/* Leftover energy decides the number of offspring */*(a.civ&&s.civM[a.civ]?1+(s.civFull?0.1:0.35)*s.civM[a.civ].stage:1))birth(s,A,a,p,r,tk,pEuk,born);
+  if(r()<Q[54])wander(s,a,p,r);
+  out.push(a);}
+ AC[10]=jcD;}
+/* ⑤ When the number of dots exceeds the cap, the weakest groups are pushed out first (births are not blocked, so natural selection continues).
+ Only neighbors that use the same resource compete for room, so producers, decomposers and predators, and sea and land, are counted separately. The number pushed out is proportional to new births, and hungry guilds shrink more. Guilds with spare food grow and guilds short of food shrink, until all are about equally well fed (ideal free distribution: Fretwell & Lucas 1970). Within a guild, what decides is how many offspring one leaves in a lifetime (net reproduction R₀) */
+let scA=null,gdA=null,kdA=null;const kN=new Int32Array(10),kind=(Q,o)=>Q[29]>0.5?(Q[6]!==1?0:o?1:2):Q[30]>0.5?3:Q[6]!==1?4:Q[7]<0.42?5:(o?6:7)+(Q[20]>-1&&Q[58]>0.2?2:0);/* photosynthetic bacteria, marine algae, land plants, chemosynthesizers, decomposer bacteria, protists, marine animals, land animals, marine animals over 10 cm, land animals over 10 cm *//* gE: energy the guild earned in this step */const NGD=6,gN=new Int32Array(NGD),gK=new Int32Array(NGD),gB=new Float64Array(NGD),gE=new Float64Array(NGD),gM=new Float64Array(NGD),guild=(Q,o)=>(Q[29]+Q[30]>0.5?0:Q[63]>0.4?2:1)+(o?0:3);
+function cull(s,out,cap,nb){const m=out.length,k=m-cap,r=s.rng,D=s.cell.D,oc=s.cell.ocean;cntC.fill(0);gN.fill(0);gB.fill(0);kN.fill(0);let pk=0;
+ if(!scA||scA.length<m){scA=new Float64Array(m*2);gdA=new Uint8Array(m*2);kdA=new Uint8Array(m*2);}
+ for(let i=0;i<m;i++){const a=out[i],q=a.ph.q,g=guild(q,oc[a.c]===1);gdA[i]=g;gN[g]++;if(i>=m-nb)gB[g]++;cntC[a.c*3+g%3]++;if(q[6]!==1)pk++;kN[kdA[i]=kind(q,oc[a.c]===1)]++;}
+ const prot=pk<m*0.12?1:0;/* 미생물은 어디에나 있습니다: 점 하나가 개체군이라 수를 못 나타내므로 최소 몫을 보호 */
+ for(let i=0;i<m;i++){const a=out[i],q=a.ph.q;scA[i]=-cntC[a.c*3+gdA[i]%3]*0.15+a.via*a.B/Math.sqrt(q[43])+(prot&&q[6]!==1?1:0)+(q[29]>0.5&&oc[a.c]===1?(q[68]?(s.cell.elev[a.c]>SHELF?0.3:-1):0.5*Math.log(sizW(nqA[a.c],q[20]))):0)/* Floating algae divide every few days, so over a million years the size that takes up nutrients best at the local concentration holds the place (R* rule: Tilman 1982) */+clamp(2-kN[kdA[i]]/(0.01*m),0,1)/* One dot stands for countless individuals, so guilds with only a few dots would vanish by chance more often than in reality. Rare guilds are treated gently in the competition for room */+(a.civ&&(!s.civFull||s.civM[a.civ]&&s.civM[a.civ].pop<cap*0.04)?2:0)/* 문명은 다른 생물에게 밀려나지 않습니다 */+r()*1.2;/* Chance decides about half of who survives. That gives newly born small groups an opportunity to settle */}
+ {let S0=0,M0=0;gE.fill(0);gM.fill(0);for(let i=0;i<m-nb;i++){const a=out[i],g=gdA[i],v=a.via*Math.max(0,a.B),b=a.ph.q[43];gE[g]+=v;gM[g]+=b;S0+=v;M0+=b;}
+  const f0=S0/Math.max(1e-9,M0);let t=0;for(let g=0;g<NGD;g++){const rg=gN[g]<0.03*m?0.2/* Life on land and in the sea does not compete for room, so a guild that is still small is left a minimum of space */:gM[g]>0&&f0>0?clamp(Math.pow(f0*(g%3===2?0.7:1)*gM[g]/Math.max(1e-9,gE[g]),2),0.2,4):1;gB[g]=(nb>0?gB[g]:gN[g])*rg;t+=gB[g];}if(t<=0){t=0;for(let g=0;g<NGD;g++)t+=gB[g]=gN[g];}for(let g=0;g<NGD;g++)gB[g]/=t;}
+ /* Life in the sea and on land does not compete for room, so the cap is split by area and productivity. On today's Earth the sea and the land make a similar amount of organic matter each year, 48.5 and 56.4 billion tonnes of carbon (Field et al. 1998). If one side is empty, the other uses its room */
+ const nO=gN[0]+gN[1]+gN[2],nL=m-nO,of=s.oceanFrac,tO=Math.round(cap*of/(of+2.5*(1-of))),kO=nO<=tO?0:nL<=cap-tO?k:nO-tO;
+ for(let R=0;R<NGD;R+=3){const kR=R?k-kO:kO;gK[R]=gK[R+1]=gK[R+2]=0;if(!(kR>0))continue;let S=0,left=kR;for(let g=R;g<R+3;g++)S+=gB[g];
+  for(let g=R;g<R+3;g++){const x=S>0?kR*gB[g]/S:kR*gN[g]/(R?nL:nO);gK[g]=Math.min(gN[g],Math.floor(x)+(r()<x-Math.floor(x)?1:0));left-=gK[g];}
+  for(let g=R,i=0;left>0;g=R+(g-R+1)%3,i++)if(gK[g]<gN[g]&&(gN[g]>m*0.03||i>2*m)){gK[g]++;left--;}
+  for(let g=R,i=0;left<0;g=R+(g-R+1)%3,i++)if(gK[g]>0&&(gN[g]>m*0.03||i>2*m)){gK[g]--;left++;}}
+ const drop=new Uint8Array(m);
+ for(let g=0;g<NGD;g++){const kk=gK[g];if(kk<=0)continue;const ix=[],v=new Float64Array(gN[g]);let n=0;for(let i=0;i<m;i++)if(gdA[i]===g)v[n++]=scA[i];v.sort();const th=v[kk-1];for(let i=0;i<m;i++)if(gdA[i]===g&&scA[i]<=th)ix.push(i);
+  if(ix.length>kk)ix.sort((x,y)=>scA[x]-scA[y]||x-y);for(let i=0;i<kk;i++){const a=out[ix[i]];drop[ix[i]]=1;D[a.c]+=Math.max(0,a.B)*0.6;}}
+ let w=0;for(let i=0;i<m;i++)if(!drop[i])out[w++]=out[i];out.length=w;}
 E.step=function(s){
  if(s.over||s.pending)return;
  const C=s.cell,W=s.W,H=s.H,N=W*H,A=s.agents,n=A.length,r=s.rng,tk=s.cfg.tick/1e6;
- if(!head||head.length!==N){head=new Int32Array(N);sumP=new Float32Array(N);sumC=new Float32Array(N);sumH=new Float32Array(N);}
- if(!nxt||nxt.length<n)nxt=new Int32Array(Math.max(n*2,1024));
- head.fill(-1);sumP.fill(0);sumC.fill(0);sumH.fill(0);
- if(!cpE||cpE.length!==N){cpE=new Float32Array(N);ccE=new Float32Array(N);lfill=new Float32Array(N);}
- // 균형 ③ 영양분 재순환: 분해자가 죽은 유기물을 되돌릴수록 생산자가 쓸 영양분이 늘어난다. 붕괴 상태에선 순환이 끊긴다
+ stepBuf(N,n);
+ // 균형 ③ 영양분 재순환: 분해자가 죽은 유기물을 되돌릴수록 생산자가 쓸 영양분이 늘어납니다. 붕괴 상태에선 순환이 끊깁니다
  const nu=s.reg.nut*(s.tip.col.on?0.8:1);
- for(let c=0;c<N;c++){cpE[c]=C.capP[c]*nu*(C.ocean[c]?1:0.45+0.75*C.hum[c]);ccE[c]=C.capC[c]*nu;lfill[c]=0;}
+ for(let c=0;c<N;c++){cpE[c]=C.capP[c]*nu*(C.ocean[c]?1:0.45+0.75*C.hum[c]);ccE[c]=C.capC[c]*nu;}
+ cpP.fill(0);lfP.fill(0);for(let y=0,c=0;y<H;y++)for(let x=0;x<W;x++,c++){const k=(C.ocean[c]?0:N>>2)+(y>>1)*(W>>1)+(x>>1);pl[c]=k;cpP[k]+=cpE[c];if(C.ocean[c]&&C.elev[c]>SHELF)cpS[k]+=cpE[c];}
  for(let i=0;i<n;i++){const c=A[i].c;nxt[i]=head[c];head[c]=i;}
- const co2S=co2Sea(s),co2L=co2Land(s);
  const pulse=0.25*Math.min(1,s.fx.dust+s.fx.uv+s.fx.anox+0.5*s.fx.acid+0.5*s.fx.heat); // 한 단계보다 짧은 재난은 그 단계에 충격으로 죽습니다
- const o2a=s.rad.o2a;
- const nN2=s.atm.N2/(s.atm.N2+0.05);
+ const o2a=s.rad.o2a,nN2=s.atm.N2/(s.atm.N2+0.05);
  // 인공 선택: 계통 평균
  const selM={};if(s.sel.length){for(const se of s.sel){se._s=0;se._n=0;}for(const a of A)if(a.sel>=0){const se=s.sel[a.sel];if(se&&se.on){se._s+=a.g[se.gi];se._n++;}}for(const se of s.sel)if(se._n){se.mean=se._s/se._n;selM[se.id]=se;}}
- for(let i=0;i<n;i++){const a=A[i],p=a.ph,c=a.c,ocean=C.ocean[c];
-  a.via=stressAt(p,s,c,null);
-  const lp=ocean?C.light[c]*aqL(s,p)*(C.ice[c]?0.15:1)+ventIR(s,p,c):C.light[c]*s.pig.land[p.pig]*(p.pigF==null?1:p.pigF);
-  a.dp=a.B*p.wP*lp*p.gainMul*0.7;a.dpw=a.dp*(ocean?1+0.525*p.tall:Math.exp((p.euk?clamp(2*(p.ls+4.7),0,3):0)+0.7*p.tall)); // 뭍의 빛 경쟁: 조금이라도 높은 쪽이 빛을 먼저 받고, 아래쪽 빛은 잎 층을 지나며 지수로 줄어듭니다(비어–람베르트: Monsi & Saeki 1953)
-  a.dc=a.B*p.wC*(ocean?0.3+0.7*p.V.depth:0.5)*p.gainMul*0.7*(C.chem[c]>0?1:0);
-  a.dh=a.B*p.detr*p.gainMul*0.5;
-  sumP[c]+=a.dpw;sumC[c]+=a.dc;sumH[c]+=a.dh;}
- /* Energy flow record (display only, no effect on evolution): energy newly gained at each trophic level this step. 1 = photo-/chemosynthesis, 2 = from dead organic matter and producers, 3+ = predation */
- const fw=[0,0,0,0,0,0],fwM=s.eco?s.eco.sp:{};let fwD=0;
- let gP=0,gPox=0,gPoxL=0,gCan=0,gAer=0,gTot=0,gDet=0,refN=0,refS=0,jcD=0;
- for(let i=0;i<n;i++){const a=A[i],p=a.ph,c=a.c,V=p.V,ocean1=C.ocean[c]===1;
-  const ap=a.dp>0?(sumP[c]>cpE[c]?Math.min(a.dp,cpE[c]*a.dpw/sumP[c]):a.dp):0;
-  const ac=a.dc>0?a.dc*Math.min(1,ccE[c]/sumC[c]):0;
-  const ah=a.dh>0?a.dh*Math.min(1,C.D[c]*0.6/sumH[c]):0;
-  const effP=(0.55+0.45*V.oxygenic)*(ocean1?co2S:co2L);
-  const aerF=p.aerT===2?0.2+2.2*o2a:p.aerT===1?Math.max(1,0.75*(0.2+2.2*o2a)):1;
-  let sym=1;if(V.symbio>0.05){let j=head[c],k=0;while(j>=0&&k<6){const b=A[j];if(b.sp!==a.sp){const q=b.ph;if(Math.abs(q.wP-p.wP)+Math.abs(q.wH-p.wH)>0.8){sym=1+0.3*V.symbio;break;}}j=nxt[j];k++;}}
-  let selF=1;if(a.sel>=0&&selM[a.sel]){const se=selM[a.sel];selF=clamp(1+se.str*se.dir*(a.g[se.gi]-se.mean)*8,0.35,1.8);}
-  const nfx=p.nfixG>0.005?1+0.3*p.nfixG*nN2*(1-0.7*o2a*(1-0.6*p.multi))*(C.ocean[c]?Math.min(1.2,s.phF||1):1):1; // 질소 고정: 산소는 효소를 망가뜨리고, 인이 부족하면 소용이 적다
-  const gain=((ap*effP+ac*0.9)*nfx+ah*(p.euk?0.8:1.05)*p.forage)*a.via*aerF*sym*selF*(o2a>0.3?p.mito:1);
-  {const k=a.via*aerF*sym*selF*(o2a>0.3?p.mito:1),d=ah*(p.euk?0.8:1.05)*p.forage*k;fw[1]+=(ap*effP+ac*0.9)*nfx*k;fw[2]+=d;fwD+=d;}
-  const stressed=a.via<0.5?1:0;
-  const cost=p.cost*a.B*(1-0.45*p.dorm*stressed);
-  const leak=0.02*a.B;
-  a.B+=gain-cost-leak;if(a.B>p.Bmax)a.B=p.Bmax;
-  C.D[c]+=leak-ah;if(C.D[c]<0)C.D[c]=0;
-  gDet+=ah;if(!C.ocean[c])lfill[c]+=ap*effP*a.via;gP+=ap*effP*a.via;gPox+=ap*effP*a.via*V.oxygenic;if(!C.ocean[c])gPoxL+=ap*effP*a.via*V.oxygenic*(p.euk?0.15+0.85*clamp((p.multi-0.1)/0.2,0,1):0.15);gCan+=ac*a.via*(p.aerT===0?1:0.3);gAer+=gain*p.aer*o2a;gTot+=gain;
- }
- // 포식
- for(let c=0;c<N;c++){let j=head[c];if(j<0||nxt[j]<0)continue;tmp.length=0;while(j>=0){tmp.push(j);j=nxt[j];}
-  const m=tmp.length;
-  for(let u=0;u<m;u++){const a=A[tmp[u]];const p=a.ph;if(p.pred<0.08||a.B<0.15)continue;
-   const b=A[tmp[(u+1+Math.floor(r()*(m-1)))%m]];if(b===a||b.B<0.1)continue;
-   if(b.sp===a.sp&&r()>0.05)continue;
-   const sr=Math.log10(b.ph.V.size/p.V.size);
-   const packs=p.V.social>0.4?0.6*p.V.social:0;
-   const graze=b.ph.wP>0.5; // 초식: 큰 식물도 한 입씩 뜯어 먹을 수 있다
-   if(sr>0.5+packs*1.5&&!graze)continue;
-   const def=b.ph.def+(graze?0:Math.max(0,sr)*1.0)-Math.max(0,-sr)*0.08;
-   const nb=s.species[b.sp].n,fR=a.sp===b.sp?1:nb*nb/(nb*nb+9); // 균형 ① 드문 먹이는 찾기 어렵다(홀링 3형 반응)
-   refN++;refS+=1-fR;
-   const pr=0.62/(1+Math.exp(-(p.atk*(1+packs)-def)*5))*fR;
-   if(r()<pr){const take=Math.min(b.B*0.6,a.B*0.8);b.B-=take;const aerF=p.aerT===2?0.2+2.2*o2a:p.aerT===1?Math.max(1,0.75*(0.2+2.2*o2a)):1;const eff=lerp(0.3,0.15,clamp((p.ls+5)/3,0,1))*Math.min(1.3,aerF)*Math.min(1.3,p.forage);a.B+=take*eff-take*b.ph.V.toxin*0.5;{const q=fwM[b.sp],l=clamp(q?q.TL:1+b.ph.wH,1,4),k=Math.floor(l),w=l-k;fw[k+1]+=take*eff*(1-w);if(w>0)fw[k+2]+=take*eff*w;}C.D[c]+=take*0.25;gTot+=take*eff; // 먹은 것이 몸이 되는 비율: 단세포 포식자 약 30%, 큰 동물 10~20%(Straile 1997)
-    if(a.sp!==b.sp){const sa=s.species[a.sp],sb=s.species[b.sp];sa.eats[b.sp]=(sa.eats[b.sp]||0)+1;sb.eatenBy[a.sp]=(sb.eatenBy[a.sp]||0)+1;(sa.fl||(sa.fl={}))[b.sp]=(sa.fl[b.sp]||0)+take;}}
-  }}
- // 사망·번식·이동
- const cap=s.cfg.cap;const capF=n>cap*0.8?Math.max(0.45,Math.pow(Math.max(0,(cap-n)/(cap*0.2)),2)):1;
- const pEuk=Math.min(1,EUK*tk*(0.03+s.atm.O2/(s.atm.O2+0.0015)));
- const out=[];const born=[];const dead={};
- const jcK=0.04*Math.min(1,(s.alive.length-1)/4); // 균형 ② 흔한 종일수록 전용 병원체·천적이 따라붙는다(얀젠–코넬 효과)
- for(let i=0;i<n;i++){const a=A[i],p=a.ph,V=p.V;
-  let die=a.B<0.08;
-  if(!die&&r()<(1-a.via)*(0.22+pulse)*(1-0.6*p.dorm))die=true;
-  if(!die&&r()<0.002)die=true;
-  if(!die&&jcK>0){const sh=s.species[a.sp].n/n;if(sh>0.15&&r()<jcK*(sh-0.15)*(a.civ?0.3:1)){C.D[a.c]+=Math.max(0,a.B)*0.6;jcD++;continue;}}
-  if(die){C.D[a.c]+=Math.max(0,a.B)*0.6;if(a.via<(a.B<0.08?0.3:0.6)){const parts={};stressAt(p,s,a.c,parts);let best='',bv=0;for(const k in parts)if(parts[k]>bv){bv=parts[k];best=k;}dead[best]=(dead[best]||0)+1;}else dead.energy=(dead.energy||0)+1;continue;}
-  let same=0;{let j=head[a.c],k=0;while(j>=0&&k<8){if(A[j].sp===a.sp)same++;j=nxt[j];k++;}}
-  if(same>1&&r()<0.012*(same-1)*p.disease)a.B*=0.5;
-  // 번식
-  if(a.B>1.3&&r()<p.repro*capF*(a.civ&&s.civM[a.civ]?1+(s.civFull?0.1:0.35)*s.civM[a.civ].stage:1)){
-   let g=null,pc=-1;
-   const useSex=p.sexUse>0&&r()<p.sexUse;
-   if(useSex){
-    const ocean=C.ocean[a.c]||C.coast[a.c];
-    if(!(p.ext&&!p.int&&!ocean)){
-     let mate=null,j=head[a.c];while(j>=0){const b=A[j];if(b!==a&&b.sp===a.sp&&(p.herm||r()<0.6)){mate=b;break;}j=nxt[j];}
-     if(!mate&&(V.motility>0.3||a.civ)){const x0=a.c%W,y0=Math.floor(a.c/W);for(let dy=-1;dy<=1&&!mate;dy++)for(let dx=-1;dx<=1&&!mate;dx++){const yy=y0+dy;if(yy<0||yy>=H||(!dx&&!dy))continue;let q=head[yy*W+(x0+dx+W)%W];while(q>=0){const b=A[q];if(b.sp===a.sp&&(p.herm||r()<0.6)){mate=b;break;}q=nxt[q];}}} // 돌아다니는 동물은 이웃 지역에서도 짝을 찾는다
-     if(mate){g=new Float32Array(NG);for(let k=0;k<NG;k++)g[k]=r()<0.5?a.g[k]:mate.g[k];mutate(g,p.sigma*0.8*(1+2*s.fx.evo),r,s.cfg.evo*(1+2*s.fx.evo));}
-    }
-    if(!g&&p.asex){g=new Float32Array(a.g);mutate(g,p.sigma*(1+2*s.fx.evo),r,s.cfg.evo*(1+2*s.fx.evo));}
-   }else{g=new Float32Array(a.g);mutate(g,p.sigma*(1+2*s.fx.evo),r,s.cfg.evo*(1+2*s.fx.evo));}
-   if(g){
-    if(p.hgtP>0.02&&r()<0.06*p.hgtP){let j=head[a.c];while(j>=0){const b=A[j];if(b.sp!==a.sp){const k=Math.floor(r()*NG);if(!GENES[k].share&&k!==GI.cell)g[k]=b.g[k];break;}j=nxt[j];}} // 수평 유전자 전달: 같은 곳 다른 종의 유전자 하나를 받는다
-    if(p.euk)g[GI.cell]=1;else if(g[GI.cell]>=0.5){if(r()>pEuk)g[GI.cell]=0;else endosym(g);} // 진핵세포는 산소로 숨 쉬는 세균과의 공생(미토콘드리아)에서 단 한 번 생겼습니다: 매우 드물고 되돌아가지 않습니다
-    if(p.euk&&V.photo<0.65&&V.aggress>0.25&&r()<PLAST*tk){let hit=null;const x0=a.c%W,y0=a.c-x0;
-     for(const cc of [a.c,y0+(x0+1)%W,y0+(x0+W-1)%W,a.c-W,a.c+W]){if(hit||cc<0||cc>=N||C.ocean[cc])continue;for(let j=head[cc],k=0;j>=0&&k<12;j=nxt[j],k++){const b=A[j].ph;if(!b.euk&&b.V.oxygenic_i&&b.wP>0.5){hit=A[j];break;}}}
-     if(hit){plastid(g,hit.g);pc=hit.c;if(!s.plast){s.plast=s.years;logEv(s,'ms','Birth of the chloroplast — a eukaryotic cell swallowed a cyanobacterium and kept it alive inside. Algae and land plants descend from this partnership','plastid');}}}
-    const off=a.B*p.offFrac;a.B-=off;
-    const inf=p.infant*(p.spore&&!C.ocean[a.c]?0.7:1);
-    if(r()>inf){
-     let c=pc>=0?pc:a.c;const dist=pc>=0?0:Math.round(p.disp*3*r()+(r()<0.5?1:0));
-     if(dist>0){let x=c%W,y=Math.floor(c/W);x=(x+Math.round((r()*2-1)*dist)+W)%W;y=clamp(y+Math.round((r()*2-1)*dist),0,H-1);c=y*W+x;}
-     let sp=s.species[a.sp];
-     if(gdist(g,sp.ref)>s.cfg.spec)sp=newSpecies(s,sp,g);
-     born.push({g,sp,c,B:off,sel:a.sel,civ:a.civ,gd:a.gd});
-    }
-   }
-  }
-  if(r()<p.move){let best=a.c;
-   const tries=V.sensing>0.25?3:1;let bs=V.sensing>0.25?a.via:-1;
-   for(let t=0;t<tries;t++){let x=a.c%W,y=Math.floor(a.c/W);x=(x+(r()<0.5?-1:1)*(r()<0.7?1:0)+W)%W;y=clamp(y+(r()<0.5?-1:1)*(r()<0.6?1:0),0,H-1);const cc=y*W+x;
-    if(tries===1){best=cc;break;}const v=stressAt(p,s,cc,null)*(0.5+energyAt(p,s,cc));if(v>bs){bs=v;best=cc;}}
-   if(a.civ&&s.civM[a.civ]&&s.civM[a.civ].landTry&&!C.ocean[a.c]&&C.ocean[best])best=a.c; // 육상 진화 시도 중: 밭을 일군 뭍을 떠나 물속으로 돌아가지 않습니다
-   if(best!==a.c){a.c=best;a.jx=r();a.jy=r();}
-  }
-  out.push(a);
- }
- for(const b of born)out.push({g:b.g,sp:b.sp.id,c:b.c,B:b.B,ph:pheno(b.g,s),jx:r(),jy:r(),via:1,sel:b.sel,civ:b.civ,gd:b.gd});
- // 상한을 넘으면 가장 약한 개체군부터 밀려난다(출생을 막지 않아 자연선택이 계속된다)
- if(out.length>cap){const cnt=new Uint16Array(N);let pk=0;for(const a of out){cnt[a.c]++;if(!a.ph.euk)pk++;}const prot=pk<out.length*0.12?1:0;/* 미생물은 어디에나 있다: 점 하나가 개체군이라 수를 못 나타내므로 최소 몫을 보호 */const sc=out.map((a,i)=>[-cnt[a.c]*0.15+(a.via==null?1:a.via)*a.B/Math.sqrt(a.ph.Bmax)+(prot&&!a.ph.euk?1:0)+(a.civ&&(!s.civFull||s.civM[a.civ]&&s.civM[a.civ].pop<cap*0.04)?2:0)/* 문명은 다른 생물에게 밀려나지 않는다 */+(r()*0.05),i]);sc.sort((x,y)=>x[0]-y[0]);/* 붐비는 곳의 약한 개체군부터(경쟁은 지역적) */const drop=new Uint8Array(out.length);for(let k=0;k<out.length-cap;k++){drop[sc[k][1]]=1;const a=out[sc[k][1]];C.D[a.c]+=Math.max(0,a.B)*0.6;}
-  const kept=[];for(let i=0;i<out.length;i++)if(!drop[i])kept.push(out[i]);out.length=0;for(const a of kept)out.push(a);}
- s.agents=out;
- let lost=0;for(let c=0;c<N;c++){lost+=C.D[c]*0.15;C.D[c]*=0.85;}
+ /* 에너지 흐름 기록(화면용, 진화에는 영향 없음): 영양 단계마다 이번 단계에 새로 얻은 에너지. 1=광합성·화학합성, 2=죽은 유기물과 생산자를 먹은 몫, 3 이상=포식 */
+ const fwM=s.eco?s.eco.sp:{};
+ passNeed(s,A,n,o2a);passFeed(s,A,n,o2a,nN2,selM);passHunt(s,A,N,o2a,fwM);
+ const cap=s.cfg.cap,out=[],born=[],dead={};
+ passLife(s,A,n,tk,pulse,out,born,dead);
+ for(const b of born)out.push(newAgent(b.g,b.sp.id,b.c,b.B,pheno(b.g,s),r(),r(),b.sel,b.civ,b.gd));
+ if(out.length>cap)cull(s,out,cap,born.length);
+ const gP=AC[0],gPox=AC[1],gPoxL=AC[2],gCan=AC[3],gDet=AC[6],fwD=AC[7],refN=AC[8],refS=AC[9],jcD=AC[10],fw=FW;
+ s.agents=out;{const rt=AC[14]>0?gPoxL/AC[14]:0;s.rootF+=(rt-s.rootF)*(1-Math.exp(-tk/20));}s.gl={ox:gPox,oxL:gPoxL,can:gCan,P:gP,het:FW[2],an:AC[15],oc:AC[12],alg:AC[12]>0?AC[13]/AC[12]:0};
+ let lost=0;{const D=C.D,oc=C.ocean,q=dmix&&dmix.length===N?dmix:(dmix=new Float32Array(N));for(let c=0;c<N;c++){lost+=D[c]*DEC;D[c]*=1-DEC;}
+  // Currents, rivers and wind carry organic matter to neighboring cells (sea and land separately)
+  for(let y=0,c=0;y<H;y++)for(let x=0;x<W;x++,c++){const o=oc[c],l=y*W+(x?x-1:W-1),e=y*W+(x<W-1?x+1:0),u=y?c-W:c,d=y<H-1?c+W:c,v=D[c];q[c]=v+0.15*((oc[l]===o?D[l]-v:0)+(oc[e]===o?D[e]-v:0)+(oc[u]===o?D[u]-v:0)+(oc[d]===o?D[d]-v:0));}
+  D.set(q);}
  {const R0=s.reg,rec=gDet/(gDet+lost+1e-9);R0.rec+=(rec-R0.rec)*0.3;R0.nut=0.8+0.4*R0.rec;R0.refuge+=((refN?refS/refN:0)-R0.refuge)*0.3;R0.jc+=(jcD/Math.max(1,n)-R0.jc)*0.3;R0.bw=1+1.5*s.humMean;}
+ for(let c=0;c<N;c++){const k=pl[c];lfill[c]=cpP[k]>0?lfP[k]/cpP[k]:0;}
  tipTick(s,lfill,tk);
- {const F=s.flw||(s.flw={lv:fw.slice(),det:fwD});for(let i=1;i<6;i++)F.lv[i]+=(fw[i]-F.lv[i])*0.1;F.det+=(fwD-F.det)*0.1;}
+ {const F=s.flw||(s.flw={lv:Array.from(fw).slice(0,6),det:fwD});if(F.f1L==null){F.f1L=AC[16];F.hbL=AC[17];F.hbO=AC[11]-AC[17];}for(let i=1;i<6;i++)F.lv[i]+=(fw[i]-F.lv[i])*0.1;F.det+=(fwD-F.det)*0.1;F.f1L+=(AC[16]-F.f1L)*0.1;F.hbL+=(AC[17]-F.hbL)*0.1;F.hbO+=(AC[11]-AC[17]-F.hbO)*0.1;} // f1L: production on land, hbL·hbO: producers eaten on land and in the sea
  s.lastDead=dead;
- countSpecies(s);
+ countSpecies(s);massCheck(s);
  // 대기 화학
  const at=s.atm,volc=s.live.volc,hr=PH.heat(s.starAge),G=E.GN;
  /* 산소 수지(bar/백만 년). 지금 지구: 유기 탄소 매장 ≈ 10 Tmol O₂/년 = 0.057, 바다 몫은 약 3분의 1.
   산소는 유기물이 썩지 않고 묻힌 만큼만 남습니다. 소비: ① 화산·열수의 환원 기체 ② 땅에 드러난 옛 유기물·황철석의 산화(√O₂에 비례) */
  const capN=Math.max(0.3,s.cfg.cap/2200);
- /* 바다의 인: 깊은 바다에 산소가 없으면 녹은 철이 인을 붙잡아 가라앉혀 생산과 매장이 줄고, 산소가 닿으면 인이 돌아옵니다. 이 되먹임 때문에 산소가 계단처럼 오릅니다(Laakso & Schrag 2014; Alcott 외 2019).
-  깊은 바다가 절반쯤 산소를 띠는 대기 산소는 지금의 약 40%로 잡았습니다 */
- {const x=at.O2/0.085,f=0.5+0.5*x*x/(1+x*x);s.pO=s.pO==null?f:s.pO+(f-s.pO)*(1-Math.exp(-tk/10));}
+ /* Marine phosphorus: in an ocean without oxygen, dissolved iron binds phosphorus and sinks it (iron trap), so production and burial fall. When oxygen arrives, the phosphorus comes back. This feedback makes oxygen rise in steps (Laakso & Schrag 2014; Alcott et al. 2019).
+  The strength of the trap depends on the iron released by vents. As the mantle cools there is less iron, and the threshold oxygen level falls too. So in the mid-Proterozoic oxygen stays low for a long time, then crosses the threshold and rises at once after algae spread (Derry 2015; Reinhard et al. 2017) */
+ {const x=at.O2/(0.0105*hr**4),f=0.5+0.5*x*x/(1+x*x);s.pO=s.pO==null?f:s.pO+(f-s.pO)*(1-Math.exp(-tk/10));}
  // 산불: 산소가 대기의 약 25%를 넘으면 젖은 식물도 타서 육지의 매장이 줄어, 산소가 끝없이 오르지 않습니다(Lenton & Watson 2000)
  const fire=clamp(1-(at.O2/Math.max(0.05,s.P)-0.23)/0.12,0.1,1);
  // 육지 몫은 잘 썩지 않는 세포벽을 가진 다세포 식물이 퍼질수록 커집니다. 초기 식물만으로도 지금 수준의 산소가 가능합니다(Lenton 외 2016)
- let Fb=0.019*s.pO*Math.min(1.5,gPox/capN/G.ox)+0.038*fire*Math.min(1.4,gPoxL/capN/G.oxL);
- const Fr=G.red*volc*Math.pow(hr,1.5)*(0.6+0.4*Math.min(2,s.fe/50))*(s.tip.goe.done?0.75:1); // 산화된 뒤에는 오존층이 산소–메탄 반응을 늦춰 산소가 버팁니다(Goldblatt 외 2006)
+ /* Ocean share = phosphorus × production (saturating, limited by light and nutrients) × sinking efficiency. An ocean with only small cyanobacteria sends a few percent of what it makes to the deep, one with many large eukaryotic algae 20–40%.
+  Land and sea now have equal shares (COPSE: Bergman et al. 2004) */
+ const alg=AC[12]>0?AC[13]/AC[12]:0,xe=(WB+(WE-WB)*alg)/(WB+(WE-WB)*0.55);
+ let Fb=0.027*s.pO*(1-Math.exp(-AC[12]/capN/G.ox))*1.1*xe+0.027*fire*Math.min(1.4,gPoxL/capN/G.oxL);
+ const Fr=G.red*volc*Math.pow(hr,1.5)*(0.6+0.4*Math.min(2,s.fe/50))*(s.tip.goe.done?0.55:1); // 산화된 뒤에는 오존층이 산소–메탄 반응을 늦춰 산소가 버팁니다(Goldblatt 외 2006)
  s.sed+=(1-s.sed)*(1-Math.exp(-tk/300)); // 퇴적암에 유기물이 쌓이는 데 약 3억 년
  const Kw=0.05*s.sed/Math.sqrt(0.21),eux0=0.012*s.tip.eux.e;
  if(s.bgO==null)s.bgO=s.o20>0.003?Fr+Kw*Math.sqrt(s.o20):0; // 산소가 있는 채로 시작하면, 그 산소를 지탱하던 광합성 생태계가 이미 있었다고 보고 약 10억 년에 걸쳐 새 생태계에 자리를 내줍니다
@@ -706,7 +833,7 @@ E.step=function(s){
    if(s.moist>0.6&&s.leakW!==2){s.leakW=2;logEv(s,'bad','The ocean is nearly gone — over 60% of the water has already escaped to space','leak');}} // 촉촉한 온실: 성층권이 젖는 약 340 K부터 바다를 잃습니다(Kasting 외 1993)
  }
  // 시간·항성
- s.t++;s.years+=s.cfg.tick;s.starAge+=s.cfg.tick/1e9;
+ s.t++;s.years+=s.cfg.tick;s.starAge+=s.cfg.tick/1e9;if(s.p.grow>0&&!s.evap&&s.years-s.shoreY>=2.5e7){const o=E.oceanPct(s.p,s.years);if(Math.abs(o-s.oceanP)>0.3)shore(s,o);else s.shoreY=s.years;}
  if(s.p.lock<0.5&&s.t%20===0){const tl=E.tidalLock(s.st,s.p,s.starAge);if(tl.zone==='forced'){s.p.lock=1;s.p.rot=tl.Porb;logEv(s,'tip',"Tidal locking — the star's tides have finally stopped the planet's spin. One side now faces eternal day, the other eternal night.");}}
  // 사건 효과 감쇠(실제 시간 기준)
  const fx=s.fx;const dec=(v,tau)=>v*Math.exp(-s.cfg.tick/tau);
@@ -731,7 +858,7 @@ E.step=function(s){
   logEv(s,'bad',s.over.text);
  }
 };
-function countSpecies(s){
+function countSpecies(s){if(!s.mx)s.mx={h:[],n:0,ref:0};
  for(const id of s.alive)s.species[id].n=0;
  for(const a of s.agents)s.species[a.sp].n++;
  const still=[];
@@ -739,19 +866,20 @@ function countSpecies(s){
  s.alive=still;
 }
 function gauss(r){let u=0,v=0;while(u===0)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const ICELL=GI.cell,IHUE=GI.hue;
 function mutate(g,sig,r,evo){
- for(let i=0;i<NG;i++){const G=GENES[i];
-  if(G.opt){if(r()<(i===GI.cell?0.005:0.01)*evo){const n=G.opt.length;let k=Math.floor(r()*n);g[i]=k/(n-1);}continue;}
-  if(G.mask){if(r()<0.012*evo){let m=toReal(i,g[i])^(1<<Math.floor(r()*7));if(!m)m=1;g[i]=m/255;}continue;}
-  if(r()<0.3)g[i]+=gauss(r)*sig;}
- if(r()<0.025*evo){const i=Math.floor(r()*NG);if(GENES[i].type==='cont')g[i]+=gauss(r)*Math.max(0.08,sig*5);}
- for(let i=0;i<NG;i++)if(GENES[i].type==='cont')g[i]=clamp(g[i],0,1);
+ for(let i=0;i<NG;i++){const t=GT[i];
+  if(t===0||t===3){if(r()<0.3)g[i]+=gauss(r)*sig;}
+  else if(t===1){if(r()<(i===ICELL?0.005:0.01)*evo){const n=GNO[i];let k=Math.floor(r()*n);g[i]=k/(n-1);}}
+  else if(r()<0.012*evo){let m=toReal(i,g[i])^(1<<Math.floor(r()*7));if(!m)m=1;g[i]=m/255;}}
+ if(r()<0.025*evo){const i=Math.floor(r()*NG);if(GT[i]===0||GT[i]===3)g[i]+=gauss(r)*Math.max(0.08,sig*5);}
+ for(let i=0;i<NG;i++)if(GT[i]===0||GT[i]===3)g[i]=clamp(g[i],0,1);
  normShare(g);
 }
 /* 탄소 순환(Walker–Hays–Kasting). 단위는 bar/백만 년. 지금 지구의 화산 CO₂는 약 8.5 Tmol/년 = 0.07 bar/백만 년 */
 function degas(s){return 0.07*s.live.volc*Math.pow(PH.heat(s.starAge),0.6)*Math.max(0,1-(s.atm.CO2||0)/(100*Math.max(0.3,s.pb.g)));}
-const LAM=5.4; // CO₂가 e배가 될 때의 기온 변화(두 배에 약 3.7°C)
-function weathF(s,c,T0){const T=T0!=null?T0:s.clim.TsBase+LAM*Math.log(c/Math.max(1e-7,s.climC||c));return s.wNorm*(1+2.2*(s.humMean||0))/* 뿌리와 토양이 풍화를 몇 배 빠르게(Berner 1997) */*Math.pow(Math.max(c,1e-7)/4e-4,0.4)*Math.exp(clamp((T-288)/10,-12,12))*Math.max(0.05,(1-s.oceanFrac)/0.3)*(s.evap?0.003:1);}
+const LAM=4.7; // Temperature change when CO₂ grows by a factor of e (about 3.2°C per doubling)
+function weathF(s,c,T0){const T=T0!=null?T0:s.clim.TsBase+LAM*Math.log(c/Math.max(1e-7,s.climC||c));return s.wNorm*(1+2.6*(s.humMean||0)*(0.2+0.8*(s.rootF||0)))/* Deep-rooted plants and soil speed up weathering three to four times (Berner 1997). Thin covers such as moss do a fifth of that */*Math.pow(Math.max(c,1e-7)/4e-4,0.4)*Math.exp(clamp((T-288)/12,-12,12))/* Exponent fitted to the geological record (Krissansen-Totton & Catling 2017) */*(0.35+(1-0.35)*(1-s.oceanFrac)/0.29)/* When land is scarce, basalt on the sea floor takes over more of the weathering (Krissansen-Totton et al. 2018) */*(s.evap?0.003:1);}
 // 대기에 1 bar를 더하려면 바다가 녹여 갖는 몫까지 채워야 합니다(탄산염 완충)
 const carbBuf=(s,c)=>1+(s.evap?0:60*Math.min(1,s.oceanFrac/0.7)*Math.pow(Math.max(c,1e-6)/2.8e-4,-0.5));
 E.co2Land=co2Land;E.co2Sea=co2Sea;E.budget={degas,weath:s=>weathF(s,s.atm.CO2)};
@@ -759,6 +887,22 @@ E.co2Land=co2Land;E.co2Sea=co2Sea;E.budget={degas,weath:s=>weathF(s,s.atm.CO2)};
 /* ---------- 사건 ---------- */
 function killWhere(s,pf){const out=[];let k=0;for(const a of s.agents){if(s.rng()<pf(a)){k++;s.cell.D[a.c]+=a.B*0.5;}else out.push(a);}const n=s.agents.length;s.agents=out;countSpecies(s);return n?k/n:0;}
 const pct=x=>Math.round(x*100)+'%';
+/* Selectivity of disasters: who dies more easily. At the end of the Cretaceous every four-legged animal heavier than 25 kg vanished, while life that rests as seeds or spores and food chains based on litter and debris largely survived (Sheehan & Hansen 1986; Longrich et al. 2016).
+ Multicellular life is the most fragile, plankton comes next, and bacteria show almost no trace of mass extinctions */
+const isBig=p=>p.euk&&p.multi>0.42,isAni=p=>p.euk&&p.multi>0.42&&p.wP<0.5&&p.wC<0.5;
+function frail(s,a){const p=a.ph;return (!p.euk?0.08:isBig(p)?(p.wP>0.5?0.55/* Plants sprout again from seeds, spores and rhizomes, and lost few families even in the five great mass extinctions (McElwain & Punyasena 2007) */:1.2+0.35*clamp((p.ls+1)/1.5,-0.6,1)):0.5)*(1-0.5*p.dorm)*(1-0.3*p.detr*(1-p.wP))*(s.cell.ocean[a.c]?1-0.35*p.V.depth:1.1);}
+// One disaster: chance of survival = (1 − strength)^(fragility). Returns the share of all populations that died
+function strike(s,sev,f){const r=s.rng,L=Math.log(1-clamp(sev,0,0.985)),b={};let n0=0,n1=0,l0=0,l1=0;for(const a of s.agents)if(isAni(a.ph)){n0++;if(!b[a.sp]){b[a.sp]=1;l0++;}}
+ const k=killWhere(s,a=>1-Math.exp(L*frail(s,a)*(0.8+0.4*r())*(f?f(a):1)));
+ for(const a of s.agents)if(isAni(a.ph)){n1++;if(b[a.sp]===1){b[a.sp]=2;l1++;}}
+ if(n0>=30&&n1<n0*(1-MASS))massMark(s,1-n1/n0,1-l1/l0);return k;}
+/* Detecting a mass extinction: when more than 60% of local animal groups die at once, it is recorded as a mass extinction. In Earth's big five, 75–95% of species, 40–80% of genera and 15–55% of families of marine animals vanished (Raup & Sepkoski 1982; Barnosky et al. 2011).
+ A "species" in this sim lasts tens to hundreds of millions of years, so it is closer to a real family or genus. Bacteria are not counted because the fossil record shows no mass extinction of them */
+const MASS=0.6;
+function massMark(s,k,l){if(s.lastMass!=null&&s.years-s.lastMassY<5e6)return;s.lastMass=s.t;s.lastMassY=s.years;s.massK=1;s.massPeak=s.mx.ref;s.massP=[k,l];s.massD=1;s.mx.h.length=0;}
+function massCheck(s){const M=s.mx;let n=0;for(const a of s.agents)if(isAni(a.ph))n++;M.n=n;const h=M.h;h.push(n);if(h.length>12)h.shift();
+ if(h.length>=8){let x=0;for(let i=0;i<h.length-4;i++)x+=h[i];M.ref=x/(h.length-4);if(M.ref>=30&&n<M.ref*(1-MASS))massMark(s,1-n/M.ref,null);}
+ if(s.massD){s.massD=0;const [k,l]=s.massP;logEv(s,'bad','Mass extinction — '+pct(k)+' of animal groups died at once'+(l==null?'':', and '+pct(l)+' of their lineages vanished')+(s.disr&&s.years-s.disr.y<=s.cfg.tick*1.5?' (cause: '+EV[s.disr.k].n+')':''),'mass');}}
 // 사건 효과의 지속(e-배 감소 시간, 년). 생태계가 회복되는 데 걸리는 시간 규모에 맞췄다
 E.FXTAU={dust:15,cold:2e6,heat:2e5,uv:30,mag:1e7,anox:6e5,acid:2e5,bloom:2e7,mild:1e7,evo:2e7,shield:2e7,vent:3e7};
 E.FXN={dust:['Dust winter','bad'],cold:['Glacial cooling','bad'],heat:['Warming','bad'],uv:['Ozone depletion','bad'],mag:['Weakened magnetic field','bad'],anox:['Ocean anoxia','bad'],acid:['Ocean acidification','bad'],bloom:['Nutrient-rich','good'],mild:['Mild climate','good'],evo:['Evolutionary explosion','good'],shield:['Stronger radiation shielding','good'],vent:['Active vents','good']};
@@ -775,17 +919,18 @@ const EV={
    const Dc=0.05*Math.pow(s.P,0.75);
    if(D<Dc){s.lastImpact={D,blocked:true};return 'A '+D.toFixed(1)+' km asteroid broke up and burned in the thick atmosphere';}
    const De=D-0.5*Dc;
-   const frac=clamp(0.8/(1+Math.pow(9.5/Math.max(0.1,De),4.5))*(0.75+0.5*s.rng()),0.002,0.95); // 멸종 문턱은 지름 약 10 km(K–Pg)
+   const site=man||s.rng()<0.2,sev=0.985/(1+Math.pow(9/Math.max(0.1,De*(site?1.25:0.6)),5)); // Even at the same size, soot and sulfuric haze block sunlight for long only if the impact hits rock rich in sulfur and organic matter. Such ground covers about 13% of Earth's surface (Kaiho & Oshima 2017), and Chicxulub was one. The 5–8 km bodies of Popigai and Manicouagan caused no mass extinction
    if(De>=7||man)s.anim.push({k:'impact',c:Math.floor(s.rng()*s.W*s.H),big:De});
-   const k=killWhere(s,a=>frac*(0.6+0.25*clamp((a.ph.ls+2)/3,0,1.5)+(s.cell.ocean[a.c]?0:0.15))*(1-0.5*a.ph.dorm)*(a.ph.euk?1-0.35*a.ph.detr*(1-a.ph.wP):0.45)*(s.cell.ocean[a.c]?1-0.5*a.ph.V.depth:1));
-   const dust=Math.min(1,Math.pow(De/10,3));s.fx.dust=Math.min(1,s.fx.dust+dust);s.atm.CO2+=2e-6*De*De;
+   const k=strike(s,sev);
+   const dust=Math.min(1,Math.pow(De/10,3))*(site?1:0.5);s.fx.dust=Math.min(1,s.fx.dust+dust);s.atm.CO2+=Math.min(1e-6*De*De,s.atm.CO2); // CO₂ released as carbonate rock vaporizes (about 100 ppm at Chicxulub: Artemieva et al. 2017). It is averaged over a step of a million years, so it never more than doubles
+
    s.lastImpact={D,blocked:false,frac:k};
    if(!man&&D<7.5&&k<0.12)return null; // 작은 충돌은 기록하지 않습니다
    return 'A '+D.toFixed(1)+' km asteroid impact — '+pct(k)+' of populations lost'+(dust>0.35?', dust blocks the sunlight':'')+(Dc>0.3?' (the thick atmosphere softened part of the blow)':'');}},
  basalt:{n:'Flood basalt eruption',d:'Eruptions lasting hundreds of thousands of years. CO₂ surges → warming, ocean acidification',kind:'bad',rate:s=>0.4*s.live.volc*Math.sqrt(PH.heat(s.starAge)),
-  run(s,man){const z=man?1:0.35+0.65*s.rng();s.anim.push({k:'volc',c:Math.floor(s.rng()*s.W*s.H)});s.atm.CO2+=(man?0.004:Math.min(0.0018,1.5*s.atm.CO2))*z;s.fx.acid=Math.min(1,s.fx.acid+0.8*z);s.fx.anox=Math.min(1,s.fx.anox+(s.atm.O2>0.002&&!s.evap?0.5*z:0));s.fx.dust=Math.min(1,s.fx.dust+0.15*z);s.fx.heat=Math.min(1,s.fx.heat+0.4*z);return 'Flood basalt eruption — carbon dioxide pours out and the oceans acidify';}},
+  run(s,man){const z=man?1:0.35+0.65*s.rng(),k=strike(s,0.97/(1+Math.exp(-(z-0.68)*14)),a=>s.cell.ocean[a.c]?1:0.85);/* Of eleven large igneous provinces, only three or four coincide with mass extinctions (Courtillot & Renne 2003). The ocean turns acidic and loses oxygen only when volume and speed pass a threshold */s.anim.push({k:'volc',c:Math.floor(s.rng()*s.W*s.H)});s.atm.CO2+=(man?0.004:Math.min(0.0018,1.5*s.atm.CO2))*z;s.fx.acid=Math.min(1,s.fx.acid+0.8*z);s.fx.anox=Math.min(1,s.fx.anox+(s.atm.O2>0.002&&!s.evap?0.5*z:0));s.fx.dust=Math.min(1,s.fx.dust+0.15*z);s.fx.heat=Math.min(1,s.fx.heat+0.4*z);return 'Flood basalt eruption — carbon dioxide pours out and the ocean turns acidic ('+pct(k)+' of populations lost)';}},
  methane:{n:'Methane hydrate release',d:'Methane locked in seafloor ice is released all at once, causing rapid warming',kind:'bad',rate:s=>s.oceanFrac>0.1&&!s.evap?0.06:0,
-  run(s,man){s.atm.CH4+=(man?0.002:0.0005)*s.P;s.fx.heat=Math.min(1,s.fx.heat+0.6);return 'Methane hydrate release — methane, a powerful greenhouse gas, surged into the atmosphere';}},
+  run(s,man){const ox=s.atm.O2>1e-4;s.atm.CH4+=(man?0.002:0.0005)*s.P*(ox?0.02:1);s.atm.CO2+=(man?0.0015:Math.min(0.0006,s.atm.CO2))*(ox?1:0.3);/* In air with oxygen, methane turns into CO₂ within about ten years. Long warming comes from that CO₂ (Paleocene–Eocene Thermal Maximum, about 5°C) */s.fx.heat=Math.min(1,s.fx.heat+0.4);return 'Methane hydrate release — methane, a powerful greenhouse gas, surged into the atmosphere';}},
  grb:{n:'Gamma-ray burst',d:'A gamma-ray burst a few thousand light-years away destroys the ozone layer',kind:'bad',rate:()=>0.1,
   run(s){s.fx.uv=1;s.anim.push({k:'glow',col:'190,140,255'});updateClimate(s);const k=killWhere(s,a=>(1-stressAt(a.ph,s,a.c,null))*0.7);return 'Gamma-ray burst — the ozone layer is torn and UV pours in ('+pct(k)+' of populations lost)';}},
  supernova:{n:'Nearby supernova',d:'A nearby stellar explosion spikes cosmic rays and UV',kind:'bad',rate:()=>0.15,
@@ -794,8 +939,8 @@ const EV={
   run(s){s.fx.mag=1;return 'Magnetic reversal — the field briefly weakened and cosmic radiation rose';}},
  iceage:{n:'Ice age (orbital cycles)',d:'A stretch of glacial cycles paced by orbital changes; cooler for millions of years',kind:'event',rate:s=>s.p.lock>0.5?0:0.15,
   run(s){s.fx.cold=1;return 'Ice age — orbital changes cool the planet';}},
- anoxia:{n:'Ocean anoxic event',d:'Oxygen vanishes from the deep ocean, hitting aerobic marine life',kind:'bad',rate:s=>s.atm.O2>0.002&&!s.evap?0.1:0,
-  run(s){s.fx.anox=1;return 'Ocean anoxic event — oxygen in the sea is running out';}},
+ anoxia:{n:'Ocean anoxic event',d:'Oxygen vanishes from the deep ocean, hitting aerobic marine life',kind:'bad',rate:s=>s.atm.O2>0.002&&!s.evap?0.3:0,
+  run(s,man){const z=man?1:0.3+0.7*s.rng();s.fx.anox=Math.max(s.fx.anox,z);const k=strike(s,0.9*z*z,a=>s.cell.ocean[a.c]&&a.ph.aerT>0?0.7+0.5*a.ph.V.depth:0);return 'Ocean anoxic event — oxygen in the sea is running out ('+pct(k)+' of populations lost)';}},
  plague:{n:'Pandemic',d:'Disease spreads through the most successful species. Sexual species are less affected',kind:'bad',rate:s=>s.agents.length>200?0.15:0,
   run(s,man){let top=null;for(const id of s.alive){const sp=s.species[id];if(!top||sp.n>top.n)top=sp;}if(!top||(!man&&top.n<s.agents.length*0.2))return null;let k=0;for(const a of s.agents)if(a.sp===top.id&&s.rng()<0.75*a.ph.disease+0.1){a.B*=0.25;k++;}return 'Pandemic — '+E.spName(top)+': '+k+' populations collapsed';}},
  bloom:{n:'Nutrient release',d:'Continental weathering floods the oceans with phosphorus and nitrogen. Producers boom for tens of millions of years',kind:'good',rate:()=>0.12,
@@ -825,7 +970,7 @@ const EV={
 E.EV=EV;
 // 개입 목록에서 뺀 사건(자연 사건으로는 그대로 일어난다). 좋은 것 3 · 나쁜 것 3 → 그 자리에 문명 개입 6개(좋은 것 3 · 나쁜 것 3)
 E.EV_HIDE=['boom','comet','vent','volcano','supernova','flare'];
-E.trigger=function(s,key,manual){const ev=EV[key];s.lastImpact=null;const txt=ev.run(s,manual);let kind=ev.kind;if(key==='impact'&&s.lastImpact&&(s.lastImpact.blocked||s.lastImpact.frac<0.15))kind='event';if(txt){logEv(s,kind,(manual?'[Intervention] ':'')+txt);const L=s.newEv[s.newEv.length-1];if(L)L.ev=key;}updateClimate(s);return txt;};
+E.trigger=function(s,key,manual){const ev=EV[key];s.lastImpact=null;const n0=s.agents.length,txt=ev.run(s,manual);let kind=ev.kind;if(ev.kind==='bad'&&n0>0&&s.agents.length<n0*0.93)s.disr={k:key,y:s.years};if(key==='impact'&&s.lastImpact&&(s.lastImpact.blocked||s.lastImpact.frac<0.15))kind='event';if(txt){logEv(s,kind,(manual?'[Intervention] ':'')+txt);const L=s.newEv[s.newEv.length-1];if(L)L.ev=key;}updateClimate(s);return txt;};
 function naturalEvents(s){
  const m=s.cfg.events==null?1:s.cfg.events;if(m<=0&&s.cfg.impact<=0)return;
  for(const key in EV){const ev=EV[key];let rate=ev.rate(s);if(!rate)continue;if(key!=='impact')rate*=m;
@@ -847,10 +992,10 @@ function seedAlien(s){
  countSpecies(s);return sp;}
 const IEV={
  asteroid:{t:'Approaching asteroid',rate:()=>0.3,cond:()=>({}),
-  text:()=>'An asteroid about 10 km across is on a collision course with the planet. Left alone, a dust winter will last for millions of years.',
+  text:()=>'An asteroid about 10 km across is on a collision course with the planet. If nothing is done, dust will block the sunlight and winter will last about 15 years.',
   ch:[{l:'Leave it',d:'A direct hit. Much of life dies and dust blocks the sunlight. New species may burst into the empty niches.',run:s=>EV.impact.run(s,true,10)},
       {l:'Nudge its orbit',d:'It grazes the planet at an angle. Far less damage and a much smaller dust winter.',run:s=>{const k=killWhere(s,a=>0.12*(s.cell.ocean[a.c]?0.6:1));s.fx.dust=Math.min(1,s.fx.dust+0.25);return 'The asteroid grazed past at an angle — '+pct(k)+' of populations lost';}},
-      {l:'Drop it into the ocean',d:'Little dust, but giant tsunamis and steam. Shallow-sea and coastal life suffer badly; minerals are released into the sea.',run:s=>{const k=killWhere(s,a=>{const C=s.cell;return C.ocean[a.c]?(C.elev[a.c]>-1.5?0.45:0.15)*(1-0.5*a.ph.V.depth):(C.coast[a.c]?0.5:0.05);});s.fx.heat=Math.min(1,s.fx.heat+0.4);s.fx.dust=Math.min(1,s.fx.dust+0.1);for(let c=0;c<s.W*s.H;c++)if(s.cell.ocean[c])s.cell.D[c]+=0.3*s.cell.area[c];return 'The asteroid fell into the ocean and tsunamis swept the coasts — '+pct(k)+' of populations lost';}}]},
+      {l:'Drop it into the ocean',d:'Little dust, but giant tsunamis and steam. Shallow-sea and coastal life suffer badly; minerals are released into the sea.',run:s=>{const k=killWhere(s,a=>{const C=s.cell;return C.ocean[a.c]?(C.elev[a.c]>SHELF?0.45:0.15)*(1-0.5*a.ph.V.depth):(C.coast[a.c]?0.5:0.05);});s.fx.heat=Math.min(1,s.fx.heat+0.4);s.fx.dust=Math.min(1,s.fx.dust+0.1);for(let c=0;c<s.W*s.H;c++)if(s.cell.ocean[c])s.cell.D[c]+=0.3*s.cell.area[c];return 'The asteroid fell into the ocean and tsunamis swept the coasts — '+pct(k)+' of populations lost';}}]},
  dominant:{t:'One species dominates',rate:()=>0.6,cond:s=>{const t=topSpecies(s);return t&&s.agents.length>150&&t.n>s.agents.length*0.5?{sp:t.id}:null;},
   text:(s,c)=>{const sp=s.species[c.sp];return `${E.spName(sp)}(${sp.desc}) now makes up ${Math.round(sp.n/s.agents.length*100)}% of the planet's populations. With diversity shrinking, a single disaster could topple the whole ecosystem.`;},
   ch:[{l:'Let nature decide',d:'Do nothing.',run:(s,c)=>E.spName(s.species[c.sp])+' continues to thrive'},
@@ -878,7 +1023,7 @@ const IEV={
       {l:'Release them into the sea',d:'A completely new lineage enters the planet\'s ecosystem. If it adapts it will thrive; if not, it will vanish.',run:s=>{const sp=seedAlien(s);return 'Alien lineage '+E.spName(sp)+' began to spread across the planet';}},
       {l:'Transplant some of their genes',d:'Horizontally transfers a few alien genes into the most successful species. The outcome is hard to predict.',run:s=>{const t=topSpecies(s);if(!t)return 'There was no species to receive them';const ch=[];for(let j=0;j<3;j++){const i=Math.floor(s.rng()*NG);if(GENES[i].type==='cont'&&!GENES[i].share&&i!==GI.topt)ch.push([GENES[i].k,(s.rng()-0.5)*0.4]);}const k=shiftGenes(s,a=>a.sp===t.id,ch);return E.spName(t)+': '+k+' populations received alien genes ('+(ch.map(c=>GENES[GI[c[0]]].n).join(', ')||'None')+')';}}]},
  supernova:{t:'Supernova warning',rate:()=>0.15,cond:()=>({}),
-  text:()=>'An old giant star nearby shows signs of exploding soon. It is hundreds of light-years away, but cosmic rays and UV will erode the ozone layer.',
+  text:()=>'A nearby aging giant star shows signs of an imminent explosion. It is only tens of light-years away, so cosmic rays and ultraviolet light will wear down the ozone layer.',
   ch:[{l:'Do not prepare',d:'Take the supernova\'s radiation head-on.',run:s=>EV.supernova.run(s)},
       {l:'Strengthen the magnetic field',d:'Face the explosion with a magnetic field one Earth-strength stronger. Damage is reduced.',run:s=>{s.live.mag=Math.min(5,s.live.mag+1);updateClimate(s);s.fx.uv=Math.max(s.fx.uv,0.25);updateClimate(s);const k=killWhere(s,a=>(1-stressAt(a.ph,s,a.c,null))*0.3);return 'The strengthened magnetic field reduced the supernova damage ('+pct(k)+' of populations lost)';}},
       {l:'Shelter aquatic life in the deep',d:'Raise ocean populations\' preferred depth so water blocks the radiation. Photosynthesizers get less light.',run:s=>{const k=shiftGenes(s,a=>s.cell.ocean[a.c],[['depth',0.2]]);const t=EV.supernova.run(s);return ''+k+' ocean populations moved deeper. '+t;}}]},
@@ -987,7 +1132,7 @@ const ACH=[
  ['web','Balanced ecosystem','20+ species, with photosynthesis, chemosynthesis and ingestion each over 15% of biomass',40,s=>{const h=s.hist[s.hist.length-1];return s.alive.length>=20&&h&&h.fP>0.15&&h.fC>0.15&&h.fH>0.15;}],
  ['deep','Conquest of the deep','50+ populations of species preferring depth above 85%',20,s=>s.alive.some(id=>{const sp=s.species[id];return sp.n>=50&&decode(sp.ref).depth>0.85;})],
  ['extreme','Extreme survivor','A species with an optimal temperature above 87°C or below −23°C thrives',30,s=>s.alive.some(id=>{const sp=s.species[id];if(sp.n<30)return false;const t=decode(sp.ref).topt;return t>360||t<250;})],
- ['survive','Mass extinction survivor','Populations recover to 80% of their peak after a mass extinction',50,s=>s.lastMass!=null&&s.t-s.lastMass>20&&s.agents.length>=s.massPeak*0.8],
+ ['survive','Mass extinction survivor','Life recovers to 80% of its peak after the mass extinction',50,s=>s.lastMass!=null&&s.t-s.lastMass>20&&(s.massK?s.mx.n:s.agents.length)>=s.massPeak*0.8],
  ['snowout','Snowball escape','Life persists for over 200 Myr after becoming a snowball planet',50,s=>!!s.ms.snow&&s.years-s.ms.snow.y>2e8],
  ['alien','Outsider','An alien lineage survives for over 100 Myr',30,s=>s.alive.some(id=>{const sp=s.species[id];return sp.parent<0&&sp.id>0&&s.years-sp.bornY>1e8;})],
  ['breed','Breeder','Shifted a trait average substantially by artificial selection',30,s=>s.sel.some(se=>se.start!=null&&Math.abs((se.mean||0)-se.start)>0.15)],
@@ -1054,7 +1199,7 @@ E.stopSelection=function(s,id){const se=s.sel[id];if(!se)return;se.on=false;logE
 /* 숲속의 담: 뭍에 사는 식물 종의 이름을 '담'·'숲속의 담'(띄어쓰기 무시) 또는 'Dam'·'Dam in the forest'·'Dam of the Forest'(대소문자 무시)로 바꾸면 숲의 신이 깨어납니다 */
 const damKey=n=>String(n||'').replace(/\s+/g,'').toLowerCase();const DAM_NAMES=['담','숲속의 담','dam','dam in the forest','dam of the forest'].map(damKey);
 E.damName=n=>DAM_NAMES.includes(damKey(n));
-E.damOK=sp=>{const V=decode(sp.ref);return E.kindOf(V)==='plant'&&V.habitat>0.55;};
+E.damOK=sp=>{const V=decode(sp.ref);return E.kindOf(V)==='plant'&&V.habitat>HIN;};
 E.damAlive=s=>{const d=s.dam;if(!d)return false;const sp=s.species[d.sp];return !!sp&&sp.died<0&&E.damName(E.spName(sp));};
 function damHold(s,k,on){const d=s.dam;if(!d)return;d.h=d.h||{};if(on&&!d.h[k])logEv(s,'tip',"[Caution] Values have crossed the @@ tipping point. The Forest God Dam is holding it back, but if Dam disappears it may tip at once".replace('@@',{"soil":"desertification","eux":"ocean euxinia","col":"ecosystem collapse"}[k]),'dam_hold');d.h[k]=!!on;}
 E.rename=function(s,spId,name){const sp=s.species[spId];const nm=(name||'').trim().slice(0,40);if(nm&&E.damName(nm)&&!E.damOK(sp))return 'blocked'; // 숲의 이름은 육상 식물에만
@@ -1099,7 +1244,7 @@ function tipTick(s,lfill,tk){const C=s.cell,N=s.W*s.H,dt=s.cfg.tick,T=s.tip,TP=E
  const dam=E.damAlive(s);if(s.dam&&!dam&&!s.dam.gone){s.dam.gone=true;s.dam.h={};const dsp=s.species[s.dam.sp];logEv(s,'bad',dsp&&dsp.died>=0?"The Forest God Dam has gone extinct — its protection against tipping points has ended":"The Forest God has lost its name — its protection against tipping points has ended",'damgone');}
  // ① 토양–식생: 식물이 흙을 만들고, 흙이 식물을 키운다. 식생이 문턱 아래로 줄면 흙이 씻겨 나간다
  const g=dt/TP.soilG,e=dt/TP.soilE;let hm=0,la=0,gr=0;
- for(let c=0;c<N;c++){if(C.ocean[c])continue;const cp=C.capP[c];const v=cp>0?lfill[c]/cp:0;let S=C.hum[c];
+ for(let c=0;c<N;c++){if(C.ocean[c])continue;const v=lfill[c];/* Share covered by leaves */let S=C.hum[c];
   S=v>0.03?(S+g*v)/(1+g*v+e*Math.max(0,1-v/TP.soilVc)):S/(1+e);C.hum[c]=S;const ar=C.area[c];hm+=S*ar;la+=ar;if(S>0.4)gr+=ar;}
  s.humMean=la?hm/la:0;const so=T.soil;so.gf=la?gr/la:0;so.peak=Math.max(so.peak*Math.exp(-dt/3e8),so.gf);
  const dwell=so.y==null||s.years-so.y>1e8; // 짧은 출렁임은 상태 전환으로 치지 않는다
@@ -1137,16 +1282,22 @@ E.tipRisk=function(s){const T=s.tip,TP=E.TIP;const dh=E.damAlive(s)&&s.dam.h||{}
  영양 단계(TL): 생산자=1, 분해자=2(죽은 유기물이 1단계), 포식자=1+먹이의 평균 TL(최근 실제로 먹은 양으로 가중).
  혼합영양은 에너지를 얻는 비율대로 섞는다. 다양성은 섀넌 지수 H=-Σp·ln p, 균등도 J=H/ln S. */
 E.ROLES={prodP:['Photosynthetic producer','#7ddc6a'],prodC:['Chemosynthetic producer','#ffb36b'],mix:['Mixotroph','#c9d36b'],dec:['Decomposer','#b48a6a'],cons:['Primary consumer','#6cc6ff'],top:['Top predator','#ff6b8a']};
+let ecIx=new Int32Array(1024);
 E.ecology=function(s){
- const A=s.agents,C=s.cell,M={};let tot=0,totB=0;const hab={deep:0,shallow:0,land:0};
- for(const a of A){const p=a.ph;let m=M[a.sp];if(!m)m=M[a.sp]={id:a.sp,n:0,bio:0,wP:0,wC:0,wH:0,ag:0,size:0};
-  const b=Math.max(0.05,a.B)*Math.pow(Math.max(1e-7,p.V.size),0.25);
-  m.n++;m.bio+=b;m.wP+=b*p.wP;m.wC+=b*p.wC;m.wH+=b*p.wH;m.ag+=b*p.V.aggress;m.size+=Math.log10(Math.max(1e-7,p.V.size));tot++;totB+=b;
-  if(!C.ocean[a.c])hab.land+=b;else if(C.elev[a.c]>-1.5)hab.shallow+=b;else hab.deep+=b;}
- const L=Object.values(M);
- for(const m of L){m.wP/=m.bio;m.wC/=m.bio;m.wH/=m.bio;m.ag/=m.bio;m.size=Math.pow(10,m.size/m.n);m.TL=1+m.wH;m.fl=s.species[m.id].fl||{};}
- for(let it=0;it<8;it++)for(const m of L){const fl=m.fl;let w=0,t=0;for(const k in fl){const q=M[k];if(!q)continue;w+=fl[k];t+=fl[k]*q.TL;}
+ const A=s.agents,C=s.cell,n=A.length,M={},ids=[];let tot=0,totB=0;const hab={deep:0,shallow:0,land:0};
+ if(ecIx.length<s.species.length)ecIx=new Int32Array(s.species.length*2);
+ for(let i=0;i<n;i++){const k=A[i].sp;if(!ecIx[k]){ecIx[k]=1;ids.push(k);}}ids.sort((a,b)=>a-b);
+ const m0=ids.length,cn=new Uint32Array(m0),cb=new Float64Array(m0),cP=new Float64Array(m0),cC=new Float64Array(m0),cH=new Float64Array(m0),cA=new Float64Array(m0),cS=new Float64Array(m0);
+ for(let i=0;i<m0;i++)ecIx[ids[i]]=i+1;
+ for(let i=0;i<n;i++){const a=A[i],Q=a.ph.q,k=ecIx[a.sp]-1,b=Math.max(0.05,a.B)*Q[61];
+  cn[k]++;cb[k]+=b;cP[k]+=b*Q[29];cC[k]+=b*Q[30];cH[k]+=b*Q[31];cA[k]+=b*Q[63];cS[k]+=Q[62];tot++;totB+=b;
+  if(!C.ocean[a.c])hab.land+=b;else if(C.elev[a.c]>SHELF)hab.shallow+=b;else hab.deep+=b;}
+ const L=[];for(let i=0;i<m0;i++){const id=ids[i],b=cb[i],wH=cH[i]/b;L.push(M[id]={id,n:cn[i],bio:b,wP:cP[i]/b,wC:cC[i]/b,wH,ag:cA[i]/b,size:Math.pow(10,cS[i]/cn[i]),TL:1+wH,fl:s.species[id].fl||{}});}
+ // 먹이 관계를 (먹이 자리, 양)으로 펴 두고 영양 단계를 되풀이해 풉니다
+ const FP=[],FW2=[],FS=new Uint32Array(m0+1);for(let i=0;i<m0;i++){const fl=L[i].fl;for(const k in fl){const q=ecIx[+k]-1;if(q>=0){FP.push(q);FW2.push(fl[k]);}}FS[i+1]=FP.length;}
+ for(let it=0;it<8;it++)for(let i=0;i<m0;i++){const m=L[i];let w=0,t=0;for(let k=FS[i],e=FS[i+1];k<e;k++){w+=FW2[k];t+=FW2[k]*L[FP[k]].TL;}
   const preyTL=w>0?t/w:1.5;const pr=m.wH*Math.min(1,m.ag*1.2),de=m.wH-pr;m.TL=(m.wP+m.wC)*1+de*2+pr*(1+preyTL);}
+ for(let i=0;i<m0;i++)ecIx[ids[i]]=0;
  const links=[];let H=0,mTL=0,xTL=1;const fr={prodP:0,prodC:0,mix:0,dec:0,cons:0,top:0},nr={prodP:0,prodC:0,mix:0,dec:0,cons:0,top:0};
  for(const m of L){const p=m.n/tot;H-=p*Math.log(p);mTL+=m.TL*m.bio/totB;if(m.n>=2&&m.TL>xTL)xTL=m.TL;
   m.role=m.wP>=0.5?'prodP':m.wC>=0.5?'prodC':m.wH>=0.5?(m.ag>0.45?(m.TL>=2.8?'top':'cons'):'dec'):'mix';
@@ -1176,8 +1327,8 @@ function record(s){
 function milestones(s){
  const m=s.ms;const A=s.agents;if(s.t%5!==0||!A.length)return;
  const once=(k,txt,kind)=>{if(!m[k]){m[k]={t:s.t,y:s.years};logEv(s,kind||'ms',txt,k);}};
- let multi=0,pred=0,oxy=0,land=0,big=0,smart=0,endo=0,sex=0,euk=0;
- for(const a of A){const p=a.ph,V=p.V;if(p.euk)euk++;if(p.multi>0.5&&V.size>1e-4)multi++;if(p.pred>0.4)pred++;if(p.wP>0.4&&V.oxygenic)oxy++;if(!s.cell.ocean[a.c]&&V.habitat>0.5)land++;if(V.size>1)big++;if(p.neural>0.85&&V.size>0.01)smart++;if(p.thermo>0.6)endo++;if(p.sex)sex++;}
+ let multi=0,pred=0,oxy=0,land=0,big=0,smart=0,endo=0,sex=0,euk=0,lplant=0,lanim=0;
+ for(const a of A){const p=a.ph,V=p.V;if(p.euk)euk++;if(p.multi>0.5&&V.size>1e-4)multi++;if(p.pred>0.4)pred++;if(p.wP>0.4&&V.oxygenic)oxy++;if(!s.cell.ocean[a.c]&&V.habitat>HIN){land++;if(p.multi>0.5&&p.wP>0.5&&V.size>0.01)lplant++;else if(p.multi>0.5&&p.wP<0.3&&V.motility>0.2)lanim++;}if(V.size>1)big++;if(p.neural>0.85&&V.size>0.01)smart++;if(p.thermo>0.6)endo++;if(p.sex)sex++;}
  const n=A.length,th=Math.max(3,n*0.01);
  if(euk>th)once('euk','Eukaryotes appear — complex cells with a nucleus spread');
  if(oxy>th)once('oxy','Oxygenic photosynthesizers began to spread');
@@ -1187,6 +1338,8 @@ function milestones(s){
  if(sex>th)once('sex','Sexual reproduction spread widely');
  if(multi>th)once('multi','Multicellular life appears','big');
  if(land>th)once('land','Life climbed onto land','big');
+ if(lplant>th)once('lplant','Land plants begin to cover the ground','big');
+ if(lanim>=5)once('lanim','Animals have left the water and settled on land');
  if(big>th)once('big','Large organisms over 1 m long appear');
  if(endo>th)once('endo','Warm-blooded organisms that regulate their own temperature appear');
  if(smart>=3)once('smart','Intelligent life with an advanced nervous system appears','big');
@@ -1194,7 +1347,7 @@ function milestones(s){
  if(s.alive.length>=200)once('div200','Species diversity passed 200');
  if(s.clim.ice>0.85)once('snow','Snowball planet — most of the surface froze','bad');
  s.recentPeak=Math.max(s.recentPeak*0.995,n);
- if(n<s.recentPeak*0.45&&s.recentPeak>60&&(!s.lastMass||s.t-s.lastMass>60)){s.lastMass=s.t;s.massPeak=s.recentPeak;logEv(s,'bad','Mass extinction — populations fell to '+Math.round(n/s.recentPeak*100)+'% of their recent peak','mass');s.recentPeak=n;}
+ if(n<s.recentPeak*0.45&&s.recentPeak>60&&(!s.lastMass||s.t-s.lastMass>60)){s.lastMass=s.t;s.lastMassY=s.years;s.massK=0;s.massPeak=s.recentPeak;logEv(s,'bad','Mass extinction — populations fell to '+Math.round(n/s.recentPeak*100)+'% of their recent peak','mass');s.recentPeak=n;}
 }
 
 /* ---------- 미리보기 진단 ---------- */
@@ -1205,10 +1358,10 @@ E.diagnose=function(cfg){
  let best=-1,bv=-1,via=0;for(let c=0;c<N;c++){const v=stressAt(ph,s,c,null);const e=energyAt(ph,s,c);const sc=v*Math.min(1,e*3);if(sc>bv){bv=sc;best=c;via=v;}}
  const parts={};stressAt(ph,s,best,parts);
  const e=energyAt(ph,s,best);
- const aerF=ph.aerT===2?0.2+2.2*s.rad.o2a:ph.aerT===1?Math.max(1,0.75*(0.2+2.2*s.rad.o2a)):1;
- const C2=s.cell,oc=C2.ocean[best];const lp=oc?C2.light[best]*aqL(s,ph)*(C2.ice[best]?0.15:1)+ventIR(s,ph,best):C2.light[best]*s.pig.land[ph.pig]*(ph.pigF==null?1:ph.pigF);
- const co2f=oc?co2Sea(s):co2Land(s);const eff=ph.wP*Math.min(lp,0.5*C2.area[best]*1.6)*(0.55+0.45*ph.V.oxygenic)*co2f+ph.wC*C2.chem[best]*(oc?0.3+0.7*ph.V.depth:0.5)*0.9+ph.wH*0.03;
- const net=eff*0.7*ph.gainMul*via*aerF-ph.cost-0.02;
+ yields(s.rad.o2a);
+ const C2=s.cell,oc=C2.ocean[best];const lp=oc?C2.light[best]*aqL(s,ph)*(C2.ice[best]?iceL(C2.T[best]):1)+ventIR(s,ph,best):C2.light[best]*s.pig.land[ph.pig]*(ph.pigF==null?1:ph.pigF);
+ const co2f=oc?co2Sea(s):co2Land(s);const eff=ph.wP*Math.min(lp,0.5*C2.area[best]*1.6)*(0.3+0.7*ph.V.oxygenic)*co2f*LUX*YL[ph.aerT]+ph.wC*C2.chem[best]*(oc?0.3+0.7*ph.V.depth:0.5)*0.75*LUX*YC[ph.aerT]+ph.wH*0.03*YF[ph.aerT];
+ const net=eff*0.7*ph.gainMul*via-ph.cost-0.02;
  let viable=0;for(let c=0;c<N;c++)if(stressAt(ph,s,c,null)>0.5&&energyAt(ph,s,c)>0.05)viable+=C.area[c];
  return {s,ph,best,via,parts,net,energy:e,viable:viable/s.areaTot,place:placeName(s,best)};
 };

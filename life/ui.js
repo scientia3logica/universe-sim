@@ -39,7 +39,8 @@ const PLANET_G=[
   {k:'cloud',n:'구름양',min:0,max:1,d:'빛을 반사해 행성을 식힙니다',f:v=>Math.round(v*100)+'%',x:[['planet.a','받는 빛을 반사해 온도↓'],['photo','지표의 빛↓']]},
  ]},
  {g:'바다',items:[
-  {k:'ocean',n:'바다 면적',min:0,max:100,d:'0이면 사막 행성, 100이면 대륙이 없는 바다 행성',f:v=>Math.round(v)+'%',x:[['habitat','육지가 있어야 육상 진출'],['planet.co2','육지가 넓으면 풍화로 CO₂↓']]},
+  {k:'ocean',n:'바다 면적',min:0,max:100,d:'시작할 때 바다가 덮은 넓이. 0이면 사막 행성, 100이면 대륙이 없는 바다 행성',f:v=>Math.round(v)+'%',x:[['habitat','육지가 있어야 육상 진출'],['planet.co2','육지가 넓으면 풍화로 CO₂↓']]},
+  {k:'grow',n:'대륙 성장',min:0,max:60,d:'40억 년 동안 바다 위로 새로 드러나는 땅의 넓이(행성 넓이 기준). 지구는 약 24%p입니다. 처음에는 땅이 몇 %뿐이었고 약 25억 년 전에 크게 늘었습니다. 0이면 바다 넓이가 그대로입니다',f:v=>v<0.5?'없음':'+'+Math.round(v)+'%p',x:[['habitat','땅이 드러나야 뭍에 오를 자리가 생깁니다'],['planet.co2','땅이 늘면 풍화가 빨라져 CO₂↓']]},
   {k:'salinity',n:'염도',min:0,max:250,d:'지구 바다 35‰',f:v=>Math.round(v)+'‰',x:[['saltopt','최적 염도와 맞아야 합니다']]},
   {k:'ph',n:'바다 pH',min:1,max:13,d:'7이 중성',f:v=>fx(v,1),x:[['phopt','최적 pH와 맞아야 합니다'],['planet.volc','(사건) 대분화가 바다를 산성화']]},
   {k:'iron',n:'녹은 철(Fe²⁺)',min:0.0001,max:1000,log:1,d:'산소가 없던 원시 바다엔 철이 녹아 있었습니다(약 50 µM, 현재 바다는 1 nM 미만). 철을 산화시키는 미생물의 먹이가 되고, 광합성 산소를 먼저 흡수해 줄무늬 철광층으로 가라앉힙니다 — 철이 바닥나야 대기에 산소가 쌓입니다',f:v=>v<0.01?fx(v*1000,2)+' nM':v<10?fx(v,2)+' µM':fx(v,0)+' µM',x:[['chemo','철 산화 화학합성의 에너지원'],['planet.o2','산소를 흡수해 대산화 사건을 늦춥니다'],['oxygenic','산소 발생형 광합성이 철을 녹슬게 합니다']]},
@@ -61,7 +62,7 @@ function tidalUI(r){const row=$('p_planet_lock');if(!row)return;const on=cfg.pla
  const T=fmtYr(r.t),A=fmtYr(r.age),L=r.t*10<14e9?fmtYr(r.t*10):'';n.className='tlnote '+r.zone;
  n.innerHTML=r.zone==='forced'?TLX.forced(T,A,rp.f(r.Porb)):r.zone==='never'?TLX.never(T,A,L):TLX.free(T,A,on?'':L);}
 const SIM_P=[
- {k:'tick',n:'한 단계의 시간',min:1e4,max:1e7,log:1,d:'단계마다 이만큼 시간이 흐릅니다. 항성·대기는 실제 시간에 맞춰 바뀌고, 진화 속도는 세대 길이로 환산됩니다',f:v=>E.fmtYears(v)},
+ {k:'tick',n:'한 단계의 시간',min:1e4,max:1e7,log:1,d:'단계마다 이만큼 시간이 흐릅니다. 지구의 역사와 맞춰 본 값은 100만 년입니다. 300만 년이면 진화가 5~20% 늦어지고, 1천만 년이면 훨씬 늦어져 정확도가 떨어집니다',f:v=>E.fmtYears(v)},
  {k:'seeds',n:'처음 개체군 수',min:1,max:60,int:1,d:'같은 유전체로 시작하는 개체군(점) 수',f:v=>Math.round(v)+'개'},
  {k:'start',n:'처음 나타날 장소',sel:[['auto','가장 살기 좋은 곳'],['vent','해저 열수구'],['shallow','얕은 바다'],['deep','깊은 바다'],['land','육지']],d:'고른 지형 중에서 첫 생명에게 가장 맞는 곳에 놓습니다'},
  {k:'cap',n:'최대 개체군 수',min:500,max:5000,int:1,d:'동시에 존재할 수 있는 점의 상한. 높으면 기기가 느려질 수 있습니다',f:v=>Math.round(v)+'개'},
@@ -77,7 +78,7 @@ const SIM_P=[
 ];
 const STAR_PRE=[['태양형 G2V',{mass:1,age0:0.6,metal:0}],['주황 왜성 K',{mass:0.75,age0:1,metal:0}],['적색 왜성 M',{mass:0.15,age0:1,metal:0}],['초저온 왜성(트라피스트-1형)',{mass:0.09,age0:2,metal:0.04}],['황백색 F형',{mass:1.3,age0:0.5,metal:0}],['백색 A형',{mass:2,age0:0.1,metal:0}],['청백색 B형',{mass:4,age0:0.02,metal:0}]];
 const PLANET_PRE=[
- ['원시 지구형',{S:0.7535,ecc:0.017,mass:1,tilt:23.4,rot:16,lock:0,ocean:82,salinity:35,ph:7,pres:1,co2:6,ch4:0.12,o2:0,mag:1,volc:1.5,cloud:0.67,moon:2,iron:50,phos:2}],
+ ['원시 지구형',{S:0.7535,ecc:0.017,mass:1,tilt:23.4,rot:16,lock:0,ocean:95,grow:24,salinity:35,ph:7,pres:1,co2:12,ch4:0.12,o2:0,mag:1,volc:1.5,cloud:0.67,moon:2,iron:50,phos:2}],
  ['현재 지구형',{S:1,ecc:0.017,mass:1,tilt:23.4,rot:24,lock:0,ocean:71,salinity:35,ph:8.1,pres:1,co2:0.042,ch4:0.00018,o2:21,mag:1,volc:1,cloud:0.6,moon:1,iron:0.0005,phos:2}],
  ['조석 고정 바다 행성',{S:0.9,ecc:0.01,mass:1.1,tilt:0,rot:200,lock:1,ocean:90,salinity:30,ph:7,pres:1.5,co2:1,ch4:0.03,o2:0,mag:0.6,volc:1.3,cloud:0.5,moon:0,iron:30,phos:1.5}],
  ['슈퍼지구',{S:0.85,ecc:0.05,mass:5,tilt:15,rot:30,lock:0,ocean:60,salinity:40,ph:7.2,pres:4,co2:0.3,ch4:0.03,o2:0,mag:2,volc:2,cloud:0.55,moon:0.5,iron:60,phos:2.5}],
@@ -90,7 +91,7 @@ const GENOME_PRE=[
  ['원시 바다 미생물',{}],
  ['LUCA형 열수구 미생물',{photo:0.05,chemo:0.8,hetero:0.15,pigment:850,topt:330,ttol:18,depth:0.8,o2tol:0.1,nfix:0.2,hgt:0.5}],
  ['시아노박테리아형',{photo:0.9,chemo:0.02,hetero:0.08,oxygenic:1,pigment:680,aerobic:1,o2tol:0.55,topt:303,ttol:18,depth:0.12,radres:0.45,nfix:0.5,hgt:0.4}],
- ['극한 미생물',{photo:0,chemo:0.8,hetero:0.2,topt:365,ttol:25,phopt:2.5,saltopt:150,radres:0.95,dormancy:0.85,depth:0.7,armor:0.4,repro:1|4,dryTol:0.8,hgt:0.4}],
+ ['극한 미생물',{photo:0,chemo:0.8,hetero:0.2,topt:365,ttol:25,phopt:2.5,saltopt:90,radres:0.95,dormancy:0.85,depth:0.7,armor:0.4,repro:1|4,dryTol:0.8,hgt:0.4}],
  ['원시 동물형',{photo:0,chemo:0,hetero:1,cell:1,multicell:0.75,size:2e-3,motility:0.65,sensing:0.45,neural:0.3,aerobic:2,o2tol:0.7,aggress:0.45,repro:16|8,symmetry:2,skeleton:1,fecund:200,topt:295,depth:0.3,hue:200,vasc:1,migrate:0.2,hgt:0}],
  ['육상 식물형',{photo:1,chemo:0,hetero:0.05,oxygenic:1,pigment:670,cell:1,multicell:0.85,size:0.4,skeleton:3,habitat:0.85,aerobic:2,o2tol:0.7,topt:293,ttol:25,saltopt:5,radres:0.6,dispersal:0.7,repro:4|32,fecund:500,motility:0,symmetry:1,vasc:2,dryTol:0.6,hgt:0}],
  ['무작위 유전체',null],
@@ -116,9 +117,9 @@ const LSK='evo-life-sim-v2',TOURK='evo-life-tour-seen';
 let cfg=defaultCfg();
 function defaultCfg(){const c={star:Object.assign({flare:E.flareAuto(1)},STAR_PRE[0][1]),planet:{},sim:{civ:0,tick:1e6,seeds:12,start:'auto',cap:2200,impact:1,events:1,inter:1,power:1,autoSeed:1,ch:'',evo:1,spec:0.12,seed:Math.floor(Math.random()*1e6)},genome:genomeFromPreset(GENOME_PRE[0][1])};applyPlanetPreset(c,PLANET_PRE[0][1]);return c;}
 function starL(c){return E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0).L;}
-function applyPlanetPreset(c,v){const o=Object.assign({},v);delete o.S;Object.assign(c.planet,o);{const t=['co2','ch4','o2'].reduce((a,k)=>a+(+c.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])c.planet[k]*=100/t;}c.planet.a=clamp(E.presetDist(E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0),v),0.01,30);}
+function applyPlanetPreset(c,v){const o=Object.assign({grow:0},v);delete o.S;Object.assign(c.planet,o);{const t=['co2','ch4','o2'].reduce((a,k)=>a+(+c.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])c.planet[k]*=100/t;}c.planet.a=clamp(E.presetDist(E.starAt(E.starBase(c.star.mass,c.star.metal),c.star.age0),v),0.01,30);}
 cfg.ext={star:0,planet:0,gene:0};
-try{const raw=localStorage.getItem(LSK);if(raw){const o=JSON.parse(raw);const g=E.fromDNA(o.dna);if(g&&o.star&&o.planet&&o.sim)cfg={star:Object.assign(cfg.star,o.star),planet:Object.assign(cfg.planet,o.planet),sim:Object.assign(cfg.sim,o.sim),ext:Object.assign({star:0,planet:0,gene:0},o.ext||{}),genome:g};}}catch(e){}
+try{const raw=localStorage.getItem(LSK);if(raw){const o=JSON.parse(raw);const g=E.fromDNA(o.dna);if(g&&o.star&&o.planet&&o.sim){const q=o.planet;if(q.grow==null){q.grow=0;if(q.ocean===82&&q.co2===6&&q.rot===16&&q.iron===50&&q.volc===1.5&&!o.sim.ch){q.ocean=95;q.grow=24;q.co2=12;}}/* 대륙이 자라지 않던 옛 기본 설정을 그대로 쓰던 사람은 새 기본 설정으로 옮깁니다 */cfg={star:Object.assign(cfg.star,o.star),planet:Object.assign(cfg.planet,o.planet),sim:Object.assign(cfg.sim,o.sim),ext:Object.assign({star:0,planet:0,gene:0},o.ext||{}),genome:g};}}}catch(e){}
 E.setGeneExt(cfg.ext.gene);
 {const t=['co2','ch4','o2'].reduce((a,k)=>a+(+cfg.planet[k]||0),0);if(t>100)for(const k of ['co2','ch4','o2'])cfg.planet[k]*=100/t;}
 function applyChallenge(id){const c=CH(id);if(!c){cfg.sim.ch='';return;}cfg.sim.ch=id;cfg.ext.star=0;cfg.ext.planet=0;Object.assign(cfg.star,STAR_PRE[c.star][1]);cfg.star.flare=E.flareAuto(cfg.star.mass);applyPlanetPreset(cfg,PLANET_PRE.find(x=>x[0]===c.planet)[1]);Object.assign(cfg.sim,CH_SIM);}
@@ -146,7 +147,7 @@ function goTarget(key){const [ns,k]=key.includes('.')?key.split('.'):['gene',key
 /* ---------- 극한 환경 잠금해제 ---------- */
 const PX_STAR={mass:[0.075,150],age0:[0.001,14],metal:[-3,1]};
 const PX_PLANET={a:[0.003,1000],ecc:[0,0.97],tilt:[0,180],rot:[1,1e5],mass:[0.01,100],mag:[0,50],volc:[0,10],pres:[1e-5,2000],co2:[1e-5,100],ch4:[1e-7,100],o2:[0,100],salinity:[0,400],ph:[0,14],moon:[0,20],iron:[1e-6,1e5],phos:[1e-4,1000]};
-const PUNIT={star:{mass:'M☉',age0:'×10억 년',metal:'dex',flare:'0–1'},planet:{a:'AU',ecc:'',tilt:'°',rot:'시간',mass:'M⊕',mag:'×지구',volc:'×지구',pres:'bar',co2:'%',ch4:'%',o2:'%',cloud:'0–1',ocean:'%',salinity:'‰',ph:'pH',moon:'×지구',iron:'µM',phos:'µM'}};
+const PUNIT={star:{mass:'M☉',age0:'×10억 년',metal:'dex',flare:'0–1'},planet:{a:'AU',ecc:'',tilt:'°',rot:'시간',mass:'M⊕',mag:'×지구',volc:'×지구',pres:'bar',co2:'%',ch4:'%',o2:'%',cloud:'0–1',ocean:'%',grow:'%p',salinity:'‰',ph:'pH',moon:'×지구',iron:'µM',phos:'µM'}};
 const XNS={star:'star',planet:'planet'};
 const xOn=ns=>!!(cfg.ext&&cfg.ext[ns]);
 const _effC={};
@@ -269,9 +270,9 @@ function geneEff(g,i,ctx){const ge=G[i];const g1=E.normShare(new Float32Array(g)
  it.sort((x,y)=>(x.k==='cost'?-1:0)-(y.k==='cost'?-1:0)||y.mag-x.mag);
  // 다른 형질 때문에 효과가 막힌 경우(모형의 조건을 그대로 알려 줍니다)
  let lim=null;const V=p1.V,k=ge.k;
- if(k==='neural'&&V.neural>p1.neural+0.01)lim=`신경은 다세포성만큼만 작동합니다 — 지금 ${Math.round(V.neural*100)}% 중 ${Math.round(p1.neural*100)}%만 쓰임(쓰이는 만큼만 유지비가 듦). 다세포성${p1.euk?'':'과 진핵형 세포'}가 먼저 필요합니다.`;
+ if(k==='neural'&&V.neural>p1.neural+0.01){const cs=0.25+0.235*(p1.ls+3);lim=`지금은 신경 ${Math.round(V.neural*100)}% 중 ${Math.round(p1.neural*100)}%만 쓰입니다(쓰이는 만큼만 유지비가 듦). `+(cs<=p1.multi?'뉴런의 수는 몸 크기를 따르므로 몸이 더 커야 합니다(85%를 다 쓰려면 약 36 cm).':`신경은 다세포성만큼만 작동하므로 다세포성${p1.euk?'이':'과 진핵형 세포가'} 먼저 필요합니다.`);}
  if(k==='multicell'&&!p1.euk&&V.multicell>0.35)lim='원핵형 세포는 다세포성이 35%까지만 작동합니다. 진핵형 세포가 필요합니다.';
- if(k==='thermo'&&V.thermo>p1.thermo+0.01)lim=`체온 조절은 몸이 클수록 잘 됩니다 — 지금 몸 크기로는 ${Math.round(p1.thermo/Math.max(1e-6,V.thermo)*100)}%만 작동(1 cm 이상에서 완전히 작동).`;
+ if(k==='thermo'&&V.thermo>p1.thermo+0.01)lim=`체온 조절은 몸이 클수록 잘 됩니다 — 지금 몸 크기로는 ${Math.round(p1.thermo/Math.max(1e-6,V.thermo)*100)}%만 작동합니다(뭍에서는 약 4 cm, 물속에서는 약 1 m부터 완전히 작동).`;
  if(k==='aggress'&&p1.wH<0.05)lim='섭취 비중이 거의 없어 포식성이 쓰이지 않습니다.';
  return {base,it,lim,dc:p1.cost-p0.cost,cost:p1.cost};}
 function gfxHTML(g,i,ctx){const r=geneEff(g,i,ctx);const ev=ENVN[G[i].k];if(!r)return '';
@@ -525,7 +526,7 @@ function setTab(t){tab=t;$('tabs').querySelectorAll('[data-tab]').forEach(b=>{b.
 function sndMood(){if(!window.SND)return;if(!S||$('sim').hidden){SND.setMood('home');return;}const T=S.clim.Ts-273.15,tp=S.tip;let m;
  if(S.over||!S.agents.length)m='void';else if(S.civ)m='civ';else if(S.clim.ice>0.6)m='ice';else if(T>55)m='hot';
  else if((tp.eux&&tp.eux.on)||(tp.col&&tp.col.on)||(tp.soil&&tp.soil.state==='desert')||(S.lastMass!=null&&S.t-S.lastMass<40))m='crisis';
- else if(S.ms.smart)m='smart';else if(S.ms.land)m='land';else if(S.ms.multi)m='complex';else if(S.ms.goe)m='oxygen';else m='primordial';SND.setMood(m);}
+ else if(S.ms.smart)m='smart';else if(S.ms.lplant||S.ms.lanim)m='land';else if(S.ms.multi)m='complex';else if(S.ms.goe)m='oxygen';else m='primordial';SND.setMood(m);}
 let sndSp=-1,sndAl=-1,sndPend=false,sndOver=false,sndMT=0;
 function frame(){
  perfTick(performance.now());
@@ -693,7 +694,7 @@ function paneSpecies(P,force){
  }
  const tot=S.agents.length;let al=S.alive.map(i=>S.species[i]);
  const q=spQuery.trim().toLowerCase();
- al=al.filter(sp=>{const V=spV(sp);if(q&&!E.spName(sp).toLowerCase().includes(q)&&!sp.desc.includes(q))return false;if(spFilt==='all')return true;if(spFilt==='land')return V.habitat>0.55;if(spFilt==='water')return V.habitat<=0.55;return sp.kind===spFilt;});
+ al=al.filter(sp=>{const V=spV(sp);if(q&&!E.spName(sp).toLowerCase().includes(q)&&!sp.desc.includes(q))return false;if(spFilt==='all')return true;if(spFilt==='land')return V.habitat>E.LAND;if(spFilt==='water')return V.habitat<=E.LAND;return sp.kind===spFilt;});
  const cmp={'n-':(a,b)=>b.n-a.n,'n+':(a,b)=>a.n-b.n,'born-':(a,b)=>b.born-a.born,'born+':(a,b)=>a.born-b.born,'size-':(a,b)=>spV(b).size-spV(a).size,'size+':(a,b)=>spV(a).size-spV(b).size,'name':(a,b)=>E.spName(a).localeCompare(E.spName(b))}[spSort];
  al.sort(cmp);
  $('spHead').textContent=`살아있는 종 ${S.alive.length} · 표시 ${al.length} · 지금까지 출현 ${S.species.length} · 멸종 ${S.species.length-S.alive.length}`;
@@ -1042,12 +1043,12 @@ function paneAbout(P){P.innerHTML=`<div class="about">
 <p><b>생물</b> — 점 하나는 같은 유전형의 개체군입니다. 각 칸의 빛·화학에너지·유기물을 나눠 먹고, 온도·pH·염도·자외선·산소·중력이 맞지 않으면 스트레스를 받아 죽기 쉬워집니다. 에너지가 충분하면 돌연변이를 지닌 새 개체군을 퍼뜨립니다. 연속 형질은 조금씩, 버튼형 형질(세포 구조·호흡·골격·생식 방식 등)은 드물게 통째로 바뀝니다.</p>
 <p><b>생식</b> — 이분법은 작은 생물에게 빠르고, 포자는 멀리 퍼지며 휴면을 돕고, 체외수정은 물이 있어야 하며, 체내수정은 새끼 생존율을 높입니다. 유성생식은 짝이 있어야 하지만 밀집했을 때 질병에 강하고 좋은 변이를 합칩니다.</p>
 <p><b>광합성 색소</b> — 흑체 스펙트럼에서 색소의 흡수띠에 들어오는 광자 수를 계산합니다. 물은 붉은빛과 적외선을 빨리 흡수하므로 깊이 사는 광합성 생물은 파란빛·초록빛 쪽 색소가 유리합니다.</p>
-<p><b>문명</b> — 신경 복잡도 85%, 사회성 75% 이상인 다세포 진핵 동물(1 cm 이상, 개체군 5개 이상)이 나타나면 문명이 세워집니다. 시간이 1단계 = 500년으로 늦춰지고 수렵·채집부터 항성 간 문명까지 나아갑니다. 불을 쓰려면 육지와 0.1 bar 이상의 산소가 필요합니다. 산업 이후에는 CO₂를 내뿜어 기후를 바꾸고, 전쟁·기후 재앙·핵전쟁으로 무너질 수 있으며, 우주 시대에는 소행성을 막아 냅니다.</p>
+<p><b>문명</b> — 신경 복잡도 85%, 사회성 75% 이상인 다세포 진핵 동물(개체군 5개 이상)이 나타나면 문명이 세워집니다. 뉴런의 수는 몸 크기를 따르므로 그만한 뇌를 가지려면 몸이 약 36 cm는 되어야 합니다. 시간이 1단계 = 500년으로 늦춰지고 수렵·채집부터 항성 간 문명까지 나아갑니다. 불을 쓰려면 육지와 0.1 bar 이상의 산소가 필요합니다. 산업 이후에는 CO₂를 내뿜어 기후를 바꾸고, 전쟁·기후 재앙·핵전쟁으로 무너질 수 있으며, 우주 시대에는 소행성을 막아 냅니다.</p>
 <p><b>극한 환경 잠금해제</b> — 항성·행성·유전체 설정 칸 제목 옆의 체크로 켭니다. 켜면 정상 범위를 넘는 값을 슬라이더나 숫자 칸으로 직접 넣을 수 있습니다(예: 별 질량 0.075~150 M☉, 기압 최대 2,000 bar, 최적 온도 150~600 K). 범위만 넓어질 뿐 계산은 그대로라, 8 M☉보다 무거운 별은 초신성으로 터지고, 별 표면보다 안쪽 행성은 증발하며, 약 147°C를 넘으면 단백질이 버티지 못합니다. 돌연변이율이 너무 높으면 유전 정보가 무너지는 오류 문턱도 적용됩니다.</p>
 <p><b>진화 도우미</b> — 설정 화면과 시뮬레이션 화면의 <b>도우미</b> 버튼으로 부르는 작은 조언 카드입니다. 설정 중에는 생존을 막는 원인과 고칠 칸으로 가는 버튼을, 관찰 중에는 다음 볼거리(빨리 가기 버튼), 티핑포인트 경고, 개체군 급감 원인 등을 알려 줍니다. 머리를 끌어 옮기고(빈 곳을 두 번 누르면 제자리), —로 접고, 조언마다 ×로 숨길 수 있습니다.</p>
 <p><b>유전체 맞춤</b> — 시작 전 설정 화면에서 <b>도우미</b> 버튼이나 도우미 카드의 제목을 두 번 누르면 열립니다. 이 시뮬레이션에서 만들 수 있는 생물 종류(미생물·해초·풀·나무·해파리·물고기·곤충·늑대·영장류 등 36가지)가 버튼으로 나오고, 하나를 고르면 첫 생명의 유전체가 그 생물로 바뀝니다. 위쪽 스위치 ① <b>문명 지능</b>은 문명이 생길 수 있는 수준의 뇌·사회성·몸집으로 맞추고(미생물 제외), ② <b>환경까지 최적화</b>는 이 생물이 살기 좋게 별 종류·궤도·대기·바다를 자동으로 바꿉니다. 동물이나 분해자처럼 다른 생물을 먹고 사는 생물은 혼자서는 굶으므로, 시작하면 원시 생산자를 먼저 심고 생산자가 퍼지면 그 생물이 도착합니다(유전체를 손으로 바꾸면 이 동작은 꺼집니다). 도전 과제 중에는 스위치가 꺼지고 시작 상한이 적용됩니다.</p>
 <p><b>이해를 돕는 도구</b> — 밑줄 친 낱말은 눌러서 뜻을 봅니다(위쪽 <b>용어 사전</b>에 전체 목록). 위쪽 지표 칸은 지구와 비교한 값과 최근 추세를 보여 주고, 누르면 왜 변했는지 알려 줍니다. <b>이 행성은 지금</b> 칸은 상태와 다음 단계를 쉬운 말로 요약하고, 목표 탭의 <b>진화 로드맵</b>은 다음 단계까지의 진행도와 필요한 조건을 보여 줍니다. 대산화·대멸종·티핑포인트 같은 중요한 순간에는 자동으로 멈추고 설명합니다(아래 막대의 체크로 끌 수 있음).</p>
-<p><b>사건 효과의 지속</b> — 사건이 남기는 효과(먼지 겨울, 빙하기, 영양분 풍부, 진화의 대폭발 등)는 수백만~수천만 년에 걸쳐 서서히 약해집니다. 화면 위쪽에 진행 중인 효과와 남은 시간이 표시됩니다.</p>
+<p><b>사건 효과의 지속</b> — 사건이 남기는 효과는 실제 규모에 맞춘 시간 동안 서서히 약해집니다. 소행성의 먼지 겨울은 약 15년, 오존층 파괴는 약 30년, 바다 산성화와 온난화는 약 20만 년, 빙하기는 약 200만 년, 영양분 풍부와 진화의 대폭발은 약 2천만 년입니다. 한 단계보다 짧은 재난은 그 단계에서 한꺼번에 충격을 줍니다. 화면 위쪽에 진행 중인 효과와 남은 시간이 표시됩니다.</p>
 <p><b>시드 자동 찾기</b> — 같은 생물이라도 지형과 우연에 따라 처음에 살아남는지가 달라집니다. 시작 전에 시드 8개로 처음 1억~1.5억 년을 미리 돌려 보고 가장 번성한 시드로 시작합니다. 시뮬레이션은 결정적이어서 미리 돌린 결과가 실제 시작과 똑같이 재현됩니다.</p>
 <p><b>선택 사건</b> — 가끔 시뮬레이션이 멈추고 소행성 접근, 한 종의 독주, 산소 급증, 혹독한 냉각, 운석 속 미생물, 지성의 갈림길 같은 상황이 나타납니다. 각 선택지 아래에 예상되는 결과가 적혀 있고, 고른 쪽이 실제로 대기·기후·유전자·개체군에 반영됩니다. 결정은 사건 탭에 보라색으로 남습니다.</p>
 <p><b>종</b> — 유전체가 그 종의 기준 유전체에서 일정 거리 이상 벌어지면 새 종으로 기록하고 조상과 연결해 계통수를 만듭니다.</p>
@@ -1262,25 +1263,31 @@ function kpiInfo(k){const I=KPIINFO[k];if(!I)return;const ser={T:[r=>r.T-273.15,
  ${ser?`<h4>왜 변했나 (${d1.length?'최근 1억 년':'최근 10억 년'})</h4>${dd.length?`<ul class="drv">${dd.map(([t,x])=>`<li class="${t}">${esc(x)}</li>`).join('')}</ul>`:'<p class="note">뚜렷한 변화가 없습니다.</p>'}`:''}
  ${I[2]?`<p class="note">${I[2]}</p>`:''}`,sh=>{if(ser&&S.hist.length>1){const cv=sh.querySelector('#kpiCh');requestAnimationFrame(()=>line(cv,[{d:S.hist.map(r=>[r.y,ser[0](r)]),c:'#4fe3b0'}],{log:ser[2],fmt:ser[1]}));}glossify(sh);});}
 /* 진화 로드맵 */
-function roadmap(){const A=S.agents,n=Math.max(1,A.length);const mx={oxy:0,multi:0,pred:0,land:0,big:0,endo:0,smart:0,civ:0};let euk=0,sex=0;
- for(const a of A){const p=a.ph,V=p.V;if(p.euk)euk++;if(p.sex)sex++;mx.oxy=Math.max(mx.oxy,p.wP*V.oxygenic/0.4);
+function roadmap(){const A=S.agents,n=Math.max(1,A.length),th=Math.max(3,n*0.01),X=E.INNOV;const mx={oxy:0,multi:0,pred:0,land:0,big:0,endo:0,smart:0,civ:0};let euk=0,sex=0,alga=0,lp=0,la=0;
+ for(const a of A){const p=a.ph,V=p.V,on=!S.cell.ocean[a.c]&&V.habitat>E.LAND&&p.multi>0.5;if(p.euk)euk++;if(p.sex)sex++;if(p.euk&&p.wP>0.4)alga++;if(on&&p.wP>0.5)lp++;else if(on&&p.wP<0.3)la++;mx.oxy=Math.max(mx.oxy,p.wP*V.oxygenic/0.4);
   const sz=clamp((Math.log10(Math.max(1e-7,V.size))+6)/6,0,1);mx.multi=Math.max(mx.multi,p.euk?Math.min(1,p.multi/0.5)*(V.size>1e-4?1:0.9):Math.min(0.3,p.multi));mx.pred=Math.max(mx.pred,p.pred/0.4);
-  mx.land=Math.max(mx.land,V.habitat/0.5*(S.cell.ocean[a.c]?0.95:1));mx.big=Math.max(mx.big,sz);mx.endo=Math.max(mx.endo,p.thermo/0.6);
+  mx.land=Math.max(mx.land,V.habitat/E.LAND*(S.cell.ocean[a.c]?0.95:1));mx.big=Math.max(mx.big,sz);mx.endo=Math.max(mx.endo,p.thermo/0.6);
   const sm=Math.min(1,p.neural/0.85)*Math.min(1,(Math.log10(Math.max(1e-7,V.size))+6)/4);mx.smart=Math.max(mx.smart,sm);mx.civ=Math.max(mx.civ,Math.min(sm,V.social/E.CIV_REQ.social));}
+ const cx=S.cx||[0,0],body=clamp(cx[0]/X.body,0,1),weed=clamp(cx[1]/X.weed,0,1),plant=clamp(cx[1]/X.body,0,1),pc=v=>Math.round(v*100)+'%';
  const O2=S.atm.O2,lowO2=O2<0.03,uv=S.rad.uv;const o2w=lowO2?` 지금 산소가 ${fmtP(O2)}로 부족합니다 — 큰 몸은 약 30 mbar 이상에서 잘 삽니다.`:'';
  return [
-  ['oxy','산소 광합성',mx.oxy,'물을 쪼개 산소를 내놓는 광합성 생물이 퍼져야 합니다. 유전체의 광합성 비중을 높이고 "산소 발생형"을 고르면 빨라집니다.','지구에서는 약 27억~30억 년 전 남세균이 시작했습니다.'],
+  ['oxy','산소 광합성',(S.oxp||0)>=X.body?Math.max(0.95,mx.oxy):0.95*clamp((S.oxp||0)/X.body,0,1),`물을 쪼개는 광합성에는 서로 다른 두 광계와 망간 촉매가 모두 필요합니다. 광합성 세균에서 드문 혁신이 차례로 쌓여야 하고(지금 ${pc(clamp((S.oxp||0)/X.body,0,1))}), 다 쌓이는 데 약 10억 년이 걸립니다. 유전체에서 "산소 발생형"을 고르면 처음부터 갖고 시작합니다.`,'지구에서는 약 27억~30억 년 전 남세균이 시작했습니다.'],
   ['tip_goe','대산화 사건',S.tip.goe.done?1:clamp((Math.log10(Math.max(1e-7,O2))+7)/(Math.log10(0.001)+7),0,1),`산소가 1 mbar를 넘으면 일어납니다(지금 ${fmtP(O2)}). 화산 기체가 산소를 먹으므로 화산이 강하면 늦어집니다.`,'산소가 쌓이고 오존층이 생겨 이후 모든 복잡한 생명의 토대가 됩니다.'],
-  ['euk','진핵세포',Math.min(1,euk/n/0.01),'핵을 가진 세포는 세균끼리의 드문 공생으로 생깁니다. 기다리거나, 종 정보의 조작 탭에서 세포 구조를 "진핵"으로 바꿔 줄 수 있습니다.'+(O2<0.002?' 산소가 1.7 mbar를 넘으면 미토콘드리아 덕분에 훨씬 유리해집니다.':''),'지구에서는 약 18억~20억 년 전.'],
+  ['euk','진핵세포',euk?Math.min(1,0.9+0.1*euk/th):0.9*clamp((S.eup||0)/X.euk,0,1),`핵을 가진 세포는 세균끼리의 드문 공생으로 생깁니다. 드문 단계 ${X.euk}개가 차례로 이루어져야 합니다(지금 ${Math.min(X.euk,S.eup||0)}개). 종 정보의 조작 탭에서 세포 구조를 "진핵"으로 바꿔 줄 수도 있습니다.`+(O2<0.0015?' 산소가 1.5 mbar를 넘으면 열 배 넘게 빨라집니다.':''),'지구에서는 약 18억~22억 년 전.'],
+  ['plastid','조류 (엽록체)',alga?1:euk?0.5:0,'세포를 통째로 삼켜 먹는 진핵세포가 뭍가에서 남세균을 삼킨 뒤 소화하지 않고 살려 두어야 합니다. 우연에 달린 사건입니다.','조류와 육상 식물이 모두 이 공생에서 갈라져 나왔습니다. 지구에서는 약 16억~21억 년 전.'],
   ['sex','유성생식',Math.min(1,sex/n/0.01),'번식 방식에 "유성"이 있는 생물이 퍼져야 합니다. 환경이 자주 바뀌거나 병원체가 많을수록 유리합니다.','유전자 조합을 섞어 진화 속도를 높입니다.'],
-  ['multi','다세포 생물',mx.multi,'진핵세포여야 하고 다세포성 유전자가 높아야 합니다.'+o2w,'지구에서는 약 6억~10억 년 전 본격화.'],
+  ['multi','다세포 생물',body>=1||weed>=1?Math.max(0.9,mx.multi):0.9*Math.max(body,weed),`진핵세포가 여럿 모인 덩어리는 쉽게 생기지만, 세포마다 다른 일을 맡기려면 붙고 신호하고 유전자를 켜고 끄는 혁신이 차례로 쌓여야 합니다(바닷말 ${pc(weed)}, 동물 ${pc(body)}).`+o2w,'지구에서는 여러 세포로 된 조류가 약 10억~16억 년 전, 동물이 약 6억 년 전에 나왔습니다.'],
   ['pred','포식자',mx.pred,'섭취 비중과 공격성이 높은 생물이 생겨야 합니다. 먹잇감이 충분히 많아야 포식이 이득입니다.','포식은 갑옷·속도·감각의 군비 경쟁을 불러옵니다(캄브리아기 대폭발).'],
-  ['land','육지 진출',mx.land,'서식지 유전자가 육지 쪽(0.5 이상)이고 건조·자외선을 견뎌야 합니다.'+(uv>0.6?` 지금 자외선이 강합니다(오존층 부족) — 산소가 더 쌓여야 합니다.`:''),'지구에서는 약 4억 7천만 년 전 식물이 먼저 올라왔습니다.'],
+  ['land','육지 진출 (미생물)',mx.land,'서식지 유전자가 육지 쪽(0.42 이상)이고 건조·자외선을 견뎌야 합니다.'+(uv>0.6?` 지금 자외선이 강합니다(오존층 부족) — 산소가 더 쌓여야 합니다.`:''),'지구에서는 약 32억 년 전 미생물이 이미 뭍에 살았습니다.'],
+  ['lplant','육상 식물',lp?Math.min(1,0.9+0.1*lp/th):0.9*plant,`바닷말 다음 단계입니다. 물을 지키는 겉껍질, 마르지 않는 홀씨, 물을 나르는 관을 만드는 유전자가 갖춰져야 합니다(지금 ${pc(plant)}).`,'지구에서는 약 4억 7천만 년 전. 풍화를 빠르게 하고 산소를 지금 수준으로 올렸습니다.'],
+  ['lanim','뭍의 동물',la?Math.min(1,0.9+0.1*la/5):0.6*body+(lp?0.25:0),`몸의 설계도를 갖춘 동물(지금 ${pc(body)})이 해안을 거쳐 올라옵니다. 뭍에 먹을 식물이 있어야 자리 잡습니다.`,'지구에서는 약 4억 2천만 년 전 노래기 같은 절지동물이 먼저 자리 잡았습니다.'],
   ['big','몸길이 1 m',mx.big,'몸 크기 유전자가 커지고 다세포·골격이 받쳐 줘야 합니다.'+o2w,'큰 몸은 산소를 몸속 깊이 보내야 해서 산소 농도에 크게 좌우됩니다.'],
-  ['endo','항온 동물',mx.endo,'체온 조절 유전자가 높아야 합니다. 에너지가 많이 들어 먹이가 풍부해야 유리합니다.','추운 곳과 밤에도 활동할 수 있게 됩니다.'],
-  ['smart','지적 생명체',mx.smart,'신경 복잡도가 0.85 이상이고 몸이 1 cm 이상인 개체군이 3개 이상 있어야 합니다. 신경은 유지비가 커서 먹이를 잘 찾아야 이득입니다.','뇌는 몸무게의 2%로 에너지의 20%를 씁니다.'],
+  ['endo','항온 동물',mx.endo,'체온 조절 유전자가 높고, 몸이 뭍에서는 약 4 cm, 물속에서는 약 1 m를 넘어야 열을 지킬 수 있습니다. 에너지가 몇 배로 들어 먹이가 풍부해야 유리합니다.','추운 곳과 밤에도 활동할 수 있게 됩니다.'],
+  ['smart','지적 생명체',mx.smart,'신경 복잡도가 0.85 이상인 개체군이 3개 이상 있어야 합니다. 뉴런의 수는 몸 크기를 따르므로 몸이 약 36 cm는 되어야 합니다. 신경은 유지비가 커서 먹이를 잘 찾아야 이득입니다.','뇌는 몸무게의 2%로 에너지의 20%를 씁니다.'],
   ['civ','문명',S.civ||S.civHist&&S.civHist.length?1:mx.civ,`지적 생명체가 사회성 ${E.CIV_REQ.social} 이상을 갖추면 문명이 생깁니다. 불을 쓰려면 육지에 살고 산소가 100 mbar 이상이어야 합니다.`,'협동과 언어가 지식을 쌓게 합니다.']];}
-function roadHTML(){const R=roadmap();let nextShown=false;return `<div class="road">${R.map(([k,n,pv,hint,why])=>{const d=S.ms[k]||(k==='tip_goe'&&S.tip.goe.done?{y:S.tip.goe.y}:null)||(k==='civ'&&(S.civ||(S.civHist&&S.civHist.length))?{y:(S.civ?S.civ.born:S.civHist[0].born)}:null);const nx=!d&&!nextShown;if(nx)nextShown=true;
+// 이룬 때를 돌려줍니다(아직이면 null)
+function msDone(k){if(S.ms[k])return S.ms[k];if(k==='tip_goe'&&S.tip.goe.done)return {y:S.tip.goe.y};if(k==='plastid'&&S.plast!=null)return {y:S.plast};if(k==='civ'&&(S.civ||S.civHist&&S.civHist.length))return {y:S.civ?S.civ.born:S.civHist[0].born};return null;}
+function roadHTML(){const R=roadmap();let nextShown=false;return `<div class="road">${R.map(([k,n,pv,hint,why])=>{const d=msDone(k);const nx=!d&&!nextShown;if(nx)nextShown=true;
  return `<div class="rd${d?' done':''}${nx?' next':''}"><div class="gh"><span class="rdot">${d?'✓':''}</span><b>${n}</b><span class="mut">${d?(d.y!=null?E.fmtYears(d.y):'달성'):Math.round(clamp(pv,0,1)*100)+'%'}</span></div>${d?'':`<div class="bar"><b style="width:${Math.round(clamp(pv,0,1)*100)}%"></b></div>`}${nx||(!d&&pv>0.5)?`<small>${esc(hint)}</small>`:''}${nx?`<small class="mut">${esc(why)}</small>`:''}</div>`;}).join('')}</div><p class="note">%는 가장 앞선 개체군이 조건에 얼마나 다가갔는지입니다. 진화는 정해진 순서가 없어서 순서가 바뀌거나 영영 일어나지 않을 수도 있습니다.</p>`;}
 /* 해설: 지금 이 행성은 */
 let narT=0,narOpen=true;try{narOpen=localStorage.getItem('evo-nar')!=='0';}catch(e){}
@@ -1309,7 +1316,10 @@ const EXPL={
  euk:['진핵세포의 등장','핵과 미토콘드리아를 가진 크고 복잡한 세포가 나타났습니다.','한 세포가 다른 세균을 삼켰는데 소화하지 않고 함께 살게 된 공생에서 시작됐습니다. 산소 호흡을 하는 미토콘드리아는 에너지를 크게 늘려 줘서, 이후 다세포 생물로 가는 길이 열립니다.','종 탭에서 진핵세포 종을 찾아보세요. 다음 단계는 다세포성입니다.'],
  multi:['다세포 생물의 등장','여러 세포가 역할을 나눠 한 몸을 이루는 생물이 나타났습니다.','세포가 분업하면 몸이 커지고 복잡한 기관이 생길 수 있습니다. 대신 큰 몸에는 산소가 많이 필요합니다.','산소 수준을 확인하세요. 몸 크기와 산소를 기록 탭에서 함께 비교해 보면 관계가 보입니다.'],
  pred:['최초의 포식자','다른 생물을 사냥해 먹는 생물이 나타났습니다.','먹고 먹히는 관계가 생기면 갑옷·속도·감각을 둘러싼 군비 경쟁이 시작됩니다. 지구의 캄브리아기 대폭발도 포식자의 등장과 깊이 관련 있습니다.','생태계 탭의 먹이 그물에서 누가 누구를 먹는지 볼 수 있습니다.'],
- land:['육지 진출','생명이 물 밖으로 올라왔습니다.','육지는 햇빛이 많고 경쟁자가 없지만, 마르고 자외선이 강하고 몸을 받쳐야 합니다. 식물이 흙을 만들기 시작하면 육지는 점점 더 살기 좋아집니다.','생태계 탭의 "토양–식생" 티핑포인트를 지켜보세요.'],
+ land:['육지 진출','생명이 물 밖으로 올라왔습니다.','가장 먼저 오르는 것은 눈에 보이지 않는 미생물입니다. 지구에서도 약 32억 년 전 강가의 흙에 미생물이 얇은 막을 이루고 살았습니다. 뭍은 햇빛이 많고 경쟁자가 없지만, 마르고 자외선이 강합니다. 식물과 동물이 오르려면 훨씬 많은 준비가 더 필요합니다.','목표 탭의 로드맵에서 육상 식물까지 남은 단계를 확인하세요.'],
+ plastid:['엽록체의 탄생','진핵세포가 삼킨 남세균을 소화하지 않고 몸 안에 살려 두었습니다.','광합성을 하는 진핵생물, 곧 조류와 식물은 모두 이런 공생에서 나왔습니다. 조류는 남세균보다 크고 뭉쳐서 빨리 가라앉아 유기물을 깊은 바다에 많이 묻고, 그만큼 산소가 대기에 남습니다.','기록 탭에서 산소가 다시 오르기 시작하는지 지켜보세요.'],
+ lplant:['육상 식물','초록 식물이 땅을 덮기 시작했습니다.','물을 지키는 겉껍질과 물을 나르는 관을 갖춘 식물이 뿌리로 바위를 부숴 흙을 만듭니다. 풍화가 빨라져 CO₂가 줄고, 잘 썩지 않는 줄기가 땅에 묻히며 산소가 지금 수준까지 오릅니다. 지구에서는 약 4억 7천만 년 전의 일입니다.','생태계 탭의 "토양–식생"과 기록 탭의 산소·CO₂를 함께 보세요.'],
+ lanim:['뭍의 동물','동물이 물을 떠나 뭍에 자리 잡았습니다.','먹을 식물과 흙이 생긴 뒤에야 동물이 올라올 수 있습니다. 물 밖에서는 몸이 마르지 않게 막고 무게를 받쳐야 합니다. 지구에서는 노래기 같은 절지동물이 약 4억 2천만 년 전에 먼저 자리 잡았고, 네발동물이 그 뒤를 따랐습니다.','종 탭에서 "육상"과 "동물형"을 눌러 보세요.'],
  big:['대형 생물의 등장','몸길이 1 m가 넘는 생물이 나타났습니다.','큰 몸은 포식자에게 강하고 에너지를 아껴 쓰지만(몸이 클수록 단위 무게당 대사가 느림), 번식이 느리고 대멸종에 약합니다.',''],
  smart:['지적 생명체의 등장','고도의 신경계를 가진 생물이 나타났습니다.','뇌는 에너지를 많이 먹지만 먹이를 더 잘 찾고 위험을 피하게 합니다. 사회성까지 갖추면 문명으로 이어질 수 있습니다.','목표 탭의 로드맵에서 문명까지 남은 조건을 확인하세요.'],
  civ:['문명의 탄생','지적이고 사회적인 종이 불을 다루고 문명을 세웠습니다.','이제 시간이 수천 년 단위로 흐릅니다. 문명은 기후를 바꾸고 전쟁·붕괴의 위험을 안고 있습니다.','문명 탭에서 발전 단계와 위험을 확인하세요.'],
@@ -1318,7 +1328,7 @@ const EXPL={
  civ_war:['문명 사이의 전쟁','사이가 나빠진 두 문명이 싸우기 시작했습니다.','인구와 기술, 동맹의 힘이 약한 쪽이 더 많은 개체군과 국경의 땅을 잃습니다. 차이가 크면 합병되거나 괴뢰국·피보호국이 되고, 핵무기를 가진 문명끼리는 함께 무너질 수도 있습니다.','개입 탭의 "평화 조약"으로 고른 문명의 전쟁을 끝낼 수 있습니다.'],
  tip_hot:['폭주 온실','바다가 모두 사라졌습니다.','더워지면 수증기가 늘고, 수증기가 열을 가둬 더 더워지는 양의 되먹임입니다. 들어오는 햇빛이 행성이 내보낼 수 있는 열의 한계를 넘으면 바다가 끓을 때까지 멈추지 않습니다. 물이 자외선에 쪼개져 우주로 달아나므로 되돌릴 수 없습니다. 금성이 겪었다고 추정하는 일입니다.','다음에는 피드백 탭에서 폭주 온실까지 남은 햇빛을 지켜보다가, 온실기체를 줄이거나 구름을 늘려 보세요.'],
  snow:['티핑포인트: 눈덩이 행성','표면 대부분이 얼어붙었습니다.','얼음이 햇빛을 반사해 더 추워지는 양의 되먹임이 문턱을 넘었습니다. 처음 밝기로 돌아와도 녹지 않습니다. 풍화가 멈춘 사이 화산 CO₂가 수백만 년 동안 쌓여야 녹습니다. 지구도 약 7억 년 전에 이런 시기를 겪었습니다.','개입 탭의 "메탄 분출"이나 "온난화" 사건으로 녹이는 것을 도울 수 있습니다.'],
- mass:['대멸종','짧은 시간에 개체군의 절반 이상이 사라졌습니다.','대멸종은 비극이지만 빈자리를 남겨, 살아남은 생물들이 빠르게 다양해지는 계기가 됩니다(공룡이 사라진 뒤 포유류처럼).','사건 탭에서 원인을 확인하고, 생태계 탭에서 회복력을 지켜보세요.'],
+ mass:['대멸종','짧은 시간에 동물의 지역 집단이 절반 넘게 사라졌습니다.','대멸종은 비극이지만 빈자리를 남겨, 살아남은 생물들이 빠르게 다양해지는 계기가 됩니다(공룡이 사라진 뒤 포유류처럼).','사건 탭에서 원인을 확인하고, 생태계 탭에서 회복력을 지켜보세요.'],
  tip_green:['육지 녹화','식물과 토양이 서로를 키우는 체계가 자리 잡았습니다.','식물이 흙을 만들고 흙이 식물을 키우는 양의 되먹임입니다. 뿌리가 암석 풍화를 빠르게 해 CO₂가 줄고 행성이 식습니다.','기록 탭에서 "토양 · CO₂ · 기온" 조합을 눌러 보세요.'],
  tip_desert:['사막화','식생이 무너지자 흙이 씻겨 나갔습니다.','흙이 없으면 식물이 절반의 힘밖에 못 내 다시 자리 잡기 어렵습니다. 조건이 문턱보다 훨씬 좋아져야 회복됩니다(이력 현상).','온화한 기후나 영양분 대방출 같은 이로운 사건이 회복을 돕습니다.'],
  tip_eux:['해양 황화','바다가 산소를 잃고 황화수소로 가득 찼습니다.','황산염 환원균이 만든 황화수소가 산소를 더 빼앗아 스스로 지속됩니다. 산소 호흡을 하는 바다 생물이 크게 고통받습니다. 페름기 말 대멸종의 유력한 원인입니다.','산소를 늘리고 온난화를 줄이면 회복이 빨라집니다.'],
@@ -1341,7 +1351,7 @@ function gName(k){return G[GI[k]]?G[GI[k]].n:k;}
 function hlpGo(k){if(!$('setup').hidden){goTarget(k);}}
 function hlpTab(t){setTab(t);const sd=$('side');if(sd&&window.innerWidth<1000)sd.scrollIntoView({behavior:'smooth',block:'start'});}
 function hlpFF(k,name){if(!S)return;HLP.ff={k,name,prev:speedIdx,until:S.years+3e9};speedIdx=SPEEDS.length-1;$('speed').value=speedIdx;running=true;updPlay();updSpd();HLP.sig='';hlpTick();}
-function ffDone(){const f=HLP.ff;if(!f||!S)return;const reached=S.ms[f.k]||(f.k==='tip_goe'&&S.tip.goe.done)||(f.k==='civ'&&S.civ);
+function ffDone(){const f=HLP.ff;if(!f||!S)return;const reached=msDone(f.k);
  if(reached||S.years>f.until||S.over||!S.agents.length){speedIdx=f.prev;$('speed').value=speedIdx;updSpd();HLP.ff=null;if(!reached&&S.agents.length)toast({kind:'ms',y:S.years,text:`${f.name}까지 30억 년을 빨리 돌렸지만 아직 일어나지 않았습니다 — 진화는 정해진 순서가 없습니다`});HLP.sig='';}}
 /* 설정 화면 조언 */
 function hlpSetup(){const out=[];const st=cfg.star,pl=cfg.planet,sm=cfg.sim;const d=typeof diag!=='undefined'?diag:null;
@@ -1371,7 +1381,7 @@ function hlpSetup(){const out=[];const st=cfg.star,pl=cfg.planet,sm=cfg.sim;cons
   if(d.ph.V.size>0.01)out.push({id:'g_big',lv:'warn',st:2,t:'처음부터 몸이 큽니다',x:'초기 행성에는 산소가 거의 없어 큰 몸은 숨을 쉬기 어렵습니다. 지구의 첫 생명은 수 µm의 미생물이었습니다.',b:[['몸 크기로',()=>hlpGo('size')]]});
   if(d.ph.V.neural>0.4)out.push({id:'g_neur',lv:'info',st:2,t:'처음부터 신경이 복잡합니다',x:'신경은 유지비가 커서 먹이가 적은 초기에는 손해입니다. 자연선택이 줄여 버릴 가능성이 큽니다.',b:[['신경 복잡도로',()=>hlpGo('neural')]]});}
  if(!sm.autoSeed)out.push({id:'m_seed',lv:'warn',st:3,t:'시드 자동 찾기가 꺼져 있습니다',x:'켜 두면 시작 전에 미리 돌려 보고 첫 생명이 번성하는 시드로 시작합니다.',b:[]});
- if(sm.tick>=1e7)out.push({id:'m_tick',lv:'info',st:3,t:'한 단계가 1천만 년 이상입니다',x:'빠르지만 짧은 사건(대멸종 회복 등)을 놓치기 쉽고 진화가 거칠어집니다.',b:[]});
+ if(sm.tick>3.05e6)out.push({id:'m_tick',lv:'warn',st:3,t:'한 단계가 너무 깁니다',x:'300만 년을 넘으면 진화가 실제보다 많이 늦어지고, 대멸종 뒤의 회복 같은 짧은 일을 놓칩니다. 지구의 역사와 맞춰 본 값은 100만 년입니다.',b:[]});
  if(sm.cap<900)out.push({id:'m_cap',lv:'info',st:3,t:'최대 개체군 수가 적습니다',x:'개체군이 적으면 종 다양성과 복잡한 진화가 줄어듭니다. 대신 빠릅니다.',b:[]});
  const TIPS=['별 고르기: 태양보다 무거운 별은 밝지만 빨리 죽고, 가벼운 별은 오래 살지만 어둡고 플레어가 강합니다. 위쪽 프리셋으로 여러 별을 바로 골라 볼 수 있습니다.','행성 고르기: 기온을 가장 크게 좌우하는 것은 궤도 반지름, 그다음은 CO₂ 같은 온실기체입니다. 값을 바꾸면 아래 요약에서 표면 기온이 바로 바뀝니다.','첫 생물 설계: 처음 생물은 작고 단순할수록 살아남기 쉽습니다. 판정 칸이 생존 가능성과 고칠 방향을 알려 줍니다. 복잡한 형질은 진화에 맡겨 보세요.','시뮬레이션 설정: 한 단계 시간이 짧을수록 정밀하지만 느립니다. 처음에는 기본값을 추천합니다.'];
  out.push({id:'tip_'+step,lv:'info',st:step,t:['항성 단계','행성 단계','유전체 단계','시뮬레이션 단계'][step]+' 팁',x:TIPS[step],b:[]});
@@ -1398,7 +1408,7 @@ function hlpSim0(){const out=[];if(!S)return out;const T=S.tip,F=S.fx;
  else if(S.clim.Ts-273.15>60)out.push({id:'x_hot',lv:'warn',t:'행성이 매우 뜨겁습니다',x:`표면 평균 ${fx(S.clim.Ts-273.15,0)}°C. 별이 나이 들며 밝아지는 중일 수 있습니다. 빙하기·냉각 사건이나 온도 내성 강화가 도움이 됩니다.`,b:[['개입 탭',()=>hlpTab('act')]]});
  for(const k of ['dust','cold','heat','anox','acid','uv']){if(F[k]>0.3){out.push({id:'f_'+k,lv:'info',t:`${E.FXN[k][0]} 진행 중`,x:`세기 ${Math.round(F[k]*100)}% · 약 ${E.fmtYears(E.fxLeft(k,F[k]))} 뒤 사라집니다. 화면 위쪽 칩에서도 볼 수 있습니다.`,b:[]});break;}}
  // 다음 볼거리
- const R=roadmap();for(const [k,n,pv,hint] of R){const d=S.ms[k]||(k==='tip_goe'&&T.goe.done)||(k==='civ'&&(S.civ||(S.civHist&&S.civHist.length)));if(d)continue;
+ const R=roadmap();for(const [k,n,pv,hint] of R){if(msDone(k))continue;
   out.push({id:'n_'+k,lv:'info',t:`다음 볼거리: ${n} (${Math.min(90,Math.floor(clamp(pv,0,1)*10)*10)}%)`,x:hint,b:HLP.ff?[['로드맵',()=>hlpTab('goals')]]:[['거기까지 빨리 가기',()=>hlpFF(k,n)],['로드맵',()=>hlpTab('goals')]]});break;}
  if(S.civ){const c=S.civ;out.push({id:'c_civ',lv:'info',t:`${c.name} · ${E.CIV_ST[c.stage].n}${S.civs.length>1?` 외 ${S.civs.length-1}개 문명`:''}`,x:'문명은 기후를 바꾸고 전쟁·붕괴의 위험을 안고 있습니다. 중요한 선택은 결정 창으로 물어봅니다.',b:[['문명 탭',()=>hlpTab('civ')]]});}
  if(S.cfg.power&&S.power>=E.POWER_MAX-0.5)out.push({id:'x_pow',lv:'info',t:'신의 힘이 가득 찼습니다',x:`${E.POWER_MAX} / ${E.POWER_MAX} — 가득 차면 더 쌓이지 않습니다. 이로운 사건이나 유전자 조작에 써 보세요.`,b:[['개입 탭',()=>hlpTab('act')]]});
