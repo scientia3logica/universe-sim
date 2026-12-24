@@ -57,8 +57,18 @@ a{color:var(--cool)}
 @keyframes dRain{from{transform:translateY(0)}to{transform:translateY(470px)}}@keyframes dFlash{0%{opacity:.9}6%{opacity:.2}10%{opacity:.85}16%,100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.dom svg *{animation:none!important}}.dom svg text{fill:currentColor;stroke:none;font-family:var(--mono)}
 .dom::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--ox) var(--oy),color-mix(in srgb,var(--dc) 34%,transparent),color-mix(in srgb,var(--dc) 10%,transparent) 70%)}
+.dom.pho::before{z-index:1;background:radial-gradient(120% 90% at 50% 50%,rgba(4,6,14,.12),rgba(4,6,14,.55) 85%),radial-gradient(circle at var(--ox) var(--oy),color-mix(in srgb,var(--dc) 26%,transparent),transparent 62%)}
+.dph{position:absolute;inset:0;overflow:hidden}.dph i{position:absolute;inset:-3%;background-size:cover;background-position:50% 50%;animation:dKb 26s ease-in-out infinite alternate}
+.dph u{position:absolute;inset:-60px;background:radial-gradient(circle,color-mix(in srgb,var(--dc) 70%,#fff) 0 1px,transparent 2.2px) 0 0/73px 91px,radial-gradient(circle,#fff 0 .7px,transparent 1.7px) 31px 47px/113px 67px;opacity:.42;mix-blend-mode:screen;animation:dMote 22s linear infinite}
+.dph u+u{background-size:131px 119px,59px 151px;opacity:.26;animation-duration:37s;animation-direction:reverse}
+@keyframes dKb{from{transform:scale(1)}to{transform:scale(1.09) translate(1.2%,-1.4%)}}@keyframes dMote{from{transform:translate(0,0)}to{transform:translate(-22px,-60px)}}
+
+.dom.two.top .dph{bottom:50%}.dom.two.bot .dph{top:50%}.dom .dn{z-index:2}
+@media(prefers-reduced-motion:reduce){.dph *{animation:none!important}}
 .dom .dn{position:absolute;left:0;right:0;text-align:center;font:700 13px/1.2 var(--sans,inherit);letter-spacing:.12em;color:var(--dc);text-shadow:0 0 8px #000,0 0 2px #000;opacity:.95}
-.dom.bot .dn{bottom:38%}.dom.top .dn{top:38%}
+.dom.bot .dn{top:51.6%}.dom.top .dn{top:38%}.dom.pho .domw{display:inline-block;padding:4px 11px;border-radius:14px;background:rgba(4,6,14,.55);color:color-mix(in srgb,var(--dc) 78%,#fff)}
+@media(min-width:900px){.dom .dn{left:10px;right:auto;width:150px;text-align:left;font-size:15px;letter-spacing:.05em;word-break:keep-all}.dom .domk{display:block;font-size:11px;opacity:.85;margin-bottom:3px}.dom .domt{display:none}.dom.top .dn{top:39.6%;transform:translateY(-100%)}}
+.dom.pho::after{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(rgba(4,6,14,.78),transparent 15%)}.dom.pho.bot::after{background:linear-gradient(transparent 74%,rgba(4,6,14,.74) 88%)}
 .dom.two{clip-path:inset(0 0 50% 0)}.dom.two.bot{clip-path:inset(50% 0 0 0)}
 .dom.nul{filter:grayscale(.85) brightness(.6);opacity:.55}
 @keyframes domIn{0%{clip-path:circle(0 at var(--ox) var(--oy));filter:brightness(2.4)}100%{clip-path:circle(150% at var(--ox) var(--oy));filter:none}}
@@ -78,7 +88,7 @@ a{color:var(--cool)}
 .lp{flex:1;min-width:78px;max-width:260px;height:20px;border-radius:999px;background:rgba(255,255,255,.07);position:relative;overflow:hidden;border:1px solid var(--line)}
 .lp i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ff7a52,#ffbf5e);transition:width .5s}
 .lp b{position:relative;display:block;text-align:center;font:600 12px/18px var(--mono);color:#fff;text-shadow:0 1px 3px #000}
-.cnt{font-family:var(--mono);font-size:11.5px;white-space:nowrap}
+.cnt{font-family:var(--mono);font-size:11.5px;white-space:nowrap;color:#b9c4dc;text-shadow:0 0 4px #000,0 1px 2px #000}
 .cnt button{color:var(--muted);text-decoration:underline dotted;padding:2px}
 .row{display:flex;justify-content:center;gap:min(2.2vw,12px)}
 .slot{width:var(--cw);aspect-ratio:5/7;border-radius:9px;border:1px dashed rgba(160,180,220,.16);position:relative;display:flex;align-items:center;justify-content:center;flex:none}
@@ -178,7 +188,7 @@ a{color:var(--cool)}
 #title h1{font-size:clamp(34px,7vw,56px);line-height:1.05;margin:6px 0 4px;font-weight:700;letter-spacing:-.01em}
 #title .sub{font-size:16px;color:#c7cfe0;max-width:60ch;margin:0}
 .hero{display:flex;justify-content:center;gap:clamp(6px,2vw,16px);padding:10px 0 4px;perspective:900px}
-.hero .card{width:clamp(80px,17vw,150px);--fs:1.25;transition:transform .3s}
+.hero .card{width:clamp(80px,17vw,150px);--fs:1.25;transition:transform .3s}@media(max-width:520px){.hero .card{--fs:.92}}
 .hero .card:nth-child(1){transform:rotate(-9deg) translateY(14px)}.hero .card:nth-child(2){transform:rotate(-3deg)}.hero .card:nth-child(3){transform:translateY(-8px)}.hero .card:nth-child(4){transform:rotate(3deg)}.hero .card:nth-child(5){transform:rotate(9deg) translateY(14px)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
 .grid2 .span2{grid-column:1/-1}
@@ -266,6 +276,7 @@ a{color:var(--cool)}
 .card svg .burst{transform-box:view-box;transform-origin:50px 36px;animation:burst 2.6s ease-out infinite}
 .card svg .ring{transform-box:fill-box;transform-origin:center;animation:ringA 2.6s ease-out infinite}
 .card svg .glowt{animation:glowt 3s ease-in-out infinite}
+.card svg .picin{animation:picin .45s ease-out both}@keyframes picin{from{opacity:0}}
 .card svg .kb{transform-box:view-box;transform-origin:50px 36px;animation:kb 10s ease-in-out infinite alternate}
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.07) translate(-1px,.6px)}}
 @keyframes tw{50%{opacity:.08}}
@@ -2188,15 +2199,58 @@ function paintArt(id) {
   }
   return p.out();
 }
+/* ───────── 사진 그림 ─────────
+   카드 그림은 art/<id>.webp, 영역 그림은 art/dom_<id>.webp 에 있다. 망원경 관측 자료, 물리 계산, 3D 렌더링, 생성 그림 가운데 하나이고 출처는 art/README.md 에 적었다.
+   화면에 보이는 카드의 그림만 내려받는다. 한 파일로 묶은 오프라인판은 DUEL_ART 안에 그림이 들어 있다.
+   내려받지 못한 그림은 paintArt 가 화면에서 직접 그린다 */
 const picCache = {}, picQ = [], BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-let picBusy = false;
+const picURL = n => (window.DUEL_ART || {})[n] || `art/${n}.webp`;
+const picBad = new Set(), picNow = new Set();
+let picBusy = false, picT = 0, picT2 = 0;
 const picOf = id => id in picCache ? picCache[id] : (picCache[id] = (() => { try { return FAST ? null : paintArt(id); } catch (e) { return null; } })());
-// 그림은 한 번에 몇 장씩 나눠 그리고, 다 그린 카드는 화면에 있는 그림을 바로 바꿔 끼운다(도감을 열 때 멈추지 않게)
-function needPic(id) { if (id in picCache || picQ.includes(id)) return; picQ.push(id); if (!picBusy) { picBusy = true; setTimeout(picRun, 0); } }
+function setPic(id, url) {
+  picCache[id] = url; delete artCache[id];
+  document.querySelectorAll(`image[data-pic="${id}"]`).forEach(e => { e.setAttribute('href', url || BLANK); e.classList.add('picin'); });
+}
+function needPic(id) {
+  if (FAST || id in picCache || picNow.has(id)) return; picNow.add(id);
+  const im = new Image();
+  im.onload = () => setPic(id, im.src);
+  im.onerror = () => { picBad.add(id); delete artCache[id]; picQ.push(id); if (!picBusy) { picBusy = true; setTimeout(picRun, 0); } };
+  im.src = picURL(id);
+}
+// 화면 안(과 그 둘레)에 있는 카드의 그림만 부른다. 카드가 붙거나 스크롤할 때마다 다시 살핀다
+function picScan() {
+  document.querySelectorAll('image[data-pic]').forEach(e => { const id = e.dataset.pic; if (id in picCache || picNow.has(id)) return;
+    const b = e.ownerSVGElement.getBoundingClientRect(); if (b.width && b.bottom > -300 && b.top < innerHeight + 300 && b.right > -200 && b.left < innerWidth + 200) needPic(id); });
+}
+function picSoon() { if (FAST) return; if (!picT) picT = setTimeout(() => { picT = 0; picScan(); }, 30); clearTimeout(picT2); picT2 = setTimeout(picScan, 500); }
+addEventListener('scroll', picSoon, { capture: true, passive: true }); addEventListener('resize', picSoon);
+// 대전이 시작되면 내 덱의 그림을 한 장씩 미리 받아 둔다(뽑았을 때 빈 그림이 보이지 않게)
+function picWarm(ids) { if (FAST) return; const q = [...new Set(ids)]; const go = () => { while (q.length && (q[0] in picCache || picNow.has(q[0]))) q.shift(); if (q.length) { needPic(q.shift()); setTimeout(go, 150); } }; setTimeout(go, 1500); }
+// 직접 그리는 그림은 한 번에 몇 장씩 나눠 그린다(도감을 열 때 멈추지 않게)
 function picRun() {
   const t0 = performance.now();
-  while (picQ.length && performance.now() - t0 < 20) { const id = picQ.shift(); picOf(id); if (!FAST && picCache[id] && !(id in layCache)) { try { layCache[id] = paintLayer(id); } catch (e) { layCache[id] = null; } } delete artCache[id]; document.querySelectorAll(`image[data-pic="${id}"]`).forEach(e => e.setAttribute('href', picCache[id] || BLANK)); document.querySelectorAll(`image[data-pl="${id}"]`).forEach(e => e.setAttribute('href', layCache[id] || BLANK)); }
+  while (picQ.length && performance.now() - t0 < 20) { const id = picQ.shift(); picOf(id); if (!FAST && picCache[id] && !(id in layCache)) { try { layCache[id] = paintLayer(id); } catch (e) { layCache[id] = null; } } setPic(id, picCache[id]); document.querySelectorAll(`image[data-pl="${id}"]`).forEach(e => e.setAttribute('href', layCache[id] || BLANK)); }
   if (picQ.length) setTimeout(picRun, 12); else picBusy = false;
+}
+// 사진 카드: 사진이 아주 천천히 다가오고(kb), 광원이 있는 그림은 빛이 숨 쉬듯 밝아진다. 법칙 카드는 식을 아래쪽에 적는다
+// PIC_FX[id] = [가로, 세로, 반지름, 빛 색, 세기] (그림 100×107.5 좌표)
+const PIC_FX = {
+  sun: [68, 66, 26, '#ffb040', .3], bigbang: [50, 53, 34, '#fff0d0', .4], pulsar: [49, 53, 24, '#d8e8ff', .42], neutron: [62, 30, 32, '#cfe2ff', .26], magnetar: [54, 50, 32, '#f0d0ff', .3], quasar: [49, 53, 15, '#fff4dc', .55], grb: [50, 53, 30, '#ffffff', .38],
+  whitehole: [51, 54, 42, '#eef6ff', .28], whitedwarf: [51, 54, 26, '#d8e8ff', .34], kilonova: [50, 53, 22, '#e8eeff', .35], cepheid: [45, 46, 24, '#fff2d8', .55], binary: [66, 43, 13, '#e0ecff', .5], nucleo: [52, 50, 30, '#fff2dc', .3], protostar: [47, 46, 15, '#ffc08a', .4],
+  hydrogen: [50, 53, 30, '#ff9af0', .28], helium: [50, 53, 22, '#ffd8a0', .3], strong: [50, 53, 34, '#ffb090', .2], doppler: [46.6, 45.5, 16, '#fff2e0', .5], observe: [37, 42, 26, '#8affa0', .35], emc2: [50, 74, 26, '#5ab4ff', .45], fusion: [50, 46, 40, '#ff8af0', .22], network: [53, 71, 28, '#ffd890', .25],
+  nuke: [49, 48, 30, '#ffd9a0', .35], dyson: [50, 55, 26, '#fff0c8', .45], empire: [49, 68, 26, '#ffc860', .35], xciv: [49, 52, 44, '#ffcf9a', .2], time: [50, 53, 30, '#cfe8ff', .25], ftl: [50.6, 73, 22, '#7ab8ff', .5], tribe: [61.7, 83, 26, '#ffb060', .45], sapiens: [50, 92, 20, '#ffb060', .45], elevator: [50, 91.6, 20, '#fff2cc', .35],
+  chainnova: [50, 56, 16, '#fff0ea', .45], asteroid: [52.6, 65.7, 24, '#ffd08a', .4], reddwarf: [50, 54, 44, '#ff6a3a', .25], comet: [50.6, 64, 8, '#e8f2ff', .5], oort: [77.7, 26.5, 12, '#ffffff', .4], trappist: [49, 65, 18, '#ffb070', .4],
+  flare: [41, 41, 20, '#ffd8a8', .4], hotjup: [0, 35, 30, '#ffe2b0', .35], redgiant: [60, 50, 50, '#ff9a3a', .16], bluegiant: [50, 42, 10, '#dff2ff', .5], dark: [48, 53, 16, '#d8c8ff', .35],
+};
+function photoArt(id) {
+  const a = D(id).art, g = 'g' + id, F = PIC_FX[id]; let s = '', defs = '';
+  if (F) { defs += `<radialGradient id="${g}"><stop offset="0" stop-color="${F[3]}"/><stop offset=".35" stop-color="${F[3]}" stop-opacity=".45"/><stop offset="1" stop-color="${F[3]}" stop-opacity="0"/></radialGradient>`; s = `<circle class="pulse" style="mix-blend-mode:screen" cx="${F[0]}" cy="${F[1]}" r="${F[2]}" fill="url(#${g})" opacity="${F[4]}"/>`; }
+  let eq = '';
+  if (a[0] === 'eq') { defs += `<linearGradient id="${g}e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#02040a" stop-opacity="0"/><stop offset=".55" stop-color="#02040a" stop-opacity=".62"/><stop offset="1" stop-color="#02040a" stop-opacity=".8"/></linearGradient>`;
+    eq = `<rect y="70" width="100" height="38" fill="url(#${g}e)"/><text class="glowt" x="50" y="93" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="${Math.min(12, 134 / a[1].length).toFixed(1)}" font-weight="600" fill="#eef4ff">${esc(a[1])}</text>`; }
+  return `<svg viewBox="0 0 100 107.5" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${defs}</defs><rect width="100" height="107.5" fill="#05070f"/><g class="kb"><image data-pic="${id}" href="${picCache[id] || BLANK}" x="0" y="0" width="100" height="107.5" preserveAspectRatio="xMidYMid slice"/>${s}</g>${eq}</svg>`;
 }
 /* ───────── 그림 속 움직임 ─────────
    그림 위에 투명한 층을 하나 더 그려 얹고, 그 층만 천천히 돌리거나 흘려 보낸다.
@@ -2319,7 +2373,6 @@ function layerSVG(id, g) {
   if (L.t === 'caust') return { s: `<g ${blend}><g class="pan" style="--sd:${L.s}s">${im(0, 0, 100, 72)}${im(100, 0, 100, 72)}</g><g class="pan rev" style="--sd:${L.s * 1.6}s" opacity=".7"><g transform="translate(200 0) scale(-1 1)">${im(0, 0, 100, 72)}${im(100, 0, 100, 72)}</g></g></g>`, d: '' };
   return { s: `<g ${blend}><g class="pan" style="--sd:${L.s}s">${im(0, 0, 100, 72)}${im(100, 0, 100, 72)}</g></g>`, d: '' };
 }
-function warmPics() { if (!FAST) setTimeout(() => Object.keys(CARDS).forEach(needPic), 500); }
 // 원시 문명: 모닥불, 창을 든 사냥꾼 둘, 멀리 매머드 떼, 채집 바구니
 const TRIBE_SIL = `<path d="M27 63 L41 63 L39 65.5 L29 65.5Z M28 62 L40 64 M40 62 L28 64" stroke="#1a0c06" stroke-width="1.4" fill="#1a0c06"/>`
   + `<path class="flick" d="M30 62 Q31 55 34 50 Q34.5 55 36 52 Q38 57 38 62Z" fill="#ffb040"/><path class="flick" style="animation-delay:-1.1s" d="M32 62 Q33 57 34.5 54 Q36 58 36.5 62Z" fill="#fff0a0"/>`
@@ -2339,6 +2392,7 @@ const FIELD_FLIP = (() => { let s = ''; for (let i = 1; i <= 3; i++) for (const 
     s += `<path d="M${50 + sx * rx * 2 - 1.8} ${36 - 1.6} l1.8 ${3.2} l1.8 -3.2" fill="none" stroke="#ffd27a" stroke-width=".7"/>`; }
   return s + `<text x="50" y="13" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="5" fill="#ff9ab0">S</text><text x="50" y="64" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="5" fill="#9fffb8">N</text>`; })();
 function art(id) {
+  if (!FAST && !picBad.has(id)) return photoArt(id);
   const c = D(id), a = c.art, k = a[0], r = rng(id), g = 'g' + id;
   let bg = `<rect width="100" height="72" fill="#05070f"/>`, s = '', defs = '';
   const col = a[1];
@@ -2683,7 +2737,7 @@ const artOf = id => artCache[id] || (artCache[id] = art(id));
 
 /* ───────── 카드 그리기 ───────── */
 function cardHTML(id, o = {}) {
-  const c = D(id);
+  const c = D(id); picSoon();
   if (o.back) return `<div class="card back${o.cls ? ' ' + o.cls : ''}" ${o.attr || ''}></div>`;
   const body = isBody(id);
   const lv = (body ? `<span class="lv">★${c.lv}</span>` : '') + (o.pw ? `<span class="pw" title="${tt('파워', 'Power')}">⚡${PW(id).toFixed(1)}</span>` : '');
@@ -2768,6 +2822,7 @@ function newGame(mode, deckA, deckB, names, net, scis, rp, gm) {
   G.sci = [P(0).sci, P(1).sci];
   G.gm = rp ? rp.gm || 'std' : MODES[gm] ? gm : 'std';
   G.dom = [null, null];
+  picWarm([0, 1].filter(q => !G.P[q].ai && !G.P[q].remote).flatMap(q => Object.keys(G.decks[q].list || {})));
 }
 const P = p => G.P[p];
 const viewMe = () => G.mode === 'hot' ? (G.prompting ?? G.cur) : G.mode === 'net' || G.mode === 'replay' ? G.me : 0;
@@ -2906,14 +2961,17 @@ function domCancel(o) {
   if (n) log(`영역 안에서 ${them.name}의 스킬 효과 ${n}개가 취소되었습니다.`, `${n} of ${them.name}'s ongoing skill effects were cancelled inside the domain.`);
 }
 let domSig = '';
+const domBad = new Set(), domGot = new Set();
+function domLoad(id) { if (FAST || domBad.has(id) || domGot.has(id)) return; domGot.add(id); const im = new Image(); im.onerror = () => { domBad.add(id); domSig = ''; renderDom(); }; im.src = picURL('dom_' + id); }
+const domPic = (id, q) => FAST || domBad.has(id) ? domSVG(id, q) : `<div class="dph"><i style="background-image:url('${picURL('dom_' + id)}')"></i><u></u><u></u></div>`;
 function renderDom() {
   const L0 = $('domL'); if (!L0) return;
   if (!domMode()) { if (domSig) { L0.innerHTML = ''; domSig = ''; } return; }
   const v = viewMe(), qs = [0, 1].filter(q => domUp(q));
   const sig = qs.map(q => `${q}:${G.dom[q].t0}:${G.dom[q].nul ? 1 : 0}`).join('|') + '/' + v + L;
   if (sig === domSig) return; domSig = sig;
-  L0.innerHTML = qs.map(q => { const d = G.dom[q], h = SCI_BY[d.sci], an = domArt(d.sci);
-    return `<div class="dom ${q === v ? 'bot' : 'top'}${qs.length > 1 ? ' two' : ''}${d.nul ? ' nul' : ''}" style="--dc:${h ? h.col : '#c79bff'}">${domSVG(d.sci, q)}<div class="dn">${tt('영역전개', 'Domain Expansion')} · ${esc(an[L === 'en' ? 1 : 0])}${d.nul ? tt(' · 상쇄', ' · cancelled') : ''}</div></div>`; }).join('');
+  L0.innerHTML = qs.map(q => { const d = G.dom[q], h = SCI_BY[d.sci], an = domArt(d.sci); domLoad(d.sci);
+    return `<div class="dom ${q === v ? 'bot' : 'top'}${qs.length > 1 ? ' two' : ''}${d.nul ? ' nul' : ''}${FAST || domBad.has(d.sci) ? '' : ' pho'}" style="--dc:${h ? h.col : '#c79bff'}">${domPic(d.sci, q)}<div class="dn"><span class="domw"><span class="domk">${tt('영역전개', 'Domain Expansion')}</span><span class="domt"> · </span>${esc(an[L === 'en' ? 1 : 0])}${d.nul ? tt(' · 상쇄', ' · cancelled') : ''}</span></div></div>`; }).join('');
 }
 // 영역 효과음 (직접 합성): 내 영역은 깊게 울려 퍼지는 낮은 화음, 상대 영역은 불안하게 갈라지는 소리
 function domSound(mine) {
@@ -2961,7 +3019,7 @@ function showDom(p) {
     : domLeft(p) > 0 ? tt(`턴 ${me.domNext || 7}부터 펼칠 수 있습니다 (${domLeft(p)}턴 남음).`, `Available from turn ${me.domNext || 7} (${domLeft(p)} turns left).`)
     : domClash(p) ? tt('상대 영역이 펼쳐져 있습니다. 지금 펼치면 LP 3000을 내고 두 영역의 효과가 모두 사라지는 대신, 내 영역이 2턴 더 이어집니다. 상대 영역이 먼저 걷히면 내 영역은 효과를 되찾습니다.', 'Your opponent\'s domain is up. Expanding now costs 3000 LP and cancels both domains\' effects, but yours lasts 2 turns longer and regains its effects once theirs fades.')
     : tt('영역을 펼칠 수 있습니다 (자기 턴).', 'Ready to expand (on your turn).');
-  openDlg(`<h2>${tt('영역전개', 'Domain Expansion')} · ${esc(an[L === 'en' ? 1 : 0])}</h2><p style="color:var(--muted);font-size:13px;margin-top:-4px">${esc(me.name)}${id ? ' · ' + esc(SCI_BY[id][L][0]) : ''}</p>
+  openDlg(`${FAST || domBad.has(id) ? '' : `<div style="height:clamp(120px,24vh,210px);margin:-2px 0 12px;border-radius:12px;background:#05070f center 46%/cover url('${picURL('dom_' + id)}')"></div>`}<h2>${tt('영역전개', 'Domain Expansion')} · ${esc(an[L === 'en' ? 1 : 0])}</h2><p style="color:var(--muted);font-size:13px;margin-top:-4px">${esc(me.name)}${id ? ' · ' + esc(SCI_BY[id][L][0]) : ''}</p>
     <ul style="line-height:1.6;padding-left:1.2em;margin:8px 0"><li>${tt('상대 과학자는 내 영역에서 스킬을 쓸 수 없고, 이어지던 상대 스킬 효과는 취소됩니다.', 'Your opponent cannot use skills in your domain, and their ongoing skill effects are cancelled.')}</li><li>${tt('상대의 뒷면 개체와 뒷면 법칙·사건(함정) 카드가 잠시 앞면으로 보입니다.', 'Your opponent\'s face-down entities and face-down Law/Event (trap) cards are shown face-up.')}</li>${DOM_FX[id] ? `<li><b>${tt('고유 효과', 'Signature effect')}</b>: ${esc(DOM_FX[id][L === 'en' ? 'en' : 'ko'])} ${tt('(펼친 순간에 한 번, 이후 매 턴 시작마다 — 모두 3번)', '(once on expansion, then at the start of each turn: 3 times in all)')}</li>` : ''}</ul>
     <p style="font-size:13px;color:var(--muted)">${tt('영역은 내 다음 턴이 끝날 때까지 이어지고, 걷힌 뒤 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인됩니다. 7턴에 한 번 펼칠 수 있습니다.', 'A domain lasts until the end of your next turn; after it fades, your scientist\'s passive and skill are sealed for your next 2 turns. Once every 7 turns.')}</p>
     <div class="mods">${st}</div><div class="acts">${can ? `<button class="btn pri" data-dx>${domClash(p) ? tt('영역전개 (LP 3000 · 충돌)', 'Expand (3000 LP · clash)') : tt('영역전개', 'Expand domain')}</button>` : ''}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
@@ -4704,7 +4762,8 @@ function rulesHTML() {
   <h3>Two players on one device</h3><p>The board turns to face whoever is playing. Between turns, and when an Event can be activated, a screen asks the other player to look away before the hand is shown.</p>
   <h3>Tips</h3><ul><li>Set an Event before attacking into an empty-looking field: your opponent may have one too.</li>
   <li>Keep a weak entity out as future Collapse material, or as the base of an Evolution chain.</li>
-  <li>Plan for the era: Life decks are strongest in Living Seas, Civilizations in the Age of Civilization.</li></ul></div>`;
+  <li>Plan for the era: Life decks are strongest in Living Seas, Civilizations in the Age of Civilization.</li></ul>
+  <h3>Artwork</h3><p>Nebulae, galaxies, planets and the Sun are real observations: Hubble (NASA/ESA), James Webb (NASA/ESA/CSA), SDO and Lunar Reconnaissance Orbiter (NASA), coloured and cropped here from public raw data. Black holes, neutron stars, dark matter, gravitational waves and similar are physics calculations. Atoms and molecules are 3D renders with real bond lengths and angles. The other life, civilization, event and domain pictures come from an image generation model and are not photographs.</p></div>`;
   return `<div class="rules"><h2>자세한 규칙</h2>
   <h3>목표</h3><p>두 사람은 각자 갓 태어난 우주이고 <b>LP(생명점) 16000</b>으로 시작합니다. 상대의 LP를 0으로 만들면 이깁니다. 덱이 바닥난 뒤로는 카드를 뽑아야 할 때마다 500, 1000, 1500…으로 커지는 피해를 입습니다 (에너지 상실, 남은 카드 없음). 덱은 카드 파워 합계로 제한되고(아래 덱 만들기 참고), 손패 5장으로 시작합니다.</p>
   <h3>판 보는 법</h3><ul><li><b>개체 칸</b>(4칸, 가운데 쪽 큰 줄): 천체·생명·문명 카드를 놓습니다.</li>
@@ -4756,7 +4815,8 @@ function rulesHTML() {
   <h3>2인 대전 (한 기기)</h3><p>판은 지금 차례인 사람 쪽으로 돌아갑니다. 턴이 바뀔 때와 사건을 발동할 기회가 왔을 때, 다른 사람이 화면을 보지 않도록 가림 화면이 먼저 나옵니다.</p>
   <h3>요령</h3><ul><li>비어 보이는 필드를 공격하기 전에, 상대도 사건을 깔아 두었을 수 있다는 걸 기억하세요.</li>
   <li>약한 개체 하나는 다음 응축 재료나 진화의 출발점으로 남겨 두면 좋습니다.</li>
-  <li>시대를 보고 계획하세요. 생명 덱은 생명의 바다, 문명 카드는 문명의 시대에 가장 강합니다.</li></ul></div>`;
+  <li>시대를 보고 계획하세요. 생명 덱은 생명의 바다, 문명 카드는 문명의 시대에 가장 강합니다.</li></ul>
+  <h3>그림 출처</h3><p>성운·은하·행성·태양은 실제 관측 자료입니다. 허블(NASA/ESA), 제임스 웹(NASA/ESA/CSA), SDO, 달 정찰 궤도선(NASA)의 공개 원본 자료에 색을 입히고 잘랐습니다. 블랙홀·중성자별·암흑물질·중력파 등은 물리 계산으로 그렸고, 원자와 분자는 실제 결합 길이와 각도로 만든 3D 그림입니다. 나머지 생명·문명·사건·영역 그림은 이미지 생성 모델로 만든 것이며 실제 사진이 아닙니다.</p></div>`;
 }
 
 /* ───────── 도감·덱 만들기 ───────── */
@@ -5471,7 +5531,7 @@ $('board').addEventListener('click', e => {
 })();
 
 renderTitle();
-if (!FAST) warmPics();
+
 if (QS.has('debug')) window.__dbg = { get G() { return G; }, FLUX, ERA_POOL, startTurn, get SNAPB() { return SNAPB; }, snapSound, attackTargets, proxySummon, CARDS, paintArt, art, picOf, PRESETS, deckCount, deckPow, deckOK, nukeMAD, proxyReady, proxyIdx, coldAsk, inheritOpts, ENTER_SRC, P, place, mkInst, render, LAW, SKILL, doSummon, destroy, callOut, enter, doEvolve, evoTargets, endTurn, SCI, pickQuote, attack, terra, terraTargets, hid, atkOf, defOf, directMode, startReplay, loadRecs, canAttack, hurt, heal, SCI_BY, skillReady, directMode, OPS_dom: p => deployDomain(p), OPS_demo: (p, z, q, tz) => demo(p, z, q, tz), domTick, DOM_ART, domPulse, domSVG };
 
 /* 자동 시험: ?autotest=N 이면 컴퓨터끼리 N판을 빠르게 두고 결과를 남긴다 */
