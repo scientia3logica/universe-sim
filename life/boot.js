@@ -39,7 +39,7 @@
  function tr(root){if(!Object.keys(SHELL_EN).length)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const ns=[];let n;while((n=w.nextNode()))ns.push(n);
   for(const t of ns){const v=t.nodeValue,k=v.trim();if(k&&SHELL_EN[k]!=null)t.nodeValue=v.replace(k,SHELL_EN[k]);}
   root.querySelectorAll('[title],[placeholder],[aria-label]').forEach(el=>{for(const a of ['title','placeholder','aria-label']){const v=el.getAttribute(a);if(v&&SHELL_EN[v.trim()]!=null)el.setAttribute(a,SHELL_EN[v.trim()]);}});}
- const VER='20261225a',FILES=en=>['phys.js','civ.js','gl.js','creature.js'].concat(['engine','draw','ui'].map(f=>f+(en?'.en':'')+'.js'),['tailor.js','favs.js','feedback.js','creature3d.js','info.js']);
+ const VER='20261225c',FILES=en=>['phys.js','civ.js','gl.js','creature.js'].concat(['engine','draw','ui'].map(f=>f+(en?'.en':'')+'.js'),['tailor.js','favs.js','feedback.js','creature3d.js','info.js']);
  // 미리 받기: 첫 화면을 읽는 동안 나머지 파일을 한꺼번에 받아 둔다. 시작을 누르면 받아 둔 파일을 차례로 실행만 하면 된다(데이터 절약 모드에서는 시작을 누른 뒤에 받는다)
  const got=new Set();function preload(){for(const f of FILES(lang==='en')){if(got.has(f)||document.getElementById('src-'+f))continue;got.add(f);const l=document.createElement('link');l.rel='preload';l.as='script';l.href=f+'?v='+VER;document.head.appendChild(l);}}
  let preT=0;const early=()=>{const c=navigator.connection;if(c&&c.saveData)return;clearTimeout(preT);preT=setTimeout(preload,350);};
