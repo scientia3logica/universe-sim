@@ -1656,7 +1656,7 @@ function webPrepare(){const C=COS,L=LAW,sg=sigC(C,L),Q=L.Q;
   const s1=sg.at(Math.log10(2.2e14)),tL=Math.min(C.tFinal*0.98,C.turn!=null?C.turn:Math.max(1e3,3*tref)),cap=1.7/s1,Dend=Math.max(Math.min(Q*C.DofT(tL),cap),1e-9),D1=Math.min(Dr,Dend),D0=Math.min(0.12/s1,D1*0.2),Dout=[];
   for(let i=0;i<10;i++)Dout.push(D0+(D1-D0)*i/9);const iref=9;if(Dend>D1*1.02)for(let i=1;i<=3;i++)Dout.push(D1+(Dend-D1)*i/3);
   const l0=Math.log(1e-4),n=420,dl=(Math.log(60)-l0)/n,lp=[];for(let i=0;i<=n;i++){const v=Math.log(Math.max(sg.lp.P(Math.exp(l0+i*dl)),1e-60));lp.push(isFinite(v)?Math.min(v,60):-138);}
-  S.webO={tab:[l0,dl,lp],seed:(S.seed^0x2545F491)|0,Dout,iref};S.webRes=null;S.webW=null;S.pop=null;S.webOn=false;S.tref=tref;S.Dref=Dr;S.tGal=Math.min(0.02,0.02*C.tFinal,0.4*(firstGalT(LAW,C)||1)); /* 은하를 놓는 때: 첫 은하가 생기기 전 */S.webJ=[0,0];}
+  S.webO={tab:[l0,dl,lp],seed:(S.seed^0x2545F491)|0,Dout,iref};S.webIn=S.webO;S.vol=null; /* 결말의 입체 거미줄(vol.js)이 같은 요동에서 출발함 */S.webRes=null;S.webW=null;S.pop=null;S.webOn=false;S.tref=tref;S.Dref=Dr;S.tGal=Math.min(0.02,0.02*C.tFinal,0.4*(firstGalT(LAW,C)||1)); /* 은하를 놓는 때: 첫 은하가 생기기 전 */S.webJ=[0,0];}
 /* 작업자 스레드에서 미리 계산 (화면이 멈추지 않도록). 못 쓰는 환경이면 필요한 순간에 직접 계산 */
 function webStart(){if(WEBW){try{WEBW.terminate();}catch(e){}WEBW=null;}
   try{const src=wsrc('physSrc'),url=URL.createObjectURL(new Blob([src+'\nonmessage=e=>{const r=PHYS.webRun(e.data);postMessage(r);};'],{type:'text/javascript'})),w=new Worker(url),o=S.webO;
@@ -1717,7 +1717,7 @@ function* popGen(PO){const W=PO.W,GL=PO.L,C=COS,L=LAW,sg=sigC(C,L),Dr=S.Dref,ir=
     const path=p=>{const px=new Float32Array(ns),py=new Float32Array(ns);let x=fx(p),y=fy(p);px[ir]=x+CX;py[ir]=y+CY;for(const s of [-1,1]){let a=x,b=y;for(let i=ir+s;i>=0&&i<ns;i+=s){a+=dw((W.x[i][p]-cx[i])-a);b+=dw((W.y[i][p]-cy[i])-b);px[i]=a+CX;py[i]=b+CY;}}return[px,py];};
     const inside=q=>{for(let i=0;i<ns;i++)if(!inDisk(q[0][i],q[1][i],0.5))return false;return true;};
     const add=(p,lm,o)=>{const q=path(p);if(!inside(q))return null;const us=Math.exp(0.35*gauss()),m0=Math.pow(10,lm);
-      const g=newGal(q[0][0],q[1][0],1,Object.assign({Mfin:m0,Mf0:m0,lF:lm,us,u0:gr.U(lm)+us*om0,mah:true,px:q[0],py:q[1],vth:rlog(0.27,1.1),nQ:0.6*Math.log(us)/0.35+0.8*gauss(),tDsk:2.3*Math.exp(0.6*gauss())},o||{}));g.Mh=Math.pow(10,PHYS.L_G0);GL.push(g);used[p]=1;return g;};
+      const g=newGal(q[0][0],q[1][0],1,Object.assign({Mfin:m0,Mf0:m0,lF:lm,us,u0:gr.U(lm)+us*om0,mah:true,px:q[0],py:q[1],wp:p,vth:rlog(0.27,1.1),nQ:0.6*Math.log(us)/0.35+0.8*gauss(),tDsk:2.3*Math.exp(0.6*gauss())},o||{}));g.Mh=Math.pow(10,PHYS.L_G0);GL.push(g);used[p]=1;return g;};
     const hosts=[],WC=1/(Math.PI*247*247*15.625); /* wt: 목록의 은하 하나가 대표하는 실제 공간 밀도 (Mpc⁻³) → 우주 평균값을 낼 때 씀 */
     let nc=0;for(const o of cl){if(nc++%24===23)yield;const g=o.g=add(o.p,o.lm,{wt:WC});if(!g)continue;hosts.push(g);
       /* 은하단 식구: 은하단에 떨어지는 입자를 따라 들어옴 (점유 분포 N = M/3.6×10¹³, 10¹² M☉ 이상) */
@@ -5485,10 +5485,10 @@ const ANIM=(()=>{
     for(const s of res.stars){const x=s[0]*cy-s[1]*sy,y=s[0]*sy+s[1]*cy;if(y<0)continue;if(s[4]!==q){q=s[4];C.fillStyle=res.starC[q];}const f=s[3],z=(f>0.5?1.9:f>0.2?1.5:f>0.06?1.15:0.85)*k,px=W/2+x*W*0.75,py=H/2-s[2]*H*0.75;C.globalAlpha=Math.min(1,a*(0.16+1.9*Math.sqrt(f)));C.fillRect(px-z/2,py-z/2,z,z);if(f>0.55)glow(q<3?'warm':'blue',px,py,z*4.5,a*0.5*f);}C.globalAlpha=1;}
 
   /* ===== 3D 우주 거미줄 =====
-     본 화면과 같은 암흑물질 지도(입자 13만 개의 중력 붕괴 계산)를 비스듬히 내려다봄. 은하는 이번 우주에 기록된 자리에 점으로 찍고,
-     같은 우주의 다른 자리를 위아래로 흐리게 겹쳐 깊이를 줌. 공간이 휜 우주에서는 지도를 구면이나 말안장 면에 입힘
+     본 화면의 암흑물질 지도(2차원)를 바깥에서 통째로 바라봄. 입체 거미줄(아래 volScene)이 아직 준비되지 않았거나 WebGL2를 쓸 수 없는 기기에서 씀
+     은하는 이번 우주에 기록된 자리에 점으로 찍고, 평탄하면 둥근 판에, 공간이 휜 우주에서는 구면이나 말안장 면에 지도를 입힘
      시대에 따라 모습이 바뀜: 암흑 시대(붉은 중성 수소 안개) → 재이온화(이온화 거품이 안개를 걷어 냄) → 현재(은하단이 빛나는 거미줄) → 먼 미래(붉게 식음) */
-  let WEB_RE=null;function webRe(){if(WEB_RE)return WEB_RE;const F=SNAP[SNAP.length-1]||SNAP[0];if(!F)return RAD;const d=[];for(let i=0;i<F.ng;i++){if(F.gi[i*4+1]&8)continue;d.push(Math.hypot(F.gf[i*GF]-CX,F.gf[i*GF+1]-CY));}d.sort((a,b)=>a-b);return WEB_RE=Math.max(RAD*0.25,d[Math.floor(d.length*0.95)]||RAD);}
+  let WEB_RE=null;function webRe(){if(WEB_RE)return WEB_RE;const F=SNAP[SNAP.length-1]||SNAP[0];if(!F)return RAD;const d=[];for(let i=0;i<F.ng;i++){if(F.gi[i*4+1]&8)continue;d.push(Math.hypot(F.gf[i*GF]-CX,F.gf[i*GF+1]-CY));}d.sort((a,b)=>a-b);return WEB_RE=Math.max(RAD*0.86,d[Math.floor(d.length*0.95)]||RAD);}
   function project(x,y,z,c){x=(x-c.tx)/SC;y=(y-c.ty)/SC;z=(z-c.tz)/SC;const cy=Math.cos(c.yaw),sy=Math.sin(c.yaw),cp=Math.cos(c.pitch),sp=Math.sin(c.pitch);
     const x1=x*cy-y*sy,y1=x*sy+y*cy,y2=y1*cp-z*sp,z2=y1*sp+z*cp,d=c.dist+y2;if(d<1)return null;const f=c.fov/d;return[W/2+x1*f,H/2-z2*f,f,d];}
   function framesAt(t){const N=SNAP.length;if(!N)return null;if(t<SNAP[0].t)return{A:SNAP[0],B:null,q:0,pre:true};let lo=0,hi=N-1;if(t>=SNAP[hi].t)return{A:SNAP[hi],B:null,q:0};
@@ -5512,11 +5512,11 @@ const ANIM=(()=>{
     return WM.cur;}
   const webPos=(x,y,k)=>{const w=webPt(x,y,k);return project(w[0],w[1],w[2],cam);};
   function drawWeb(t,o){o=o||{};const fr=framesAt(t);if(!fr)return;const A=fr.A,B=fr.B,q=fr.q,gf=A.gf,gi=A.gi,flat=webGeo().kind==='flat'||Math.abs(LAW.k||0)<0.004;
-    const k=(o.k||kScale(t))*(o.shrink==null?1:o.shrink)*(1+(o.blow||0)*3),fadeA=(o.fade==null?1:o.fade)*(fr.pre?0.6:1),E=eraLook(t),xn=fr.pre?1:B?lerp(A.xHI,B.xHI,q):A.xHI,D=Math.max(LAW.Q*(B?lerp(A.D,B.D,q):A.D),o.seed||0),T=webTex(D),n=Math.min(A.ng,20000);
+    const k=(o.k||kScale(t))*(o.shrink==null?1:o.shrink)*(1+(o.blow||0)*3),fadeA=(o.fade==null?1:o.fade)*(fr.pre?0.6:1),E=eraLook(t),xn=fr.pre||o.seed?1:B?lerp(A.xHI,B.xHI,q):A.xHI,D=Math.max(LAW.Q*(B?lerp(A.D,B.D,q):A.D),o.seed||0),T=webTex(D),n=Math.min(A.ng,20000);
     /* 1) 지도를 카메라 쪽으로 기울여 그림 */
     const fw=Math.min(1440,Math.round(W*DPR)),fk=fw/W,fh=Math.max(2,Math.round(H*fk));if(WFC.width!==fw||WFC.height!==fh){WFC.width=fw;WFC.height=fh;}
     WFX.setTransform(1,0,0,1,0,0);WFX.globalCompositeOperation='source-over';WFX.globalAlpha=1;WFX.fillStyle='#000';WFX.fillRect(0,0,fw,fh);
-    if(T){const mx=WM.old?sstep(0,0.45,elapsed-T.t):1;if(mx>=1)WM.old=null;if(flat)webPlane(T,mx,k,fk,fw,fh);else webMesh(T,k,fk);}
+    if(T){const mx=WM.old?sstep(0,0.45,elapsed-T.t):1;if(mx>=1)WM.old=null;if(flat){webPlane(T,mx,k,fk,fw,fh);discMask(WFX,fk);}else webMesh(T,k,fk);}
     const heat=o.heat||0,cold=E.dead,dk=1-E.lit;
     /* 시대의 빛깔 */
     const tint=heat>0?[255,Math.round(lerp(215,150,sstep(0,0.6,heat))),Math.round(lerp(235,90,sstep(0,0.6,heat)))]:[Math.round(lerp(255,235,dk)),Math.round(lerp(lerp(255,170,dk),150,E.old)),Math.round(lerp(lerp(255,150,dk),120,E.old))];
@@ -5527,17 +5527,17 @@ const ANIM=(()=>{
     const mB=B?gmap(B):null;let big=[];plBegin(1440);
     for(let i=0;i<n;i++){const p=i*GF,fl=gi[i*4+1];if(fl&8)continue;let x=gf[p],y=gf[p+1];const g=A.gl[i];if(B){const j=mB.get(g);if(j!=null){x=lerp(x,B.gf[j*GF],q);y=lerp(y,B.gf[j*GF+1],q);}}
       if(o.blow){const a=hash((g&&g.id||i)*7)*TAU,r=o.blow*o.blow*140*hash(i*5);x+=Math.cos(a)*r;y+=Math.sin(a)*r;}
-      const P=webPos(x,y,k);if(!P||P[0]<-160||P[0]>W+160||P[1]<-160||P[1]>H+160)continue;const Ms=gf[p+9],near=clamp(P[2]/7,0.35,2.2);if(!(fl&1)||!(Ms>0))continue;
+      if(!o.blow&&Math.hypot(x-CX,y-CY)>1.03*webRe())continue;const P=webPos(x,y,k);if(!P||P[0]<-160||P[0]>W+160||P[1]<-160||P[1]>H+160)continue;const Ms=gf[p+9],near=clamp(P[2]/3,0.6,1.5);if(!(fl&1)||!(Ms>0))continue;
       const l=clamp(0.10*Math.pow(Ms/1e9,0.36),0.03,3.2)*near*near*fadeA*(1-0.85*cold)*(1+7*E.young);let c=(fl&4)?[1,0.98,0.95]:(fl&2)?[1,0.78,0.52]:[0.66,0.80,1.1];if(E.young>0.5&&!(fl&4))c=[0.62,0.78,1.15];if(E.old>0.3)c=[1,lerp(c[1],0.45,E.old),lerp(c[2],0.24,E.old)];if(heat>0.2)c=[1,lerp(0.6,1,heat),lerp(0.35,1,heat)];
       plDot(P[0],P[1],c[0]*l,c[1]*l,c[2]*l);if(l>0.5)big.push([P[0],P[1],l,c]);}
     plEnd(1.7);C.globalCompositeOperation='lighter';big.sort((a,b)=>b[2]-a[2]);for(const g of big.slice(0,260))glow(g[3][2]>1?'blue':g[3][2]>0.8?'white':'warm',g[0],g[1],(1.6+3.4*Math.sqrt(g[2]))*Math.min(W,H)/800,0.42*Math.min(1,g[2]));
     /* 3) 중성 수소 안개: 은하가 몰린 곳부터 자외선이 이온화 거품을 만들어 안개를 걷어 냄 (본 화면과 같은 재이온화 지도) */
     if(xn>0.004&&!o.blow){const I=ionTile(xn,1,D,prN-50);if(I){const w=Math.min(960,Math.max(2,Math.round(W/2))),kk=w/W,h=Math.max(2,Math.round(H*kk)),al=Math.min(1,fadeA*(o.fog==null?1:o.fog));if(FGC.width!==w||FGC.height!==h){FGC.width=w;FGC.height=h;}
-      FGX.setTransform(1,0,0,1,0,0);FGX.globalAlpha=1;FGX.globalCompositeOperation='copy';FGX.fillStyle='#000';FGX.fillRect(0,0,w,h);if(flat)webPlane(I,1,k,kk,w,h,FGX,[[0,1,I.dx/BOX,I.dy/BOX]]);else webMesh(I,k,kk,FGX);
+      FGX.setTransform(1,0,0,1,0,0);FGX.globalAlpha=1;FGX.globalCompositeOperation='copy';FGX.fillStyle='#000';FGX.fillRect(0,0,w,h);if(flat){webPlane(I,1,k,kk,w,h,FGX,[[0,1,I.dx/BOX,I.dy/BOX]]);discMask(FGX,kk);}else webMesh(I,k,kk,FGX);
       C.globalCompositeOperation='lighter';C.imageSmoothingQuality='high';C.globalAlpha=al;C.drawImage(FGC,0,0,W,H);}}
     C.globalAlpha=1;C.globalCompositeOperation='source-over';}
-  /* 평탄한 우주: 화면의 가로줄마다 지도의 한 줄을 늘여 붙임. 지도는 상자가 이어지므로 지평선까지 계속됨 */
-  const WLY=[[0,1,0,0],[46,0.34,0.37,0.21],[-46,0.34,0.71,0.63]]; /* 층마다 [높이, 밝기, 지도에서 어긋난 자리] */
+  /* 평탄한 우주: 화면의 가로줄마다 지도의 한 줄을 늘여 붙인 뒤, 둥근 판만 남김 (discMask) */
+  const WLY=[[0,1,0,0],[7,0.30,0.37,0.21],[-7,0.30,0.71,0.63]]; /* 층마다 [높이, 밝기, 지도에서 어긋난 자리] */
   function webPlane(T,mx,k,fk,fw,fh,X,LY){X=X||WFX;const cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch),fov=cam.fov,dist=cam.dist,cs=Math.cos(cam.yaw),sn=Math.sin(cam.yaw),U=BOX/SC*k,st=LY?1:2; /* U = 상자 한 변의 길이 */
     for(const [zr,al,ox,oy] of LY||(quality>0?WLY:WLY.slice(0,1))){const z0=zr*Math.min(1,k),X0=(CX-cam.tx)/SC+(ox-0.5)*U,Y0=(CY-cam.ty)/SC+(oy-0.5)*U,xr=cs*X0-sn*Y0,yr=sn*X0+cs*Y0,num=dist*sp-z0;if(num<=1)continue;X.globalCompositeOperation='lighter';
       const draw=(M,a)=>{const pt=M.map(c=>X.createPattern(c,'repeat'));for(let Y=0;Y<fh;Y+=st){const s=(H/2-(Y+st/2)/fk)/fov,den=s*cp-sp;if(den>-0.03)continue;const y1=(z0*cp+s*z0*sp-s*dist)/den,d=dist+y1*cp-z0*sp;if(d<5)continue;const fg=clamp(1.3-d/(dist*3),0,1);if(fg<=0)continue;
@@ -5549,8 +5549,89 @@ const ANIM=(()=>{
     const tri=[];for(let i=0;i<nr;i++)for(let j=0;j<na;j++){const a=V[i][j],b=V[i+1][j],c=V[i+1][j+1],d=V[i][j+1];if(a&&b&&c)tri.push([a,b,c]);if(i&&a&&c&&d)tri.push([a,c,d]);}tri.sort((p,q)=>q[0][4]+q[1][4]+q[2][4]-p[0][4]-p[1][4]-p[2][4]);
     X.globalCompositeOperation='source-over';for(const [a,b,c] of tri){const mx=(a[0]+b[0]+c[0])/3,my=(a[1]+b[1]+c[1])/3,ux=b[2]-a[2],uy=b[3]-a[3],vx=c[2]-a[2],vy=c[3]-a[3],dt=ux*vy-vx*uy;if(Math.abs(dt)<1e-6)continue;const px=b[0]-a[0],py=b[1]-a[1],qx=c[0]-a[0],qy=c[1]-a[1],A=(px*vy-qx*uy)/dt,B=(qx*ux-px*vx)/dt,E=(py*vy-qy*uy)/dt,F=(qy*ux-py*vx)/dt;
       X.save();X.beginPath();for(const p of [a,b,c]){const dx=p[0]-mx,dy=p[1]-my,l=Math.hypot(dx,dy)||1;X.lineTo(p[0]+dx/l*0.9,p[1]+dy/l*0.9);}X.closePath();X.clip();X.transform(A,E,B,F,a[0]-A*a[2]-B*a[3],a[1]-E*a[2]-F*a[3]);X.drawImage(cv,0,0);X.restore();}}
-  function webCam(dt,tgtDist,focus,u){const sm=1-Math.exp(-dt*1.6);const tx=focus?focus[0]:CX,ty=focus?focus[1]:CY,tz=focus?focus[2]:0;
-    cam.tx+=(tx-cam.tx)*sm;cam.ty+=(ty-cam.ty)*sm;cam.tz+=(tz-cam.tz)*sm;cam.dist+=(tgtDist-cam.dist)*sm;cam.yaw+=dt*0.07;cam.pitch=0.5+0.15*Math.sin(elapsed*0.09);cam.fov=Math.min(W,H)*1.2;}
+  /* 둥근 판의 바깥쪽을 부드럽게 지움 */
+  function discMask(X,fk){const Re=webRe();let mx=1,y0=1e9,y1=-1e9;for(let j=0;j<64;j++){const a=j/64*TAU,P=project(CX+Math.cos(a)*Re,CY+Math.sin(a)*Re,0,cam);if(!P)return;mx=Math.max(mx,Math.abs(P[0]-W/2));y0=Math.min(y0,P[1]);y1=Math.max(y1,P[1]);}
+    const a=mx*fk,b=Math.max(1,(y1-y0)/2*fk),x=W/2*fk,y=(y0+y1)/2*fk;X.save();X.globalCompositeOperation='destination-in';X.globalAlpha=1;X.setTransform(a,0,0,b,x,y);const g=X.createRadialGradient(0,0,0,0,0,1.05);g.addColorStop(0,'#000');g.addColorStop(0.84,'#000');g.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=g;X.fillRect(-x/a-1,-y/b-1,W*fk/a+2,H*fk/b+2);X.globalCompositeOperation='destination-over';X.fillStyle='#000';X.fillRect(-x/a-1,-y/b-1,W*fk/a+2,H*fk/b+2);X.restore();} /* 바깥은 검게 채움: 비워 두면 뒤에 곱하는 색이 그대로 칠해짐 */
+
+  /* ===== 입체 우주 거미줄 (vol.js, 결말을 처음 열 때 받음) =====
+     본 화면의 지도를 위아래로 이어 붙인 3차원 중력 계산을 이 우주의 공간 모양(닫힌 = 구면 · 평탄 = 평면 · 열린 = 말안장)을 따라 휘게 하고, 바깥에서 통째로 바라봄.
+     은하는 이번 우주에 기록된 은하를, 3차원 계산에서 제가 태어난 물질이 옮겨 간 자리에 찍음.
+     계산이 아직이거나 WebGL2를 쓸 수 없으면 본 화면의 지도(2차원)를 같은 자리에서 본 모습으로 보여 줌 */
+  const VW={V:null,job:null,ld:null,bad:false,up:{},vol:null,ms:0,n:0,last:null,t:0,fd:0.016,slow:0,fast:0};
+  const volLoad=()=>typeof VOL!=='undefined'?Promise.resolve():VW.ld||(VW.ld=new Promise((ok,no)=>{const s=document.createElement('script');s.src='vol.js?v='+(window.UNI_VER||'');s.onload=()=>ok();s.onerror=()=>{s.remove();VW.ld=null;no();};document.head.appendChild(s);}));
+  const wrB=d=>d-BOX*Math.round(d/BOX); /* 계산 상자는 이어져 있음 */
+  const volGeo=()=>Math.abs(LAW.k||0)<0.004?{kind:'flat'}:webGeo(),volHalf=G=>G.kind==='closed'?Math.min(0.15,0.045+0.075/G.th):G.kind==='open'?0.15*(1-0.35*G.kv):0.15; /* 판의 반 두께 (영역의 반지름 = 1) */
+  /* 장면들에 필요한 시대(성장 인자 D)를 골라 계산을 부탁함. R = 재이온화 무렵, P = 오늘날, E = 마지막 */
+  function volPlan(){const I=S.webIn;if(!I)return null;const L=shots.filter(s=>s.sc==='dark'||s.sc==='web'||s.sc==='end'&&s.end!=='freeze');if(!L.length)return null;
+    const sg=sigC(COS,LAW),s1=sg.at(Math.log10(2.2e14)),Dc=I.Dout[I.Dout.length-1],D1=I.Dout[I.iref],gD=t=>Math.min(LAW.Q*COS.DofT(t),Dc),re=L.find(s=>s.reion),pr=L.find(s=>s.sc==='web'&&!s.reion),en=L.find(s=>s.sc==='end');
+    const DR=Math.max(I.Dout[0]*1.02,Math.min(D1,re?gD(Math.sqrt(re.t0*re.t1)):0.16*D1)),st=[{k:'R',D:DR,max:40,sm:re?sg.at(8.5):0}];if(![s1,DR,D1].every(v=>isFinite(v)&&v>0))return null;
+    if(pr)st.push({k:'P',D:Math.max(DR,gD(pr.t0)),max:400});
+    if(en){const D=gD(en.end==='crunch'?T_END*0.97:en.t0),b=st[st.length-1].D;if(!pr||D>b*1.12)st.push({k:'E',D:Math.max(D,b),max:400});}
+    const gi=new Map(),gal=[];for(const s of L)for(const t of [s.t0,s.t1]){const f=framesAt(t);if(f)for(const g of f.A.gl)if(g&&g.wp!=null&&!gi.has(g)){gi.set(g,gal.length);gal.push(g.wp);}}
+    const N=navigator.deviceMemory&&navigator.deviceMemory<=2||VW.V.max<384?128:192;return{gi,s1,o:{N,Nz:N/4,box:BOX,web:{tab:I.tab,seed:I.seed,Dout:I.Dout,iref:I.iref},seed:(S.seed^0x3C6EF372)|0,D0:Math.min(0.12/s1,DR*0.85),dD:0.075/s1,gal,st}};}
+  function volStart(){if(VW.bad||typeof Worker==='undefined')return;volLoad().then(()=>{if(!running||sv||VW.job)return;if(!VW.V||VW.V.dead){VW.V=VOL.view();VW.up={};if(!VW.V){VW.bad=true;return;}}
+      const P=volPlan();if(!P)return;const key=JSON.stringify([P.o.st,P.o.N,P.o.gal.length]);let R=S.vol;if(!R||R.key!==key)R=S.vol={key,gi:P.gi,s1:P.s1,o:P.o,m:{},done:false};if(VW.vol!==R){VW.vol=R;VW.up={};}
+      if(R.done)return;const job=VW.job=VOL.start(wsrc('physSrc'),P.o,m=>{if(VW.job!==job)return;if(m.k==='end'||m.k==='fail'){VW.job=null;R.done=true;return;}if(m.g)volRel(m,R);R.m[m.k]=m;});},()=>{});}
+  function volStop(){if(VW.job){VW.job.stop();VW.job=null;}if(VW.V){VW.V.free();VW.V=null;}VW.up={};VW.last=null;VW.vol=null;}
+  /* 은하의 자리를 화면 한가운데에서 잰 값으로. 가운데 = 본 화면의 가운데에 있던 물질이 3차원 계산에서 옮겨 간 자리 */
+  function volRel(m,R){const w=S.web,g=m.g,n=g.length/3;let ox=BOX/2,oy=BOX/2;if(w){const [i,f]=webAt(w.Ds,m.D);ox=w.ox[i]+wrB(w.ox[i+1]-w.ox[i])*f;oy=w.oy[i]+wrB(w.oy[i+1]-w.oy[i])*f;
+      const dx=[],dy=[];for(const [G,j] of R.gi){if(!G.px)continue;const x=G.px[i]+(G.px[i+1]-G.px[i])*f-CX,y=G.py[i]+(G.py[i+1]-G.py[i])*f-CY;if(x*x+y*y<1600){dx.push(wrB(g[j*3]-ox-x));dy.push(wrB(g[j*3+1]-oy-y));}}
+      if(dx.length>4){const md=a=>{a.sort((p,q)=>p-q);return a[a.length>>1];};ox+=md(dx);oy+=md(dy);}}
+    m.cx=ox;m.cy=oy;for(let j=0;j<n;j++){g[j*3]=wrB(g[j*3]-ox);g[j*3+1]=wrB(g[j*3+1]-oy);}}
+  /* 만들어진 덩어리를 한 화면에 하나씩 그래픽 메모리로 옮김 */
+  function volTick(){const V=VW.V,R=VW.vol;if(!V||!R||VW.bad)return;if(V.dead){VW.V=VOL.view();VW.up={};if(!VW.V)VW.bad=true;return;}
+    for(const k of ['L','R','Q','P','E']){const m=R.m[k];if(m&&!VW.up[k]){V.put(k,m.d,m.n,m.nz);if(m.x)V.put(k+'x',m.x,m.n>>2,m.nz>>2);VW.up[k]=1;if(k==='R'&&!VW.ms)volProbe();return;}}}
+  const volHas=(...a)=>!VW.bad&&!!VW.V&&!VW.V.dead&&!!VW.vol&&a.every(k=>!k||VW.up[k]);
+  /* 이 기기에서 백만 점을 그리는 데 걸리는 시간(ms)을 재서 해상도를 고름 */
+  function volProbe(){const V3=volCam({dur:6},0.6,0),o={A:'R',F:[VOL.LOOK.now],lk:'probe',bri:1,op:0.2};let t=0;for(let i=0;i<2;i++){const t0=performance.now();volImg(V3,o,0.06);VW.V.wait();t=performance.now()-t0;}VW.ms=clamp((t-0.5)/0.06,8,4000);if(VW.ms>2500)VW.bad=true;}
+  /* 카메라: 모양 전체(두께까지)가 시계와 단추를 뺀 빈 자리에 다 들어오도록 거리와 자리를 맞춤 */
+  function volRect(){const c=$('aCap').getBoundingClientRect(),ok=c.width>20,ct=ok?c.top:H*0.66,cr=ok?c.right:W*0.5;if(H>W*1.1)return[W*0.04,Math.max(92,H*0.12),W*0.96,Math.max(H*0.5,Math.min(H*0.66,ct-8)),0,H];const bar=Math.max(0,(H-W/2.2)/2);return[Math.min(cr*0.7,W*0.27),Math.max(bar+H*0.015,Math.min(94,H*0.16)),W*0.975,H-Math.min(136,H*0.28),cr,ct];}
+  function volP(G,rho,phi,h){const c=Math.cos(phi),s=Math.sin(phi);if(G.kind==='closed'){const a=rho*G.th,r=G.R+h,k=G.sc;return[k*r*Math.sin(a)*c,k*r*Math.sin(a)*s,k*(r*Math.cos(a)-G.R*G.zc)];}
+    if(G.kind==='open'){const k=G.sc,x=rho*c,y=rho*s,q=h/Math.sqrt(1+G.kv*G.kv*rho*rho);return[k*(x-G.kv*x*q),k*(y+G.kv*y*q),k*((x*x-y*y)*G.kv*0.5+q)];}return[rho*c,rho*s,h];}
+  function volCam(sh,yaw,z){const G=volGeo(),port=H>W*1.1,ky=W+'|'+H+'|'+(LAW.k||0);let F=sh._vf;
+    if(!F||F.ky!==ky){const el=G.kind==='flat'?(port?0.80:0.55):G.kind==='open'?(port?0.54:0.44):lerp(port?0.50:0.42,0.70,sstep(1.5,2.4,G.th)),ce=Math.cos(el),se=Math.sin(el),hh=volHalf(G)*0.85,dist=4.5,rc=volRect();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+      for(let i=0;i<=6;i++){const a=yaw+sh.dur*0.06*i/6,c=Math.cos(a),s=Math.sin(a);const nr=G.kind==='closed'?12:4;for(let r=1;r<=nr;r++)for(let j=0;j<40;j++)for(const h of [-hh,hh]){const p=volP(G,r/nr,j/40*TAU,h),b=p[0]*s+p[1]*c,d=dist+b*ce-p[2]*se,x=(p[0]*c-p[1]*s)/d,y=-(b*se+p[2]*ce)/d;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}}
+      const f=Math.min((rc[2]-rc[0])/(x1-x0),(rc[3]-rc[1])/(y1-y0)),hw=f*(x1-x0)/2,hv=f*(y1-y0)/2;let mx=(rc[0]+rc[2])/2,my=(rc[1]+rc[3])/2;
+      if(!port){mx=Math.min(rc[2]-hw,Math.max(mx,rc[4]+16+hw));if(mx-hw<rc[4]-10)my=Math.max(rc[1]+hv,Math.min(my,rc[5]-10-hv));} /* 남는 자리가 있으면 설명 카드를 피해 오른쪽이나 위로 */
+      F=sh._vf={ky,el,dist,f,mx,my,ux:(x0+x1)/2,uy:(y0+y1)/2,w:(x1-x0)/2*1.10,h:(y1-y0)/2*1.12};}
+    const f=F.f*Math.exp(z||0),V={yaw,el:F.el,cy:Math.cos(yaw),sy:Math.sin(yaw),ce:Math.cos(F.el),se:Math.sin(F.el),dist:F.dist,f,ox:F.mx-f*F.ux,oy:F.my-f*F.uy};
+    V.R=[Math.max(0,F.mx-F.w*f),Math.max(0,F.my-F.h*f),Math.min(W,F.mx+F.w*f),Math.min(H,F.my+F.h*f)];return V;}
+  /* 덩어리를 그림으로. px = 그릴 점의 수 (백만). 결과는 VW.V.cv의 왼쪽 아래 귀퉁이 */
+  function volImg(V3,o,px){const V=VW.V,G=volGeo(),m=VW.vol.m,a=m[o.A],b=o.B&&m[o.B],Re=webRe(),R=V3.R,rw=Math.max(2,R[2]-R[0]),rh=Math.max(2,R[3]-R[1]),s=Math.min(Math.min(1.5,devicePixelRatio||1),Math.sqrt(px*1e6/(rw*rh))),w=Math.max(2,Math.round(rw*s)),h=Math.max(2,Math.round(rh*s)),cv=V.cv;
+    if(cv.width<w||cv.height<h||cv.width>w*2||cv.height>h*2){cv.width=Math.ceil(w*1.12);cv.height=Math.ceil(h*1.12);}V.lut(o.lk,[o.F[0],o.F[1]||o.F[0],o.F[2]||o.F[0]]);
+    const f=o.mix||0,c=a.cx!=null?a:b&&b.cx!=null?b:m.R||a,d=b&&b.cx!=null?b:c,cx=c.cx+wrB(d.cx-c.cx)*f,cy=c.cy+wrB(d.cy-c.cy)*f,sc=G.sc||1,vx=BOX/(m.R.n)/Re*sc*(VW.ms>250?1.45:1);
+    const ok=V.draw({w,h,A:o.A,B:o.B,Q:'Q',X:a.x?o.A+'x':'Rx',Y:b?o.B+'x':null,uR:[(V3.ox-R[0])*s,(R[3]-V3.oy)*s,V3.f*s,V3.dist],uC:[V3.cy,V3.sy,V3.ce,V3.se],uG:[G.th||G.kv||0,sc,(G.R||0)*(G.zc||0)*sc,(G.R||0)*sc],uH:[volHalf(G),o.edge||0.92,o.rag==null?0.12:o.rag,G.kind==='flat'?0:G.kind==='closed'?1:2],
+      uO:[cx/BOX,cy/BOX,Re/BOX,4*Re/BOX],uM:[f,o.bri,o.op,o.th||0],uI:[o.fog||0,o.rim||0,o.dim==null?0.35:o.dim,o.A==='P'||o.A==='E'?0.218:0.317],uS:[vx*1.3,vx*3.4,(VW.n*0.618034)%1,o.con==null?1:o.con],uJ:[o.conB==null?1:o.conB,0,0,0]});return ok?{w,h,R}:null;}
+  /* 가장자리 선: 이 우주의 모양이 눈에 들어오게 아주 옅게 */
+  function volRim(V3,a){const G=volGeo(),fr=new Path2D(),bk=new Path2D(),pts=[],col=G.kind==='closed'?'255,196,160':G.kind==='open'?'190,175,255':'150,195,255';C.globalCompositeOperation='lighter';
+    if(G.kind==='closed'&&G.th>2.6)return;for(let j=0;j<=120;j++)pts.push(volP(G,1,j/120*TAU,0));shPath(G,V3,pts,fr,bk);C.globalAlpha=1;C.lineWidth=1.2;C.strokeStyle='rgba('+col+','+0.14*a+')';C.stroke(fr);C.strokeStyle='rgba('+col+','+0.06*a+')';C.stroke(bk);}
+  /* 은하: 기록된 은하를 제 물질이 있는 자리에 별빛의 세기대로 */
+  function volGals(V3,t,D,o,al){const fr=framesAt(t);if(!fr||fr.pre)return;const A=fr.A,B=fr.B,q=fr.q,gf=A.gf,gi=A.gi,G=volGeo(),hh=volHalf(G)*0.92,Re=webRe(),R=VW.vol,E=eraLook(t),heat=o.heat||0,mB=B?gmap(B):null,big=[],n=Math.min(A.ng,20000),sz=Math.min(W,H)/800,near=V3.dist-1;
+    const L=['R','P','E'].map(k=>R&&R.m[k]).filter(Boolean);let a=L[0]||null,b=null,f=0;for(let i=1;i<L.length;i++)if(D>L[i-1].D){a=L[i-1];b=L[i];f=clamp((D-a.D)/Math.max(b.D-a.D,1e-9),0,1);}
+    plBegin(1440);for(let i=0;i<n;i++){const p=i*GF,fl=gi[i*4+1],Ms=gf[p+9];if(fl&8||!(fl&1)||!(Ms>0))continue;const g=A.gl[i],j=a?R.gi.get(g):null;let x,y,z=0;
+      if(j!=null){x=a.g[j*3];y=a.g[j*3+1];z=a.g[j*3+2];if(b){x+=wrB(b.g[j*3]-x)*f;y+=wrB(b.g[j*3+1]-y)*f;z+=(b.g[j*3+2]-z)*f;}}else{x=gf[p]-CX;y=gf[p+1]-CY;if(B){const k=mB.get(g);if(k!=null){x=lerp(x,B.gf[k*GF]-CX,q);y=lerp(y,B.gf[k*GF+1]-CY,q);}}}
+      if(o.blow){const w=hash((g&&g.id||i)*7)*TAU,r=o.blow*o.blow*140*hash(i*5);x+=Math.cos(w)*r;y+=Math.sin(w)*r;}
+      const rho=Math.hypot(x,y)/Re;if(rho>1.03&&!o.blow)continue;const r=shRot(volP(G,rho,Math.atan2(y,x),clamp(z/Re,-hh,hh)),V3),P=shProj(r,V3);if(!P||P[0]<-9||P[0]>W+9||P[1]<-9||P[1]>H+9)continue;
+      const l=clamp(0.17*Math.pow(Ms/1e9,0.36),0.05,2.6)*al*(1+5*E.young)*Math.exp(-0.55*(P[2]-near));let c=(fl&4)?[1,0.98,0.95]:(fl&2)?[1,0.78,0.52]:[0.66,0.80,1.1];if(E.young>0.5&&!(fl&4))c=[0.62,0.78,1.15];if(heat>0.2)c=[1,lerp(0.6,1,heat),lerp(0.35,1,heat)];
+      plDot(P[0],P[1],c[0]*l,c[1]*l,c[2]*l);if(l>0.42)big.push([P[0],P[1],l,c]);}
+    plEnd(1.7);C.globalCompositeOperation='lighter';big.sort((p,q)=>q[2]-p[2]);for(const g of big.slice(0,240))glow(g[3][2]>1?'blue':g[3][2]>0.8?'white':'warm',g[0],g[1],(1.4+2.8*Math.sqrt(g[2]))*sz,0.40*Math.min(1,g[2]));}
+  /* 한 장면: 입체 거미줄 + 은하. 아직 계산 중이면 지도로 시작해, 준비되는 대로 부드럽게 넘어감 */
+  const volYaw=()=>volGeo().kind==='open'?0.08:0.55; /* 열린 우주는 말안장이 잘 보이는 옆쪽에서 */
+  function volScene(sh,t,dt,o){const fade=o.fade==null?1:o.fade,rdy=volHas(o.A,o.B,o.fog&&'Q')&&volHas('R'),now=performance.now(),rt=Math.min(0.05,(now-VW.t)/1000);VW.t=now;if(shotT<0.1||sh.va==null)sh.va=rdy?1:0;else sh.va=clamp(sh.va+rt*(rdy?1.4:-4),0,1);const V3=volCam(sh,volYaw()+shotT*0.06,o.z);
+    const fr=framesAt(t),D=fr?LAW.Q*(fr.B?lerp(fr.A.D,fr.B.D,fr.q):fr.A.D):0,g=sh.va;
+    if(g<1){const r0=webRe()/SC;cam={tx:CX,ty:CY,tz:0,dist:V3.dist*r0,yaw:V3.yaw,pitch:V3.el,fov:V3.f};C.save();C.translate(V3.ox-W/2,V3.oy-H/2);drawWeb(t,Object.assign({k:1},o.w2,{fade:fade*(1-g)}));C.restore();}
+    let cam3=V3;if(g>0&&rdy){const bud=clamp(15/VW.ms,0.10,0.95),skip=Math.min(4,Math.ceil(VW.ms*bud/26)),L=VW.last;if(!L||L.sh!==sh||VW.n%skip===0||!L.im){const im=volImg(V3,o,bud);VW.last={sh,V3,im};}VW.n++;
+      const l=VW.last;cam3=l.V3;if(l.im){const {w,h,R}=l.im,cv=VW.V.cv;C.globalCompositeOperation='lighter';C.imageSmoothingQuality='high';C.globalAlpha=fade*g;C.drawImage(cv,0,cv.height-h,w,h,R[0],R[1],R[2]-R[0],R[3]-R[1]);C.globalAlpha=1;}
+      volRim(cam3,fade*g*(o.rimA==null?1:o.rimA));volGals(cam3,t,D,o,fade*g);
+      /* 화면이 밀리면 그리는 점의 수를 줄이고, 여유가 있으면 늘림 */
+      VW.fd=VW.fd*0.92+Math.min(0.25,dt||0.016)*0.08;if(VW.fd>0.044){if(++VW.slow>24){VW.ms=Math.min(4000,VW.ms*1.3);VW.slow=0;}VW.fast=0;}else if(VW.fd<0.021){if(++VW.fast>90){VW.ms=Math.max(8,VW.ms*0.85);VW.fast=0;}VW.slow=0;}}
+    C.globalAlpha=1;C.globalCompositeOperation='source-over';}
+  /* 물질이 훨씬 심하게 뭉친 우주(σ₈가 큼)에서는 대비를 조금 눌러, 거미줄이 하얗게 뭉개지지 않게 */
+  const volCon=k=>{const R=VW.vol,m=R&&R.m[k];return m&&R.s1?clamp(Math.pow(0.85/Math.max(m.D*R.s1,1e-3),0.4),0.72,1.08):1;};
+  const xhiAt=t=>{const f=framesAt(t);return!f||f.pre?1:f.B?lerp(f.A.xHI,f.B.xHI,f.q):f.A.xHI;};
+  function webCrunch(sh,t,dt,s2,bg,T,fade){const h=clamp(Math.log(T/60)/Math.log(50),0,1),kh=Math.round(h*30)/30,hasP=VW.vol&&VW.vol.m.P,hasE=VW.vol&&VW.vol.m.E;let A=hasP?'P':'E',B=null,mix=0;if(hasP&&hasE){const D=Math.min(LAW.Q*COS.DofT(t),hasE.D);mix=clamp((D-hasP.D)/Math.max(hasE.D-hasP.D,1e-9),0,1);if(mix>0.98){A='E';mix=0;}else if(mix>0.02)B='E';else mix=0;}
+    const F=typeof VOL==='undefined'?null:VOL.LOOK.hot(kh);volScene(sh,t,dt,{A,B,mix,con:volCon(A),conB:B?volCon(B):1,lk:'hot'+kh,F:[F],bri:2.6+1.2*h+2.5*bg,op:0.5,heat:h,fade,z:0.30*Math.log(s2),w2:{heat:clamp(0.25+0.6*bg,0,1)}});}
+  function webRip(sh,t,dt,blow,fade){const A=VW.vol&&VW.vol.m.E?'E':'P';volScene(sh,t,dt,{A,con:volCon(A),lk:'now',F:[typeof VOL==='undefined'?null:VOL.LOOK.now],bri:3*(1-0.55*blow),op:0.4,blow,fade,z:1.25*blow,rimA:1-blow,w2:{blow}});}
 
   /* ===== 이 우주의 공간 모양: 공간 곡률 Ωk → 닫힌 우주(구면) · 평탄한 우주(평면) · 열린 우주(말안장) =====
      3차원 공간을 한 차원 줄여 2차원 면으로 그린 모습(고무판 비유). 보이는 조각의 반지름은 허블 반지름 c/H₀,
@@ -5672,7 +5753,7 @@ const ANIM=(()=>{
     add({sc:'plasma',t0:1e-43,t1:tRec*0.5,dur:8,title:_t[2700],sub:'',caps:(S.cosmic||[]).filter(c=>c.t>0&&c.t<tRec*0.5).map(c=>c.title+(c.detail?' — '+short(c.detail):''))});
     add({sc:'cmb',t0:tRec*0.7,t1:tRec*2,dur:6.5,title:_t[2701],sub:_t[2702]});
     const fs=byTitle(_t[258]),fsn=byTitle(_t[155]);
-    add({sc:'dark',t0:tRec*2,t1:fs?fs.t*0.9:0.1,dur:5,title:_t[1188],sub:_t[2703]});
+    add({sc:'dark',t0:tRec*2,t1:fs?fs.t*0.9:0.1,dur:5,title:_t[1188],sub:_t[2703]+XL(' · 실제 밀도 차이는 몇 %쯤이라 잘 보이게 키워 그림',' · real density contrasts are only a few percent, enlarged here to be seen')});
     if(fs)add({sc:'star',t0:fs.t,t1:fsn?fsn.t:fs.t*1.02,dur:7,col:'200,215,255',R:0.24,sn:!!fsn,title:_t[2704],sub:short(fs.detail)+_t[2705]+(fsn?_t[2706]:'')});
     const fg=byTitle(_t[247]);
     if(fg)add({sc:'galaxy',t0:fg.t,t1:fg.t*1.3,dur:6,gtype:'irregular',gkey:'first',title:_t[247],sub:(short(fg.detail)?short(fg.detail)+' · ':'')+_t[2707]});
@@ -5707,7 +5788,7 @@ const ANIM=(()=>{
     if(wide){const K=Kof(wide);add({sc:'galciv',t0:wide.t0,t1:Math.min(T_END,wide.tEnd||T_END),dur:7,civ:wide,title:_t[2738]+wide.name,sub:wide.species.name+_t[2739]+wide.colonies.length+_t[2740]+(K!=null?_t[1863]+K.toFixed(2):'')+_t[2741]});}
     const war=find(e=>e.cat==='civ'&&e.contact&&_rx[34].test(e.title||''));
     if(war)add({sc:'war',t0:war.t,t1:war.t*1.0001,dur:6,civ:war.contact[0],civ2:war.contact[1],title:_t[2742],sub:short(war.detail)});
-    if(T0&&T_END>T0*1.02){const f=SNAP.find(x=>x.t>=T0)||SNAP[SNAP.length-1]||{};add({sc:'web',t0:T0,t1:T0*1.05,dur:6,title:_t[912],sub:'H₀ = '+(COS.HofT(T0)*977.8).toFixed(1)+' km/s/Mpc · Ωm = '+COS.Om.toFixed(3)+', ΩΛ = '+COS.OL.toFixed(3)+_t[2743]+ko(f.nGal||0)+_t[1161]});}
+    if(T0&&T_END>T0*1.02){const f=SNAP.find(x=>x.t>=T0)||SNAP[SNAP.length-1]||{};add({sc:'web',t0:T0,t1:T0*1.05,dur:6,title:_t[912],sub:'H₀ = '+(COS.HofT(T0)*977.8).toFixed(1)+' km/s/Mpc · Ωm = '+COS.Om.toFixed(3)+', ΩΛ = '+COS.OL.toFixed(3)+_t[2743]+ko(f.nGal||0)+_t[1161]+XL(' · 화면에 담은 지름 약 ',' · about ')+fmtGly(2*webRe()*3.26156e-3)+XL('',' across')});}
     { /* 이 우주의 공간 모양 (공간 곡률 Ωk) */
       const tP=Math.min(tRec*2*0.9999,T_END*0.5),F=shapeFrame(T0&&T0<=T_END?T0:T_END),Ok=LAW.k||0,kind=Ok<0?'closed':Ok>0?'open':'flat',kap=Math.sqrt(Math.abs(Ok)),Rg=kap>0?1/(H0*kap):Infinity;
       const sum=triSum(kind,kind==='closed'?Math.min(0.62*kap,1):0.62*kap),nm=kind==='closed'?XL('닫힌 우주','closed universe'):kind==='open'?XL('열린 우주','open universe'):XL('평탄한 우주','flat universe');
@@ -5886,9 +5967,12 @@ const ANIM=(()=>{
     cmb(sh,u,t,dt,cx,cy,m){fx('c','cosmo');const fog=1-sstep(0.10,0.46,u),R=m*0.36*(1+u*0.06);
       C.globalCompositeOperation='lighter';glow('orange',cx,cy,R*1.9,0.20);C.globalCompositeOperation='source-over';drawSphere(cx,cy,R,{tex:getTex('cmb'),rot:elapsed*0.012,limb:0.16});
       if(fog>0)plasmaSky(3000,1,10.1+u*1.5,1,fog);C.globalAlpha=1;},
-    /* 이때의 밀도 차이는 1%도 안 되므로, 나중에 거미줄이 될 자리를 대비를 크게 높여 서서히 드러냄 */
-    dark(sh,u,t,dt){webCam(dt,105,null,u);drawWeb(Math.max(t,SNAP.length?SNAP[0].t:t),{fade:1,k:0.9,seed:0.20*LAW.Q,vis:0.10+0.50*u,fog:0.95-0.25*u});},
-    web(sh,u,t,dt){webCam(dt,(sh.reion?105:150)*clamp(kScale(t),0.35,1.4)/(sh.kscale||1),null,u);drawWeb(t,{reion:sh.reion?sstep(0.1,0.9,u):0});},
+    /* 이때의 밀도 차이는 많아야 몇 %라서, 나중에 거미줄이 될 자리를 대비를 크게 높여 서서히 드러냄. 처음에는 갓 식은 가스가 스스로 붉게 빛남 (배경 온도 T ∝ 1/a) */
+    dark(sh,u,t,dt){const Tc=2.7255*Math.exp(-lnaAt(t)),w=Math.round(sstep(600,1900,Tc)*24)/24,K=typeof VOL==='undefined'?null:VOL.LOOK;
+      volScene(sh,Math.max(t,SNAP.length?SNAP[0].t:t),dt,{A:'L',B:'R',mix:0.95*ease(sstep(0.05,0.9,u)),con:0.45+0.55*sstep(0,0.55,u),lk:'dark'+w,F:K&&[K.lin(w),K.ember],bri:4.0+0.9*u,op:0.5,z:0.03*u,w2:{seed:0.20*LAW.Q,vis:0.10+0.50*u,fog:0.95-0.25*u}});},
+    web(sh,u,t,dt){const K=typeof VOL==='undefined'?null:VOL.LOOK;
+      if(sh.reion)volScene(sh,t,dt,{A:'R',lk:'ion',F:K&&[K.ion,K.ion,K.fog],bri:4.4,op:0.5,fog:1,rim:2.4,th:1.03-1.06*xhiAt(t),z:0.03*u,w2:{reion:1}});
+      else volScene(sh,t,dt,{A:'P',con:volCon('P'),lk:'now',F:K&&[K.now],bri:2.6,op:0.5,z:0.04*u,w2:{}});},
     star(sh,u,t,dt,cx,cy,m){const snAt=sh.sn?0.62:2,pre=clamp(u/snAt,0,1),R=m*sh.R*0.72; /* 첫 별이 켜질 때 하늘에는 아직 다른 별이 없음 */
       const TB=turbPic();if(TB){const a=0.55*sstep(0,0.25,u);C.save();C.globalCompositeOperation='lighter';const pt=C.createPattern(TB.a,'repeat');pt.setTransform({a:m/430,b:0.25,c:-0.25,d:m/430,e:elapsed*3,f:0});C.globalAlpha=1;const g=C.createRadialGradient(cx,cy,R,cx,cy,m*0.95);g.addColorStop(0,'rgba(70,96,190,'+0.42*a+')');g.addColorStop(0.45,'rgba(96,60,120,'+0.20*a+')');g.addColorStop(1,'rgba(90,34,24,0)');C.fillStyle=g;C.fillRect(0,0,W,H);C.globalCompositeOperation='multiply';C.fillStyle='rgb(150,150,150)';C.fillRect(0,0,W,H);C.globalCompositeOperation='overlay';C.globalAlpha=0.55;C.fillStyle=pt;C.fillRect(0,0,W,H);C.restore();}
       if(u<snAt){C.globalCompositeOperation='lighter';glow('blue',cx,cy,R*4.2,0.75);glow('white',cx,cy,R*2.1,0.55);C.globalCompositeOperation='source-over';C.globalAlpha=1;drawSphere(cx,cy,R*(1-0.03*pre),{tex:getTex('star',HOTC),rot:elapsed*0.05,limb:0.34});C.globalCompositeOperation='lighter';glow('white',cx,cy,R*1.75,0.62);spikes(cx,cy,R*4.2,0.32,'205,220,255');
@@ -5999,9 +6083,9 @@ const ANIM=(()=>{
         C.save();C.translate(x,y);C.rotate(a);C.scale(nz,1);const f=Math.exp(-ph*9),c=Math.exp(-ph*2.4)*(1-ph);glow('white',0,0,R*(0.05+0.22*f),f);glow('hot',0,0,R*(0.05+0.16*ph),c*0.95);glow('red',0,0,R*(0.10+0.24*ph),c*0.7);C.restore();}
       if(big>0){C.save();C.beginPath();C.arc(px+jx,py+jy,R*1.02,0,TAU);C.clip();glow('hot',px+R*0.35,py-R*0.2,R*(0.6+big),big);C.restore();glow('white',px+R*0.35,py-R*0.2,R*(0.5+0.5*big),big);glow('hot',px+R*0.2,py-R*0.1,R*(1.6+big),big*0.55);C.globalCompositeOperation='source-over';C.globalAlpha=big*0.22;C.fillStyle='#ffe9d0';C.fillRect(0,0,W,H);} // 결정타
       C.globalAlpha=1;},
-    redgiant(sh,u,t,dt,cx,cy,m){starfield(0.6);const R=m*(0.05+easeO(u)*0.62)*(1+0.012*Math.sin(elapsed*1.2)),gx=cx-m*0.35,LL=[-0.98,0,0.196];
+    redgiant(sh,u,t,dt,cx,cy,m){starfield(0.6);const kz=0.56,R=m*kz*(0.05+easeO(u)*0.62)*(1+0.012*Math.sin(elapsed*1.2)),gx=cx+m*(W>H*1.1?0.02:-0.12),LL=[-0.98,0,0.196];
       corona(gx,cy,R*2.1,[[0,'rgba(255,190,120,0.55)'],[0.47,'rgba(255,120,50,0.34)'],[0.62,'rgba(214,70,28,0.12)'],[1,'rgba(120,20,10,0)']],0.8);C.globalCompositeOperation='source-over';C.globalAlpha=1;drawSphere(gx,cy,R,{tex:getTex('giant'),rot:elapsed*0.008,limb:0.72});
-      const ex=cx+m*0.25,er=m*0.030,pa=clamp((ex+er*2-(gx+R))/(er*4),0,1),sc=sstep(0.25,0.6,u);
+      const ex=gx+m*0.60*kz,er=m*0.021,pa=clamp((ex+er*2-(gx+R))/(er*4),0,1),sc=sstep(0.25,0.6,u);
       if(pa>0){C.globalCompositeOperation='source-over';C.globalAlpha=pa;if(sc<1)drawSphere(ex,cy,er,{tex:getTex('earth'),rot:elapsed*0.03,light:LL,atm:[90,150,255],atmK:1-sc});if(sc>0){C.globalAlpha=pa*sc;drawSphere(ex,cy,er,{tex:getTex('molten'),rot:elapsed*0.03,light:LL});}if(pa<1){C.globalCompositeOperation='lighter';glow('hot',ex,cy,er*3,(1-pa)*pa*2.5);}}else fx('e','sn');C.globalAlpha=1;},
     wd(sh,u,t,dt,cx,cy,m){starfield(0.7);nebDraw('pn',2,cx,cy,m*(0.44+u*0.12),1-u*0.35,0);degenStar(cx,cy,m*0.007);C.globalAlpha=1;},
     dimgal(sh,u,t,dt,cx,cy,m){starfield(0.35*(1-u));const G=galaxyModel('home','spiral'),R=m*0.46,ti=0.80,f=sstep(0.04,0.50,u);drawGalaxy(G,cx,cy,R,ti,0,elapsed,{dim:1-f});drawStars(G,cx,cy,R,ti,elapsed,{dim:0.35+0.65*f,red:sstep(0.1,0.6,u),off:sstep(0.15,1,u)*0.90});},
@@ -6188,12 +6272,12 @@ const ANIM=(()=>{
         C.globalCompositeOperation='lighter';C.globalAlpha=0.08*gl;C.fillStyle='#3bf0ff';C.fillRect(0,0,W,H);} // 신호 잡음 · 화면 찢김
       C.globalAlpha=1;},
     end(sh,u,t,dt,cx,cy,m){
-      if(sh.end==='crunch'){fx('n','crunch');const l0=COS.lnaOfT(simT(sh,0)),la=COS.lnaOfT(t),s2=Math.exp(0.35*(la-l0)),T=2.725*Math.exp(-la),bg=sstep(450,2300,T);webCam(dt,150*Math.pow(s2,0.72),null,u);
+      if(sh.end==='crunch'){fx('n','crunch');const l0=COS.lnaOfT(simT(sh,0)),la=COS.lnaOfT(t),s2=Math.exp(0.35*(la-l0)),T=2.725*Math.exp(-la),bg=sstep(450,2300,T);
         /* 대붕괴: 은하들이 몰려드는 동안 배경 복사가 T ∝ 1/a로 실제 계산값만큼 달아오름. 검붉은빛 → 주황 → 흰빛. 별 표면보다 뜨거워지면 별도 녹아 다시 플라스마가 됨 */
-        if(T<5200)drawWeb(t,{k:0.62*s2,heat:clamp(0.25+0.6*bg,0,1),fade:1-sstep(2300,5200,T)});if(bg>0){const h=Math.pow(bg,1.6);if(h>=0.995)plasmaSky(T,1,1.5-u*1.2,0.30*sstep(2600,6000,T),1);else{const c=bb(Math.max(T,800));C.globalCompositeOperation='lighter';C.globalAlpha=h;C.fillStyle='rgb('+c.map(v=>v|0)+')';C.fillRect(0,0,W,H);}}
+        if(T<5200)webCrunch(sh,t,dt,s2,bg,T,1-sstep(2300,5200,T));if(bg>0){const h=Math.pow(bg,1.6);if(h>=0.995)plasmaSky(T,1,1.5-u*1.2,0.30*sstep(2600,6000,T),1);else{const c=bb(Math.max(T,800));C.globalCompositeOperation='lighter';C.globalAlpha=h;C.fillStyle='rgb('+c.map(v=>v|0)+')';C.fillRect(0,0,W,H);}}
         const fl=sstep(0.86,1,u);if(fl>0){C.globalCompositeOperation='source-over';C.globalAlpha=fl;C.fillStyle='#fff';C.fillRect(0,0,W,H);}}
       else if(sh.end==='rip'){fx('n','rip');const wf=1-sstep(0.10,0.34,u),gi=sstep(0.24,0.36,u)*(1-sstep(0.60,0.68,u)),si=sstep(0.60,0.68,u); /* 대파열: 은하단 → 은하 → 행성계 → 행성 순으로 묶는 힘이 짐 */
-        if(wf>0.01){webCam(dt,150,null,u);drawWeb(t,{blow:ease(Math.min(1,u*2.4)),fade:wf});}
+        if(wf>0.01)webRip(sh,t,dt,ease(Math.min(1,u*2.4)),wf);
         if(gi>0){const v=clamp((u-0.34)/0.32,0,1);drawStars(galaxyModel('home','spiral'),cx,cy,m*0.42,0.86,elapsed,{out:v*1.05,dim:(1-0.7*v)*gi*1.4});}
         if(si>0){const v=clamp((u-0.64)/0.36,0,1),sx=cx-m*0.44-W*0.9*v*v,R=m*0.21,br=sstep(0.34,0.98,v);C.globalCompositeOperation='lighter';if(sx>-m*0.6){glow('white',sx,cy-m*0.05,m*0.10,0.9*si);glow('warm',sx,cy-m*0.05,m*0.45,0.35*si);}
           C.globalCompositeOperation='source-over';C.globalAlpha=si;drawSphere(cx+m*0.1,cy,R*(1+0.10*br),{tex:getTex('earth'),rot:elapsed*0.03,light:[-0.94,0.16,0.30],atm:[90,150,255],atmK:1-br,dissolve:br*1.08});C.globalAlpha=1;
@@ -6412,11 +6496,11 @@ const ANIM=(()=>{
   function frame(ts){if(!running)return;raf=requestAnimationFrame(frame);let dt=Math.min(0.05,(ts-last)/1000||0);last=ts;if(paused)dt=0;
     if(!paused){avgDt=avgDt*0.95+Math.min(0.2,(ts-(frame._p||ts))/1000)*0.05;if(elapsed>3){quality=avgDt>0.05?0:avgDt<0.03?1:quality;adaptRes();}}frame._p=ts;
     shotT+=dt;elapsed+=dt;const sh=shots[si];if(pendRes&&shotT<0.12){pendRes=false;resize();}if(sh&&shotT>=sh.dur){if(si<shots.length-1){si++;shotT=0;}else{shotT=sh.dur;if(!paused){paused=true;syncBtns();}}}
-    const _f=performance.now();orbN.clear();prN=9e3;try{draw(dt);for(let i=1;i<4;i++)if(shots[si+i]){prN=8e3-i*1e3;need(shots[si+i]);}}catch(e){console.error(e);}gxTick();frMs+=performance.now()-_f;frN++;SND.tick();}
+    const _f=performance.now();orbN.clear();prN=9e3;try{draw(dt);for(let i=1;i<4;i++)if(shots[si+i]){prN=8e3-i*1e3;need(shots[si+i]);}volTick();}catch(e){console.error(e);}gxTick();frMs+=performance.now()-_f;frN++;SND.tick();}
   /* 뒤에 나올 장면의 그림을 미리 부탁함. 작업자가 하나씩 만들어 두므로 재생이 끊기지 않음 */
   function need(sh){const g=(k,r)=>galPic(galaxyModel(k),r),st=(k,n)=>galStars(galaxyModel(k),n),sf=o=>SURF.get(o,quality>0?1024:512,prN),sun=getTex('star',SUNC),hot=getTex('star',HOTC),cv2=c=>c&&sf(civLook(c,sh.t0).o),bh=(R,T,i)=>holeGet(i||1.33,T||4600,holeN(R,DPR)),m=Math.min(W,H);
     if(!['bang','plasma','cmb','dark','web','star','galaxy','lens','shape'].includes(sh.sc)){skyPic(0);skyPic(1);}
-    switch(sh.sc){case'title':case'bang':case'plasma':hotTile(4e4,0,1,prN);break;case'cmb':sf(SPC.cmb);hotTile(3e3,0,1,prN);break;case'dark':case'web':ionGet(prN);if(!['dark','web','end'].includes(shots[si].sc)||shots[si]===sh)webTex(LAW.Q*(framesAt(Math.max(sh.t0,SNAP[0].t))||{A:SNAP[0]}).A.D);break;
+    switch(sh.sc){case'title':case'bang':case'plasma':hotTile(4e4,0,1,prN);break;case'cmb':sf(SPC.cmb);hotTile(3e3,0,1,prN);break;case'dark':case'web':if(volHas('R')&&(sh.sc==='dark'||volHas(sh.reion?'Q':'P')))break;ionGet(prN);if(!['dark','web','end'].includes(shots[si].sc)||shots[si]===sh)webTex(LAW.Q*(framesAt(Math.max(sh.t0,SNAP[0].t))||{A:SNAP[0]}).A.D);break;
       case'star':sf(hot);nebPic('snr',3);turbPic();break;case'galaxy':g(sh.gkey||'home');break;case'bh':g('host');bh(m*0.05,7200);break;case'grb':sf(hot);nebPic('snr',9);break;case'merger':st('mA',15000);st('mB',9000);break;case'bhmerge':bh(m*0.03,6200);bh(m*0.045,6200);break;case'wdmerge':sf(SPC.wd);nebPic('snr',5);break;case'kilonova':sf(SPC.wd);break;
       case'sunbirth':sf(SPC.giant);sf(sun);nebPic('hii',5);break;case'earth':sf(SPC.magma);sf(SPC.molten);sf(SPC.young);sf({k:'terra',seed:47,sea:0.62,ice:62});sf(SPC.earth);sf(SPC.moon);break;case'civ':case'darkage':case'timewarp':case'tmach':case'truman':cv2(sh.civ);break;case'war':cv2(sh.civ);cv2(sh.civ2);break;
       case'dyson':case'engine':case'brain':sf(sun);break;case'galciv':g('civhost');st('civhost',14000);break;case'redgiant':sf(SPC.giant);sf(SPC.earth);sf(SPC.molten);break;case'wd':nebPic('pn',2);sf(SPC.wd);break;case'dimgal':case'evap':g('home');st('home',14000);break;case'end':if(sh.end==='rip'){st('home',14000);sf(sun);}break;
@@ -6440,10 +6524,10 @@ const ANIM=(()=>{
     const on=$('aChap').querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'});}
   function goShot(i){elapsed=shots[i].at;si=i;shotT=0;for(const k in fired)if(parseInt(k,10)>=i)delete fired[k];syncChap();syncBtns();}
   function open(){if(!SNAP.length){toast(_t[2816]);return;}
-    initRes();dprCap=3;sphCap=1024;slowN=fastN=0;shots=buildShots();si=0;shotT=0;elapsed=0;fired={};totalDur=shots.reduce((a,s)=>a+s.dur,0);buildChaps();syncChap();cam={tx:CX,ty:CY,tz:0,dist:170,yaw:0.3,pitch:0.5,fov:600};
+    initRes();WEB_RE=null;dprCap=3;sphCap=1024;slowN=fastN=0;shots=buildShots();si=0;shotT=0;elapsed=0;fired={};totalDur=shots.reduce((a,s)=>a+s.dur,0);buildChaps();syncChap();cam={tx:CX,ty:CY,tz:0,dist:170,yaw:0.3,pitch:0.5,fov:600};
     resize();el.hidden=false;running=true;paused=false;syncBtns();C.setTransform(1,0,0,1,0,0);C.fillStyle='#000';C.fillRect(0,0,cv.width,cv.height);
-    prep(()=>{if(!running)return;SND.setAnim(true);avgDt=0.016;last=performance.now();raf=requestAnimationFrame(frame);});}
-  function close(){running=false;prepTok++;PIC.clear();LKC.clear();WM.cur=WM.old=WM.tr=null;$('aPrep').hidden=true;cancelAnimationFrame(raf);el.hidden=true;el.classList.remove('sv');sv=null;sloReset();SND.setAnim(false);}
+    volStart();prep(()=>{if(!running)return;SND.setAnim(true);avgDt=0.016;last=performance.now();raf=requestAnimationFrame(frame);});}
+  function close(){running=false;prepTok++;volStop();PIC.clear();LKC.clear();WM.cur=WM.old=WM.tr=null;$('aPrep').hidden=true;cancelAnimationFrame(raf);el.hidden=true;el.classList.remove('sv');sv=null;sloReset();SND.setAnim(false);}
   function jump(d){if(d>0){if(si<shots.length-1){elapsed+=shots[si].dur-shotT;si++;shotT=0;}}else{elapsed-=shotT;if(shotT<1&&si>0){si--;elapsed-=shots[si].dur;}shotT=0;elapsed=Math.max(0,elapsed);for(const k in fired)if(k.startsWith(String(si)))delete fired[k];}}
   addEventListener('resize',()=>{if(running)resize();});
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -6454,7 +6538,7 @@ const ANIM=(()=>{
     else if(b.id==='aSkip')jump(1);else if(b.id==='aPrev')jump(-1);
     else if(b.dataset.chap!=null){const c=+b.dataset.chap,i=shots.findIndex(s=>s.ch===c);if(i>=0)goShot(i);}});
   addEventListener('keydown',e=>{if(!running)return;if(sv){if(e.key==='Escape')close();return;}if(e.key==='Escape')close();else if(e.key===' '){e.preventDefault();$('aPause').click();}else if(e.key==='ArrowRight')jump(1);else if(e.key==='ArrowLeft')jump(-1);});
-  return{open,close,openStar,get live(){return!!sv;},get slowK(){return sv&&SLO.on?SLO.k:1;},_sv:()=>sv,get running(){return running;},_shots:()=>shots,_seek:(i,tt)=>{si=i;shotT=tt||0;},_dbg:()=>({sphPerFr:+(sphMs/Math.max(frN,1)).toFixed(1),drawPerFr:+(frMs/Math.max(frN,1)).toFixed(1),_r:(sphMs=frMs=frN=0),prep:!$('aPrep').hidden,pics:PIC.size,paused,quality,dprCap:+dprCap.toFixed(2),DPR:+DPR.toFixed(2),avgDt:+avgDt.toFixed(4),sc:shots[si]&&shots[si].sc})};
+  return{open,close,openStar,get live(){return!!sv;},get slowK(){return sv&&SLO.on?SLO.k:1;},_sv:()=>sv,get running(){return running;},_shots:()=>shots,_seek:(i,tt)=>{si=i;shotT=tt||0;},_vol:()=>VW,_dbg:()=>({sphPerFr:+(sphMs/Math.max(frN,1)).toFixed(1),drawPerFr:+(frMs/Math.max(frN,1)).toFixed(1),_r:(sphMs=frMs=frN=0),prep:!$('aPrep').hidden,pics:PIC.size,paused,quality,dprCap:+dprCap.toFixed(2),DPR:+DPR.toFixed(2),avgDt:+avgDt.toFixed(4),sc:shots[si]&&shots[si].sc})};
 })();
 window.__SND=SND;window.__ANIM=ANIM;
 

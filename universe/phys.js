@@ -245,6 +245,7 @@ function* webGen(o){const {P,rand,box,Dout,nx}=o,nz=8,ny=nx,N=nx*ny*nz,H=N/2,cel
   const force=nrm=>{for(let c=0;c<3;c++){for(let i=0,p=0;i<nx;i++)for(let j=0;j<ny;j++)for(let k=0;k<4;k++,p++){const a=kx[i],b=kx[j],e=k*kz,k2=a*a+b*b+e*e;if(k2===0||i===nx/2||j===nx/2){hr[p]=hi[p]=0;continue;}const q=(c===0?a:c===1?b:e)*nrm/k2;hr[p]=-q*im[p];hi[p]=q*re[p];}
       fftC(hr,hi,c===0?FX:c===1?FY:FZ,PX);}};
   for(let i=0,p=0;i<nx;i++)for(let j=0;j<ny;j++)for(let k=0;k<4;k++,p++){const kp=kx[i]*kx[i]+kx[j]*kx[j],x=kp>0?(0.5*Math.log(kp)-l0)/dl:0,q=Math.min(NL-1,Math.max(0,Math.floor(x))),w=lp[k],s=(w[q]+(w[q+1]-w[q])*Math.max(0,x-q))*amp;re[p]*=s;im[p]*=s;}
+  if(o.k0)return{re,im,nx,nz,pick:o.pick}; /* 처음 요동만 필요할 때 (결말의 입체 거미줄, vol.js) */
   yield 1;force(1);yield 1;
   const X=new Float32Array(N),Y=new Float32Array(N),Z=new Float32Array(N),vx=new Float32Array(N),vy=new Float32Array(N),vz=new Float32Array(N);
   const ic=1/cell,mx=nx-1,mz=nz-1,nyz=ny*nz;let D=Dout[0];
@@ -294,6 +295,6 @@ function cosmicSF(o){const {sg,rhoM,rows,fb,nH,Yp,lmMin,eff,A3}=o,LM=[],n=56,l0=
 function webRun(o){let s=o.seed|0;const rand=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};
   const [l0,dl,lp]=o.tab,m=lp.length-1,P=k=>{const x=(Math.log(k)-l0)/dl,i=Math.min(m-1,Math.max(0,Math.floor(x)));return Math.exp(lp[i]+(lp[i+1]-lp[i])*(x-i));};
   const NC=131072,pick=new Uint32Array(NC);for(let i=0;i<NC;i++)pick[i]=i*4+Math.floor(rand()*4);
-  const w=web({P,rand,box:500,nx:256,nz:8,Dout:o.Dout,pick,rhoAt:o.Dout[o.iref]});return{Ds:o.Dout,x:w.snaps.map(q=>q.x),y:w.snaps.map(q=>q.y),rho:w.rhoP,iref:o.iref};}
-return{H100,C_KMS,interp,gStar,G0,tempOfA,radBoost,densities,recomb,soundHorizon,bbn,transfer,linearPower,sigmaTable,hmf,haloBias,growthTab,mahCap,L_G0,AS0,track,trackAt,SG,pop3,ifmr,wdR,peters,bhMerge,planetR,hzFlux,web,webGen,webRun,cosmicSF,SF_EFF,SF_LQ,SF_SQ,SF_COOL};})();
+  const w=web({P,rand,box:500,nx:256,nz:8,Dout:o.Dout,pick,rhoAt:o.Dout[o.iref],k0:o.k0});if(o.k0)return w;return{Ds:o.Dout,x:w.snaps.map(q=>q.x),y:w.snaps.map(q=>q.y),rho:w.rhoP,iref:o.iref};}
+return{H100,C_KMS,interp,gStar,G0,tempOfA,radBoost,densities,recomb,soundHorizon,bbn,transfer,linearPower,sigmaTable,hmf,haloBias,growthTab,mahCap,L_G0,AS0,track,trackAt,fftPlan,fftMany,SG,pop3,ifmr,wdR,peters,bhMerge,planetR,hzFlux,web,webGen,webRun,cosmicSF,SF_EFF,SF_LQ,SF_SQ,SF_COOL};})();
 if(typeof module!=='undefined'&&typeof window==='undefined')module.exports=PHYS;
