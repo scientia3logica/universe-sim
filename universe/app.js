@@ -2651,7 +2651,7 @@ function drawExo(F,now){
   ctx.setLineDash([]);ctx.lineDashOffset=0;ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
 }
 function exoInfo(o,t){
-  const acts=['<button class="act" data-act="zoom">'+XL('위치 보기','Show location')+'</button>','<button class="act'+(V.follow===o?' on':'')+'" data-act="follow">'+(V.follow===o?_t[1256]:_t[1257])+'</button>'];
+  const acts=[exoSeen(o,t),'<button class="act" data-act="zoom">'+XL('위치 보기','Show location')+'</button>','<button class="act'+(V.follow===o?' on':'')+'" data-act="follow">'+(V.follow===o?_t[1256]:_t[1257])+'</button>'];
   const host=o.g?(liveHost(o.g)||o.g):(o.feed||null),f=[];let head=esc(o.name),type='',extra='';
   if(o.kind==='cs'){const Gm=LAW.cs,mu=Gm*1.3466e27/LAW.G,live=t>=o.t0&&t<o.t1;
     if(o.loop){const te=o.tEv!=null?o.tEv:o.t1,lf=isFinite(te)?Math.max(0,1-(t-o.t0)/(te-o.t0)):1,ell=o.ell*lf;
@@ -3722,7 +3722,7 @@ info.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
   if(b.dataset.act==='iv'){if(V.sel)openIv(V.sel);return;}
   if(b.dataset.act==='shadow'){if(V.sel)shPress(V.sel);return;}
   if(b.dataset.act==='cstat'){if(V.sel&&V.sel.kind==='civ'&&!civErased(V.sel,VT()))openCStat(V.sel);return;}
-  if(b.dataset.act==='image'){const st=sysStarOf(V.sel);if(st)ANIM.openStar(st,V.sel.kind==='planet'?V.sel.pl:null);}
+  if(b.dataset.act==='image'){if(EXO_K[V.sel&&V.sel.kind]){walkGo(V.sel,'3d');return;}const st=sysStarOf(V.sel);if(st)ANIM.openStar(st,V.sel.kind==='planet'?V.sel.pl:null);}
   if(b.dataset.act==='walk'){walkGo(V.sel);return;}
   if(b.dataset.act==='live'){goLive();renderInfo(true);}
   if(b.dataset.act==='follow'){V.follow=V.follow===V.sel?null:V.sel;renderInfo(false);}
@@ -3739,7 +3739,7 @@ const walkSky=(g,id)=>{const m=g&&g.morph;return{kind:m==='E'||m==='dE'?'E':m===
 const WALK_KEY=n=>({[_t[387]]:'mercury',[_t[390]]:'venus',[_t[392]]:'earth',[_t[394]]:'mars',[_t[396]]:'jupiter',[_t[399]]:'saturn',[_t[401]]:'uranus',[_t[404]]:'neptune'})[n]||'';
 /* 천체 하나 → 질량, 반지름, 온도, 별빛, 대기를 정하는 값 */
 function walkRaw(o,t){if(o.kind==='smbh'){const g=o.g;return g.Mbh>0?{what:'star',kind:'bh',name:g.bhName||g.name+_t[165],sub:XL('거대 블랙홀','Supermassive black hole'),M:g.Mbh,R:0,T:0,L:0,G:LAW.G,seed:1+(g.id|0)%97,disk:g.qsoUntil>t?1:0,sky:walkSky(g,g.id)}:null;}
-  if(o.kind!=='planet'){const P=starProps(o,t),k=P.k==='bd'?'bd':o.kind;if(o.dead||P.k==='gone'||P.k==='none'||!(P.M>0))return null;return{what:'star',kind:k,name:o.name,sub:starTypeStr(o,t).replace(/<[^>]*>/g,''),T:P.T,R:P.R,L:P.L,M:P.M,G:LAW.G,age:P.age,seed:1+(o.id|0)%997,spot:stLook(o,P).o.spot||0,disk:0,sky:walkSky(o.g,o.id)};}
+  if(o.kind!=='planet'){const P=starProps(o,t),k=P.k==='bd'?'bd':o.kind;if(o.dead||P.k==='gone'||P.k==='none'||!(P.M>0))return null;return{what:'star',kind:k,name:o.name,sub:starTypeStr(o,t).replace(/<[^>]*>/g,''),T:P.T,R:P.R,L:P.L,M:P.M,G:LAW.G,age:P.age,seed:1+(o.id|0)%997,spot:stLook(o,P).o.spot||0,quark:!!o.quark,disk:0,sky:walkSky(o.g,o.id)};}
   const s=o.star,p=o.pl,pi=planetInfo(s,p,t);if(s.dead||pi.status)return null;const P=starProps(s,t),civ=(S.civs||[]).find(c=>c.planet===p&&civState(c,t).alive),lk=plLook(s,p,pi,t,civ),c=s.comp&&!s.comp.dead&&s.binA>0?s.comp:null,C=c&&starProps(c,t);
   return{what:'planet',name:o.name,sub:p.type+' · '+s.name,key:p.real?WALK_KEY(p.name):'',look:lk.o,atm:!!lk.atm,m:p.m,r:p.r,T:pi.T,Teq:pi.Teq,alb:p.alb,a:pi.a,per:pi.per,rot:p.rot,tidal:!!p.tidal,life:p.life||(civ?3:0),age:t-s.tb,G:LAW.G,seed:1+plHash(p)%997,ring:lk.ring||0,sky:walkSky(s.g,s.id),
     star:{name:s.name,T:P.T||3000,R:P.R,L:Math.max(P.L,0),M:P.M,dark:!(P.L>0)},comp:C&&C.L>0?{name:c.name,T:C.T,R:C.R,L:C.L,sep:s.binA}:null};}
@@ -3747,9 +3747,62 @@ function walkRaw(o,t){if(o.kind==='smbh'){const g=o.g;return g.Mbh>0?{what:'star
 function walkList(o,t){if(o.kind==='smbh')return[];const s=o.kind==='planet'?o.star:o,L=[],put=x=>{let r=null;try{r=walkRaw(x,t);}catch(e){}if(r)L.push({name:r.name,sub:r.what==='star'?XL('별','star'):x.pl.type,raw:()=>walkRaw(x,t)});};put(s);for(const p of genPlanets(s)||[]){put(planetObj(s,p));
     if(p.real&&p.name===_t[392]&&!planetInfo(s,p,t).status){const e=walkRaw(planetObj(s,p),t);if(e&&t-s.tb>0.1)L.push({name:XL('달','The Moon'),sub:XL('지구의 위성','moon of Earth'),raw:()=>Object.assign(walkRaw(planetObj(s,p),t),{name:XL('달','The Moon'),sub:XL('지구의 위성','Moon of Earth'),key:'moon',look:{k:'rock',seed:5,moon:1,c0:[150,146,140],c1:[96,92,88]},atm:false,m:0.0123,r:0.2727,T:250*Math.pow(e.star.L,0.25),Teq:270*Math.pow(e.star.L,0.25),alb:0.12,rot:655.72,life:0,ring:0,parent:e.look.k==='earth'||e.look.k==='terra'?'earth':'rock'})});}}
   if(s.comp&&!s.comp.dead)put(s.comp);return L;}
-async function walkGo(o){if(walkBusy||!o||walkOn())return;const t=VT(),v=o.kind==='planet'||o.kind==='smbh'?o:viewObj(o).o;let raw=null;try{raw=walkRaw(v,t);}catch(e){console.error(e);}if(!raw){toast(XL('지금은 갈 수 없는 곳이에요','This place cannot be visited right now'));return;}
+async function walkShow(raw,opt){if(walkBusy||walkOn())return;if(!raw){toast(XL('지금은 갈 수 없는 곳이에요','This place cannot be visited right now'));return;}
   walkBusy=true;if(typeof WALK==='undefined')toast(XL('1인칭 화면을 불러오는 중…','Loading the first-person view…'));try{await walkLoad();}catch(e){toast(XL('내려받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요','Download failed. Check your connection and try again'));return;}finally{walkBusy=false;}
-  const L=walkList(v,t),go=r=>WALK.open(r,{lang:EN?'en':'ko',list:L,go});go(raw);}
+  WALK.open(raw,Object.assign({lang:EN?'en':'ko'},opt));}
+function walkGo(o,view){if(walkBusy||!o||walkOn())return;const t=VT();if(EXO_K[o.kind]){let r=null;try{r=exoRaw(o,t);}catch(e){console.error(e);}exoShow(r,view,o);return;}
+  const v=o.kind==='planet'||o.kind==='smbh'?o:viewObj(o).o;let raw=null;try{raw=walkRaw(v,t);}catch(e){console.error(e);}const L=raw?walkList(v,t):[],go=r=>walkShow(r,{list:L,go});walkShow(raw,{list:L,go});}
+
+/* ---------- 가상의 천체 (웜홀, 화이트홀, 우주 끈)를 3D와 1인칭으로 ----------
+   둘레의 하늘은 그 천체가 놓인 은하의 종류, 젊은 별의 몫, 먼지, 팽대부, 나선팔에서 만들고, 은하 밖이면 먼 은하들만 보이게 함 */
+const EXO_K={wh:1,wm:1,cs:1},plainTx=h=>String(h).replace(/<[^>]*>/g,'');
+function exoSeen(o,t){const live=t>=o.t0&&t<o.t1,b=(a,n)=>'<button class="act img" data-act="'+a+'">'+n+'</button>';if(live)return b('image',XL('3D로 보기','View in 3D'))+walkBtn();return o.kind==='wh'&&o.rem&&t>=o.t1?walkBtn():'';}
+const exoKind=mo=>mo==='E'||mo==='dE'?'E':mo==='irr'||mo==='pec'?'irr':'disk';
+function exoIn(g,r,t){const F=FR,i=g?frameIdxOfGal(F,g):null;if(i==null)return null;const h=viewObj(F.gl[i]).o,b=galLight(h,t);
+  return{i,g:F.gl[i],gal:h.name,type:plainTx(galTypeStr(h,t)).replace(_t[243],'').split(' · ')[0].replace(/[()]/g,''),br:1.1*b,st:Math.min(1,1.2*b),sky:{kind:exoKind(gxMo(F,i)),seed:1+h.vseed%9973,sf:Math.min(1,gxSf(F,i)),du:gxDu(F,i),bt:F.gf[i*GF+15],R0:clamp(r/Math.max(F.gf[i*GF+3],0.3),0.35,2.4),z0:0.04+(h.vseed%101)/101*0.07,arms:h.arms,spin:h.spin,pitch:h.pitch}};}
+/* 그 자리에서 가까운 은하들 (거리 kpc) */
+function exoNear(x,y,t,n){const F=FR,a=Math.exp(Math.min(COS.lnaOfT(t),700))*1000,L=[];for(let i=0;i<F.ng;i++){if(!(F.gi[i*4+1]&1))continue;L.push([Math.hypot(F.gf[i*GF]-x,F.gf[i*GF+1]-y)*a,i]);}
+  return L.sort((p,q)=>p[0]-q[0]).slice(0,n).map(([d,i])=>({i,g:F.gl[i],name:F.gl[i].name,d,R:F.gf[i*GF+2],sf:Math.min(1,gxSf(F,i)),kind:exoKind(gxMo(F,i)),seed:1+F.gl[i].vseed%9973}));}
+/* 은하 밖: 초기에는 은하가 드물고, 먼 미래에는 가속 팽창으로 다른 은하가 보이지 않게 됨 */
+function exoOut(x,y,t){const L=exoNear(x,y,t,7),n=L[0];if(n&&n.d<n.R*1.15)return Object.assign(exoIn(n.g,n.d,t),{L});const ss=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v);};
+  return{gal:'',type:'',near:n||null,L,br:ss(0.12,1,t)*(LAW.deOn&&LAW.de>0?1-ss(80,250,t):1)*(n?galLight(n.g,t):0),sky:{kind:'void',seed:1+(Math.abs(Math.round(x*31+y*17))%89)}};}
+/* 입구 가까이에 그릴 별: 그 은하의 표본 별 가운데 자리가 가장 가까운 것 (행성이 있는 별을 먼저). 표본 별이 없는 은하면 그 은하의 나이와 중원소 양에 맞는 별을 만듦 */
+const exoSpec=(s,t)=>{const x=plainTx(starTypeStr(s,t)).split(' · ')[0].replace(/^[^–]*– /,''),m=/\(([OBAFGKMLT])[\d.]/.exec(x);return m?XL(m[1]+'형 별',m[1]+'-type star'):x;};
+function exoSys(s,v,t,made){const P=starProps(v,t);if(!(P.L>0))return null;const q={star:{name:s.name.split(' (')[0],sub:exoSpec(v,t),T:P.T,R:P.R,L:P.L,made},planets:[]};if(s.dead)return q;
+  const pl=(genPlanets(s)||[]).map(p=>({p,I:planetInfo(s,p,t)})).filter(x=>!x.I.status);if(!pl.length)return q;const w=x=>(x.p.life?8:0)+(x.p.r<1.9?4:0)+(x.I.T>220&&x.I.T<340?2:0),b=pl.reduce((p,q)=>w(q)>w(p)?q:p);
+  q.planets=pl.filter(x=>x!==b).slice(0,2).concat(b).sort((p,q)=>p.I.a-q.I.a).map(({p,I})=>({name:p.name,type:p.type,a:I.a,r:p.r,best:p===b.p,raw:()=>{const at=planetObj(s,p),r=walkRaw(at,t);if(r){r.at=at;r.made=made;}return r;}}));return q;}
+function exoStar(i,r,th,t){const F=FR,g=F.gl[i],L=[];for(let k=0;k<F.ns;k++){if(F.sg[k]!==i)continue;const a=F.sf[k*4];L.push([a*a+r*r-2*a*r*Math.cos(F.sf[k*4+1]-th),F.sl[k]]);}L.sort((p,q)=>p[0]-q[0]);
+  let one=null,n=0;for(const [,s] of L){if(n++>60)break;const v=viewObj(s);if(!v.ok||v.o.dead||v.o.kind!=='star')continue;const q=exoSys(s,v.o,t,false);if(!q)continue;if(q.planets.length&&q.star.T>2800)return q;if(!one)one=q;}
+  return exoMade(g,t)||one||{};}
+/* 우주에는 넣지 않는 별: 난수와 번호를 되돌려 놓아 시뮬레이션은 바뀌지 않음 */
+function exoMade(g,t){const c=g._exo;if(c&&c.t===t)return c.q;const R0=R,id=S.oid,h=(g.vseed^0x9e3779b9)>>>0,A=t-(g.tForm||0);let q=null;if(!(A>0.05))return null;R=mulberry32(h);
+  try{for(let k=0;k<24;k++){S.oid=9e8+(h+k*7919)%9e7;const age=A*rr(0.25,0.8),s=makeStar(g,clamp(rr(0.62,1.05)*Math.min(1,Math.pow(9/age,0.4)),0.09,1.05)/GM,t-age,{});s.si=stageIdxAt(s,age);if(s.st[s.si].k!=='ms'||!s.planets)continue;s.name=s.name.split(' (')[0];const x=exoSys(s,s,t,true);if(x&&x.planets.some(p=>p.r<2.2)){q=x;break;}if(x&&x.planets.length&&!q)q=x;}}catch(e){console.error(e);}finally{R=R0;S.oid=id;}
+  g._exo={t,q};return q;}
+function exoRaw(o,t){const G=LAW.G;
+  if(o.kind==='wm'){const P=o.pair,E=(m)=>{const q=exoIn(m.g,m.r,t);return q&&Object.assign(q,exoStar(q.i,m.r,m.th,t),{mouth:m.side});},a=E(o),b=E(o.other);if(!a||!b||t>=o.t1)return null;return{what:'exo',kind:'wm',name:o.name,sub:XL('통과 가능한 웜홀 (모리스–손)','Traversable wormhole (Morris–Thorne)'),b:wmB(P,t),lt:P.lt,dTau:P.dTau,G,same:a.g===b.g,sides:[a,b]};}
+  if(o.kind==='wh'){const p=o.g?null:exoPosF(FR,o),q=o.g?exoIn(o.g,o.r,t):exoOut(p[0],p[1],t);if(t<o.t0||!q)return null;if(t>=o.t1)return o.rem?{what:'star',kind:'bh',name:o.name,sub:XL('화이트홀이 무너져 생긴 블랙홀','Black hole left by the collapsed white hole'),M:o.rem.M,R:0,T:0,L:0,G,seed:1+plHash(o)%97,disk:0,sky:walkSky(o.feed||null,3)}:null;
+    const u=(t-o.t0)/(o.t1-o.t0);return{what:'exo',kind:'wh',name:o.name,sub:XL('화이트홀','White hole')+' · '+(o.src==='prim'?XL('원시 (지연된 핵)','primordial (lagging core)'):o.src==='pbh'?XL('원시 블랙홀의 반등','bounced primordial black hole'):XL('블랙홀의 양자 반등','quantum bounce of a black hole')),M:o.M,G,pow:0.35+0.65*Math.pow(1-u,1.5),L:o.M*1.79e54/((o.t1-o.t0)*3.156e16),
+      left:o.src==='prim'?XL('약 '+fmtYears((o.t1-t)*1e9)+' 뒤 블랙홀로 무너짐 (이어들리 불안정성)','collapses into a black hole in about '+fmtYears((o.t1-t)*1e9)+' (Eardley instability)'):XL('분출이 끝날 때까지 약 '+fmtYears((o.t1-t)*1e9),'about '+fmtYears((o.t1-t)*1e9)+' until the eruption ends'),sides:[q]};}
+  const p=csMid(o,t),q=exoOut(p[0],p[1],t);if(t<o.t0||t>=o.t1)return null;const te=o.tEv!=null?o.tEv:o.t1,ell=o.loop?o.ell*(isFinite(te)?Math.max(0,1-(t-o.t0)/(te-o.t0)):1):0;
+  return{what:'exo',kind:'cs',name:o.name,sub:o.loop?XL('우주 끈 고리','Cosmic string loop'):XL('우주 끈 (긴 끈)','Cosmic string (long string)'),loop:!!o.loop,gmu:LAW.cs,G,v:o.vc,len:o.loop?fmtLen(ell):'',T:o.loop?fmtYears(ell*1.631e6):'',left:!o.loop?'':!LAW.gw?XL('중력파가 없는 우주라 사라지지 않음','never: this universe has no gravitational waves'):isFinite(te)?XL('중력파로 에너지를 잃어 약 '+fmtYears((te-t)*1e9)+' 뒤 사라짐','radiates away as gravitational waves in about '+fmtYears((te-t)*1e9)):'',seed:1+plHash(o)%997,gals:q.L.map(g=>({name:g.name,sf:g.kind==='E'?0.05:g.sf,E:g.kind==='E'})),sides:[q]};}
+/* 웜홀을 지나 반대편에 있을 때 닫으면 지도도 그 은하로 옮김 */
+function exoShow(raw,view,o){let k=0;const b=raw&&raw.kind==='wm'&&raw.sides[1],to=q=>{if(!q)return;showInfo(q);flyTo(q);};
+  walkShow(raw,{view,onSide:x=>{k=x;},onClose:()=>{const q=k&&b&&(o?o.other:b.g);if(q){to(q);toast(XL('웜홀을 지나 '+b.gal+'에 도착해서 지도도 옮겼어요','You came out in '+b.gal+', so the map moved there too'));}},
+    go:r=>{const at=r&&r.at,L=at?walkList(at,VT()):[],opt={list:L,go:x=>walkShow(x,opt),onClose:()=>to(r.made?o?o.other:b.g:at)};walkShow(r,opt);}});}
+/* 물리 법칙에서 켜지 않아도 볼 수 있는 예시. 은하와 별은 지금 우주에 있는 것을 씀 */
+const EXO_DEMO=[['wm',XL('웜홀','Wormhole'),XL('들어가면 다른 은하로 나옴','Go in and come out in another galaxy')],['wh',XL('화이트홀','White hole'),XL('나오기만 하고 들어갈 수 없는 천체','Everything comes out, nothing can go in')],['cs',XL('우주 끈','Cosmic string'),XL('뒤에 있는 은하가 둘로 보임','Galaxies behind it look doubled')],['cl',XL('우주 끈 고리','Cosmic string loop'),XL('빛에 가까운 속도로 출렁이는 고리','A loop whipping at nearly light speed')],['qs',XL('쿼크별','Quark star'),XL('별하늘이 거울처럼 비치는 별','A star that mirrors the starry sky')]];
+const exoDemoRows=()=>EXO_DEMO.map(d=>'<button class="row" data-xsee="'+d[0]+'"><b>'+esc(d[1])+'</b><span>'+esc(d[2])+'</span></button>').join('');
+function exoDemo(k){const t=VT(),F=FR,ex=XL(' (예시)',' (example)'),G=LAW.G,big=[];if(F)for(let i=0;i<F.ng;i++)if(F.gi[i*4+1]&1)big.push(i);big.sort((a,b)=>F.gf[b*GF+9]-F.gf[a*GF+9]);
+  const made=(n,sky)=>({gal:n,type:'',sky:Object.assign({kind:'disk',seed:3,sf:0.62,du:0.9,bt:0.2,R0:1.1,z0:0.06,arms:2,spin:1,pitch:0.26},sky)}),me=(()=>{const s=V.sel,g=s&&(s.kind==='gal'?s:s.g),i=g&&F?frameIdxOfGal(F,g):null;return i!=null&&(F.gi[i*4+1]&1)?i:big.find(i=>gxMo(F,i)==='disk')??big[0];})();
+  if(k==='qs')return walkShow({what:'star',kind:'ns',quark:true,name:XL('쿼크별','Quark star')+ex,sub:XL('기묘 물질로 된 별 (가설)','Star of strange matter (hypothetical)'),T:8e5,R:qsR(1.4)/695700,L:0.05,M:1.4,G,seed:5,spot:0,disk:0,sky:{kind:'disk',seed:3}},{list:[]});
+  let raw;if(k==='wm'){let a=null,b=null;if(me!=null&&big.length>1){const x=F.gf[me*GF],y=F.gf[me*GF+1],D=i=>Math.hypot(F.gf[i*GF]-x,F.gf[i*GF+1]-y),c=big.filter(i=>i!==me&&F.gf[i*GF+9]>3e8&&D(i)>8),j=c.find(i=>exoKind(gxMo(F,i))!==exoKind(gxMo(F,me)))??c[0]??big.find(i=>i!==me);
+      const E=i=>{const r=0.9*Math.max(F.gf[i*GF+3],0.3),q=exoIn(F.gl[i],r,t);return Object.assign(q,exoStar(i,r,1,t));};a=E(me);b=E(j);if(Math.min(a.br,b.br)>0.15)raw={lt:D(j)*Math.exp(Math.min(COS.lnaOfT(t),700))*3.262e6};}
+    raw=Object.assign({what:'exo',kind:'wm',name:XL('웜홀','Wormhole')+ex,sub:XL('통과 가능한 웜홀 (모리스–손)','Traversable wormhole (Morris–Thorne)'),b:1,lt:NaN,dTau:0,G,sides:a&&b&&Math.min(a.br,b.br)>0.15?[a,b]:[made(XL('나선은하','Spiral galaxy')+ex,{}),made(XL('타원은하','Elliptical galaxy')+ex,{kind:'E',seed:5,sf:0.02,du:0.05,bt:0.6})]},raw);}
+  else{const x=me!=null?F.gf[me*GF]:0,y=me!=null?F.gf[me*GF+1]:0,L=me!=null?exoNear(x,y,t,7):[],near=L[0]?Object.assign({},L[0],{d:Math.max(350,L[0].R*22)}):null,q={gal:'',type:'',near,sky:{kind:'void',seed:7},br:1};
+    if(k==='wh')raw={what:'exo',kind:'wh',name:XL('화이트홀','White hole')+ex,sub:XL('원시 (지연된 핵)','primordial (lagging core)'),M:2.4e6,G,pow:1,L:2.4e6*1.79e54/(0.5*3.156e16),sides:[q]};
+    else raw={what:'exo',kind:'cs',name:(k==='cl'?XL('우주 끈 고리','Cosmic string loop'):XL('우주 끈','Cosmic string'))+ex,sub:k==='cl'?XL('긴 끈에서 끊어져 나온 고리','A loop cut off from a long string'):XL('곧고 긴 끈','A long, straight string'),loop:k==='cl',gmu:LAW.cs,G,v:0.2,len:k==='cl'?fmtLen(0.02):'',T:k==='cl'?fmtYears(0.02*1.631e6):'',seed:4,gals:L.map(g=>({name:g.name,sf:g.kind==='E'?0.05:g.sf,E:g.kind==='E'})),sides:[q]};}
+  exoShow(raw,'3d',null);}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-xsee]');if(!b)return;e.preventDefault();e.stopPropagation();exoDemo(b.dataset.xsee);},true);
 
 /* ---------- 카메라 ---------- */
 function selPos(o){
@@ -4428,6 +4481,8 @@ function renderPanel(){
       const sb=live.slice().sort((a,b)=>b.sfr-a.sfr)[0];if(sb&&sb.sfr>0)h+=it(sb,_t[2258],sb.name+' · '+sb.sfr.toFixed(1)+_t[1291]);
       const mg=live.filter(g=>g.sats.some(x=>!x.dead&&x.merging&&x.merging.ratio<4))[0];if(mg)h+=it(mg,_t[2259]+mg.name,_t[2260]);
       h+='</div>';}
+    {const X=(S.exo||[]).filter(o=>S.t>=o.t0&&S.t<o.t1),pick=[...X.filter(o=>o.kind==='wm'&&o.side==='A').slice(0,3),...X.filter(o=>o.kind==='wh').slice(-3),...X.filter(o=>o.kind==='cs').slice(-2)];if(pick.length){h+='<h4>'+XL('지금 우주에 있는 가상의 천체','Hypothetical objects in this universe')+'</h4><div class="grp">';for(const o of pick)h+=it(o,o.name,exoSub(o,S.t));h+='</div>';}
+      h+='<h4>'+XL('가상의 천체 구경하기 · 3D와 1인칭','See hypothetical objects · 3D and first person')+'</h4><div class="grp">'+exoDemoRows()+'</div>';}
   }else if(p==='log'){
     h+=_t[2261]+Object.keys(CATKO).map(c=>'<button class="chip'+(V.logCat===c?' on':'')+'" data-cat="'+c+'"><i style="background:'+CATC[c]+'"></i>'+CATKO[c]+'</button>').join('')+'</div><ul class="log" id="logList"></ul>';
   }else if(p==='xt'){
@@ -4778,9 +4833,10 @@ const LAW_SECS=[
   {id:'exo',t:XL('가설적 천체와 시공간','Hypothetical objects and spacetime'),s:XL('화이트홀 · 웜홀 · 우주 끈 · 쿼크별','White holes · wormholes · cosmic strings · quark stars'),ks:['wh','wm','cs','qs']}];
 let lawSecClosed={};try{lawSecClosed=JSON.parse(localStorage.getItem('lawSecClosed')||'{}')||{};}catch(e){}
 function lawSecSave(){try{localStorage.setItem('lawSecClosed',JSON.stringify(lawSecClosed));}catch(e){}}
+const XSEE={wh:1,wm:1,cs:1,qs:1};
 function lawRowHtml(d,i,L){const on=d.sw?L[d.sw]:true,changed=(d.sw&&L[d.sw]!==LAW_DEF[d.sw])||(d.k&&L[d.k]!==LAW_DEF[d.k]);
     return'<div class="law'+(changed?' chg':'')+'"><div class="lh"><b>'+esc(d.name)+infBtn(d.k||d.sw,d.name)+'</b>'+(d.k?'<span class="nval"'+(on?'':' style="opacity:.45"')+_t[2524]+esc(nvalTxt(d,L[d.k]))+'</span>':'')+'<button class="rst" data-rst="'+'L'+i+'"'+(changed?'':' disabled')+_t[2525]+(d.sw?'<button class="sw" data-sw="'+i+'" role="switch" aria-checked="'+on+'" aria-label="'+esc(d.name)+_t[2526]:'')+'</div>'+
-    '<p>'+esc(d.desc)+'</p>'+(d.k?'<div class="lv">'+(d.win?_t[2527]:'')+'<input type="range" min="0" max="1000" data-lv="'+i+'" value="'+Math.round(toSl(d,L[d.k]))+'"'+(on?'':' disabled')+' aria-label="'+esc(d.name)+_t[2528]+(d.win?'<i class="winB" aria-hidden="true"></i></span>':'')+'<span class="lvE" data-le="'+i+'"'+(on?' tabindex="0" role="button"':' aria-disabled="true"')+_t[2529]+esc(d.fmt(L[d.k]))+'</span></div>':'')+'<div class="lnk" data-lnk="L'+i+'" hidden></div></div>';}
+    '<p>'+esc(d.desc)+'</p>'+(XSEE[d.k]?'<button class="act img xsee" data-xsee="'+d.k+'">'+XL('3D와 1인칭으로 구경하기','See it in 3D and first person')+'</button>':'')+(d.k?'<div class="lv">'+(d.win?_t[2527]:'')+'<input type="range" min="0" max="1000" data-lv="'+i+'" value="'+Math.round(toSl(d,L[d.k]))+'"'+(on?'':' disabled')+' aria-label="'+esc(d.name)+_t[2528]+(d.win?'<i class="winB" aria-hidden="true"></i></span>':'')+'<span class="lvE" data-le="'+i+'"'+(on?' tabindex="0" role="button"':' aria-disabled="true"')+_t[2529]+esc(d.fmt(L[d.k]))+'</span></div>':'')+'<div class="lnk" data-lnk="L'+i+'" hidden></div></div>';}
 function lawSecHtml(L){const used=new Set();
   const html=LAW_SECS.map(S0=>{const items=S0.ks.map(k=>{const i=LAWS.findIndex(d=>(d.k||d.sw)===k);if(i>=0)used.add(i);return i;}).filter(i=>i>=0);
     const nChg=items.filter(i=>{const d=LAWS[i];return(d.sw&&L[d.sw]!==LAW_DEF[d.sw])||(d.k&&L[d.k]!==LAW_DEF[d.k]);}).length,cl=!!lawSecClosed[S0.id];
