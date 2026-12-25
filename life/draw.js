@@ -31,14 +31,36 @@ D.bodyRGB=function(V){if(V.photo>0.45)return D.plantRGB(V.pigment);
 const shade=(c,k)=>k>0?c.map(v=>v+(255-v)*k):c.map(v=>v*(1+k));
 D.shade=shade;
 
-/* ---------- 생물 그림(creature.js) ----------
- 목록의 작은 그림은 한 번에 모두 구우면 화면이 멈추므로, 먼저 몸 색 동그라미를 보여 주고 쉬는 틈에 하나씩 구워 바꿔 끼운다 */
-const _ic=new Map(),_icC=new Map(),_iq=[];let _it=0;
-const icWork=()=>{_it=0;const t0=performance.now();while(_iq.length&&performance.now()-t0<12){const [k,V,seed]=_iq.shift(),c=document.createElement('canvas');c.width=108;c.height=84;const x=c.getContext('2d');x.scale(1.5,1.5);try{EVO_ART.draw(x,V,72,56,seed,D,E.kindOf(V),{icon:1});}catch(e){continue;}const u=c.toDataURL();_ic.set(k,u);_icC.set(k,c);if(_icC.size>240)_icC.delete(_icC.keys().next().value);document.querySelectorAll(`img[data-ic="${k}"]`).forEach(i=>{i.src=u;});}if(_iq.length)_it=setTimeout(icWork,24);else if(D.onIcons)D.onIcons();};
-D.iconAttr=function(key,V,seed){let u=_ic.get(key);if(!u){u='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 56"><circle cx="36" cy="28" r="9" fill="${D.rgb(D.bodyRGB(V))}" opacity=".5"/></svg>`);_ic.set(key,u);_iq.push([key,V,seed]);if(!_it)_it=setTimeout(icWork,24);}return `src="${u}" data-ic="${key}"`;};
-D.iconCv=function(key,V,seed){const c=_icC.get(key);if(!c){_ic.delete(key);if(!_iq.some(q=>q[0]===key))D.iconAttr(key,V,seed);}return c||null;}; // 캔버스에 바로 찍을 그림. 아직 굽지 않았으면 차례를 예약하고, 다 구워지면 D.onIcons 를 부릅니다
-D.clearThumbs=()=>{_ic.clear();_icC.clear();_iq.length=0;};
-D.creature=function(ctx,V,W,H,seed){ctx.clearRect(0,0,W,H);EVO_ART.draw(ctx,V,W,H,seed,D,E.kindOf(V));};
+/* ---------- 생물 그림 ----------
+ creature3d.js 가 뒤쪽 일꾼에서 3D 로 그립니다. 3D 를 쓸 수 없는 기기에서는 creature.js 가 대신 그립니다.
+ 목록의 작은 그림은 먼저 몸 색 동그라미를 보여 주고, 다 구워지는 대로 하나씩 바꿔 끼웁니다 */
+const _ic=new Map(),_icC=new Map(),_iq=new Map(),_ip=new Set();let _it=0,_is=0,_w0=0,_ig=0,_ik=0;
+const no3d=()=>{const R=window.EVO_3D;if(R)return R.state===-1;if(R===null)return true;_w0=_w0||performance.now();return performance.now()-_w0>15000;};
+const icGo=ms=>{clearTimeout(_it);_it=setTimeout(icWork,ms);};
+// 목록 그림의 바탕: 뭍은 흐린 풀밭과 하늘, 물은 물빛, 미생물은 현미경 빛
+const icStop=V=>E.kindOf(V)==='micro'?[[0,'#4c736e'],[.55,'#2c4f4e'],[1,'#132a2c']]:V.habitat>E.LAND?[[0,'#a9b6b4'],[.5,'#8c9988'],[.68,'#68774a'],[1,'#3f4d26']]:[[0,'#5fa3ad'],[.5,'#2f7282'],[1,'#0f3643']];
+D.iconBack=(x,V,l,t,w,h,r)=>{const g=x.createLinearGradient(0,t,0,t+h);for(const [a,b] of icStop(V))g.addColorStop(a,b);x.fillStyle=g;x.beginPath();if(r&&x.roundRect)x.roundRect(l,t,w,h,r);else if(r>=w/2)x.arc(l+w/2,t+h/2,r,0,7);else x.rect(l,t,w,h);x.fill();};
+const icBack=(c,V)=>{const o=document.createElement('canvas'),x=o.getContext('2d');o.width=c.width;o.height=c.height;D.iconBack(x,V,0,0,c.width,c.height,0);x.drawImage(c,0,0);return o;};
+const icDone=(k,c,V)=>{const u=V?icBack(c,V).toDataURL('image/jpeg',.88):c.toDataURL();_ic.set(k,u);_icC.set(k,c);if(_icC.size>240)_icC.delete(_icC.keys().next().value);document.querySelectorAll(`img[data-ic="${k}"]`).forEach(i=>{i.src=u;});if(!_is)_is=setTimeout(()=>{_is=0;if(D.onIcons)D.onIcons();},_iq.size||_ip.size?300:0);};
+const icOld=(k,j)=>{const c=document.createElement('canvas');c.width=108;c.height=84;const x=c.getContext('2d');x.scale(1.5,1.5);try{EVO_ART.draw(x,j.V,72,56,j.seed,D,E.kindOf(j.V),{icon:1});}catch(e){return;}icDone(k,c);};
+// 화면에 보이는 것, 캔버스가 찾는 것, 화면 가까이 있는 것의 차례로 하나를 고른다. 멀리 있는 것은 다가올 때 굽고, 화면에서 사라진 것은 지운다
+const icNext=()=>{const H=innerHeight,at=new Map();document.querySelectorAll('img[data-ic]').forEach(i=>{const k=i.dataset.ic;if(!_iq.has(k))return;const r=i.getBoundingClientRect(),d=r.width?Math.max(0,-r.bottom,r.top-H):1e6;if(!(at.get(k)<=d))at.set(k,d);});
+ let best=null,bd=H*1.2;for(const [k,j] of _iq){let d=at.get(k);if(d===undefined){if(!j.cv){if(++j.miss>8){_iq.delete(k);_ic.delete(k);}continue;}d=1e6;}j.miss=0;if(j.cv)d=Math.min(d,1);if(d<bd){bd=d;best=k;if(!d)break;}}return best;};
+const icWork=()=>{_it=_ik=0;if(!_iq.size)return;const R=window.EVO_3D;
+ if(no3d()){const t0=performance.now();for(const [k,j] of _iq){_iq.delete(k);icOld(k,j);if(performance.now()-t0>12)break;}if(_iq.size)icGo(24);return;}
+ if(!R)return icGo(150);if(_ip.size>1)return;const k=icNext();if(!k)return icGo(600);
+ const j=_iq.get(k),g=_ig;_iq.delete(k);_ip.add(k);const end=()=>{if(g!==_ig)return false;_ip.delete(k);icGo(0);return true;};
+ R.icon(j.V,j.seed,E.kindOf(j.V),D,c=>{if(end())icDone(k,c,j.V);},()=>{if(end())icOld(k,j);});if(_iq.size&&_ip.size<2)icGo(0);};
+if(typeof addEventListener==='function')addEventListener('scroll',()=>{if(_iq.size&&!_ik){_ik=1;icGo(80);}},{capture:true,passive:true});
+D.iconAttr=function(key,V,seed,cv){let u=_ic.get(key);if(!u){u='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 56"><circle cx="36" cy="28" r="9" fill="${D.rgb(D.bodyRGB(V))}" opacity=".5"/></svg>`);_ic.set(key,u);if(!_ip.has(key))_iq.set(key,{V,seed,cv,miss:0});}if(_iq.has(key)&&!_ik){_ik=1;icGo(24);}return `src="${u}" data-ic="${key}"`;};
+D.iconCv=function(key,V,seed){const c=_icC.get(key);if(!c&&!_ip.has(key)){const j=_iq.get(key);if(j)j.cv=1;else{_ic.delete(key);D.iconAttr(key,V,seed,1);}}return c||null;}; // 캔버스에 바로 찍을 그림. 아직 굽지 않았으면 차례를 예약하고, 구워지는 대로 D.onIcons 를 부릅니다
+D.clearThumbs=()=>{_ic.clear();_icC.clear();_iq.clear();_ip.clear();_ig++;};
+// 그림 왼쪽 아래에 붙이는 글(밝은 배경에서도 읽히도록 어두운 바탕을 깐다)
+D.tag=function(ctx,H,t){ctx.save();ctx.font='12px IBM Plex Sans KR, sans-serif';const w=ctx.measureText(t).width+16;ctx.fillStyle='rgba(6,16,26,.62)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(8,H-30,w,22,11);else ctx.rect(8,H-30,w,22);ctx.fill();ctx.fillStyle='rgba(240,246,249,.96)';ctx.textBaseline='middle';ctx.fillText(t,16,H-18.5);ctx.restore();};
+// after: 그림 위에 글을 덧쓰는 함수(그림이 새로 나올 때마다 다시 부름), opt.turn: 손가락으로 돌려 보기
+D.creature=function(ctx,V,W,H,seed,after,opt){const cv=ctx.canvas,k=E.kindOf(V),old=()=>{ctx.clearRect(0,0,W,H);EVO_ART.draw(ctx,V,W,H,seed,D,k);},n=cv._cn=(cv._cn||0)+1;
+ if(!no3d()){if(!window.EVO_3D){ctx.clearRect(0,0,W,H);if(after)after();setTimeout(()=>{if(cv.isConnected&&cv._cn===n)D.creature(ctx,V,W,H,seed,after,opt);},120);return;}if(EVO_3D.big(ctx,V,W,H,seed,k,D,after,opt,old))return;}
+ old();if(after)after();};
 
 /* ---------- 고해상도 지도 ---------- */
 function ramp(stops,t){t=clamp(t,0,1);for(let i=1;i<stops.length;i++){if(t<=stops[i][0]){const a=stops[i-1],b=stops[i];const k=(t-a[0])/(b[0]-a[0]);return [lerp(a[1][0],b[1][0],k),lerp(a[1][1],b[1][1],k),lerp(a[1][2],b[1][2],k)];}}return stops[stops.length-1][1];}

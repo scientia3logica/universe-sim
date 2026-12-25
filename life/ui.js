@@ -446,8 +446,8 @@ function drawGlobe(ctx,td,cx,cy,R,rot,tiltDeg,s,lock,q,reuse){
 }
 function projGlobe(lat,lon,rot,tiltDeg){const p0=tiltDeg*Math.PI/180,la=lat*Math.PI/180,dl=(lon-rot)*Math.PI/180;return [Math.cos(la)*Math.sin(dl),Math.cos(p0)*Math.sin(la)-Math.sin(p0)*Math.cos(la)*Math.cos(dl),Math.sin(p0)*Math.sin(la)+Math.cos(p0)*Math.cos(la)*Math.cos(dl)];}
 
-function drawCreaturePrev(){const cv=$('cvCrea');if(!cv)return;const {ctx,W,H}=fit(cv);const V=E.decode(cfg.genome);D.creature(ctx,V,W,H,7);
- ctx.fillStyle='rgba(230,238,243,.7)';ctx.font='12px IBM Plex Sans KR, sans-serif';ctx.fillText('크기 '+fmtGene(GI.size,V.size),10,H-10);
+function drawCreaturePrev(){const cv=$('cvCrea');if(!cv)return;const {ctx,W,H}=fit(cv);const V=E.decode(cfg.genome);const say=()=>{D.tag(ctx,H,'크기 '+fmtGene(GI.size,V.size));};
+ D.creature(ctx,V,W,H,7,say,{turn:1});
  const ph=diag.ph;const ld=E.longDesc(V);$('phTxt').innerHTML=`<div style="font-size:17px;font-weight:600">${esc(E.describe(V))}</div><p class="note" style="margin:4px 0 0">${esc(ld.text)} ${ld.odd?`지구에는 없는 몸: ${esc(ld.odd)}. 사는 모습이 비슷한 생물`:'지구에서 비슷한 생물'}: ${esc(ld.analog)}.</p><div class="note">세대 ${fmtGen(ph.genY)} · 유지비 ${fx(ph.cost*100,1)}%/단계</div>`;}
 function fmtGen(y){return y<1/365?fx(y*8760,1)+'시간':y<1?fx(y*365,1)+'일':fx(y,1)+'년';}
 function verdict(){
@@ -755,7 +755,7 @@ function drawSum(cv){const T=treeSum(innerWidth<600?22:28);treeRows=[];const rh=
  const wid=q=>1.2+Math.log2(1+q.m.length)*0.75,hue=q=>D.hsl(sp1(q).hue,52,60),sp1=q=>S.species[q.rep];
  const line=(q,px,py)=>{const x=q.a?X(q.ts):x1-4,r=Math.min(10,Math.abs(q.y-py)/2,Math.max(0,x-px));ctx.strokeStyle=hue(q);ctx.lineWidth=wid(q);ctx.lineCap='round';ctx.beginPath();if(px!=null){const d=q.y>py?1:-1;ctx.moveTo(px,py);ctx.lineTo(px,q.y-d*r);ctx.quadraticCurveTo(px,q.y,px+r,q.y);}else ctx.moveTo(6,q.y);ctx.lineTo(x,q.y);ctx.stroke();if(q.a){line(q.a,x,q.y);line(q.b,x,q.y);ctx.fillStyle='#dfe8ee';ctx.beginPath();ctx.arc(x,q.y,2.1,0,7);ctx.fill();}};line(T.root,null,0);
  const cut=(t,w)=>{if(ctx.measureText(t).width<=w)return t;while(t.length>2&&ctx.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…';};ctx.textAlign='left';
- for(const q of T.leaf){const s=sp1(q),y=q.y,ic=D.iconCv(s.id+'_'+(s.ver||0),spV(s),s.id*31+7),tx=x1+56,tw=W-tx-6;ctx.fillStyle='rgba(120,160,190,.10)';ctx.beginPath();ctx.arc(x1+25,y,19,0,7);ctx.fill();if(ic)ctx.drawImage(ic,x1+1,y-19,48,37.3);else{ctx.fillStyle=hue(q);ctx.beginPath();ctx.arc(x1+25,y,5,0,7);ctx.fill();}
+ for(const q of T.leaf){const s=sp1(q),y=q.y,ic=D.iconCv(s.id+'_'+(s.ver||0),spV(s),s.id*31+7),tx=x1+56,tw=W-tx-6;if(ic){D.iconBack(ctx,spV(s),x1+1,y-19,48,37.3,7);ctx.drawImage(ic,x1+1,y-19,48,37.3);}else{ctx.fillStyle=hue(q);ctx.beginPath();ctx.arc(x1+25,y,5,0,7);ctx.fill();}
   ctx.fillStyle='#e6eef3';ctx.font='12.5px IBM Plex Sans KR, sans-serif';ctx.fillText(cut(s.desc,tw),tx,y-3);ctx.fillStyle='#8fa2b0';ctx.font='11px IBM Plex Sans KR, sans-serif';ctx.fillText(cut(q.m.length>1?E.spName(s).split(' ')[0]+' 등 '+q.m.length+'종':E.spName(s),tw),tx,y+12);treeRows.push({id:s.id,y});}}
 function paneTree(P,force){
  if(force||!$('cvTree')){P.innerHTML=`<div class="seg" id="trMode" style="margin-bottom:8px"><button type="button" data-m="sum" class="${treeMode==='sum'?'on':''}">한눈에 보기</button><button type="button" data-m="alive" class="${treeMode==='alive'?'on':''}">살아있는 종 전체</button><button type="button" data-m="all" class="${treeMode==='all'?'on':''}">멸종한 종까지</button></div><p class="note" style="margin:0 0 8px" id="trNote"></p><div style="position:relative;width:100%"><canvas id="cvTree" style="width:100%;display:block"></canvas></div>`;
@@ -952,9 +952,9 @@ function drawWeb(e){const cv=$('cvWeb');if(!cv)return;const {ctx,W,H}=fit(cv);ct
   const mx=(A.x+B.x)/2+(A.y-B.y)*0.15,my=(A.y+B.y)/2,ang=Math.atan2(B.y-my,B.x-mx),ex=B.x-Math.cos(ang)*(B.r+2),ey=B.y-Math.sin(ang)*(B.r+2);ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.quadraticCurveTo(mx,my,ex-Math.cos(ang)*4,ey-Math.sin(ang)*4);ctx.stroke();
   ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-Math.cos(ang-0.42)*7,ey-Math.sin(ang-0.42)*7);ctx.lineTo(ex-Math.cos(ang+0.42)*7,ey-Math.sin(ang+0.42)*7);ctx.fill();}
  for(const n of webNodes){if(dead(n.id)){ctx.fillStyle='#1b140d';ctx.strokeStyle='#8d6b4a';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,7);ctx.fill();ctx.stroke();for(let i=0;i<9;i++){const a=i*2.4,d=n.r*0.62*Math.sqrt(i/9);ctx.fillStyle=['#8d6b4a','#6d5236','#a58a5e'][i%3];ctx.beginPath();ctx.ellipse(n.x+Math.cos(a)*d,n.y+2+Math.sin(a)*d*0.6,2.6,1.5,a,0,7);ctx.fill();}continue;}
-  const sp=S.species[n.id],c=E.ROLES[n.m.role][1],k=keyS.has(n.id);ctx.fillStyle='#08121b';ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,7);ctx.fill();ctx.globalAlpha=0.34;ctx.fillStyle=c;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=c;ctx.lineWidth=1.6;ctx.stroke();
+  const sp=S.species[n.id],c=E.ROLES[n.m.role][1],k=keyS.has(n.id);
   if(k){ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.setLineDash([3,2.6]);ctx.beginPath();ctx.arc(n.x,n.y,n.r+3,0,7);ctx.stroke();ctx.setLineDash([]);}
-  const ic=D.iconCv(sp.id+'_'+(sp.ver||0),spV(sp),sp.id*31+7);if(ic){const w=n.r*2.3,h=w*56/72;ctx.drawImage(ic,n.x-w/2,n.y-h/2,w,h);}}
+  const ic=D.iconCv(sp.id+'_'+(sp.ver||0),spV(sp),sp.id*31+7);D.iconBack(ctx,spV(sp),n.x-n.r,n.y-n.r,n.r*2,n.r*2,n.r);ctx.save();ctx.globalAlpha=ic?0.2:0.4;ctx.fillStyle=c;ctx.fill();ctx.globalAlpha=1;ctx.clip();if(ic){const w=n.r*2.15,h=w*56/72;ctx.drawImage(ic,n.x-w/2,n.y-h/2,w,h);}ctx.restore();ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,7);ctx.stroke();}
  // 이름은 아래, 위, 오른쪽, 왼쪽 가운데 비어 있는 자리에 적습니다
  ctx.font='10.5px IBM Plex Sans KR, sans-serif';ctx.textAlign='center';const put=[],hit=(r,q)=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1];
  for(const id of ['dS','dL'].concat(labS)){const n=pos[id];if(!n)continue;const sp=S.species[id],nm=!sp?'죽은 유기물':sp.custom||sp.name.replace(/^(\S)\S*\s+/,'$1. '),t=nm.length>15?nm.slice(0,14)+'…':nm,w=ctx.measureText(t).width/2+3,kr=n.r+(keyS.has(id)?3:0);let best=null,bs=1e9;
@@ -1143,7 +1143,7 @@ function showSpecies(id,keepTab){
     <h5>조상 계보</h5><div class="lin">${lin.map((s,i)=>`${i?'<span class="mut">←</span>':''}<button class="lk" data-sp="${s.id}"${s.id===id?' style="border-color:var(--acc)"':''}>${esc(E.spName(s))}</button>`).join('')}${x?'<span class="mut">← …</span>':''}</div>
     ${ak.length?`<h5>살아있는 직계 후손</h5><div class="lin">${ak.slice(0,12).map(s=>`<button class="lk" data-sp="${s.id}">${esc(E.spName(s))} <span class="mut">${s.n}</span></button>`).join('')}</div>`:''}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 2px">${alive?'<button class="btn sm" id="bHi">지도에서 강조</button>':''}</div>`;
-    B.querySelector('details').addEventListener('toggle',e=>{if(e.target.open){const cv=$('cvSp');const {ctx,W,H}=fit(cv);D.creature(ctx,V,W,H,id*31+7);ctx.fillStyle='rgba(230,238,243,.7)';ctx.font='12px IBM Plex Sans KR, sans-serif';ctx.fillText('크기 '+fmtGene(GI.size,V.size),10,H-10);}});
+    B.querySelector('details').addEventListener('toggle',e=>{if(e.target.open){const cv=$('cvSp');const {ctx,W,H}=fit(cv);D.creature(ctx,V,W,H,id*31+7,()=>{D.tag(ctx,H,'크기 '+fmtGene(GI.size,V.size));},{turn:1});}});
     if(alive)requestAnimationFrame(()=>{const cv=$('cvDist');if(!cv)return;const {ctx,W,H}=fit(cv);ctx.drawImage(mapShot(Math.round(W*2),Math.round(H*2),0.1)||flatTex(),0,0,W,H);ctx.fillStyle='rgba(2,5,10,.45)';ctx.fillRect(0,0,W,H);for(const [R,al] of [[5.5,0.28],[2.4,1]]){ctx.fillStyle=D.hsl(sp.hue,90,68);ctx.globalAlpha=al;for(const a of mem){ctx.beginPath();ctx.arc(((a.c%S.W)+0.2+a.jx*0.6)/S.W*W,(Math.floor(a.c/S.W)+0.2+a.jy*0.6)/S.H*H,R,0,7);ctx.fill();}}ctx.globalAlpha=1;});
     requestAnimationFrame(()=>{const cv=$('cvSpH');if(!cv)return;const d=[];for(let i=0;i<sp.h.length;i+=2)d.push([sp.h[i],sp.h[i+1]]);if(!alive&&d.length)d.push([sp.diedY,0]);if(d.length<2){d.unshift([sp.bornY,0]);if(d.length<2)d.push([S.years,sp.n]);}line(cv,[{d,c:D.hsl(sp.hue,80,62)}],{fmt:v=>Math.round(v)});});
     const hb=B.querySelector('#bHi');if(hb)hb.onclick=()=>{hiSp=id;closeSheet();buildSimUI();};
