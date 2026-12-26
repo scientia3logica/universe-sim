@@ -2536,7 +2536,8 @@ function drawFavBar(){const bar=$('favBar');const now=performance.now(); // 실�
   for(let i=favQ.length-1;i>=0;i--){const q=favQ[i];if(q.t0!=null&&now-q.t0>=2000)favQ.splice(i,1);}
   let shown=0;for(const q of favQ){if(shown>=3)break;if(q.t0==null)q.t0=now;shown++;}
   const html=favQ.slice(0,3).map(q=>'<div class="favItem" style="--c:'+CATC[q.e.cat]+'"><span class="fs">★</span><div><b>'+esc(q.e.title)+'</b><span>'+esc(fmtGyr(q.e.t))+' · '+esc((q.e.detail||'').slice(0,90))+'</span></div></div>').join('');
-  if(bar.dataset.h!==html){bar.innerHTML=html;bar.dataset.h=html;}}
+  if(bar.dataset.h!==html){bar.innerHTML=html;bar.dataset.h=html;}
+  const tp=html&&capB&&capB.y+capB.h>60?Math.round(capB.y+capB.h+6)+'px':'';if(bar.style.top!==tp)bar.style.top=tp;} /* 우주 크기 글자를 가리지 않게 그 아래에 */
 function addPopup(e,now){favNotify(e);
   if(!V.cats[e.cat])return;if(e.cat==='civ'&&!V.showCiv)return;
   if(e.wx==null){if(V.ff)return;SND.ev(e);cosmicQ.push(e);if(cosmicQ.length>6)cosmicQ.shift();return;}
@@ -2566,7 +2567,7 @@ function drawPopups(now){if(V.clean)return;
     ctx.font='400 11px "IBM Plex Sans KR",sans-serif';const sub2=sub.length>36?sub.slice(0,35)+'…':sub;const w2=ctx.measureText(sub2).width;
     const bw=Math.max(w1,w2)+20,bh=sub2?38:24;
     let bx=clamp(px-bw/2,6,W-bw-6),by=q===cosmicCur?py:py-bh-12;
-    for(const r of hudRects())if(bx<r[1]&&bx+bw>r[0]&&by<r[2])by=r[2];by=clamp(by,6,H-bh-6);let clash=false;for(const r of placed){if(bx<r[0]+r[2]&&bx+bw>r[0]&&by<r[1]+r[3]&&by+bh>r[1]){clash=true;break;}}
+    for(const r of hudRects())if(bx<r[1]&&bx+bw>r[0]&&by<r[2])by=r[2];if(capB&&bx<capB.x+capB.w&&bx+bw>capB.x&&by<capB.y+capB.h+4&&by+bh>capB.y)by=capB.y+capB.h+4;by=clamp(by,6,H-bh-6);let clash=false;for(const r of placed){if(bx<r[0]+r[2]&&bx+bw>r[0]&&by<r[1]+r[3]&&by+bh>r[1]){clash=true;break;}}
     if(clash&&q!==cosmicCur)continue;placed.push([bx,by,bw,bh]);
     ctx.globalAlpha=a*0.94;ctx.fillStyle='rgba(8,11,20,0.9)';rrect(bx,by,bw,bh,6);ctx.fill();
     ctx.fillStyle=col;ctx.fillRect(bx,by+5,3,bh-10);
@@ -2699,14 +2700,22 @@ let labs=[];
 let hudBox=null,hudAt=-1e9;
 function hudRects(){const n=performance.now();if(!hudBox||n-hudAt>1000){hudAt=n;hudBox=['hud','topbtns'].map(i=>{const r=$(i).getBoundingClientRect();return[r.left,r.right,r.bottom+4];});}return hudBox;}
 function labOK(x,y,w){for(const l of labs)if(x<l[0]+l[2]+4&&x+w+4>l[0]&&Math.abs(y-l[1])<13)return false;for(const r of hudRects())if(x<r[1]&&x+w>r[0]&&y-7<r[2])return false;labs.push([x,y,w]);return true;}
-// 화면 위 HUD 아래쪽 경계와 아래 타임라인 높이 (캔버스 글자가 겹치지 않게)
-let _hudB=0,_hudT=0;function HUD_BOT(){const n=performance.now();if(n-_hudT>500){_hudT=n;const h=document.getElementById('hud');_hudB=h?h.getBoundingClientRect().bottom+4:0;}return _hudB;}
-function TL_H(){const e=document.getElementById('bottom');return e?Math.max(0,H-e.getBoundingClientRect().top)+4:150;}
+/* 우주의 지름과 팽창·수축 속도: 늘 원의 위쪽에 둠. 위쪽 정보나 단추와 겹치면 줄을 나누고, 그래도 겹치면 바로 아래로 내려 우주 그림 위에 겹쳐 씀 */
+const CAP_F='500 11.5px "IBM Plex Sans KR",sans-serif';let capB=null;
+function layCap(F,cx,yb,on){capB=null;if(!on)return;ctx.font=CAP_F;const part=boundTxt(F).split(' · '),lh=16,mw=W-20;let best=null;
+  for(let n=1;n<=part.length;n++){const L=[];for(let i=0;i<n;i++){const q=part.slice(Math.round(i*part.length/n),Math.round((i+1)*part.length/n)).join(' · ');if(q)L.push(q);}
+    const w=Math.max(...L.map(q=>ctx.measureText(q).width))+16;if(w>mw&&n<part.length)continue;const h=L.length*lh+6,x0=clamp(cx-w/2,6,Math.max(6,W-w-6)),x1=hudRects()[0][1]+6;
+    for(const x of x1>x0&&x1-x0<120&&x1+w<W-6?[x0,x1]:[x0]){let y=Math.max(6,yb-h); /* 가운데가 막히면 왼쪽 정보의 바로 옆으로 조금 비켜 봄 */
+      for(let k=0;k<2;k++)for(const r of hudRects())if(x<r[1]&&x+w>r[0]&&y<r[2])y=r[2]+2;
+      if(!best||y+h<best.y+best.h-8)best={L,x,y,w,h,lh};}}
+  capB=best;if(best)best.L.forEach((q,i)=>labs.push([best.x,best.y+3+lh*(i+0.5),best.w]));}
+function drawCap(){const b=capB;if(!b)return;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(6,8,16,0.62)';rrect(b.x,b.y,b.w,b.h,6);ctx.fill();
+  ctx.font=CAP_F;ctx.fillStyle='rgba(205,214,236,0.95)';ctx.textBaseline='middle';ctx.textAlign='center';b.L.forEach((q,i)=>ctx.fillText(q,b.x+b.w/2,b.y+3+b.lh*(i+0.5)));ctx.textAlign='left';}
 /* 은하의 별빛 세기: 별 형성이 끝나고 적색왜성까지 꺼지면 은하는 어두워짐. (항성 수명 배율 반영)
    ~1000억 년까지 그대로 → 적색왜성이 다 꺼지는 약 10¹⁴년(×수명 배율)에 거의 0 → 백색왜성까지 식는 10¹⁵년 이후 완전히 깜깜 */
 function starlightF(t){const ts=Math.max(1e-30,starK(LAW).TK*Math.pow(LAW.G,-3.75)),x=t/(100*ts);if(x<=1)return 1;const L=1-Math.log10(x)/3.3;return L<=0?0:Math.pow(L,1.6);}
 function render(F,now){
-  hits=[];labs=[];
+  hits=[];labs=[];capB=null;
   const bright=drawBackground(F);document.body.classList.toggle('bright',bright&&!!V.hudOnHot);
   if(bright){drawPopups(popNow);gxTick();return;}
   {const ss=sysOn();if(ss){drawSystem(F,ss,now);drawPopups(popNow);gxTick();return;}}
@@ -2715,9 +2724,7 @@ function render(F,now){
     const [cx0,cy0]=toS(BOX/2,BOX/2),Rb=BOX/2*k;
     ctx.fillStyle='rgba(0,0,0,0.6)';ctx.beginPath();ctx.rect(0,0,W,H);ctx.moveTo(cx0+Rb,cy0);ctx.arc(cx0,cy0,Rb,0,TAU,true);ctx.fill('evenodd');
     ctx.strokeStyle='rgba(150,165,200,0.3)';ctx.lineWidth=1;ctx.setLineDash([6,6]);ctx.beginPath();ctx.arc(cx0,cy0,Rb,0,TAU);ctx.stroke();ctx.setLineDash([]);
-    if(Rb<W){ctx.font='500 10.5px "IBM Plex Sans KR",sans-serif';ctx.fillStyle='rgba(170,182,210,0.6)';ctx.textBaseline='bottom';const txt=boundTxt(F);const tw=ctx.measureText(txt).width;
-      // 위쪽 HUD(우주 나이 등)와 겹치면 원 아래쪽으로, 거기도 가려지면 그리지 않음
-      const hb=HUD_BOT(),y1=cy0-Rb-6,y2=cy0+Rb+18;const y=y1-14>=hb?y1:(y2<=H-TL_H()?y2:null);if(y!=null)ctx.fillText(txt,cx0-tw/2,y);}
+    layCap(F,cx0,cy0-Rb-6,Rb<W);
   }
   // 우주 거미줄: 암흑물질 밀도 지도 (가까이 갈수록 옅어지고, 은하마다의 헤일로가 드러남)
   if(V.showDM){const dmK=0.4+0.6*starlightF(F.t!=null?F.t:VT());
@@ -2772,7 +2779,7 @@ function render(F,now){
   for(const o of V.favs){const p=selPos(o);if(!p)continue;const [sx,sy]=toS(p[0],p[1]);if(sx<-20||sy<-20||sx>W+20||sy>H+20)continue;ctx.font='700 12px "IBM Plex Sans KR",sans-serif';ctx.fillStyle='#ffd166';ctx.textBaseline='middle';ctx.fillText('★',sx-4,sy-12);}
   drawGod(now);
   if(V.placing){ctx.fillStyle='rgba(255,191,94,0.08)';ctx.fillRect(0,0,W,H);}
-  drawPopups(popNow);
+  drawCap();drawPopups(popNow);
   gxTick();
 }
 /* ---------- 신 (모드) : 위치·이동·실제 시간 7초 주기 행동 ---------- */
