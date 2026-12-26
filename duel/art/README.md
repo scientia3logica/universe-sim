@@ -51,5 +51,5 @@ blackhole · dom_hawking (슈바르츠실트 시공간의 빛 경로), wormhole 
 원자·분자 그림은 실제 결합 길이와 각도로 좌표를 만들어 3D 로 그렸습니다. strong(원자핵)도 3D 로 그렸습니다. 배경 사진은 생성 그림입니다.
 
 ## 3. 생성 그림 / Generated images
-나머지 생명·문명·법칙·사건·영역 그림은 공개 이미지 생성 모델(Z-Image-Turbo, Apache-2.0)로 만들고, 과학적으로 틀린 그림은 버리고 다시 만들었습니다. 실제 사진이 아닙니다.
-The rest were made with an open image generation model and are not real photographs.
+나머지 생명·문명·법칙·사건·영역 그림과 아이템전 모드의 아이템 그림 100장(it_*)은 공개 이미지 생성 모델(Z-Image-Turbo, Apache-2.0)로 만들고, 과학적으로 틀린 그림은 버리고 다시 만들었습니다. 실제 사진이 아닙니다.
+The rest, including the 100 item pictures of Item Battle (it_*), were made with an open image generation model and are not real photographs.
