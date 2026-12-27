@@ -16,10 +16,11 @@ Set the laws of physics yourself and watch one universe's life from the Big Bang
 - `update-sw.js`는 예전 서비스 워커를 지우는 파일이라 맨 위에 그대로 둡니다.
 
 ## 종합 학습용 시뮬레이션 · 베타 (`learn/`)
-- `learn/index.html` — 물리·화학·생명과학·지구과학 폴더. `?f=physics|chemistry|biology|earth` 로 바로 열 수 있고, 새 시뮬레이션은 `learn/<폴더>/<이름>/` 에 만든 뒤 이 파일의 `F` 에 한 줄 넣습니다. 생명과학과 지구과학은 아직 비어 있습니다.
+- `learn/index.html` — 물리·화학·생명과학·지구과학 폴더. `?f=physics|chemistry|biology|earth` 로 바로 열 수 있고, 새 시뮬레이션은 `learn/<폴더>/<이름>/` 에 만든 뒤 이 파일의 `F` 에 한 줄 넣습니다. 지구과학은 아직 비어 있습니다.
 - `learn/lab.css`·`learn/kit.js` — 함께 쓰는 모양과 부품(레버, 슬라이더, 그래프, 언어).
 - `learn/physics/rocket/` — 로켓방정식. `calc.js`(계산, node 에서 `require` 가능)는 단마다 Δv = ve ln(m₀/mf)를 구하고, 수직 비행을 적분해 이상 Δv = 실제 속도 + 중력 손실 + 공기 저항 손실로 나눕니다.
 - `learn/chemistry/titration/` — 중화적정 8가지 = 산 레버 × 염기 레버 × 방향 스위치. `chem.js`는 전하 균형식을 이분법으로 풉니다. 1방울 = 0.05 mL, 끝낸 실험은 `chem-done` 에 저장합니다.
+- `learn/biology/genetics/` — 유전과 형질. 두 형질(독립·연관·교차, 상인·상반, 중간 유전), 성염색체, ABO, 다인자 유전. `gen.js`(계산, node 에서 `require` 가능)가 가능한 생식세포 조합을 모두 더해 예상 비율을 구하고, 자손은 재조합률대로 무작위로 뽑아 카이제곱 검정으로 견줍니다.
 - `chem/` — 예전 주소에서 새 위치로 넘기는 파일 하나. 화학 전지·시계 반응·평형 실험은 2026-12-27 요청으로 지웠습니다(커밋 `5f3a632` 에 남아 있음).
 - 파일을 고치면 그 파일을 부르는 html 의 `?v=` 를 바꿉니다.
 
