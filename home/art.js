@@ -1,6 +1,6 @@
-/* 움직이는 배경 그림: 나선 은하(galaxy)와 원형 계통수(tree).
+/* 움직이는 배경 그림: 나선 은하(galaxy)와 원형 계통수(tree), 적정 플라스크(flask, 슈퍼 홈만).
    슈퍼 홈(../index.html), 우주 시뮬 시작 화면(universe/site-overrides.js), 생명 시뮬 시작 화면(life/boot.js)이 함께 쓴다.
-   HOME_ART.galaxy(캔버스, 위치 함수, 별 개수) · HOME_ART.tree(캔버스, 위치 함수) → { size(): 크기 맞추기, draw(t): t초의 그림 } */
+   HOME_ART.galaxy(캔버스, 위치 함수, 별 개수) · HOME_ART.tree(캔버스, 위치 함수) · HOME_ART.flask(캔버스, 위치 함수) → { size(): 크기 맞추기, draw(t): t초의 그림 } */
 window.HOME_ART = (function () {
   'use strict';
   function rng(s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
@@ -92,5 +92,38 @@ window.HOME_ART = (function () {
     } };
   }
 
-  return { galaxy: galaxy, tree: tree };
+  // 화학: 적정 중인 삼각 플라스크. 방울이 떨어진 자리에 분홍이 번졌다 사라지다가, 당량점을 넘으면 전체가 분홍으로 남는다
+  function flask(cv, place) {
+    var v, r = rng(23), CY = 16, B = [], i; for (i = 0; i < 26; i++) B.push([r() * 2 - 1, r(), .4 + r(), r() * TAU]);
+    return { size: function () { v = layer(cv, place); }, draw: function (t) {
+      var x = v.x, R = v.R, cx = v.cx, cy = v.cy, u = (t % CY) / CY, k, g, a;
+      var pink = u < .62 ? 0 : u < .7 ? (u - .62) / .08 : u < .94 ? 1 : 1 - (u - .94) / .06, top = cy - R * .02, base = cy + R * .86, neck = R * .2, wide = R * .78, sh = cy - R * .34;
+      var hw = function (y) { return y < sh ? neck : neck + (y - sh) / (base - sh) * (wide - neck); };
+      x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.fillStyle = '#16070f'; x.fillRect(0, 0, v.W, v.H);
+      g = x.createRadialGradient(cx, cy + R * .3, 0, cx, cy + R * .3, R * 1.9); g.addColorStop(0, 'rgba(255,90,160,' + (.2 + .22 * pink) + ')'); g.addColorStop(1, 'rgba(22,7,15,0)'); x.fillStyle = g; x.fillRect(0, 0, v.W, v.H);
+      var body = function (y0) { x.beginPath(); x.moveTo(cx - hw(y0), y0); if (y0 < sh) x.lineTo(cx - neck, sh); x.lineTo(cx - wide * .97, base - R * .07); x.quadraticCurveTo(cx - wide, base, cx - wide * .9, base); x.lineTo(cx + wide * .9, base); x.quadraticCurveTo(cx + wide, base, cx + wide * .97, base - R * .07); if (y0 < sh) x.lineTo(cx + neck, sh); x.lineTo(cx + hw(y0), y0); };
+      x.save(); body(top); x.closePath(); x.clip();
+      g = x.createLinearGradient(0, top, 0, base); g.addColorStop(0, 'rgba(190,215,255,.2)'); g.addColorStop(1, 'rgba(150,180,240,.34)'); x.fillStyle = g; x.fillRect(cx - wide, top, wide * 2, base - top);
+      g = x.createLinearGradient(0, top, 0, base); g.addColorStop(0, 'rgba(255,120,185,' + .85 * pink + ')'); g.addColorStop(1, 'rgba(214,20,110,' + .95 * pink + ')'); x.fillStyle = g; x.fillRect(cx - wide, top, wide * 2, base - top);
+      for (k = 0; k < 4; k++) { // 번지는 색
+        a = (t * .8 + k * .25) % 1; if (u > .7) break; var st = .35 + u * .9, px = cx + Math.sin(t * 1.7 + k * 1.6) * R * .3 * a, py = top + R * (.06 + .5 * a), q = R * (.1 + .42 * a);
+        g = x.createRadialGradient(px, py, 0, px, py, q); g.addColorStop(0, 'rgba(255,70,155,' + st * (1 - a) + ')'); g.addColorStop(1, 'rgba(255,70,155,0)'); x.fillStyle = g; x.fillRect(px - q, py - q, q * 2, q * 2);
+      }
+      x.strokeStyle = 'rgba(255,255,255,.2)'; x.lineWidth = Math.max(1, R * .012);
+      for (k = 0; k < 4; k++) { var y = top + (base - top) * (.2 + k * .2); a = t * 2.4 + k * 1.7; x.beginPath(); x.ellipse(cx, y, hw(y) * (.45 + k * .1), R * .05, 0, a, a + 2.2); x.stroke(); }
+      x.fillStyle = 'rgba(255,255,255,.5)'; for (i = 0; i < B.length; i++) { a = (B[i][1] + t * .05 * B[i][2]) % 1; y = base - a * (base - top); x.beginPath(); x.arc(cx + B[i][0] * hw(y) * .85, y, R * .009 * B[i][2] + .4, 0, TAU); x.fill(); }
+      x.restore();
+      x.fillStyle = pink > .02 ? 'rgba(255,165,208,' + (.35 + .5 * pink) + ')' : 'rgba(215,230,255,.35)'; x.beginPath(); x.ellipse(cx, top, hw(top), R * .055, 0, 0, TAU); x.fill();
+      // 뷰렛 끝과 방울
+      var tip = cy - R * 1.02; x.strokeStyle = 'rgba(235,240,255,.75)'; x.lineWidth = Math.max(1.4, R * .016); x.lineCap = x.lineJoin = 'round';
+      x.fillStyle = 'rgba(180,210,255,.22)'; x.fillRect(cx - R * .075, 0, R * .15, Math.max(0, tip - R * .2));
+      x.beginPath(); x.moveTo(cx - R * .075, 0); x.lineTo(cx - R * .075, tip - R * .2); x.lineTo(cx - R * .018, tip); x.moveTo(cx + R * .075, 0); x.lineTo(cx + R * .075, tip - R * .2); x.lineTo(cx + R * .018, tip); x.stroke();
+      if (u < .64) { a = (t * .8) % 1; y = tip + R * .05 + (top - tip) * a * a; x.fillStyle = 'rgba(215,232,255,.95)'; x.beginPath(); x.arc(cx, y, R * .032, 0, TAU); x.moveTo(cx - R * .026, y - R * .015); x.lineTo(cx, y - R * .085); x.lineTo(cx + R * .026, y - R * .015); x.fill(); }
+      // 유리
+      body(cy - R * .72); x.strokeStyle = 'rgba(240,244,255,.8)'; x.stroke(); x.beginPath(); x.ellipse(cx, cy - R * .72, neck * 1.1, R * .035, 0, 0, TAU); x.stroke();
+      x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = R * .03; x.beginPath(); x.moveTo(cx - neck * 1.25, sh + R * .2); x.lineTo(cx - wide * .76, base - R * .2); x.stroke();
+    } };
+  }
+
+  return { galaxy: galaxy, tree: tree, flask: flask };
 })();
