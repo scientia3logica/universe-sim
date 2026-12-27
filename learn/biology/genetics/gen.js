@@ -1,5 +1,5 @@
 /* 유전 계산(window.GEN). 화면과 떨어져 있어 node 에서도 require 할 수 있다.
-   염색체 한 벌(반수체)은 글자열로 적는다: 여러 형질 'AB'·'ab'(최대 10개), X 연관 'A'·'a'·'Y', 혈액형 'A'·'B'·'O', 다인자 'ABC'·'abc'(대문자 수를 센다).
+   염색체 한 벌(반수체)은 글자열로 적는다: 여러 형질 'AB'·'ab'(최대 10개), X 연관 'A'·'a'·'Y', 혈액형 'A'·'B'·'O', 토끼 털색 'C'·'h'(친칠라)·'m'(히말라얀)·'c', 리트리버 'BE'·'be', 다인자 'ABC'·'abc'(대문자 수를 센다).
    r[i] = i 번째와 i+1 번째 유전자 사이의 재조합률(다른 염색체면 0.5) */
 (function (root) {
   'use strict';
@@ -16,11 +16,13 @@
   function pick(h, r, rnd) { var c = rnd() < .5 ? 0 : 1, g = h[c][0], path = [c]; for (var i = 1; i < h[0].length; i++) { if (rnd() < r[i - 1]) c = 1 - c; g += h[c][i]; path.push(c); } return { g: g, path: path }; }
   function up(c) { return c !== c.toLowerCase() ? 1 : 0; }
   function count(g) { var n = 0; for (var i = 0; i < g.length; i++) if (up(g[i])) n++; return n; }
-  /* 표현형 이름표. o = { topic, inter(중간 유전) } */
+  /* 표현형 이름표. o = { topic, inter(중간 유전), nose(코 색까지 구별) } */
   function pheno(o, a, b) {
     if (o.topic === 'two') { var n = (a[0] === 'A') + (b[0] === 'A'); return (n === 2 ? 'R' : n === 1 ? (o.inter ? 'P' : 'R') : 'W') + a.slice(1).split('').map(function (c, i) { return up(c) || up(b[i + 1]) ? 1 : 0; }).join(''); }
     if (o.topic === 'sex') { if (!o.x) return (a[0] === 'A' || b[0] === 'A' ? '0' : '1'); var boy = b === 'Y'; return (boy ? 'm' : 'f') + (a === 'A' || b === 'A' ? '0' : '1'); }
     if (o.topic === 'abo') { var s = a + b, A = s.indexOf('A') >= 0, B = s.indexOf('B') >= 0; return A && B ? 'AB' : A ? 'A' : B ? 'B' : 'O'; }
+    if (o.topic === 'rab') return 'Chmc'[Math.min('Chmc'.indexOf(a), 'Chmc'.indexOf(b))]; // 우열: C > 친칠라 > 히말라얀 > c
+    if (o.topic === 'dog') { var bk = a[0] === 'B' || b[0] === 'B'; return a[1] === 'E' || b[1] === 'E' ? (bk ? 'K' : 'C') : bk || !o.nose ? 'Y' : 'y'; } // ee 면 B 가 가려져 노랑. 코 색까지 보면 y = 갈색 코
     return count(a) + count(b);
   }
   function erfc(x) { var z = Math.abs(x), t = 1 / (1 + z / 2), y = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (.37409196 + t * (.09678418 + t * (-.18628806 + t * (.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-.82215223 + t * .17087277))))))))); return x >= 0 ? y : 2 - y; }
