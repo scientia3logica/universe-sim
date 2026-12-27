@@ -17,13 +17,14 @@
 
    관전 틀은 index.html?grpView=1 로 열리고, 팀원의 저장값을 담은 가짜 localStorage 를 써서
    MS 자신의 설정을 건드리지 않는다. 직접 열 일은 없다.
+   혼자 실행: 같은 계산 기록을 ../acct/acct.js(window.SIMREC)에 넘겨 '내 기록'으로 저장하고, 리플레이도 같은 관전 틀(?grpView=1&rp=1)에서 다시 계산한다.
    테스트용: ?grpHost=호스트&grpPort=포트 로 PeerJS 중계 서버를 바꿀 수 있다.
    ui.js / ui.en.js 의 window.__GRPL 연결 고리와 __GSTART · __GREC · __GVIEW 를 쓴다. */
 (function () {
   'use strict';
   if (window.claude) return;
   var Q = new URLSearchParams(location.search);
-  var VIEW = Q.get('grpView') === '1';
+  var VIEW = Q.get('grpView') === '1', RP = VIEW && Q.get('rp') === '1'; // RP = 내 기록의 리플레이
   if (VIEW) window.__SIM_UPD = true; // 관전 틀 안에서는 업데이트 알림을 띄우지 않음
 
   var $ = function (id) { return document.getElementById(id); };
@@ -115,7 +116,7 @@
     };
     try { Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return fake; } }); } catch (e) { console.warn('[group] storage', e); }
     var st = document.createElement('style');
-    st.textContent = '#home,#coach,#setup,#bSetup,#bRestart,#bTour,#bTour2,#bTour3,#stepB,[data-tab="act"],[data-st="edit"],#bRen,#renBox,#bUse,#eSet,#wNew,#cAgain,#cOther,#ssGenome,#ssPlanet,.apl,.apl2{display:none!important}' +
+    st.textContent = (RP ? '.ctl #speed,.ctl .spd,' : '') + '#home,#coach,#setup,#bSetup,#bRestart,#bTour,#bTour2,#bTour3,#stepB,[data-tab="act"],[data-st="edit"],#bRen,#renBox,#bUse,#eSet,#wNew,#cAgain,#cOther,#ssGenome,#ssPlanet,.apl,.apl2{display:none!important}' +
       'a[href^="../"]{display:none!important}#bTL[hidden]{display:inline-flex!important}body.gvSync .ctl{opacity:.5;pointer-events:none}';
     document.head.appendChild(st);
     var applying = 0, ended = false, ctlCb = null, lastLocal = 0, mismatch = false, pendShown = null;
@@ -175,7 +176,7 @@
     window.__GVIEW = {
       pending: function (S) { // 팀원이 결정의 순간을 고르는 동안 (관전 틀은 고를 수 없음)
         if (pendShown === S.pending) return; pendShown = S.pending;
-        try { G.toast({ kind: 'choice', y: S.years, text: L('결정의 순간 — 팀원이 고르는 중: ', 'Decision point — the teammate is choosing: ') + (S.pending.t || '') }); } catch (e) {}
+        try { G.toast({ kind: 'choice', y: S.years, text: (RP ? L('결정의 순간: ', 'Decision point: ') : L('결정의 순간 — 팀원이 고르는 중: ', 'Decision point — the teammate is choosing: ')) + (S.pending.t || '') }); } catch (e) {}
       }
     };
     // MS의 재생·속도 조작을 팀원에게 넘긴다
@@ -189,7 +190,7 @@
         var f = En[n]; if (!f) return;
         En[n] = function () {
           if (applying || arguments[0] !== g.S) return f.apply(this, arguments);
-          g.toast({ kind: 'bad', y: g.S ? g.S.years : 0, text: L('관전 중에는 이 행성에 개입할 수 없어요', 'Spectators cannot interfere with this planet') });
+          g.toast({ kind: 'bad', y: g.S ? g.S.years : 0, text: RP ? L('리플레이에서는 행성에 개입할 수 없어요', 'You cannot interfere during a replay') : L('관전 중에는 이 행성에 개입할 수 없어요', 'Spectators cannot interfere with this planet') });
           return n === 'spend' ? false : n === 'rename' ? 'blocked' : null;
         };
       });
@@ -1082,6 +1083,7 @@
       try { fn(); } finally { REC.depth--; }
       var S = REC.S;
       if (++REC.nAS % 40 === 0) recX(7, digest(S));
+      if (REC.solo) { if (S.over && !REC.endSent) { REC.endSent = true; recX(7, digest(S)); REC.n.push(8); soloStop(); } return; }
       if (S.over && !REC.endSent) {
         REC.endSent = true; recX(7, digest(S)); REC.n.push(8); flushOps();
         if (M) { sendRaw(M.conn, { t: 'fin', gen: REC.gen, stats: finStats() }); M.phase = 'ended'; updChip(); }
@@ -1089,21 +1091,44 @@
     }
   };
   window.__GSTART = function (S) { // ui.js 의 startSim 에서 새 행성이 만들어진 순간
-    if (!M || !REC.armed) return;
+    if (!M) soloStop();
+    if (M ? !REC.armed : !window.SIMREC || !G || S.noInteract) return; // 튜토리얼의 예시 행성은 기록하지 않음
+    if (!M) { wrapEngine(); LANG = window.EVO_LANG === 'en' ? 'en' : 'ko'; }
     var g = G, c = g.cfg;
     var ls = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (LS_KEYS.test(k)) ls[k] = localStorage.getItem(k); } } catch (e) {}
     var info = { cfg: JSON.parse(JSON.stringify({ star: c.star, planet: c.planet, sim: c.sim, ext: c.ext })), genome: Array.prototype.slice.call(c.genome), ls: ls, lang: window.EVO_LANG === 'en' ? 'en' : 'ko' };
     REC.n = []; REC.x = []; REC.xSent = 0; REC.depth = 0; REC.fs = ''; REC.lastStep = -1; REC.nAS = 0; REC.endSent = false;
     REC.S = S; REC.gen++; REC.on = true; REC.forced = false; REC.cfg = info.cfg; REC.genome = info.genome;
-    M.phase = 'sim'; M.ready = false; readyBtn(); updChip();
+    if (!M) {
+      var bt = document.querySelector('script[src*="boot.js?v="]');
+      solo = window.SIMREC.begin({ sim: 'life', ver: bt ? bt.getAttribute('src').split('?v=')[1] : '', lang: info.lang, info: info, stat: soloStat, canvas: function () { return [$('mapbg'), $('map')]; }, flush: soloFlush });
+      REC.solo = !!solo; REC.on = !!solo; return;
+    }
+    REC.solo = false; M.phase = 'sim'; M.ready = false; readyBtn(); updChip();
     sendRaw(M.conn, { t: 'init', gen: REC.gen, info: info });
   };
+  /* ---------- 혼자 실행: 계산 기록을 '내 기록'(../acct/acct.js)으로 넘긴다 ---------- */
+  var solo = null;
+  function soloStop() {
+    if (!solo) return;
+    var r = solo; soloFlush(); solo = null; r.end(soloStat()); REC.on = false; REC.solo = false;
+  }
+  function soloFlush() {
+    if (!solo || !REC.n.length && REC.xSent >= REC.x.length) return;
+    solo.push(REC.n, REC.x.slice(REC.xSent)); REC.n = []; REC.lastStep = -1; REC.xSent = REC.x.length;
+  }
+  function soloStat() {
+    var S = REC.S, f = finStats(), o = S.over || {};
+    return { yrs: S.years, ended: !!S.over, ending: S.over ? o.kind || 'end' : '', win: !!S.civWin, cond: f.lawText, life: f.lifeText, ch: (REC.cfg.sim || {}).ch || '', nums: { sp: f.fin.spTot, spMax: f.fin.spMax, score: S.score, civ: (S.civs || []).length } };
+  }
+  setInterval(soloFlush, 250);
   function memberAttach() {
     if (M && M.phase === 'lobby') { /* 로비: 앱은 뒤에서 설정 화면으로 기다림 */ }
     setInterval(memberTick, 250);
   }
   function memberStart() {
     var g = G; if (!M || M.phase !== 'setup') return;
+    soloStop();
     wrapEngine();
     closeOverlays();
     M.phase = 'starting'; M.ready = false; readyBtn(); updChip();

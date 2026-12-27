@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>리플레이</title></head><body style="background:#03050b;color:#b9c3d6;font:14px system-ui,sans-serif">
+<script>
+/* 옛 버전 리플레이: 기록을 만든 뒤 시뮬이 바뀌면 지금 코드로는 같은 결과가 나오지 않는다.
+   그래서 그때의 커밋에 있던 화면을 jsDelivr(공개 저장소의 파일을 커밋별로 그대로 내주는 곳)에서 받아 이 문서에 그대로 펼친다.
+   acct.js 의 리플레이 창이 iframe 으로만 연다: play.html?sim=life&sha=<커밋>&grpView=1&rp=1 */
+(function () {
+  var q = new URLSearchParams(location.search), sim = q.get('sim'), sha = q.get('sha');
+  if (window.top === window || !/^(universe|life)$/.test(sim) || !/^[0-9a-f]{40}$/.test(sha)) return;
+  var base = 'https://cdn.jsdelivr.net/gh/scientia3logica/universe-sim@' + sha + '/' + sim + '/';
+  fetch(base + 'index.html').then(function (r) { if (!r.ok) throw r.status; return r.text(); }).then(function (t) {
+    document.open(); document.write(t.replace(/<head>/i, '<head><base href="' + base + '">')); document.close();
+  }).catch(function () { window.__PLAY_ERR = true; });
+})();
+</script>
+</body></html>

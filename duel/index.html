@@ -381,7 +381,7 @@ a{color:var(--cool)}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body data-sim="duel">
 <canvas id="sky" aria-hidden="true"></canvas>
 
 <div id="app" hidden>
@@ -964,7 +964,8 @@ function domStat(p, b, k) { if (!domMode() || !G.dom) return 0; let v = 0;
 // 베타: 영역의 한자 이름 (아티팩트판에서만 켠다)
 const BETA = false;
 // 관리자 코드로 이 브라우저에서만 베타(영역전개 모드·한자 영역 이름)를 연다
-const betaOn = () => { if (BETA) return true; try { return localStorage.getItem('duel-mgr') === '1'; } catch (e) { return false; } };
+// 관리자 계정(acct/acct.js 로그인)도 연다. 새로 잠그는 기능은 이 함수로 확인하면 관리자에게는 열린다
+const betaOn = () => { if (BETA || window.ACCT && window.ACCT.admin) return true; try { return localStorage.getItem('duel-mgr') === '1'; } catch (e) { return false; } };
 const DOM_HAN = { galileo: ['망원성해', '望遠星海'], kepler: ['타원천궁', '楕圓天宮'], newton: ['만유낙과원', '萬有落果園'], hubble: ['은하이산역', '銀河離散域'], chandra: ['백색왜성묘', '白色矮星墓'], rubin: ['암물질심연', '暗物質深淵'], hawking: ['불가탈암', '不可脫暗'], darwin: ['진화수림', '進化樹林'], mendel: ['완두유전원', '豌豆遺傳園'], carson: ['무조춘원', '無鳥春園'], einstein: ['시공만곡역', '時空彎曲域'], harari: ['허구신전', '虛構神殿'], mead: ['남해환초', '南海環礁'], leakey: ['인류요람곡', '人類搖籃谷'], sagan: ['우주대양', '宇宙大洋'], avogadro: ['무량분자해', '無量分子海'], boyle: ['고압진공실', '高壓眞空室'], charles: ['열기구창공', '熱氣球蒼空'], pauling: ['나선결합궁', '螺旋結合宮'], lavoisier: ['불멸천칭전', '不滅天秤殿'], franklin: ['회절암실', '回折暗室'], oparin: ['원시탕해', '原始湯海'], mendeleev: ['주기율전', '週期律殿'], miller: ['뇌우태고해', '雷雨太古海'], payne: ['분광관측대', '分光觀測臺'], leavitt: ['촉광회랑', '燭光回廊'], margulis: ['공생미생계', '共生微生界'], goodall: ['영장밀림', '靈長密林'], diamond: ['총균철진', '銃菌鐵陣'], kardashev: ['항성구각', '恒星球殼'] };
 const domArt = id => { const a = DOM_ART[id] || ['과학의 영역', 'Domain of Science'], h = betaOn() && DOM_HAN[id]; return h ? [`${h[0]}(${h[1]})`, `${h[1]} · ${a[1]}`] : a; };
 const njOn = () => !!G && G.gm === 'nanjung';
@@ -4037,7 +4038,9 @@ function showOver() {
 const REC_KEY = 'duel-records', REC_MAX = 20;
 let DLP = null; setTimeout(() => { try { if (window.claude && typeof window.claude.use === 'function') DLP = window.claude.use('downloads').catch(() => null); } catch (e) {} }, 0);
 function loadRecs() { try { const a = JSON.parse(localStorage.getItem(REC_KEY)); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-function storeRecs(a) { for (;;) { try { localStorage.setItem(REC_KEY, JSON.stringify(a)); return; } catch (e) { if (a.length <= 1) return; a.pop(); } } }
+function storeRecs(a) { const prev = loadRecs(); for (;;) { try { localStorage.setItem(REC_KEY, JSON.stringify(a)); break; } catch (e) { if (a.length <= 1) break; a.pop(); } } if (window.ACCT) window.ACCT.duelChanged(prev); }
+// 계정(acct/acct.js)이 다른 기기의 기보를 받아 넣을 때 부른다
+window.DUEL_RECS = a => { try { localStorage.setItem(REC_KEY, JSON.stringify(a)); } catch (e) { return; } if (!$('title').hidden) renderTitle(); };
 const deckNm = (d, lang) => !d ? '?' : d.ko ? (lang === 'en' ? d.en[0] : d.ko[0]) : (d.name || '?');
 function saveRec() {
   if (!G || G.recSaved || G.mode === 'replay' || G.mode === 'auto') return; G.recSaved = true;
@@ -5034,6 +5037,8 @@ if (FAST) {
 }
 }
 </script>
+<script src="../acct/config.js?v=20261228a"></script>
+<script src="../acct/acct.js?v=20261228a"></script>
 <script src="extra.js" async></script>
 </body>
 </html>

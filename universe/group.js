@@ -12,12 +12,13 @@
          분할 화면에는 팀원 화면을 작은 사진으로 받아 보여 준다.
 
    주소 끝 ?grpView=1 은 MS 화면 안의 관전용 틀(iframe)이다. 직접 열 일은 없다.
+   혼자 실행: 같은 계산 기록을 ../acct/acct.js(window.SIMREC)에 넘겨 '내 기록'으로 저장하고, 리플레이도 같은 관전 틀(?grpView=1&rp=1)에서 다시 계산한다.
    테스트용: ?grpHost=호스트&grpPort=포트 로 PeerJS 중계 서버를 바꿀 수 있다. */
 (function () {
   'use strict';
   if (window.claude) return;
   var Q = new URLSearchParams(location.search);
-  var VIEW = Q.get('grpView') === '1';
+  var VIEW = Q.get('grpView') === '1', RP = VIEW && Q.get('rp') === '1'; // RP = 내 기록의 리플레이
   if (VIEW) window.__SIM_UPD = true; // 관전 틀 안에서는 업데이트 알림을 띄우지 않음
 
   var $ = function (id) { return document.getElementById(id); };
@@ -92,7 +93,7 @@
   function viewMain() {
     LANG = Q.get('lang') === 'en' ? 'en' : 'ko';
     var st = document.createElement('style');
-    st.textContent = '#topbtns [data-panel="xt"],#tbIv,.ivb,#ivp,.shb,#mkGo,#mkPlace,#endAnim,.end3d,#end3dGo,#endRestart,#endLaws,[data-nav="reset"],[data-nav="laws"],[data-nav="now"],' +
+    st.textContent = (RP ? '#slower,#faster,#autoBtn,#autoMode,' : '#endAnim,.end3d,#end3dGo,') + '#topbtns [data-panel="xt"],#tbIv,.ivb,#ivp,.shb,#mkGo,#mkPlace,#endRestart,#endLaws,[data-nav="reset"],[data-nav="laws"],[data-nav="now"],' +
       '.lifeMk,a.superGo,#superGoHome,#cmtBtn,#home,#coach,#laws,#modes,#xtScr{display:none!important}' +
       'body.gvSync #bottom .ctrl{opacity:.5;pointer-events:none}';
     document.head.appendChild(st);
@@ -146,7 +147,7 @@
       ended: function () { return ended; }
     };
     function deepAssign(dst, src) { for (var k in src) { if (src[k] && typeof src[k] === 'object' && dst[k] && typeof dst[k] === 'object') deepAssign(dst[k], src[k]); else dst[k] = src[k]; } }
-    function noFF() { G.toast(L('관전 중에는 빨리 감기를 할 수 없어요 (과거 재생은 가능)', 'You can replay the past while spectating, but not fast-forward')); }
+    function noFF() { G.toast(RP ? L('앞으로 넘기려면 맨 위 막대를 쓰세요', 'Use the bar at the top to skip ahead') : L('관전 중에는 빨리 감기를 할 수 없어요 (과거 재생은 가능)', 'You can replay the past while spectating, but not fast-forward')); }
     function findObj(r) {
       if (!r) return null;
       var S = G.S;
@@ -202,9 +203,9 @@
       // MS 화면에서는 우주에 직접 손대는 기능을 막는다 (기록을 재현할 때만 실행)
       LOGGED.forEach(function (n) {
         var f = g.fn[n]; if (!f) return;
-        g.setFn(n, function () { if (applying) return f.apply(this, arguments); g.toast(L('관전 중에는 우주에 개입할 수 없어요', 'Spectators cannot interfere with this universe')); return n === 'ivApply' ? undefined : (n === 'civEvent' ? { ok: false } : null); });
+        g.setFn(n, function () { if (applying) return f.apply(this, arguments); g.toast(RP ? L('리플레이에서는 우주에 개입할 수 없어요', 'You cannot interfere during a replay') : L('관전 중에는 우주에 개입할 수 없어요', 'Spectators cannot interfere with this universe')); return n === 'ivApply' ? undefined : (n === 'civEvent' ? { ok: false } : null); });
       });
-      g.setFn('startUniverse', function (Lw, ns) { if (applying) return g.fn.startUniverse(Lw, ns); g.toast(L('관전 중에는 새 우주를 시작할 수 없어요', 'Spectators cannot start a new universe')); });
+      g.setFn('startUniverse', function (Lw, ns) { if (applying) return g.fn.startUniverse(Lw, ns); g.toast(RP ? L('리플레이를 닫은 뒤에 새 우주를 시작하세요', 'Close the replay to start a new universe') : L('관전 중에는 새 우주를 시작할 수 없어요', 'Spectators cannot start a new universe')); });
       api.ready = true;
     });
     window.__GREPL = api;
@@ -989,7 +990,7 @@
   }
   function memberToSetup() {
     var g = G, V = g.V;
-    M.phase = 'setup'; M.ready = false; REC.on = false; window.__GWALL = null;
+    soloStop(); M.phase = 'setup'; M.ready = false; REC.on = false; window.__GWALL = null;
     hideRoot();
     try { var A = g.ANIM; if (A && A.running) { var c = $('aClose'); if (c) c.click(); var sc = $('svClose'); if (sc && !$('anim').hidden) sc.click(); } } catch (e) {}
     var en = $('ending'); if (en) en.hidden = true;
@@ -1038,9 +1039,10 @@
     var ms = JSON.stringify(g.MODE); if (ms !== REC.mode) { REC.mode = ms; recX(6, JSON.parse(ms)); }
   }
   window.__GREC = {
-    on: function () { return REC.on; }, /* 단체 실행을 이끄는 중인지 */
+    on: function () { return REC.on && !REC.solo; }, /* 단체 실행을 이끄는 중인지 (혼자 실행의 기록은 아님) */
     s: function (chunk, rd, step) {
       if (!REC.on) { step(chunk, rd); return; }
+      if (REC.solo) { chunk = trim(chunk); rd = trim(rd); }
       recW(); REC.n.push(0, chunk, rd); REC.inStep++;
       try { step(chunk, rd); } finally { REC.inStep--; }
     },
@@ -1048,14 +1050,50 @@
   };
   window.__GFRAME = function (t) {
     if (!REC.on || !G) return;
+    if (REC.solo) t = Math.round(t);
     window.__GWALL = t; REC.wall = t;
     recSync();
     if (++REC.frames % 90 === 0) recX(7, digest(G.S));
     sampleMaybe(false);
+    if (REC.solo) { if (G.V.ended) { recW(); REC.n.push(8); soloStop(); } return; }
     if (G.V.ended && !REC.endSent) { REC.endSent = true; sampleMaybe(true); recW(); REC.n.push(8); flushOps(); M && sendRaw(M.conn, { t: 'fin', gen: REC.gen, stats: finStats() }); M.phase = 'ended'; updChip(); }
   };
-  function memberAttach(g) {
-    // 기록해야 하는 사용자 조작(개입·신의 행동·그림자 등)을 감싼다
+  /* ---------- 혼자 실행: 계산 기록을 '내 기록'(../acct/acct.js)으로 넘긴다 ---------- */
+  // 저장 크기를 줄이려고 시간 간격의 유효숫자를 23비트로 자른다. 자른 값으로 계산하므로 리플레이와 어긋나지 않는다
+  var tF = new Float64Array(1), tU = new Uint32Array(tF.buffer);
+  function trim(v) { tF[0] = v; tU[0] &= 0xE0000000; return tF[0]; }
+  var solo = null;
+  function soloStop() {
+    if (!solo) return;
+    var r = solo; soloFlush(); solo = null;
+    r.end(soloStat()); REC.on = false; REC.solo = false; window.__GWALL = null;
+  }
+  function soloFlush() {
+    if (!solo || !REC.n.length && REC.xSent >= REC.x.length) return;
+    solo.push(REC.n, REC.x.slice(REC.xSent)); REC.n = []; REC.xSent = REC.x.length;
+  }
+  function soloStat() {
+    var g = G, S = g.S, f = finStats(), C = g.COS;
+    return { yrs: S.t * 1e9, ended: !!g.V.ended, ending: g.V.ended ? (C.crunch ? 'crunch' : C.rip ? 'rip' : 'freeze') : '', cond: f.lawText, mode: f.modeText,
+      nums: { gal: f.fin.ngal, sn: f.fin.sn, civ: f.fin.civN, K: f.fin.Kmax } };
+  }
+  function soloStart(orig, law) {
+    var g = G; LANG = document.documentElement.lang === 'en' ? 'en' : 'ko';
+    g.GT.acc = 0; g.GT.wander = null; g.GT.prot = null;
+    law = Object.assign({}, law);
+    var info = { law: law, mode: JSON.parse(JSON.stringify(g.MODE)), xt: JSON.parse(JSON.stringify(g.XT)), wall0: Math.round(now()) };
+    REC.on = false; REC.n = []; REC.x = []; REC.xSent = 0; REC.frames = 0; REC.endSent = false; REC.samples = []; REC.lastLog = -99; REC.lastT = 0;
+    window.__GWALL = info.wall0;
+    orig(law, true);
+    info.seed = g.seed;
+    REC.sel = g.S.selected; REC.xt = JSON.stringify(g.XT); REC.mode = JSON.stringify(g.MODE); REC.wall = REC.lastWall = info.wall0; REC.law = law;
+    solo = window.SIMREC.begin({ sim: 'universe', ver: window.UNI_VER || '', lang: document.documentElement.lang === 'en' ? 'en' : 'ko', info: info, stat: soloStat, canvas: function () { return $('cv'); }, flush: soloFlush });
+    if (!solo) { window.__GWALL = null; return; }
+    REC.solo = true; REC.on = true;
+  }
+  var wrappedCalls = false;
+  function wrapCalls(g) { // 기록해야 하는 사용자 조작(개입·신의 행동·그림자 등)을 감싼다
+    if (wrappedCalls) return; wrappedCalls = true;
     LOGGED.forEach(function (n) {
       var f = g.fn[n]; if (!f) return;
       g.setFn(n, function () {
@@ -1068,7 +1106,17 @@
         return f.apply(this, arguments);
       });
     });
-    g.setFn('startUniverse', function () { if (!M) return g.fn.startUniverse.apply(null, arguments); g.toast(L('단체 실행 중에는 MS만 새 우주를 시작할 수 있어요', 'In group play, only the MS can start a new universe')); });
+    g.setFn('startUniverse', function (law, fresh) {
+      if (M) { g.toast(L('단체 실행 중에는 MS만 새 우주를 시작할 수 있어요', 'In group play, only the MS can start a new universe')); return; }
+      soloStop();
+      if (fresh && window.SIMREC) soloStart(g.fn.startUniverse, law); // 튜토리얼의 예시 우주(fresh = false)는 기록하지 않음
+      else g.fn.startUniverse(law, fresh);
+    });
+  }
+  whenReady(function (g) { wrapCalls(g); setInterval(soloFlush, 250); });
+
+  function memberAttach(g) {
+    wrapCalls(g);
     if (M && M.phase === 'lobby') { hideSetupScreens(); }
     setInterval(memberTick, 250);
   }
@@ -1079,7 +1127,7 @@
     g.GT.acc = 0; g.GT.wander = null; g.GT.prot = null;
     var law = Object.assign({}, g.pendingLaw);
     var info = { law: law, mode: JSON.parse(JSON.stringify(g.MODE)), xt: JSON.parse(JSON.stringify(g.XT)) };
-    REC.on = false; REC.n = []; REC.x = []; REC.xSent = 0; REC.lastWall = null; REC.frames = 0; REC.endSent = false; REC.samples = []; REC.lastLog = -99; REC.nextLin = 0;
+    soloStop(); REC.on = false; REC.solo = false; REC.n = []; REC.x = []; REC.xSent = 0; REC.lastWall = null; REC.frames = 0; REC.endSent = false; REC.samples = []; REC.lastLog = -99; REC.nextLin = 0;
     window.__GWALL = now(); info.wall0 = window.__GWALL;
     g.fn.startUniverse(law, true);
     info.seed = g.seed; info.wall0 = info.wall0;
