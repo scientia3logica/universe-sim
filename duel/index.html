@@ -281,6 +281,7 @@ a{color:var(--cool)}
 .iit{display:block;min-width:0;flex:1}.iit b{display:block;font-size:14px;line-height:1.3;word-break:keep-all}
 .itg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:3px 0 4px;font-size:11.5px}
 .ik{padding:1px 7px;border-radius:999px;font-weight:700;font-size:11px;background:#24406b;color:#cfe3ff}.ik.A{background:#24553d;color:#c9ffe0}.ik.U{background:#6b3a24;color:#ffe0cf}
+.iq{padding:1px 7px;border-radius:999px;font-weight:700;font-size:11px;background:#ffc94d;color:#201400}.ix{font:700 .92em var(--mono);font-style:normal;color:#ffd35c;margin-left:5px}.br{position:relative}.br>.ix{position:absolute;top:4px;right:4px;margin:0;padding:2px 6px;border-radius:999px;background:#ffc94d;color:#201400;font-size:11px}.ik2{font-size:14px;line-height:1.6;margin:6px 0;word-break:keep-all}.ik2 b{color:#ffd35c;margin-right:4px}
 .ifx{display:block;font-size:12.5px;line-height:1.45;color:#cdd6ea;word-break:keep-all}.iw{display:block;margin-top:4px;font-size:12px;line-height:1.4;color:#ffd98a;word-break:keep-all}
 .ipr{flex:none;min-width:66px;min-height:44px;padding:0 8px;font:700 13.5px/1 var(--mono);color:#8b93a7;border-left:1px solid var(--line);background:rgba(0,0,0,.18)}
 .ipr.can{color:#201400;background:linear-gradient(#ffd97a,#ffba3a)}.ipr:disabled{cursor:default}.ipr.can:disabled{opacity:.45}.ipr span{white-space:nowrap}.ipr small{display:block;margin-top:5px;font:600 11.5px/1 var(--sans,inherit)}
@@ -2536,7 +2537,7 @@ async function attack(p, z, tz) {
   const el = slotEl(p, 'B', z), c = el && el.firstElementChild;
   if (c && !FAST) { c.classList.add(p === viewMe() ? 'lunge-up' : 'lunge-dn'); }
   await wait(380);
-  if (itHas(o, 'heis') && RND() < .15) { floatAt(el, tt('빗나감', 'Miss'), 'info'); log(`하이젠베르크의 불확정성: ${NM(a.id)}의 공격이 빗나갔습니다.`, `Heisenberg Uncertainty: ${NM(a.id)}'s attack misses.`); render(); await wait(400); return; }
+  if (itHas(o, 'heis') && RND() < 1 - .85 ** itNum(o, 'heis')) { floatAt(el, tt('빗나감', 'Miss'), 'info'); log(`하이젠베르크의 불확정성: ${NM(a.id)}의 공격이 빗나갔습니다.`, `Heisenberg Uncertainty: ${NM(a.id)}'s attack misses.`); render(); await wait(400); return; }
   const ctx = { p, z, a, tz, half };
   await offerEvents(o, 'attack', ctx);
   if (G.over || ctx.neg || P(p).B[z] !== a) { render(); return; }
@@ -2547,10 +2548,10 @@ async function attack(p, z, tz) {
     floatAt(slotEl(o, 'B', cz), tt('참전', 'Intervene'), 'info'); banner(tt('참전', 'Intervention'), tt(`${NM(P(o).B[cz].id)}이(가) 대신 공격을 받습니다`, `${NM(P(o).B[cz].id)} takes the attack instead`));
     log(`위성국과 대리전: ${NM(P(o).B[cz].id)}이(가) 참전했습니다. ${me2.name}은(는) 다음 턴에 손패의 최고 공격력 개체를 조건 없이 불러낼 수 있습니다.`, `Proxy war: ${NM(P(o).B[cz].id)} intervened. ${me2.name} may bring out the highest-ATK entity in hand with no conditions next turn.`); await wait(500); } }
   let A = atkOf(p, a);
-  if (itHas(p, 'lhc') && P(p).lhT !== G.turn) { P(p).lhT = G.turn; A += 800; floatAt(el, '+800', 'heal'); log('대형 강입자 충돌기: 첫 공격 공격력 +800', 'Large Hadron Collider: +800 ATK on the first attack'); }
+  if (itHas(p, 'lhc') && P(p).lhT !== G.turn) { P(p).lhT = G.turn; const n = 800 * itNum(p, 'lhc'); A += n; floatAt(el, '+' + n, 'heal'); log(`대형 강입자 충돌기: 첫 공격 공격력 +${n}`, `Large Hadron Collider: +${n} ATK on the first attack`); }
   { const tb = tz >= 0 && P(o).B[tz], h = P(p).sci; if (tb && h === 'leavitt' && D(tb.id).lv > D(a.id).lv) { A += 500; log('표준 촛불: 공격력 +500', 'Standard Candle: +500 ATK'); } if (tb && h === 'diamond' && D(a.id).t === 'civ' && D(tb.id).t === 'life') { A += 600; log('총, 균, 쇠: 공격력 +600', 'Guns, Germs, and Steel: +600 ATK'); } }
   // 치명타: 상대 LP에 들어가는 전투 피해는 10% 확률로 1.5배
-  const crit = (n, why) => { if (n > 0 && RND() < (itHas(p, 'laser') ? .3 : .1)) { n = Math.round(n * 1.5); floatAt(lpEl(o), tt('치명타!', 'Critical!'), 'info'); log('치명타! 피해 1.5배', 'Critical hit! Damage ×1.5'); } hurt(o, n, why); };
+  const crit = (n, why) => { if (n > 0 && RND() < .1 + .2 * itNum(p, 'laser')) { n = Math.round(n * 1.5); floatAt(lpEl(o), tt('치명타!', 'Critical!'), 'info'); log('치명타! 피해 1.5배', 'Critical hit! Damage ×1.5'); } hurt(o, n, why); };
   if (tz < 0) { await impact(p, z, tz); const lp0 = P(o).lp; crit(dmF < 1 ? Math.floor(A * dmF) : A, ['직접 공격', 'direct attack']); if (P(o).lp < lp0 && !G.over) { if (hasFx(a, 'ftl')) draw(p, 1); if (a.dir) zapSet(o, NM('tunnel')); } render(); return; }
   await impact(p, z, tz);
   const t = P(o).B[tz];
@@ -2568,7 +2569,7 @@ async function attack(p, z, tz) {
   } else {
     const Df = defOf(o, t);
     if (hasFx(t, 'whale')) heal(o, 300);
-    if (A > Df) { killT = true; if (pierce) crit(A - Df, ['관통', 'piercing']); else if (newton) crit(A - Df, ['작용 반작용', 'action and reaction']); }
+    if (A > Df) { killT = true; if (pierce) crit((A - Df) * Math.max(1, itNum(p, 'tov')), ['관통', 'piercing']); else if (newton) crit(A - Df, ['작용 반작용', 'action and reaction']); }
     else if (A < Df && !newton) hurt(p, Df - A, ['반동', 'recoil']);
   }
   if (G.tut != null) tutBattle(p, a, t, A, killA, killT);
@@ -2593,8 +2594,8 @@ async function attack(p, z, tz) {
   if (killT && hasFx(a, 'reptile') && !killA && a.rx !== G.turn) { a.rx = G.turn; a.att = Math.max(0, a.att - 1); floatAt(el, tt('다시 공격', 'Again'), 'info'); }
   const tGone = killT && await destroy(o, tz, 'battle');
   if (tGone && !G.over && P(p).B[z] === a && !killA) {
-    if (itHas(p, 'fermi')) { a.ba += 300; floatAt(slotEl(p, 'B', z), '+300', 'heal'); }
-    if (itHas(p, 'superfl') && P(p).sfT !== G.turn) { P(p).sfT = G.turn; a.att = Math.max(0, a.att - 1); floatAt(slotEl(p, 'B', z), tt('다시 공격', 'Again'), 'info'); log(`초유체 헬륨: ${NM(a.id)}은(는) 한 번 더 공격할 수 있습니다.`, `Superfluid Helium: ${NM(a.id)} may attack again.`); }
+    if (itHas(p, 'fermi')) { const n = 300 * itNum(p, 'fermi'); a.ba += n; floatAt(slotEl(p, 'B', z), '+' + n, 'heal'); }
+    if (itTurn(p, 'superfl')) { a.att = Math.max(0, a.att - 1); floatAt(slotEl(p, 'B', z), tt('다시 공격', 'Again'), 'info'); log(`초유체 헬륨: ${NM(a.id)}은(는) 한 번 더 공격할 수 있습니다.`, `Superfluid Helium: ${NM(a.id)} may attack again.`); }
   }
   // 공허 ② 코스모스: 수비 표시로 공격받아 파괴되면 다음 내 턴에 손으로 돌아온다
   if (tGone && hasFx(t, 'emptiness', 2) && t.pos === 'def') { const ow = t.borrow != null ? t.borrow : o; (P(ow).cosmos = P(ow).cosmos || []).push(t.u); log('코스모스: 공허는 다음 턴에 다시 차오릅니다.', 'Cosmos: the Void will fill up again next turn.'); }
@@ -2602,7 +2603,7 @@ async function attack(p, z, tz) {
   if (tGone && hasFx(a, 'dino') && P(p).B[z] === a && !G.over) heal(p, 400);
   if (tGone && hasFx(t, 'aiciv', 2) && !G.over && P(p).B[z] === a && evolved(a)) await devolve(p, z, NM('aiciv'));
   if (infect && P(p).B[z] === a) { log('바이러스가 공격한 개체를 감염시켰습니다.', 'The Virus infected its attacker.'); await destroy(p, z, 'effect'); }
-  if (killA && P(p).B[z] === a) { const aGone = await destroy(p, z, 'battle'); if (aGone && itHas(o, 'fermi') && P(o).B[tz] === t) t.ba += 300; if (aGone && hasFx(a, 'nuke', 1) && P(o).B[tz] === t && !G.over) await nukeMAD(p, o, tz, hitA); }
+  if (killA && P(p).B[z] === a) { const aGone = await destroy(p, z, 'battle'); if (aGone && itHas(o, 'fermi') && P(o).B[tz] === t) t.ba += 300 * itNum(o, 'fermi'); if (aGone && hasFx(a, 'nuke', 1) && P(o).B[tz] === t && !G.over) await nukeMAD(p, o, tz, hitA); }
   render();
 }
 // 핵무기 문명 ①: 상호확증파괴 — 나를 부순 개체를 즉시 파괴한다
@@ -2725,7 +2726,7 @@ async function startTurn() {
   me.B.forEach(b => { if (b) { b.att = 0; b.pc = false; b.evo = false; b.ta = 0; b.dir = false; b.dirH = false; b.xa = 0; } });
   njCheck(); domTick();
   await domPulse(); if (G.over) return;
-  if (me.cd > 0 && !me.dot && !(itHas(opp(p), 'dilate') && (me.dlC = (me.dlC || 0) + 1) % 2)) me.cd--; // 세이건의 창백한 푸른 점이 이어지는 동안 쿨타임이 멈춘다
+  if (me.cd > 0 && !me.dot && !(itHas(opp(p), 'dilate') && (me.dlC = (me.dlC || 0) + 1) % (1 + itNum(opp(p), 'dilate')))) me.cd--; // 세이건의 창백한 푸른 점이 이어지는 동안 쿨타임이 멈춘다
   const e0 = eraOf(G.turn - 1), e1 = eraOf(G.turn);
   if (!G.fc || G.fc.t !== G.turn) rollNext(G.turn);
   const fc = G.fc;
@@ -2955,20 +2956,23 @@ const ITEMS = {
 };
 /* ───────── 아이템전 모드: 규칙 ─────────
    코인: 턴 종료 +60, 상대에게 준 피해 50마다 +1(한 번에 최대 60), 상대 개체 파괴(전투 20 + 레벨×5, 효과 10 + 레벨×3), 상대 뒷면 카드 파괴 +20, 내 개체가 파괴됨 +15, 진화·화합·응축 +10
-   보관: 지속·자동 아이템 6칸, 일회용 3칸. 같은 빌드의 지속·자동 아이템이 3개 이상이면 공명 효과가 붙는다. */
+   보관: 지속·자동 아이템 6칸, 일회용 3칸. 같은 빌드의 서로 다른 지속·자동 아이템이 3종 이상이면 공명 효과가 붙는다. */
 const IT_MAX = 6, IT_BAG = 3, IT_START = 100, IT_SELF = ['에너지 상실(남은 카드 없음)', '마지막 빛', '별의 최후 반동', '전염병의 대가'];
 const itemMode = () => !!G && G.gm === 'item';
 const itN = id => ITEMS[id][L === 'en' ? 4 : 3], itFx = id => ITEMS[id][L === 'en' ? 6 : 5], itSciT = id => ITEMS[id][L === 'en' ? 8 : 7];
 const itOwn = (p, id) => P(p).it.find(x => x.id === id);
 const itHas = (p, id) => itemMode() && !(P(p).itOff >= G.turn) && P(p).it.some(x => x.id === id);
+// 같은 아이템을 여러 개 가질 수 있다. itNum: 지금 작동하는 개수, itTurn: 매 턴 개수만큼만 쓰는 효과의 횟수 세기
+const itNum = (p, id) => itemMode() && !(P(p).itOff >= G.turn) ? P(p).it.filter(x => x.id === id).length : 0, itQty = (p, id) => P(p).it.filter(x => x.id === id).length;
+const itTurn = (p, id) => { const n = itNum(p, id), m = P(p); if (!n) return false; if (!m.itT || m.itT.t !== G.turn) m.itT = { t: G.turn }; if ((m.itT[id] || 0) >= n) return false; m.itT[id] = (m.itT[id] || 0) + 1; return true; };
 const itHeld = p => P(p).it.filter(x => ITEMS[x.id][1] !== 'U'), itBag = p => P(p).it.filter(x => ITEMS[x.id][1] === 'U');
-const itCnt = (p, k) => itHeld(p).filter(x => ITEMS[x.id][0] === k).length;
+const itCnt = (p, k) => new Set(itHeld(p).filter(x => ITEMS[x.id][0] === k).map(x => x.id)).size; // 공명은 서로 다른 종류만 센다
 const itSet = (p, k) => itemMode() && !(P(p).itOff >= G.turn) && itCnt(p, k) >= 3;
-const itPrice = (p, id) => Math.max(10, Math.round(ITEMS[id][2] * (1 + .25 * (P(p).itB[id] || 0)) * (itHas(p, 'shannon') ? .85 : 1) / 5) * 5);
+const itPrice = (p, id) => Math.max(10, Math.round(ITEMS[id][2] * (1 + .25 * (ITEMS[id][1] === 'U' ? P(p).itB[id] || 0 : itQty(p, id))) * Math.max(.5, .85 ** itNum(p, 'shannon')) / 5) * 5);
 // 살 수 없는 까닭 (살 수 있으면 null)
 function itNo(p, id) {
   const me = P(p), k = ITEMS[id][1];
-  if (k !== 'U' && itOwn(p, id)) return tt('이미 가지고 있습니다', 'Already owned');
+  if (id === 'enigma' && itOwn(p, id)) return tt('하나면 충분합니다', 'One is enough');
   if (k !== 'U' && itHeld(p).length >= IT_MAX) return tt('장비 칸이 가득 찼습니다', 'Item slots are full');
   if (k === 'U' && itBag(p).length >= IT_BAG) return tt('일회용 칸이 가득 찼습니다', 'One-use slots are full');
   if (me.coin < itPrice(p, id)) return tt(`코인이 ${itPrice(p, id) - me.coin} 모자랍니다`, `${itPrice(p, id) - me.coin} coins short`);
@@ -2985,52 +2989,52 @@ const itGone = (p, x, how) => { const a = P(p).it, i = a.indexOf(x); if (i >= 0)
 const itSpend = (p, id) => { const x = itOwn(p, id); if (x) itGone(p, x, 'used'); };
 /* 능력치 */
 function itAtk(p, b) {
-  const o = opp(p); let v = 0; if (itHas(o, 'rust')) v -= 250; if (!P(p).it.length || P(p).itOff >= G.turn) return v;
-  const c = D(b.id), H = id => P(p).it.some(x => x.id === id);
-  if (H('nanot')) v += 150; if (H('tokamak')) v += 250; if (H('triple') && bodiesOf(p).length >= 3) v += 400;
-  if (c.t === 'cel' && H('tidalf')) v += 500; if (c.t === 'mol' && H('zeolite')) v += 500; if (c.t === 'life' && H('hemo')) v += 500; if (c.t === 'civ' && H('neural')) v += 500;
-  if (c.lv <= 3 && H('lever')) v += 700; if (c.lv >= 7 && H('boson')) v += 700; if (b.tin === G.turn && G.cur === p && H('escape')) v += 600;
+  const o = opp(p); let v = 0; { const n = itNum(o, 'rust'); if (n) v -= 100 + 150 * n; } if (!P(p).it.length || P(p).itOff >= G.turn) return v;
+  const c = D(b.id), H = id => itQty(p, id);
+  v += 150 * H('nanot'); v += 250 * H('tokamak'); if (bodiesOf(p).length >= 3) v += 400 * H('triple');
+  if (c.t === 'cel') v += 500 * H('tidalf'); if (c.t === 'mol') v += 500 * H('zeolite'); if (c.t === 'life') v += 500 * H('hemo'); if (c.t === 'civ') v += 500 * H('neural');
+  if (c.lv <= 3) v += 700 * H('lever'); if (c.lv >= 7) v += 700 * H('boson'); if (b.tin === G.turn && G.cur === p) v += 600 * H('escape');
   if (itSet(p, 'nova')) v += 200; return v;
 }
 function itDef(p, b) {
-  let v = (b.hib || 0) >= G.turn ? 1000 : 0; if (itHas(opp(p), 'acid')) v -= 450; if (!P(p).it.length || P(p).itOff >= G.turn) return v;
-  const c = D(b.id), H = id => P(p).it.some(x => x.id === id);
-  if (H('nanot')) v += 150; if (H('chitin')) v += 400; if (H('aerogel')) v += 600; if (c.t === 'mol' && H('zeolite')) v += 500; if (c.lv >= 7 && H('boson')) v += 400; return v;
+  let v = (b.hib || 0) >= G.turn ? 1000 : 0; v -= 450 * itNum(opp(p), 'acid'); if (!P(p).it.length || P(p).itOff >= G.turn) return v;
+  const c = D(b.id), H = id => itQty(p, id);
+  v += 150 * H('nanot'); v += 400 * H('chitin'); v += 600 * H('aerogel'); if (c.t === 'mol') v += 500 * H('zeolite'); if (c.lv >= 7) v += 400 * H('boson'); return v;
 }
 /* 피해: 들어오기 전 */
 function itHurt(p, n, why) {
   const a = opp(p), me = P(p), own = !why || IT_SELF.includes(why[0]), bat = !!why && BATTLE_WHY.includes(why[0]);
-  if (!own && !bat && itHas(a, 'ering')) n *= 1.5;
-  if (why && why[0] === '직접 공격') { if (itHas(a, 'jetp')) n *= 1.3; if (itHas(p, 'meiss') && me.mTn !== G.turn) { me.mTn = G.turn; n /= 2; itNote(p, 'meiss', '직접 공격 피해를 절반으로 줄였습니다.', 'halves the direct attack.'); } }
-  if (bat && itHas(p, 'magsh')) n *= .75;
+  if (!own && !bat) n *= 1 + .5 * itNum(a, 'ering');
+  if (why && why[0] === '직접 공격') { n *= 1 + .3 * itNum(a, 'jetp'); if (itTurn(p, 'meiss')) { n /= 2; itNote(p, 'meiss', '직접 공격 피해를 절반으로 줄였습니다.', 'halves the direct attack.'); } }
+  if (bat) n *= .75 ** itNum(p, 'magsh');
   if (me.itHalf >= G.turn) n /= 2;
   if (!own && !bat && n >= 300 && itHas(p, 'vaccine')) { const x = itOwn(p, 'vaccine'); x.n = (x.n || 0) + 1; itNote(p, 'vaccine', `효과 피해 ${Math.round(n)}을(를) 막았습니다.`, `blocks ${Math.round(n)} effect damage.`); if (x.n >= 2) itSpend(p, 'vaccine'); return 0; }
-  if (n > 3000 && itHas(p, 'buffer')) { itNote(p, 'buffer', `피해 ${Math.round(n)} → ${Math.round(3000 + (n - 3000) / 2)}`, `damage ${Math.round(n)} → ${Math.round(3000 + (n - 3000) / 2)}`); n = 3000 + (n - 3000) / 2; }
-  if (n <= 400 && itHas(p, 'planck')) { floatAt(lpEl(p), tt('문턱 미달', 'Below threshold'), 'info'); return 0; }
+  if (n > 3000 && itHas(p, 'buffer')) { const m = 3000 + (n - 3000) / 2 ** itNum(p, 'buffer'); itNote(p, 'buffer', `피해 ${Math.round(n)} → ${Math.round(m)}`, `damage ${Math.round(n)} → ${Math.round(m)}`); n = m; }
+  if (n <= 400 * itNum(p, 'planck')) { floatAt(lpEl(p), tt('문턱 미달', 'Below threshold'), 'info'); return 0; }
   return n;
 }
 /* 피해: LP가 줄어든 뒤 */
 function itAfter(p, n, why) {
   const a = opp(p), me = P(p), own = !why || IT_SELF.includes(why[0]), bat = !!why && BATTLE_WHY.includes(why[0]);
   if (me.lp <= 0) {
-    if (itHas(p, 'cat')) { itSpend(p, 'cat'); const ok = RND() < .5; itNote(p, 'cat', ok ? '상자를 열었더니 살아 있었습니다! LP 2000.' : '상자를 열었더니… 살아 있지 않았습니다.', ok ? 'the box opens: alive! 2000 LP.' : 'the box opens: not alive.'); banner(tt('슈뢰딩거의 고양이', 'Schrödinger\'s Cat'), ok ? tt('살아 있다!', 'Alive!') : tt('살아 있지 않다…', 'Not alive…')); if (ok) me.lp = 2000; }
+    while (me.lp <= 0 && itHas(p, 'cat')) { itSpend(p, 'cat'); const ok = RND() < .5; itNote(p, 'cat', ok ? '상자를 열었더니 살아 있었습니다! LP 2000.' : '상자를 열었더니… 살아 있지 않았습니다.', ok ? 'the box opens: alive! 2000 LP.' : 'the box opens: not alive.'); banner(tt('슈뢰딩거의 고양이', 'Schrödinger\'s Cat'), ok ? tt('살아 있다!', 'Alive!') : tt('살아 있지 않다…', 'Not alive…')); if (ok) me.lp = 2000; }
     if (me.lp <= 0 && itHas(p, 'defib')) { itSpend(p, 'defib'); me.lp = 500; itNote(p, 'defib', '심장이 다시 뜁니다. LP 500.', 'the heart beats again. 500 LP.'); banner(tt('심장 제세동기', 'Defibrillator'), 'LP 500'); }
   }
   if (!own) coin(a, Math.min(60, Math.floor(n / 50)), '상대에게 피해', 'Damage dealt');
   if (me.lp <= 0) return;
-  if (!own && itHas(a, 'penrose')) heal(a, Math.floor(n * .15));
-  if (!own && itHas(p, 'capac')) me.cap = (me.cap || 0) + Math.floor(n * .3);
-  if (!own && itHas(p, 'lechat')) me.lech = (me.lech || 0) + Math.floor(n * .2);
+  if (!own && itHas(a, 'penrose')) heal(a, Math.floor(n * .15 * itNum(a, 'penrose')));
+  if (!own && itHas(p, 'capac')) me.cap = (me.cap || 0) + Math.floor(n * Math.min(.9, .3 * itNum(p, 'capac')));
+  if (!own && itHas(p, 'lechat')) me.lech = (me.lech || 0) + Math.floor(n * Math.min(.6, .2 * itNum(p, 'lechat')));
   if (me.lp <= 4000 && itHas(p, 'trehal')) { itSpend(p, 'trehal'); itNote(p, 'trehal', 'LP 2500 회복.', 'gain 2500 LP.'); heal(p, 2500); }
-  if (bat && itHas(p, 'elastic')) hurt(a, Math.floor(n * .25), ['탄성 충돌', 'Elastic Collision']);
+  if (bat && itHas(p, 'elastic')) hurt(a, Math.floor(n * Math.min(.75, .25 * itNum(p, 'elastic'))), ['탄성 충돌', 'Elastic Collision']);
 }
-const itHeal = (p, n) => Math.round(n * (itHas(p, 'mitoe') ? 1.5 : 1) * (itHas(opp(p), 'antinoise') ? .5 : 1));
+const itHeal = (p, n) => Math.round(n * (1 + .5 * itNum(p, 'mitoe')) * .5 ** itNum(opp(p), 'antinoise'));
 /* 파괴 막기 (true 면 파괴되지 않는다) */
 function itSave(p, b, z, cause) {
-  if (b.down || G.over) return false; const me = P(p);
+  if (b.down || G.over) return false;
   const say = (id, ko, en) => { floatAt(slotEl(p, 'B', z), itN(id), 'info'); log(`「${ITEMS[id][3]}」: ${NM(b.id)}${ko}`, `${ITEMS[id][4]}: ${NM(b.id)}${en}`); };
-  if (cause === 'battle' && b.pos === 'def' && itHas(p, 'lagr') && me.laT !== G.turn) { me.laT = G.turn; say('lagr', '이(가) 전투를 버텼습니다.', ' survives the battle.'); return true; }
-  if (cause !== 'battle' && itHas(p, 'repair') && me.reT !== G.turn) { me.reT = G.turn; say('repair', '의 파괴를 막았습니다.', ' is repaired.'); return true; }
+  if (cause === 'battle' && b.pos === 'def' && itTurn(p, 'lagr')) { say('lagr', '이(가) 전투를 버텼습니다.', ' survives the battle.'); return true; }
+  if (cause !== 'battle' && itTurn(p, 'repair')) { say('repair', '의 파괴를 막았습니다.', ' is repaired.'); return true; }
   if (itHas(p, 'spore')) { itSpend(p, 'spore'); say('spore', '의 파괴를 대신 막고 사라졌습니다.', ' is saved and the spore is used up.'); return true; }
   return false;
 }
@@ -3039,46 +3043,46 @@ function itKilled(p, b, cause) {
   const o = opp(p), me = P(p), lv = D(b.id).lv; coin(p, 15, '내 개체가 파괴됨', 'Your entity was destroyed');
   if (cause === 'battle' || cause === 'event' || G.cur !== p) coin(o, cause === 'battle' ? 20 + lv * 5 : 10 + lv * 3, '상대 개체 파괴', 'Enemy entity destroyed');
   if (cause !== 'battle') return;
-  if (itHas(o, 'gps')) coin(o, 30, 'GPS 위성', 'GPS Satellite');
+  if (itHas(o, 'gps')) coin(o, 30 * itNum(o, 'gps'), 'GPS 위성', 'GPS Satellite');
   if (itHas(p, 'seedv') && b.borrow == null) { const i = me.gy.findIndex(c => c.u === b.u); if (i >= 0) { me.hand.push(me.gy.splice(i, 1)[0]); itSpend(p, 'seedv'); itNote(p, 'seedv', `${NM(b.id)}이(가) 손으로 돌아왔습니다.`, `${NM(b.id)} returns to the hand.`); } }
-  if (itHas(o, 'chain')) hurt(p, Math.max(1, lv) * 120, ['연쇄 핵분열', 'Fission Chain Reaction']);
+  if (itHas(o, 'chain')) hurt(p, Math.max(1, lv) * 120 * itNum(o, 'chain'), ['연쇄 핵분열', 'Fission Chain Reaction']);
 }
 // 진화·화합·응축으로 나온 개체
 function itGrow(p, z) {
   if (!itemMode() || G.over) return; const b = P(p).B[z]; coin(p, 10, '진화·화합·응축', 'Evolution, Compound or Collapse');
-  if (b && itHas(p, 'finch')) { b.ba += 500; floatAt(slotEl(p, 'B', z), '+500', 'heal'); }
-  if (itHas(p, 'alphaf')) { draw(p, 1); itNote(p, 'alphaf', '카드 1장을 뽑았습니다.', 'draw 1 card.'); }
+  if (b && itHas(p, 'finch')) { const n = 500 * itNum(p, 'finch'); b.ba += n; floatAt(slotEl(p, 'B', z), '+' + n, 'heal'); }
+  if (itHas(p, 'alphaf')) { const n = itNum(p, 'alphaf'); draw(p, n); itNote(p, 'alphaf', `카드 ${n}장을 뽑았습니다.`, `draw ${n} card${n > 1 ? 's' : ''}.`); }
 }
 async function itStart(p) {
   if (!itemMode() || G.over) return; const me = P(p), o = opp(p); let any = 0;
-  if (itHas(o, 'uran')) { hurt(p, Math.max(1, Math.floor(me.lp * .04)), ['우라늄-238 붕괴', 'Uranium-238 Decay']); any = 1; if (G.over) return; }
-  if (itHas(p, 'euler')) coin(p, Math.min(50, Math.floor(me.coin * .15)), '오일러의 수 e (이자)', 'Euler\'s Number (interest)');
-  { const x = itOwn(p, 'crystal'); if (x && itHas(p, 'crystal') && (x.n = (x.n || 0) + 1) >= 3) { itSpend(p, 'crystal'); coin(p, 200, '결정 성장', 'Crystal Growth'); itNote(p, 'crystal', '다 자란 결정으로 코인 200을 얻었습니다.', 'the grown crystal pays 200 coins.'); any = 1; } }
-  if (itHas(p, 'haber')) me.sumLeft++;
-  if (itHas(p, 'turing') && me.cd > 0 && !me.dot) me.cd--;
-  if (itHas(p, 'demon')) { draw(p, 1); itNote(p, 'demon', '카드 1장을 더 뽑았습니다.', 'draw 1 extra card.'); any = 1; }
-  if (!G.over && itHas(p, 'fiber') && me.hand.length <= 4) { draw(p, 1); itNote(p, 'fiber', '카드 1장을 뽑았습니다.', 'draw 1 card.'); any = 1; }
+  if (itHas(o, 'uran')) { hurt(p, Math.max(1, Math.floor(me.lp * .04 * itNum(o, 'uran'))), ['우라늄-238 붕괴', 'Uranium-238 Decay']); any = 1; if (G.over) return; }
+  if (itHas(p, 'euler')) coin(p, itNum(p, 'euler') * Math.min(50, Math.floor(me.coin * .15)), '오일러의 수 e (이자)', 'Euler\'s Number (interest)');
+  if (itHas(p, 'crystal')) for (const x of me.it.filter(x => x.id === 'crystal')) { if ((x.n = (x.n || 0) + 1) >= 3) { itGone(p, x, 'used'); coin(p, 200, '결정 성장', 'Crystal Growth'); itNote(p, 'crystal', '다 자란 결정으로 코인 200을 얻었습니다.', 'the grown crystal pays 200 coins.'); any = 1; } }
+  me.sumLeft += itNum(p, 'haber');
+  if (me.cd > 0 && !me.dot) me.cd = Math.max(0, me.cd - itNum(p, 'turing'));
+  if (itHas(p, 'demon')) { const n = itNum(p, 'demon'); draw(p, n); itNote(p, 'demon', `카드 ${n}장을 더 뽑았습니다.`, `draw ${n} extra card${n > 1 ? 's' : ''}.`); any = 1; }
+  if (!G.over && itHas(p, 'fiber') && me.hand.length <= 4) { const n = itNum(p, 'fiber'); draw(p, n); itNote(p, 'fiber', `카드 ${n}장을 뽑았습니다.`, `draw ${n} card${n > 1 ? 's' : ''}.`); any = 1; }
   if (G.over) return;
-  let h = 0; if (itHas(p, 'telom')) h += 500; if (itSet(p, 'life')) h += 400; if (itHas(p, 'chloro')) h += 250 * faceUp(p).filter(x => D(x.b.id).t === 'life').length; if (me.lech) { h += me.lech; me.lech = 0; }
+  let h = 0; h += 500 * itNum(p, 'telom'); if (itSet(p, 'life')) h += 400; if (itHas(p, 'chloro')) h += 250 * itNum(p, 'chloro') * faceUp(p).filter(x => D(x.b.id).t === 'life').length; if (me.lech) { h += me.lech; me.lech = 0; }
   if (h) { heal(p, h); log(`${me.name}: 아이템으로 LP ${itHeal(p, h)} 회복`, `${me.name}: items restore ${itHeal(p, h)} LP`); any = 1; }
   if (any) { render(); await wait(450); }
 }
 async function itEnd(p) {
   if (!itemMode() || G.over) return; const me = P(p), o = opp(p); let any = 0;
   const hit = (n, id) => { if (!G.over && n > 0) { hurt(o, n, [ITEMS[id][3], ITEMS[id][4]]); any = 1; } };
-  if (itHas(p, 'hawkrad')) { const x = itOwn(p, 'hawkrad'), n = Math.min(1000, 300 + 100 * (x.n || 0)); x.n = (x.n || 0) + 1; hit(n, 'hawkrad'); }
-  if (itHas(p, 'c14')) hit(Math.min(800, 40 * me.gy.length), 'c14');
-  if (itHas(p, 'edd') && me.lp > P(o).lp) hit(600, 'edd');
+  if (itHas(p, 'hawkrad')) for (const x of me.it.filter(x => x.id === 'hawkrad')) { const n = Math.min(1000, 300 + 100 * (x.n || 0)); x.n = (x.n || 0) + 1; hit(n, 'hawkrad'); }
+  if (itHas(p, 'c14')) hit(itNum(p, 'c14') * Math.min(800, 40 * me.gy.length), 'c14');
+  if (itHas(p, 'edd') && me.lp > P(o).lp) hit(600 * itNum(p, 'edd'), 'edd');
   if (itHas(p, 'capac') && me.cap) { const n = me.cap; me.cap = 0; hit(n, 'capac'); }
   if (!G.over && itSet(p, 'horizon')) { hurt(o, 400, ['공명: 사건의 지평선', 'Resonance: Event Horizon']); any = 1; }
-  if (!G.over && itHas(p, 'gut')) { heal(p, 150 * bodiesOf(p).length); any = 1; }
-  if (!G.over && itHas(o, 'solarw')) { hurt(p, 80 * me.hand.length, ['태양풍', 'Solar Wind']); any = 1; }
+  if (!G.over && itHas(p, 'gut')) { heal(p, 150 * itNum(p, 'gut') * bodiesOf(p).length); any = 1; }
+  if (!G.over && itHas(o, 'solarw')) { hurt(p, 80 * itNum(o, 'solarw') * me.hand.length, ['태양풍', 'Solar Wind']); any = 1; }
   if (G.over) return;
-  let c = 60; if (me.lp <= P(o).lp - 4000) c += 20; if (itHas(p, 'solar')) c += 35; if (itSet(p, 'info')) c += 30;
-  { const x = itOwn(p, 'moore'); if (x && itHas(p, 'moore')) { x.n = (x.n || 0) + 1; c += Math.min(70, 10 * x.n); } }
+  let c = 60; if (me.lp <= P(o).lp - 4000) c += 20; c += 35 * itNum(p, 'solar'); if (itSet(p, 'info')) c += 30;
+  if (itHas(p, 'moore')) for (const x of me.it.filter(x => x.id === 'moore')) { x.n = (x.n || 0) + 1; c += Math.min(70, 10 * x.n); }
   if (itSet(o, 'entropy')) c = Math.round(c * .8);
   coin(p, c, '턴 종료', 'Turn ended'); log(`${me.name}: 턴을 마치고 코인 ${c}을(를) 얻었습니다.`, `${me.name} ends the turn and gains ${c} coins.`);
-  if (itHas(o, 'stefan') && me.coin >= 150) { coin(p, -40, '슈테판-볼츠만 복사', 'Stefan–Boltzmann Radiation'); itNote(o, 'stefan', `${me.name}이(가) 코인 40을 잃었습니다.`, `${me.name} loses 40 coins.`); }
+  if (itHas(o, 'stefan') && me.coin >= 150) { const n = Math.min(me.coin, 40 * itNum(o, 'stefan')); coin(p, -n, '슈테판-볼츠만 복사', 'Stefan–Boltzmann Radiation'); itNote(o, 'stefan', `${me.name}이(가) 코인 ${n}을 잃었습니다.`, `${me.name} loses ${n} coins.`); }
   if (any) { render(); await wait(450); }
 }
 /* 아이템을 건드리는 일: 패러데이 새장이 한 번 막는다 */
@@ -3109,7 +3113,7 @@ const IT_USE = {
   echo: { run: p => { P(p).seeT = G.turn; }, ai: () => null },
   emp: { it: 1, run: (p, t) => { const o = opp(p), x = P(o).it.find(x => x.u === t); if (!x || itGuard(o)) return; itGone(o, x, 'lost'); itNote(p, 'emp', `${P(o).name}의 「${ITEMS[x.id][3]}」을(를) 없앴습니다.`, `${P(o).name}'s ${ITEMS[x.id][4]} is destroyed.`); }, ai: p => { const x = itBest(opp(p)); return x && ITEMS[x.id][2] >= 190 ? [ITEMS[x.id][2] * .85, x.u] : null; } },
   second: { ok: p => P(opp(p)).it.length > 0, run: p => { const o = opp(p); if (itGuard(o)) return; for (let i = 0; i < 2 && P(o).it.length; i++) { const x = P(o).it[Math.floor(RND() * P(o).it.length)]; itGone(o, x, 'lost'); itNote(p, 'second', `${P(o).name}의 「${ITEMS[x.id][3]}」이(가) 무너졌습니다.`, `${P(o).name}'s ${ITEMS[x.id][4]} falls apart.`); } }, ai: p => { const a = P(opp(p)).it; return a.length >= 2 ? [2 * .85 * a.reduce((s, x) => s + ITEMS[x.id][2], 0) / a.length] : null; } },
-  telep: { it: 1, run: (p, t) => { const o = opp(p), x = P(o).it.find(x => x.u === t); if (!x || itGuard(o)) return; const k = ITEMS[x.id][1], full = k === 'U' ? itBag(p).length >= IT_BAG : itHeld(p).length >= IT_MAX || itOwn(p, x.id);
+  telep: { it: 1, run: (p, t) => { const o = opp(p), x = P(o).it.find(x => x.u === t); if (!x || itGuard(o)) return; const k = ITEMS[x.id][1], full = k === 'U' ? itBag(p).length >= IT_BAG : itHeld(p).length >= IT_MAX || (x.id === 'enigma' && itOwn(p, x.id));
     itGone(o, x, 'stolen'); if (full) coin(p, Math.round(ITEMS[x.id][2] * .4), '넘친 아이템 되팔기', 'Sold surplus item'); else P(p).it.push(x); itNote(p, 'telep', `${P(o).name}의 「${ITEMS[x.id][3]}」을(를) 가져왔습니다.`, `takes ${P(o).name}'s ${ITEMS[x.id][4]}.`); }, ai: p => { const x = itBest(opp(p), p); return x && ITEMS[x.id][2] >= 190 && itHeld(p).length < IT_MAX ? [ITEMS[x.id][2] * 1.3, x.u] : null; } },
   blackout: { ok: p => itHeld(opp(p)).length > 0, run: p => { const o = opp(p); if (itGuard(o)) return; P(o).itOff = G.turn + 1; banner(tt('대정전', 'Blackout'), tt(`${P(o).name}의 아이템이 꺼졌습니다`, `${P(o).name}'s items shut off`)); }, ai: p => { const n = itHeld(opp(p)).length; return n >= 3 ? [n * 42] : null; } },
   zerok: { tg: p => slotsOf(opp(p), () => true), run: (p, t) => { tB(t).frz = G.turn + 1; floatAt(slotEl(t[0], 'B', t[2]), tt('얼어붙음', 'Frozen'), 'info'); }, ai: p => { const o = opp(p), x = oTop(o, b => b.pos === 'atk'); if (!x) return null; const a = atkOf(o, x.b), th = Math.max(0, ...faceUp(p).map(y => atkOf(p, y.b))); return a > th ? [Math.min(150, a * .045), [o, 'B', x.z]] : null; } },
@@ -3126,15 +3130,15 @@ const IT_USE = {
     if (k === 0) { say('폭풍! 상대에게 1800 피해', 'storm! 1800 damage'); hurt(o, 1800, ['나비 효과', 'Butterfly Effect']); } else if (k === 1) { say('단비! LP 1800 회복', 'gentle rain! 1800 LP'); heal(p, 1800); } else if (k === 2) { say('순풍! 카드 2장', 'fair wind! 2 cards'); draw(p, 2); } else if (k === 3) { say('무지개 끝! 코인 180', 'rainbow\'s end! 180 coins'); coin(p, 180, '나비 효과', 'Butterfly Effect'); }
     else if (k === 4) { const x = topAtk(o); say('벼락! 상대 최강 개체 공격력 −1000', 'lightning! strongest enemy −1000 ATK'); if (x) x.b.ba -= 1000; } else { say('역풍… 내가 700 피해', 'headwind… you take 700'); hurt(p, 700, ['나비 효과', 'Butterfly Effect']); } }, ai: () => [66] },
 };
-const itBest = (q, p) => P(q).it.filter(x => p == null || ITEMS[x.id][1] === 'U' || !itOwn(p, x.id)).sort((a, b) => ITEMS[b.id][2] - ITEMS[a.id][2])[0];
+const itBest = (q, p) => P(q).it.filter(x => p == null || x.id !== 'enigma' || !itOwn(p, x.id)).sort((a, b) => ITEMS[b.id][2] - ITEMS[a.id][2])[0];
 const itCan = (p, id) => { const U = IT_USE[id]; return !!U && G.cur === p && !G.over && !(U.ok && !U.ok(p)) && !(U.tg && !U.tg(p).length) && !(U.it && !P(opp(p)).it.length); };
 async function itBuy(p, id) {
   await rpGate(); const me = P(p); if (!itemMode() || !ITEMS[id] || G.cur !== p || itNo(p, id)) return;
-  const c = itPrice(p, id); me.coin -= c; me.itB[id] = ITEMS[id][1] === 'U' ? (me.itB[id] || 0) + 1 : 0; me.it.push({ u: ++UID, id }); me.itL.push([G.turn, id, 'buy', c]); me.cl.unshift([G.turn, -c, ITEMS[id][3] + ' 구매', 'Bought ' + ITEMS[id][4]]);
+  const c = itPrice(p, id); me.coin -= c; me.itB[id] = ITEMS[id][1] === 'U' ? (me.itB[id] || 0) + 1 : 0; const rs0 = itCnt(p, ITEMS[id][0]); me.it.push({ u: ++UID, id }); me.itL.push([G.turn, id, 'buy', c]); me.cl.unshift([G.turn, -c, ITEMS[id][3] + ' 구매', 'Bought ' + ITEMS[id][4]]);
   if (G.mode === 'auto') { G.itS = G.itS || [{}, {}]; G.itS[p][id] = (G.itS[p][id] || 0) + 1; }
   log(`${me.name}: 상점에서 「${ITEMS[id][3]}」을(를) 샀습니다 (코인 ${c}).`, `${me.name} bought ${ITEMS[id][4]} (${c} coins).`);
-  if (itHas(opp(p), 'ligo')) coin(opp(p), 30, '중력파 검출기', 'Gravitational-Wave Detector');
-  { const b = ITEMS[id][0]; if (ITEMS[id][1] !== 'U' && itCnt(p, b) === 3) { const B = IT_BUILD[b]; banner(tt(`공명: ${B[0]}`, `Resonance: ${B[1]}`), tt(B[5], B[6])); log(`${me.name}: 공명 「${B[0]}」 — ${B[5]}`, `${me.name}: resonance "${B[1]}" — ${B[6]}`); } }
+  if (itHas(opp(p), 'ligo')) coin(opp(p), 30 * itNum(opp(p), 'ligo'), '중력파 검출기', 'Gravitational-Wave Detector');
+  { const b = ITEMS[id][0]; if (rs0 === 2 && itCnt(p, b) === 3) { const B = IT_BUILD[b]; banner(tt(`공명: ${B[0]}`, `Resonance: ${B[1]}`), tt(B[5], B[6])); log(`${me.name}: 공명 「${B[0]}」 — ${B[5]}`, `${me.name}: resonance "${B[1]}" — ${B[6]}`); } }
   itSound(1); render(); if (p !== viewMe() || ctrl(p)) { floatAt(itEl(p), itN(id), 'coin'); await wait(500); }
 }
 async function itUse(p, u, t) {
@@ -3157,6 +3161,7 @@ function itShare(p) { // 덱의 구성: 종류별 비율과 레벨
   for (const id in l) if (isBody(id)) { const c = D(id), k = l[id]; n += k; s[c.t] += k; if (c.lv <= 3) s.lo += k; if (c.lv >= 7) s.hi += k; if (evoOnly(id) || fromsOf(id).length || RECIPE[id]) s.grow += k; }
   for (const k in s) s[k] /= n || 1; return s;
 }
+const IT_DIM = ['superfl', 'meiss', 'lagr', 'repair', 'buffer', 'dilate', 'tov', 'heis', 'antinoise', 'stefan', 'farad', 'vaccine', 'spore', 'seedv', 'trehal', 'cat', 'defib', 'turing', 'shannon', 'fiber', 'planck'];
 function itFit(p, id) {
   const [bd, k, pr] = ITEMS[id], me = P(p), o = opp(p), os = P(o), s = P(p).itS || (P(p).itS = itShare(p)), late = Math.max(.45, Math.min(1, (me.lp + os.lp) / 26000)); let m = .95;
   if (k === 'U') { if (!itCan(p, id)) return 0; const a = IT_USE[id].ai(p); return a ? a[0] / itPrice(p, id) : 0; }
@@ -3173,7 +3178,9 @@ function itFit(p, id) {
     case 'solar': case 'moore': m = 1.35 * late - .1; break; case 'crystal': m = 1.3 * late; break; case 'euler': m = .5 + .3 * late; break; case 'shannon': m = 1.1 * late; break; case 'ligo': m = .9 * late; break; case 'haber': m = 1.15; break; case 'demon': m = 1.1; break; case 'enigma': m = me.ai ? .3 : .85; break; case 'turing': m = me.sci ? .95 : 0; break; case 'dilate': m = os.sci ? .85 : 0; break;
     case 'antinoise': m = .5 + .25 * itCnt(o, 'life'); break; case 'stefan': m = os.coin >= 150 ? 1 : .7; break; case 'farad': m = itCnt(o, 'entropy') || itHeld(p).length >= 3 ? .95 : .5; break; case 'rust': m = 1.08; break; case 'acid': m = .7 + .12 * oDef; break;
   }
-  const c = itCnt(p, bd); return m * (1 + (c === 2 ? .3 : c ? .1 : 0)) * pr / itPrice(p, id);
+  // 같은 것을 하나 더: 매 턴 한 번짜리·되살리기·규칙을 바꾸는 효과는 두 번째부터 값어치가 줄고, 공명에는 보태지 않는다
+  const q = itQty(p, id), c = itCnt(p, bd); if (q) return m * (IT_DIM.includes(id) ? .75 : .97) * pr / itPrice(p, id);
+  return m * (1 + (c === 2 ? .3 : c ? .1 : 0)) * pr / itPrice(p, id);
 }
 /* 컴퓨터의 쇼핑: 가진 일회용을 쓰고, 가장 알맞은 것을 산다. 거의 모았으면 다음 턴까지 아낀다 */
 async function aiShop(p) {
@@ -3185,7 +3192,7 @@ async function aiShop(p) {
     if (u) { await itUse(p, u.x.u, u.a[1]); continue; }
     if (easy && RND() < lv.slip) return;
     const hf = itHeld(p).length >= IT_MAX, bf = itBag(p).length >= IT_BAG;
-    const cs = Object.keys(ITEMS).filter(id => ITEMS[id][1] === 'U' ? !bf : !hf && !itOwn(p, id)).map(id => ({ id, c: itPrice(p, id), m: itFit(p, id) * (ITEMS[id][0] === me.itP && ITEMS[id][1] !== 'U' ? 1.3 : 1) * (easy ? .4 + RND() * .9 : hard ? .97 + RND() * .06 : .85 + RND() * .3) }));
+    const cs = Object.keys(ITEMS).filter(id => ITEMS[id][1] === 'U' ? !bf : !hf && !(id === 'enigma' && itOwn(p, id))).map(id => ({ id, c: itPrice(p, id), m: itFit(p, id) * (ITEMS[id][0] === me.itP && ITEMS[id][1] !== 'U' ? 1.3 : 1) * (easy ? .4 + RND() * .9 : hard ? .97 + RND() * .06 : .85 + RND() * .3) }));
     const top = cs.filter(x => x.c <= me.coin + (hard ? 120 : 60)).sort((a, b) => b.m - a.m)[0]; if (!top || top.m < (me.coin > 450 ? .75 : .92)) return;
     if (top.c > me.coin) return; // 아낀다
     await itBuy(p, top.id);
@@ -3200,10 +3207,30 @@ function itShow(id) { // 쓴 아이템을 가운데 크게 보여 준다
   if (FAST) return; const old = $('banner'); if (old) old.remove(); const b = document.createElement('div'); b.id = 'banner'; b.className = 'ibn';
   b.innerHTML = `${itPic(id)}<b>${esc(itN(id))}</b><span>${esc(itFx(id))}</span>`; document.body.appendChild(b); picSoon(); setTimeout(() => b.remove(), 1900);
 }
+// 같은 아이템을 여러 개 가지면 어떻게 되는가
+function itStk(id) {
+  if (id === 'enigma') return tt('하나만 가질 수 있습니다.', 'You can hold only one.');
+  if (['superfl', 'meiss', 'lagr', 'repair'].includes(id)) return tt('매 턴 발동하는 횟수가 개수만큼 늘어납니다.', 'Each copy adds one more use per turn.');
+  if (id === 'crystal') return tt('하나하나 따로 자랍니다.', 'Each copy grows on its own.');
+  if (id === 'hawkrad' || id === 'moore') return tt('하나하나 따로 커지고, 그 합이 들어옵니다.', 'Each copy grows on its own and the results add up.');
+  if (ITEMS[id][1] === 'A') return tt('한 번에 하나씩 차례로 쓰입니다.', 'Copies are used up one at a time.');
+  if (id === 'planck') return tt('막는 문턱이 개수만큼 높아집니다 (2개면 800).', 'The threshold rises with each copy (800 with two).');
+  if (id === 'dilate') return tt('더 느려집니다 (2개면 세 턴에 한 번).', 'It slows further (once every three turns with two).');
+  if (id === 'magsh') return tt('남은 피해에 차례로 곱해집니다 (2개면 −44%).', 'Copies multiply on what is left (−44% with two).');
+  if (id === 'antinoise') return tt('차례로 절반이 됩니다 (2개면 4분의 1).', 'Halved again by each copy (a quarter with two).');
+  if (id === 'buffer') return tt('넘는 부분이 차례로 절반이 됩니다 (2개면 4분의 1).', 'The excess is halved again by each copy (a quarter with two).');
+  if (id === 'heis') return tt('빗나갈 확률이 차례로 쌓입니다 (2개면 28%).', 'The miss chances combine (28% with two).');
+  if (id === 'shannon') return tt('차례로 곱해집니다 (2개면 −28%, 최대 −50%).', 'Copies multiply (−28% with two, at most −50%).');
+  if (id === 'rust') return tt('두 번째부터는 하나마다 −150이 더해집니다.', 'Each copy after the first takes another 150.');
+  if (['capac', 'lechat', 'elastic'].includes(id)) return tt('3개까지 비율이 더해집니다.', 'The share adds up for as many as three copies.');
+  if (id === 'tov') return tt('넘친 피해가 개수만큼 배가 됩니다.', 'The excess damage is multiplied by the number of copies.');
+  return tt('효과가 개수만큼 더해집니다.', 'The effect adds up with each copy.');
+}
 // 이 아이템을 권하는 까닭
 function itWhy(p, id) {
   const o = opp(p), c = itCnt(p, ITEMS[id][0]), B = IT_BUILD[ITEMS[id][0]][L === 'en' ? 1 : 0], s = P(p).itS || itShare(p), pc = x => Math.round(x * 100);
   const ty = { tidalf: 'cel', zeolite: 'mol', hemo: 'life', neural: 'civ', chloro: 'life' }[id];
+  { const q = ITEMS[id][1] !== 'U' ? itQty(p, id) : 0; if (q) return tt(`${q + 1}개째: ${itStk(id)}`, `Copy ${q + 1}: ${itStk(id)}`); }
   if (ITEMS[id][1] !== 'U' && c === 2) return tt(`하나만 더 사면 「${B}」 공명이 켜집니다`, `One more turns on the "${B}" resonance`);
   if (ty) return tt(`덱 개체의 ${pc(s[ty])}%가 ${tyName(ty)}입니다`, `${pc(s[ty])}% of your entities are ${tyName(ty)}`);
   if (id === 'lever') return tt(`덱 개체의 ${pc(s.lo)}%가 레벨 3 이하입니다`, `${pc(s.lo)}% of your entities are Level 3 or lower`);
@@ -3221,28 +3248,29 @@ function itWhy(p, id) {
 function itMeta(p) {
   const bought = k => P(p).itL.filter(x => x[2] === 'buy' && ITEMS[x[1]][0] === k).length;
   return Object.keys(IT_BUILD).map(k => {
-    const ids = Object.keys(ITEMS).filter(id => ITEMS[id][0] === k && ITEMS[id][1] !== 'U').map(id => ({ id, own: !!itOwn(p, id), m: itFit(p, id) })).sort((a, b) => b.own - a.own || b.m - a.m);
+    const ids = Object.keys(ITEMS).filter(id => ITEMS[id][0] === k && ITEMS[id][1] !== 'U').map(id => ({ id, own: itQty(p, id), m: itFit(p, id) })).sort((a, b) => !!b.own - !!a.own || b.m - a.m);
     const top = ids.filter(x => !x.own).slice(0, 3); return { k, own: itCnt(p, k), ids: ids.slice(0, 6), s: itCnt(p, k) * .9 + bought(k) * .35 + top.reduce((s, x) => s + x.m, 0) / (top.length || 1) };
   }).sort((a, b) => b.s - a.s);
 }
 const IT_CTR = { nova: ['magsh', 'heis', 'rust', 'lagr', 'zerok'], horizon: ['vaccine', 'planck', 'lechat', 'antinoise'], life: ['antinoise', 'acid', 'uran', 'tov'], info: ['stefan', 'fick', 'noise', 'emp'], entropy: ['farad', 'elastic', 'solar'] };
-const itCard = (p, id, why) => { const no = itNo(p, id), own = ITEMS[id][1] !== 'U' && itOwn(p, id), can = !no && p === viewMe() && !ctrl(p) && G.cur === p && !G.busy;
-  return `<div class="ii${own ? ' own' : ''}" style="--bc:${IT_BUILD[ITEMS[id][0]][2]}"><button type="button" class="iim" data-it="${id}">${itPic(id)}<span class="iit"><b>${esc(itN(id))}</b><span class="itg">${itTag(id)}</span><span class="ifx">${esc(itFx(id))}</span>${why ? `<span class="iw">▸ ${esc(why)}</span>` : ''}</span></button><button type="button" class="ipr${can ? ' can' : ''}" data-buy="${id}"${can ? '' : ' disabled'} title="${no ? esc(no) : tt('사기', 'Buy')}">${own ? tt('보유', 'Owned') : `<span>${cnI}${itPrice(p, id)}</span>${can ? `<small>${tt('사기', 'Buy')}</small>` : ''}`}</button></div>`; };
+const itX = n => n > 1 ? `<i class="ix">×${n}</i>` : '';
+const itCard = (p, id, why) => { const no = itNo(p, id), own = itQty(p, id), can = !no && p === viewMe() && !ctrl(p) && G.cur === p && !G.busy;
+  return `<div class="ii${own ? ' own' : ''}" style="--bc:${IT_BUILD[ITEMS[id][0]][2]}"><button type="button" class="iim" data-it="${id}">${itPic(id)}<span class="iit"><b>${esc(itN(id))}</b><span class="itg">${itTag(id)}${own ? `<span class="iq">${tt(`보유 ${own}개`, `Held ${own}`)}</span>` : ''}</span><span class="ifx">${esc(itFx(id))}</span>${why ? `<span class="iw">▸ ${esc(why)}</span>` : ''}</span></button><button type="button" class="ipr${can ? ' can' : ''}" data-buy="${id}"${can ? '' : ' disabled'} title="${no ? esc(no) : tt('사기', 'Buy')}"><span>${cnI}${itPrice(p, id)}</span>${can ? `<small>${own ? tt('하나 더', 'One more') : tt('사기', 'Buy')}</small>` : ''}</button></div>`; };
 function showShop(tab, keep) {
   if (!itemMode()) return; if (tab) shopTab = tab; const p = viewMe(), me = P(p), my = G.cur === p && !ctrl(p) && !G.over, sc = keep ? $('dlg').scrollTop : 0, en = L === 'en' ? 1 : 0; let body;
   const tabs = [['rec', tt('추천 빌드', 'Builds')], ['all', tt('전체', 'All')], ...Object.keys(IT_BUILD).map(k => [k, IT_BUILD[k][en]])];
   if (shopTab === 'rec') {
     const M = itMeta(p), b = M[0], B = IT_BUILD[b.k], o = opp(p), oc = Object.keys(IT_BUILD).map(k => [k, itCnt(o, k)]).sort((x, y) => y[1] - x[1])[0];
-    const all = Object.keys(ITEMS).filter(id => ITEMS[id][1] === 'U' || !itOwn(p, id)), next = all.map(id => ({ id, m: itFit(p, id) * (ITEMS[id][0] === b.k ? 1.18 : 1) })).filter(x => x.m > .8).sort((x, y) => y.m - x.m).slice(0, 4);
+    const all = Object.keys(ITEMS).filter(id => id !== 'enigma' || !itOwn(p, id)), next = all.map(id => ({ id, m: itFit(p, id) * (ITEMS[id][0] === b.k ? 1.18 : 1) })).filter(x => x.m > .8).sort((x, y) => y.m - x.m).slice(0, 4);
     const ctr = oc[1] >= 2 ? IT_CTR[oc[0]].filter(id => ITEMS[id][1] === 'U' || !itOwn(p, id)).slice(0, 3) : [];
-    body = `<div class="bld" style="--bc:${B[2]}"><div class="bh"><b>${esc(B[en])}</b><span>${tt(`공명 ${Math.min(3, b.own)}/3`, `Resonance ${Math.min(3, b.own)}/3`)}</span></div><p>${esc(B[3 + en])} ${tt(`같은 빌드의 지속·자동 아이템을 3개 가지면 <b>공명</b>: ${esc(B[5])}.`, `Hold 3 Lasting or Auto items of this build for its <b>resonance</b>: ${esc(B[6])}.`)}</p>
-      <div class="brs">${b.ids.map(x => `<button type="button" class="br${x.own ? ' own' : ''}" data-it="${x.id}">${itPic(x.id)}<span>${esc(itN(x.id))}</span></button>`).join('')}</div></div>
+    body = `<div class="bld" style="--bc:${B[2]}"><div class="bh"><b>${esc(B[en])}</b><span>${tt(`공명 ${Math.min(3, b.own)}/3`, `Resonance ${Math.min(3, b.own)}/3`)}</span></div><p>${esc(B[3 + en])} ${tt(`같은 빌드의 서로 다른 지속·자동 아이템을 3종 가지면 <b>공명</b>: ${esc(B[5])}.`, `Hold 3 different Lasting or Auto items of this build for its <b>resonance</b>: ${esc(B[6])}.`)}</p>
+      <div class="brs">${b.ids.map(x => `<button type="button" class="br${x.own ? ' own' : ''}" data-it="${x.id}">${itPic(x.id)}${itX(x.own)}<span>${esc(itN(x.id))}</span></button>`).join('')}</div></div>
       <h3>${tt('다음에 살 것', 'Buy next')}</h3>${next.length ? `<div class="igr">${next.map(x => itCard(p, x.id, itWhy(p, x.id))).join('')}</div>` : `<p class="ino">${tt('지금은 급히 살 것이 없습니다.', 'Nothing urgent to buy right now.')}</p>`}
       ${ctr.length ? `<h3>${tt(`상대의 「${IT_BUILD[oc[0]][0]}」 빌드에 맞서기`, `Counter the enemy "${IT_BUILD[oc[0]][1]}" build`)}</h3><div class="igr">${ctr.map(id => itCard(p, id)).join('')}</div>` : ''}
       <h3>${tt('다른 빌드', 'Other builds')}</h3><div class="obs">${M.slice(1).map(x => `<button type="button" class="ob" data-tab="${x.k}" style="--bc:${IT_BUILD[x.k][2]}"><b>${esc(IT_BUILD[x.k][en])}</b><span>${Math.min(3, x.own)}/3</span><small>${esc(IT_BUILD[x.k][3 + en])}</small></button>`).join('')}</div>`;
   } else {
     const ids = Object.keys(ITEMS).filter(id => (shopTab === 'all' || ITEMS[id][0] === shopTab) && (!shopKind || ITEMS[id][1] === shopKind) && (!shopBuy || !itNo(p, id))).sort((x, y) => itPrice(p, x) - itPrice(p, y)), B = IT_BUILD[shopTab];
-    body = `${B ? `<p class="ino" style="color:${B[2]}">${esc(B[3 + en])} ${tt(`공명(3개): ${esc(B[5])}`, `Resonance (3): ${esc(B[6])}`)} · ${Math.min(3, itCnt(p, shopTab))}/3</p>` : ''}<div class="iks">${[['', tt('모든 종류', 'All kinds')], ...Object.keys(IT_KIND).map(k => [k, IT_KIND[k][en]])].map(([k, n]) => `<button type="button" class="${shopKind === k ? 'on' : ''}" data-k="${k}">${n}</button>`).join('')}<button type="button" class="${shopBuy ? 'on' : ''}" data-ab>${tt('살 수 있는 것', 'Affordable')}</button></div>${ids.length ? `<div class="igr">${ids.map(id => itCard(p, id)).join('')}</div>` : `<p class="ino">${tt('조건에 맞는 아이템이 없습니다.', 'No items match.')}</p>`}`;
+    body = `${B ? `<p class="ino" style="color:${B[2]}">${esc(B[3 + en])} ${tt(`공명(3종): ${esc(B[5])}`, `Resonance (3): ${esc(B[6])}`)} · ${Math.min(3, itCnt(p, shopTab))}/3</p>` : ''}<div class="iks">${[['', tt('모든 종류', 'All kinds')], ...Object.keys(IT_KIND).map(k => [k, IT_KIND[k][en]])].map(([k, n]) => `<button type="button" class="${shopKind === k ? 'on' : ''}" data-k="${k}">${n}</button>`).join('')}<button type="button" class="${shopBuy ? 'on' : ''}" data-ab>${tt('살 수 있는 것', 'Affordable')}</button></div>${ids.length ? `<div class="igr">${ids.map(id => itCard(p, id)).join('')}</div>` : `<p class="ino">${tt('조건에 맞는 아이템이 없습니다.', 'No items match.')}</p>`}`;
   }
   openDlg(`<div class="shop"><div class="shh"><h2>${tt('상점', 'Shop')}</h2><span class="cpl">${cnI}${me.coin}</span><button type="button" class="slt" data-myinv>${tt('내 아이템', 'Held')} ${itHeld(p).length}/${IT_MAX} · ${itBag(p).length}/${IT_BAG}</button><button class="btn sm" data-x>${tt('닫기', 'Close')}</button></div>${my ? '' : `<p class="ino">${tt('구경만 할 수 있습니다. 아이템은 내 턴에 살 수 있습니다.', 'Browsing only. You can buy on your own turn.')}</p>`}
     <div class="itb">${tabs.map(([k, n]) => `<button type="button" class="${shopTab === k ? 'on' : ''}" data-tab="${k}">${esc(n)}</button>`).join('')}</div>${body}</div>`);
@@ -3258,7 +3286,7 @@ function itWire(p, from) {
 async function buyIt(p, id, sc) { const g = G; if (G.busy || itNo(p, id)) return; await act(['ibuy', p, id]); if (G === g && !G.over && !G.busy && $('ov').hidden) { showShop(); if (sc) $('dlg').scrollTop = sc; } }
 function showItem(id, from, p) {
   const v = viewMe(), no = itNo(v, id), my = G.cur === v && !ctrl(v) && !G.busy && !G.over, sc = $('dlg').scrollTop, U = ITEMS[id][1] === 'U';
-  openDlg(`<div class="idt"><div class="ibig">${itPic(id)}</div><div class="itx"><h2>${esc(itN(id))}</h2><div class="itg">${itTag(id)}<span class="cpl">${cnI}${itPrice(v, id)}</span></div><p class="ie">${esc(itFx(id))}</p><p class="is"><b>${tt('과학', 'Science')}</b> ${esc(itSciT(id))}</p>${no ? `<p class="ino">${esc(no)}</p>` : my ? '' : `<p class="ino">${tt('내 턴에 살 수 있습니다.', 'You can buy it on your turn.')}</p>`}
+  openDlg(`<div class="idt"><div class="ibig">${itPic(id)}</div><div class="itx"><h2>${esc(itN(id))}</h2><div class="itg">${itTag(id)}<span class="cpl">${cnI}${itPrice(v, id)}</span></div><p class="ie">${esc(itFx(id))}</p>${U ? '' : `<p class="ik2"><b>${tt('여러 개 가지면', 'With several')}</b> ${esc(itStk(id))}${itQty(v, id) ? ` ${tt(`지금 ${itQty(v, id)}개 있습니다.`, `You hold ${itQty(v, id)}.`)}` : ''}</p>`}<p class="is"><b>${tt('과학', 'Science')}</b> ${esc(itSciT(id))}</p>${no ? `<p class="ino">${esc(no)}</p>` : my ? '' : `<p class="ino">${tt('내 턴에 살 수 있습니다.', 'You can buy it on your turn.')}</p>`}
     <div class="acts">${my && !no ? `<button class="btn pri" data-b1>${tt('사기', 'Buy')}</button>${U && itCan(v, id) ? `<button class="btn" data-b2>${tt('사서 바로 쓰기', 'Buy and use now')}</button>` : ''}` : ''}<button class="btn" data-bk>${tt('뒤로', 'Back')}</button></div></div></div>`);
   const d = $('dlg'), back = () => { if (from === 'inv') showInv(p); else { showShop(); $('dlg').scrollTop = sc; } }; d.scrollTop = 0; d.querySelector('[data-bk]').onclick = back; picSoon();
   const b1 = d.querySelector('[data-b1]'), b2 = d.querySelector('[data-b2]'); if (b1) b1.onclick = () => buyIt(v, id, from === 'shop' ? sc : 0);
@@ -3273,12 +3301,14 @@ function useIt(p, u) {
 // 산 아이템 보기 (상대 것도)
 function showInv(p) {
   const me = P(p), v = viewMe(), mine = p === v && !ctrl(p), my = mine && G.cur === p && !G.busy && !G.over, en = L === 'en' ? 1 : 0, off = me.itOff >= G.turn;
-  const row = x => { const U = ITEMS[x.id][1] === 'U', st = x.id === 'hawkrad' ? tt(`다음 피해 ${Math.min(1000, 300 + 100 * (x.n || 0))}`, `next: ${Math.min(1000, 300 + 100 * (x.n || 0))} damage`) : x.id === 'crystal' ? tt(`${3 - (x.n || 0)}턴 남음`, `${3 - (x.n || 0)} turns left`) : x.id === 'vaccine' ? tt(`${2 - (x.n || 0)}번 남음`, `${2 - (x.n || 0)} left`) : '';
-    return `<div class="ii" style="--bc:${IT_BUILD[ITEMS[x.id][0]][2]}"><button type="button" class="iim" data-it="${x.id}">${itPic(x.id)}<span class="iit"><b>${esc(itN(x.id))}</b><span class="itg">${itTag(x.id)}${st ? `<span class="ib">${st}</span>` : ''}</span><span class="ifx">${esc(itFx(x.id))}</span></span></button>${my ? `<span class="iac">${U ? `<button type="button" class="ipr can" data-use="${x.u}"${itCan(p, x.id) ? '' : ' disabled'}>${tt('쓰기', 'Use')}</button>` : ''}<button type="button" class="isl" data-sell="${x.u}">${tt('되팔기', 'Sell')} ${Math.round(ITEMS[x.id][2] * .4 / 5) * 5}</button></span>` : ''}</div>`; };
+  const grp = a => Object.values(a.reduce((m, x) => { (m[x.id] = m[x.id] || []).push(x); return m; }, {}));
+  const row = g => { const x = g[g.length - 1], U = ITEMS[x.id][1] === 'U', hk = g.reduce((s, x) => s + Math.min(1000, 300 + 100 * (x.n || 0)), 0), cr = g.map(x => 3 - (x.n || 0)).join('·'), vc = g.reduce((s, x) => s + 2 - (x.n || 0), 0);
+    const st = x.id === 'hawkrad' ? tt(`다음 피해 ${hk}`, `next: ${hk} damage`) : x.id === 'crystal' ? tt(`${cr}턴 남음`, `${cr} turns left`) : x.id === 'vaccine' ? tt(`${vc}번 남음`, `${vc} left`) : '';
+    return `<div class="ii" style="--bc:${IT_BUILD[ITEMS[x.id][0]][2]}"><button type="button" class="iim" data-it="${x.id}">${itPic(x.id)}<span class="iit"><b>${esc(itN(x.id))}${itX(g.length)}</b><span class="itg">${itTag(x.id)}${st ? `<span class="ib">${st}</span>` : ''}</span><span class="ifx">${esc(itFx(x.id))}</span></span></button>${my ? `<span class="iac">${U ? `<button type="button" class="ipr can" data-use="${x.u}"${itCan(p, x.id) ? '' : ' disabled'}>${tt('쓰기', 'Use')}</button>` : ''}<button type="button" class="isl" data-sell="${x.u}">${tt('되팔기', 'Sell')} ${Math.round(ITEMS[x.id][2] * .4 / 5) * 5}</button></span>` : ''}</div>`; };
   const sets = Object.keys(IT_BUILD).map(k => [k, itCnt(p, k)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]), HOW = { buy: ['삼', 'bought'], used: ['씀', 'used'], lost: ['없어짐', 'destroyed'], stolen: ['빼앗김', 'stolen'], sold: ['되팖', 'sold'] };
   openDlg(`<div class="shop"><div class="shh"><h2>${esc(tt(`${me.name}의 아이템`, me.name === 'You' ? 'Your items' : `${me.name}'s items`))}</h2><span class="cpl">${cnI}${me.coin}</span><button class="btn sm" data-x>${tt('닫기', 'Close')}</button></div>
     ${off ? `<p class="ino" style="color:var(--bad)">${tt('대정전: 지속·자동 아이템이 꺼져 있습니다.', 'Blackout: Lasting and Auto items are off.')}</p>` : ''}${sets.length ? `<p class="ino">${sets.map(([k, n]) => `<span style="color:${IT_BUILD[k][2]}">${esc(IT_BUILD[k][en])} ${Math.min(3, n)}/3${n >= 3 ? ` · ${tt('공명', 'Resonance')}: ${esc(IT_BUILD[k][5 + en])}` : ''}</span>`).join('<br>')}</p>` : ''}
-    ${me.it.length ? `<div class="igr">${[...itHeld(p), ...itBag(p)].map(row).join('')}</div>` : `<p class="ino">${tt('가진 아이템이 없습니다.', 'No items yet.')}</p>`}
+    ${me.it.length ? `<div class="igr">${[...grp(itHeld(p)), ...grp(itBag(p))].map(row).join('')}</div>` : `<p class="ino">${tt('가진 아이템이 없습니다.', 'No items yet.')}</p>`}
     ${!mine && seeOn(v) && v !== p ? `<h3>${tt('상대 손패', 'Enemy hand')}</h3><div class="ch">${me.hand.map(c => cardHTML(c.id)).join('')}</div>` : ''}
     ${me.itL.length ? `<h3>${tt('지금까지의 기록', 'History')}</h3><ol class="ihl">${me.itL.slice().reverse().map(x => `<li><span>${tt('턴', 'T')} ${x[0]}</span> ${esc(itN(x[1]))} <em>${HOW[x[2]][en]}</em></li>`).join('')}</ol>` : ''}
     ${mine && me.cl.length ? `<h3>${tt('코인 내역', 'Coin ledger')}</h3><ol class="ihl">${me.cl.slice(0, 12).map(x => `<li><span>${tt('턴', 'T')} ${x[0]}</span> ${esc(x[2 + en])} <em>${x[1] > 0 ? '+' : '−'}${Math.abs(x[1])}</em></li>`).join('')}</ol>` : ''}
@@ -4161,7 +4191,7 @@ function rulesHTML() {
   <h3>Difficulty and handicap</h3><p>On the start screen choose the computer's skill (Easy, Normal, Hard) and each side's starting LP and opening hand. Online duels always use the standard 16000 LP and 5 cards.</p>
   <h3>Item Battle mode</h3><p>Each side also earns <b>coins</b> and spends them in the <b>Shop</b> in the middle of the board. There are 100 items.</p><table>
   <tr><td>Start</td><td>${IT_START} coins</td></tr><tr><td>You end your turn</td><td>+60 (+20 more if you are 4000 LP or more behind)</td></tr><tr><td>You damage your opponent</td><td>+1 per 50 damage, up to 60 per hit</td></tr><tr><td>You destroy an enemy entity in battle</td><td>20 + 5 × its Level</td></tr><tr><td>You destroy one with an effect</td><td>10 + 3 × its Level</td></tr><tr><td>You destroy a face-down Law or Event</td><td>+20</td></tr><tr><td>Your own entity is destroyed</td><td>+15</td></tr><tr><td>Evolution, Compound or Collapse</td><td>+10</td></tr></table>
-  <ul><li>You can buy, use and sell only on your own turn. <b>Lasting</b> items always work, <b>Auto</b> items trigger by themselves when their condition is met, and <b>One-use</b> items wait until you use them.</li><li>You can hold ${IT_MAX} Lasting or Auto items and ${IT_BAG} One-use items. Selling returns 40% of the price. Each time you buy the same One-use item it costs 25% more.</li><li>Every item belongs to one of five builds. Three Lasting or Auto items of the same build switch on its <b>resonance</b>, an extra effect. The shop suggests a build from what you have bought, your deck and the current board.</li><li>Tap a player's name to see that player's items and purchase history.</li></ul>
+  <ul><li>You can buy, use and sell only on your own turn. <b>Lasting</b> items always work, <b>Auto</b> items trigger by themselves when their condition is met, and <b>One-use</b> items wait until you use them.</li><li>You can hold ${IT_MAX} Lasting or Auto items and ${IT_BAG} One-use items. Selling returns 40% of the price. Each time you buy the same One-use item it costs 25% more.</li><li>You can hold <b>several copies</b> of the same item and their effects stack. A Lasting or Auto item costs 25% more for each copy you already hold. Tap an item to see how it stacks.</li><li>Every item belongs to one of five builds. Three different Lasting or Auto items of the same build switch on its <b>resonance</b>, an extra effect. The shop suggests a build from what you have bought, your deck and the current board.</li><li>Tap a player's name to see that player's items and purchase history.</li></ul>
   <h3>Deck building</h3><ul><li>A deck is limited by <b>power</b>, not by card count. Every card has a power such as ⚡1.6 (bottom-left of its picture in the gallery). The total must stay at or under <b>${DECK_CAP.toFixed(1)}</b>, with ${DECK_MIN}–${DECK_MAX} cards and at most 3 copies of a card.</li><li>Power measures a card's <b>influence on the game</b>, not its raw strength. A card that is strong but hard to bring out (Collapse, Evolution only, Fusion materials) or that only works under narrow conditions has a lower power than its stats suggest; flexible cards that always do something have a higher one. So you can fit many small cards, or a few game-changing ones.</li><li>Save up to <b>10 named decks</b> in the gallery. They stay in this browser.</li>
   <li>Mix low-level entities (to have something to Collapse) with a few big ones, 4–6 Laws and 2–4 Events.</li></ul>
   <h3>Two players on one device</h3><p>The board turns to face whoever is playing. Between turns, and when an Event can be activated, a screen asks the other player to look away before the hand is shown.</p>
@@ -4217,7 +4247,7 @@ function rulesHTML() {
   <h3>난이도와 핸디캡</h3><p>시작 화면에서 컴퓨터 실력(쉬움·보통·어려움)과 양쪽의 시작 LP·시작 손패를 고를 수 있습니다. 온라인 대전은 늘 기본값(LP 16000, 손패 5장)입니다.</p>
   <h3>아이템전 모드</h3><p>두 사람은 싸우면서 <b>코인</b>을 모으고, 판 가운데의 <b>상점</b>에서 아이템을 삽니다. 아이템은 100종입니다.</p><table>
   <tr><td>시작</td><td>코인 ${IT_START}</td></tr><tr><td>내 턴을 마침</td><td>+60 (LP가 4000 이상 뒤지면 +20 더)</td></tr><tr><td>상대에게 피해를 줌</td><td>피해 50마다 +1, 한 번에 최대 60</td></tr><tr><td>전투로 상대 개체를 파괴</td><td>20 + 레벨 × 5</td></tr><tr><td>효과로 상대 개체를 파괴</td><td>10 + 레벨 × 3</td></tr><tr><td>상대의 뒷면 법칙·사건 파괴</td><td>+20</td></tr><tr><td>내 개체가 파괴됨</td><td>+15</td></tr><tr><td>진화·화합·응축</td><td>+10</td></tr></table>
-  <ul><li>사고, 쓰고, 되파는 일은 내 턴에만 할 수 있습니다. <b>지속</b> 아이템은 늘 작동하고, <b>자동</b> 아이템은 조건이 되면 스스로 발동하며, <b>일회용</b> 아이템은 내가 쓸 때까지 기다립니다.</li><li>지속·자동은 합쳐서 ${IT_MAX}개, 일회용은 ${IT_BAG}개까지 가질 수 있습니다. 되팔면 값의 40%를 돌려받습니다. 같은 일회용을 다시 살 때마다 25%씩 비싸집니다.</li><li>모든 아이템은 다섯 빌드 중 하나에 속합니다. 같은 빌드의 지속·자동 아이템을 3개 가지면 <b>공명</b>이 켜져 추가 효과를 얻습니다. 상점은 지금까지 산 아이템과 덱 구성, 판세를 보고 빌드를 추천합니다.</li><li>이름을 누르면 그 사람이 가진 아이템과 산 기록이 보입니다.</li></ul>
+  <ul><li>사고, 쓰고, 되파는 일은 내 턴에만 할 수 있습니다. <b>지속</b> 아이템은 늘 작동하고, <b>자동</b> 아이템은 조건이 되면 스스로 발동하며, <b>일회용</b> 아이템은 내가 쓸 때까지 기다립니다.</li><li>지속·자동은 합쳐서 ${IT_MAX}개, 일회용은 ${IT_BAG}개까지 가질 수 있습니다. 되팔면 값의 40%를 돌려받습니다. 같은 일회용을 다시 살 때마다 25%씩 비싸집니다.</li><li>같은 아이템을 <b>여러 개</b> 가질 수 있고 효과가 겹칩니다. 지속·자동 아이템은 이미 가진 개수마다 25%씩 비싸집니다. 겹치는 방식은 아이템을 누르면 나옵니다.</li><li>모든 아이템은 다섯 빌드 중 하나에 속합니다. 같은 빌드의 서로 다른 지속·자동 아이템을 3종 가지면 <b>공명</b>이 켜져 추가 효과를 얻습니다. 상점은 지금까지 산 아이템과 덱 구성, 판세를 보고 빌드를 추천합니다.</li><li>이름을 누르면 그 사람이 가진 아이템과 산 기록이 보입니다.</li></ul>
   <h3>덱 만들기</h3><ul><li>덱은 장수가 아니라 <b>파워</b>로 제한됩니다. 카드마다 ⚡1.6 같은 파워가 있고(도감에서 그림 왼쪽 아래), 합계가 <b>${DECK_CAP.toFixed(1)}</b> 이하여야 합니다. 장수는 ${DECK_MIN}–${DECK_MAX}장, 같은 카드는 3장까지입니다.</li><li>파워는 카드의 단순한 힘이 아니라 <b>판에 미치는 영향력</b>입니다. 강해도 내기 어렵거나(응축·진화 전용·결합 재료) 조건이 까다로워 자주 못 쓰는 카드는 능력치보다 낮게, 언제든 쓸모 있는 카드는 높게 매겼습니다. 그래서 작은 카드를 많이 넣을 수도, 판을 뒤집는 카드 몇 장에 집중할 수도 있습니다.</li><li>카드 도감에서 덱을 <b>10개까지</b> 이름을 붙여 저장할 수 있고, 이 브라우저에 남습니다.</li>
   <li>응축 재료가 될 낮은 레벨 개체와 큰 개체 몇 장, 법칙 4–6장, 사건 2–4장을 섞으면 다루기 좋습니다.</li></ul>
   <h3>2인 대전 (한 기기)</h3><p>판은 지금 차례인 사람 쪽으로 돌아갑니다. 턴이 바뀔 때와 사건을 발동할 기회가 왔을 때, 다른 사람이 화면을 보지 않도록 가림 화면이 먼저 나옵니다.</p>
