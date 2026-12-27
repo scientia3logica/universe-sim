@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>유전과 형질 · 종합 학습용 시뮬레이션</title>
-<meta name="description" content="독립유전, 연관과 교차, 성염색체 유전, ABO 혈액형, 다인자 유전을 직접 교배해 보고 자손의 비율을 확인하는 시뮬레이션">
+<meta name="description" content="형질 최대 10개의 독립유전, 연관과 교차, 성염색체 유전, ABO 혈액형, 다인자 유전을 직접 교배해 보고 자손의 비율을 확인하는 시뮬레이션">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
@@ -13,6 +13,12 @@
 .read{color:#fff;max-width:none;right:14px}.read b{font-size:clamp(24px,2.6vw,34px)}
 .lv b{color:#8fab9b}.lv:disabled{opacity:.45;cursor:default}.seg button[aria-pressed=true]{background:#3c6550}.seg.wrap{display:grid;grid-template-columns:1fr 1fr}
 .row button.pri{color:#08250f}#ge .seg+.seg{margin-top:6px}
+.seg.ten{display:grid;grid-template-columns:repeat(5,1fr)}
+.gt{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:6px;align-items:center;font-size:14.5px;line-height:1.3}.gt.lk{grid-template-columns:minmax(0,1fr) 54px 54px 50px}
+.gt small{font-size:12.5px;color:var(--soft)}.gt>small{text-align:center}.gt span small{display:block}.gt b{font-weight:600}
+.gt button{min-height:42px;padding:0;border:0;border-radius:9px;background:var(--in);font-weight:500}.gt button:hover{background:#2b4739}.gt [data-v="2"]{background:#4b8a68}.gt [data-v="1"]{background:#35604a}
+.gt .tie{min-height:34px;transform:translateY(24px);font-size:13px;font-weight:400;color:var(--soft);border-radius:17px;border:1px solid var(--ln);background:none}.gt .tie[aria-pressed=true]{background:#7fe0a0;border-color:#7fe0a0;color:#08250f}
+@media(max-width:1099px){.many .stage{min-height:580px}}
 .gr.tall{height:auto}.gr .on{fill:var(--ink);font-weight:500}
 .tbl{margin-top:10px}.tbl td:first-child,.tbl th:first-child{text-align:left;white-space:normal}</style>
 </head>
@@ -20,7 +26,7 @@
 <header><a class="pill" id="home" href="../../">← 생명과학</a><h1><span id="ttl">유전과 형질</span> <i class="beta" id="beta">베타</i></h1><button type="button" class="pill" id="lang">English</button></header>
 <main class="see" id="ge"></main>
 <script src="../../kit.js?v=20261227c"></script>
-<script src="gen.js?v=20261227d"></script>
-<script src="app.js?v=20261227d"></script>
+<script src="gen.js?v=20261227e"></script>
+<script src="app.js?v=20261227e"></script>
 </body>
 </html>

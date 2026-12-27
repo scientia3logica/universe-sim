@@ -1,5 +1,5 @@
 /* 유전 계산(window.GEN). 화면과 떨어져 있어 node 에서도 require 할 수 있다.
-   염색체 한 벌(반수체)은 글자열로 적는다: 두 형질 'AB'·'ab', X 연관 'A'·'a'·'Y', 혈액형 'A'·'B'·'O', 다인자 'ABC'·'abc'(대문자 수를 센다).
+   염색체 한 벌(반수체)은 글자열로 적는다: 여러 형질 'AB'·'ab'(최대 10개), X 연관 'A'·'a'·'Y', 혈액형 'A'·'B'·'O', 다인자 'ABC'·'abc'(대문자 수를 센다).
    r[i] = i 번째와 i+1 번째 유전자 사이의 재조합률(다른 염색체면 0.5) */
 (function (root) {
   'use strict';
@@ -14,11 +14,11 @@
   }
   /* 생식세포 하나를 뽑는다. path[i] = i 번째 유전자가 온 염색체(0, 1) */
   function pick(h, r, rnd) { var c = rnd() < .5 ? 0 : 1, g = h[c][0], path = [c]; for (var i = 1; i < h[0].length; i++) { if (rnd() < r[i - 1]) c = 1 - c; g += h[c][i]; path.push(c); } return { g: g, path: path }; }
-  function up(c) { return c !== c.toLowerCase(); }
+  function up(c) { return c !== c.toLowerCase() ? 1 : 0; }
   function count(g) { var n = 0; for (var i = 0; i < g.length; i++) if (up(g[i])) n++; return n; }
   /* 표현형 이름표. o = { topic, inter(중간 유전) } */
   function pheno(o, a, b) {
-    if (o.topic === 'two') { var n = (a[0] === 'A') + (b[0] === 'A'); return (n === 2 ? 'R' : n === 1 ? (o.inter ? 'P' : 'R') : 'W') + (a[1] === 'B' || b[1] === 'B' ? 'L' : 'S'); }
+    if (o.topic === 'two') { var n = (a[0] === 'A') + (b[0] === 'A'); return (n === 2 ? 'R' : n === 1 ? (o.inter ? 'P' : 'R') : 'W') + a.slice(1).split('').map(function (c, i) { return up(c) || up(b[i + 1]) ? 1 : 0; }).join(''); }
     if (o.topic === 'sex') { if (!o.x) return (a[0] === 'A' || b[0] === 'A' ? '0' : '1'); var boy = b === 'Y'; return (boy ? 'm' : 'f') + (a === 'A' || b === 'A' ? '0' : '1'); }
     if (o.topic === 'abo') { var s = a + b, A = s.indexOf('A') >= 0, B = s.indexOf('B') >= 0; return A && B ? 'AB' : A ? 'A' : B ? 'B' : 'O'; }
     return count(a) + count(b);
@@ -38,6 +38,20 @@
     }); });
     return { ph: m, gt: gt, A: A, B: B };
   }
+  /* 여러 형질의 표현형 확률. 생식세포를 모두 짝지으면 형질 10개에서 백만 쌍이라, 유전자 자리를 차례로 지나며
+     "지금 두 부모의 어느 염색체를 읽고 있나" 네 상태의 확률만 들고 간다. ph 의 이름표는 pheno 와 같고 gt 는 유전자형 가짓수 */
+  function traits(P1, P2, r, inter) {
+    var n = P1[0].length, ph = {}, gt = 0, i, T = [];
+    for (i = 0; i < n; i++) T.push([0, 1, 2, 3].map(function (c) { return up(P1[c & 1][i]) + up(P2[c >> 1][i]); })); // 상태마다 대문자 수
+    function step(v, i) { if (!i) return v; var q = r[i - 1], w = [0, 0, 0, 0], a, b; for (a = 0; a < 4; a++) if (v[a]) for (b = 0; b < 4; b++) w[b] += v[a] * ((a ^ b) & 1 ? q : 1 - q) * ((a ^ b) & 2 ? q : 1 - q); return w; }
+    function keep(v, i, f) { var s = 0, w = v.map(function (x, c) { x = f(T[i][c]) ? x : 0; s += x; return x; }); return s > 0 ? w : null; }
+    function look(v, i, k) { if (i === n) { ph[k] = v[0] + v[1] + v[2] + v[3]; return; } v = step(v, i);
+      (i ? [['1', function (c) { return c > 0; }], ['0', function (c) { return !c; }]] : inter ? [['R', function (c) { return c === 2; }], ['P', function (c) { return c === 1; }], ['W', function (c) { return !c; }]] : [['R', function (c) { return c > 0; }], ['W', function (c) { return !c; }]]).forEach(function (q) { var w = keep(v, i, q[1]); if (w) look(w, i + 1, k + q[0]); }); }
+    function types(v, i) { if (i === n) { gt++; return; } v = step(v, i); for (var c = 0; c < 3; c++) { var w = keep(v, i, function (x) { return x === c; }); if (w) types(w, i + 1); } }
+    var v0 = [.25, .25, .25, .25]; look(v0, 0, ''); types(v0, 0); return { ph: ph, gt: gt };
+  }
+  /* 떨어진 두 유전자(i < j) 사이의 재조합률: 사이 구간에서 자리가 홀수 번 바뀔 확률 */
+  function between(r, i, j) { for (var k = 1; i < j; i++) k *= 1 - 2 * r[i]; return (1 - k) / 2; }
   /* 확률을 작은 정수의 비로. 안 떨어지면 null */
   function ratio(ps) {
     var d = [1, 2, 4, 8, 16, 32, 64, 256], i; function g(a, b) { return b ? g(b, a % b) : a; }
@@ -55,6 +69,6 @@
     for (; d < df; d += 2) { q += t; t *= h / (d / 2 + 1); }
     return { x: x, df: df, p: Math.min(1, q) };
   }
-  var api = { gam: gam, pick: pick, pheno: pheno, cross: cross, ratio: ratio, chi: chi, count: count, bin: bin };
+  var api = { gam: gam, pick: pick, pheno: pheno, cross: cross, traits: traits, between: between, ratio: ratio, chi: chi, count: count, bin: bin };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GEN = api;
 })(typeof window !== 'undefined' ? window : this);
