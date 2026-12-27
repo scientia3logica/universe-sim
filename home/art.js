@@ -1,6 +1,6 @@
-/* 움직이는 배경 그림: 나선 은하(galaxy)와 원형 계통수(tree), 적정 플라스크(flask, 슈퍼 홈만).
+/* 움직이는 배경 그림: 나선 은하(galaxy)와 원형 계통수(tree), 적정 플라스크(flask)와 그 둘레를 도는 과목 그림(learn, 슈퍼 홈만).
    슈퍼 홈(../index.html), 우주 시뮬 시작 화면(universe/site-overrides.js), 생명 시뮬 시작 화면(life/boot.js)이 함께 쓴다.
-   HOME_ART.galaxy(캔버스, 위치 함수, 별 개수) · HOME_ART.tree(캔버스, 위치 함수) · HOME_ART.flask(캔버스, 위치 함수) → { size(): 크기 맞추기, draw(t): t초의 그림 } */
+   HOME_ART.galaxy(캔버스, 위치 함수, 별 개수) · HOME_ART.tree(캔버스, 위치 함수) · HOME_ART.learn(캔버스, 위치 함수) → { size(): 크기 맞추기, draw(t): t초의 그림 } */
 window.HOME_ART = (function () {
   'use strict';
   function rng(s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
@@ -125,5 +125,22 @@ window.HOME_ART = (function () {
     } };
   }
 
-  return { galaxy: galaxy, tree: tree, flask: flask };
+  // 종합 학습: 플라스크 둘레를 로켓(물리)·잎(생명과학)·행성(지구과학)이 돈다. 뒤로 가면 작고 흐려진다
+  function learn(cv, place) {
+    var v, base = flask(cv, function (W, H) { var p = place(W, H); return { cx: p.cx, cy: p.cy, R: p.R * .74 }; });
+    var draw = [function (x, s) { // 로켓
+      x.rotate(.6); x.fillStyle = '#ffb14a'; x.beginPath(); x.moveTo(-s * .22, s * .55); x.lineTo(0, s * 1.15); x.lineTo(s * .22, s * .55); x.fill(); x.fillStyle = '#ff7f4a'; x.beginPath(); x.moveTo(-s * .3, s * .1); x.lineTo(-s * .62, s * .62); x.lineTo(s * .62, s * .62); x.lineTo(s * .3, s * .1); x.fill();
+      x.fillStyle = '#f4f6ff'; x.beginPath(); x.moveTo(0, -s); x.quadraticCurveTo(s * .55, -s * .4, s * .3, s * .58); x.lineTo(-s * .3, s * .58); x.quadraticCurveTo(-s * .55, -s * .4, 0, -s); x.fill(); x.fillStyle = '#2f5fc4'; x.beginPath(); x.arc(0, -s * .18, s * .17, 0, TAU); x.fill();
+    }, function (x, s) { // 잎
+      x.rotate(-.5); x.fillStyle = '#7fe08a'; x.beginPath(); x.moveTo(0, s); x.quadraticCurveTo(-s * 1.05, 0, 0, -s); x.quadraticCurveTo(s * 1.05, 0, 0, s); x.fill(); x.fillStyle = '#4fbf6c'; x.beginPath(); x.moveTo(0, s); x.lineTo(0, -s); x.quadraticCurveTo(s * 1.05, 0, 0, s); x.fill(); x.strokeStyle = '#14562f'; x.lineWidth = s * .09; x.beginPath(); x.moveTo(0, s * 1.25); x.lineTo(0, -s * .6); x.moveTo(0, s * .3); x.lineTo(s * .32, -s * .02); x.moveTo(0, s * .3); x.lineTo(-s * .32, -s * .02); x.stroke();
+    }, function (x, s) { // 행성
+      var g = x.createRadialGradient(-s * .3, -s * .35, s * .1, 0, 0, s * .85); g.addColorStop(0, '#a9dcff'); g.addColorStop(.6, '#3f8fe0'); g.addColorStop(1, '#173a78'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, s * .8, 0, TAU); x.fill(); x.strokeStyle = '#ffe2a8'; x.lineWidth = s * .12; x.beginPath(); x.ellipse(0, 0, s * 1.3, s * .34, -.35, -.35, Math.PI + .35); x.stroke();
+    }];
+    return { size: function () { base.size(); v = layer(cv, place); }, draw: function (t) {
+      base.draw(t); var x = v.x, rx = v.R * .9, ry = v.R * .34, cy = v.cy + v.R * .1, i, a, k, s; x.lineWidth = 1.2; x.strokeStyle = 'rgba(255,215,235,.28)'; x.beginPath(); x.ellipse(v.cx, cy, rx, ry, -.12, 0, TAU); x.stroke();
+      for (i = 0; i < 3; i++) { a = t * .28 + i * TAU / 3 + .5; k = Math.sin(a); s = v.R * (.135 + .045 * k); x.save(); x.globalAlpha = .72 + .28 * k; x.translate(v.cx + Math.cos(a) * rx * Math.cos(.12) + k * ry * Math.sin(.12), cy - Math.cos(a) * rx * Math.sin(.12) + k * ry * Math.cos(.12)); draw[i](x, s); x.restore(); }
+    } };
+  }
+
+  return { galaxy: galaxy, tree: tree, flask: flask, learn: learn };
 })();

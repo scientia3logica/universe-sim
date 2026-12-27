@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>중화적정 · 종합 학습용 시뮬레이션</title>
+<meta name="description" content="레버와 스위치로 산과 염기를 골라 중화적정 8가지를 직접 해 보는 시뮬레이션">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lab.css?v=20261227c">
+</head>
+<body>
+<header><a class="pill" id="home" href="../../">← 화학</a><h1><span data-t="chem">중화적정 8가지</span> <i class="beta" data-t="beta">베타</i></h1><button type="button" class="pill" id="lang">English</button></header>
+<main id="lab-titration">
+  <section class="ctl" id="ctl">
+    <h2 data-t="pick">레버와 스위치로 실험 고르기</h2>
+    <button type="button" class="lv" id="lA" role="switch" aria-checked="false"><b><span data-t="sa">강산</span><small>HCl</small></b><span class="slot"><i class="arm"></i></span><b><span data-t="wa">약산</span><small>CH₃COOH</small></b></button>
+    <button type="button" class="lv" id="lB" role="switch" aria-checked="false"><b><span data-t="sb">강염기</span><small>NaOH</small></b><span class="slot"><i class="arm"></i></span><b><span data-t="wb">약염기</span><small>NH₃</small></b></button>
+    <button type="button" class="lv" id="lD" role="switch" aria-checked="false"><b data-t="ab">산에 염기 넣기</b><span class="tg"></span><b data-t="ba">염기에 산 넣기</b></button>
+    <p class="hint" data-t="why8">둘 중 하나를 고르는 장치가 3개라서 2 × 2 × 2 = 8가지예요. 번호를 바로 눌러도 됩니다.</p>
+    <div id="lamps"></div>
+    <h2 data-t="ind">지시약</h2>
+    <div class="seg" id="inds"></div>
+    <p id="verdict" aria-live="polite"></p>
+    <h2 data-t="conc">농도와 부피</h2>
+    <label class="sl"><span id="nCx"></span><output id="oCx"></output><input type="range" id="iCx" min="0.05" max="0.2" step="0.01"></label>
+    <label class="sl"><span id="nVx"></span><output id="oVx"></output><input type="range" id="iVx" min="10" max="30" step="1"></label>
+    <label class="sl"><span id="nCt"></span><output id="oCt"></output><input type="range" id="iCt" min="0.05" max="0.2" step="0.01"></label>
+  </section>
+  <div class="mid" id="mid">
+    <div class="stage" id="stage"><canvas class="lab" id="lab" role="img"></canvas><div class="read" id="read"><b id="rP"></b><span id="rV"></span><span id="rT"></span></div></div>
+    <div class="flow" id="flow">
+      <label id="cock"><span data-t="cock">뷰렛 콕 레버</span><input type="range" id="valve" min="0" max="100" value="0"><span id="vtxt"></span></label>
+      <div class="row"><button type="button" id="b1" data-t="b1">한 방울 0.05 mL</button><button type="button" id="b2">+1 mL</button><button type="button" id="bAuto" data-t="auto">당량점까지 자동</button><button type="button" id="bR" data-t="reset">처음부터</button></div>
+      <p id="warn" role="status"></p>
+    </div>
+  </div>
+  <section class="rt" id="rt">
+    <h2 data-t="curve">적정 곡선</h2>
+    <div class="seg" id="modes"></div>
+    <div class="gwrap" id="gwrap"><svg class="gr" id="gr" role="img"></svg><div class="tip" id="tip" hidden></div></div>
+    <h2 data-t="now">지금 플라스크 안에서는</h2>
+    <p class="st" id="st"></p><p class="tx" id="tx"></p><p class="fx" id="fx"></p>
+    <h2 data-t="ion">입자 모형</h2>
+    <p class="rx" id="rx"></p>
+    <canvas id="ions" role="img"></canvas>
+    <div id="leg"></div>
+    <details id="dl"><summary data-t="log">측정 기록표</summary><div id="log"></div></details>
+    <details><summary data-t="how">계산 방법과 한계</summary><p data-t="how1">pH는 근사식이 아니라 전하 균형식(양전하의 합 = 음전하의 합)을 풀어 구합니다. 25 °C, Kw = 1.0×10⁻¹⁴, Ka(CH₃COOH) = 1.75×10⁻⁵, Kb(NH₃) = 1.76×10⁻⁵를 씁니다.</p><p data-t="how2">이온끼리 끌어당기는 효과(활동도), 공기 중 CO₂, 온도 변화는 넣지 않아 실제 실험값과 0.1 정도 다를 수 있습니다. 지시약 색은 변색 범위에 맞춘 대표색이고, 떨어뜨리는 속도는 보기 좋게 빠르게 했습니다.</p></details>
+  </section>
+</main>
+<script src="chem.js?v=20261227a"></script>
+<script src="app.js?v=20261227c"></script>
+</body>
+</html>

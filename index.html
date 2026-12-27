@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>우주 · 생명 · 화학 · 카드 대전</title>
-<meta name="description" content="평행우주 시뮬레이션, 생명 진화 시뮬레이션, 화학 시뮬레이션, 카드 대전 게임 코스믹 듀얼 가운데 하나를 골라 시작하세요.">
+<title>우주 · 생명 · 학습 · 카드 대전</title>
+<meta name="description" content="평행우주 시뮬레이션, 생명 진화 시뮬레이션, 종합 학습용 시뮬레이션(베타), 카드 대전 게임 코스믹 듀얼 가운데 하나를 골라 시작하세요.">
 <script>
-/* 슈퍼 홈: 우주 시뮬(universe/)·생명 진화 시뮬(life/)·화학 시뮬(chem/)·카드 대전(duel/) 중 하나를 고르는 첫 화면.
+/* 슈퍼 홈: 우주 시뮬(universe/)·생명 진화 시뮬(life/)·종합 학습용 시뮬(learn/)·카드 대전(duel/) 중 하나를 고르는 첫 화면.
    우주 시뮬은 2026-12-22 까지 이 주소에 있었다. 단체 실행이 쓰는 옛 주소(?grpView=…, ?grpHost=…)로 들어오면 새 위치로 넘긴다. */
 if (/[?&]grp(View|Host|Port)=/.test(location.search)) location.replace('universe/' + location.search + location.hash);
 </script>
@@ -24,7 +24,7 @@ main{display:flex;height:100vh;height:100svh}
 .p+.p{box-shadow:-1px 0 0 rgba(190,205,235,.16)}
 #uni{--c:#ffc873;background:#03050b}
 #life{--c:#5fe8b9;background:#04100f}
-#chem{--c:#ff8fc0;background:#16070f}
+#learn{--c:#ff8fc0;background:#16070f}
 #duel{--c:#b9a2ff;background:radial-gradient(ellipse at 50% 42%,#2a1c58 0,#140e30 45%,#080616 100%)}
 /* 그림은 칸 너비가 바뀌어도 찌그러지지 않게, 화면 크기로 정한 너비로 가운데에 놓는다 */
 .art{position:absolute;z-index:-2;top:0;left:50%;width:38vw;height:100%;transform:translateX(-50%);transition:opacity .4s}
@@ -33,6 +33,7 @@ canvas.art{display:block}
 .tx{padding:0 clamp(16px,2vw,44px) calc(clamp(28px,6vh,64px) + env(safe-area-inset-bottom))}
 h2{margin:0;font-weight:600;font-size:clamp(21px,2.15vw,42px);line-height:1.18;letter-spacing:-.02em;text-wrap:balance;word-break:keep-all}
 .tx p{margin:12px 0 0;max-width:25em;min-height:3.1em;font-size:clamp(14px,1.08vw,17px);line-height:1.55;color:var(--soft);word-break:keep-all;text-wrap:pretty}
+.beta{display:inline-block;margin-bottom:8px;padding:2px 11px;border-radius:999px;background:#ffd84d;color:#241c00;font-size:13.5px;font-weight:600;line-height:1.5}
 .go{display:inline-block;margin-top:20px;font-size:clamp(15px,1.1vw,17px);font-weight:500;color:var(--c)}
 .go i{display:inline-block;font-style:normal;margin-left:6px;transition:transform .3s}
 #lang{position:fixed;z-index:5;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid rgba(200,212,240,.35);background:rgba(6,8,18,.6);color:var(--ink);font:500 14px/1.2 var(--sans);cursor:pointer}
@@ -73,7 +74,7 @@ h2{margin:0;font-weight:600;font-size:clamp(21px,2.15vw,42px);line-height:1.18;l
 </style>
 </head>
 <body>
-<h1 data-t="h1">우주 시뮬레이션, 생명 진화 시뮬레이션, 화학 시뮬레이션, 카드 대전 중 하나를 고르세요</h1>
+<h1 data-t="h1">우주 시뮬레이션, 생명 진화 시뮬레이션, 종합 학습용 시뮬레이션, 카드 대전 중 하나를 고르세요</h1>
 <main>
   <a class="p" id="uni" href="universe/">
     <canvas class="art" aria-hidden="true"></canvas>
@@ -83,9 +84,9 @@ h2{margin:0;font-weight:600;font-size:clamp(21px,2.15vw,42px);line-height:1.18;l
     <canvas class="art" aria-hidden="true"></canvas>
     <div class="tx"><h2 data-t="l">생명 진화 시뮬레이션</h2><p data-t="ld">별과 행성을 고르고 첫 생명의 유전체를 써서, 수십억 년의 진화를 관찰하세요.</p><span class="go"><span data-t="lg">생명 탄생시키기</span><i>→</i></span></div>
   </a>
-  <a class="p" id="chem" href="chem/">
+  <a class="p" id="learn" href="learn/">
     <canvas class="art" aria-hidden="true"></canvas>
-    <div class="tx"><h2 data-t="c">화학 시뮬레이션</h2><p data-t="cd">중화적정 8가지와 화학 전지, 시계 반응, 착이온 평형을 레버로 실험하세요.</p><span class="go"><span data-t="cg">실험 시작하기</span><i>→</i></span></div>
+    <div class="tx"><span class="beta" data-t="cb">베타</span><h2 data-t="c">종합 학습용 시뮬레이션</h2><p data-t="cd">물리, 화학, 생명과학, 지구과학 폴더에서 실험을 골라 직접 해 보세요.</p><span class="go"><span data-t="cg">실험 시작하기</span><i>→</i></span></div>
   </a>
   <a class="p" id="duel" href="duel/">
     <div class="art fan" aria-hidden="true"><img alt="" data-c="jelly" style="--i:-2"><img alt="" data-c="redgiant" style="--i:-1"><img alt="" data-c="blackhole" style="--i:0"><img alt="" data-c="galaxy" style="--i:1"><img alt="" data-c="ftl" style="--i:2"></div>
@@ -93,17 +94,17 @@ h2{margin:0;font-weight:600;font-size:clamp(21px,2.15vw,42px);line-height:1.18;l
   </a>
 </main>
 <button type="button" id="lang" lang="en">English</button>
-<script src="home/art.js?v=20261227a"></script>
+<script src="home/art.js?v=20261227c"></script>
 <script>
 (function () {
   'use strict';
   /* ───────── 언어: ?lang= > 생명 시뮬에서 고른 언어(evo-lang) > 브라우저 언어. 네 곳 모두에 ?lang= 으로 넘긴다 ───────── */
   var T = {
-    ko: { title: '우주 · 생명 · 화학 · 카드 대전' },
-    en: { title: 'Universe · Life · Chemistry · Card duel', h1: 'Choose the universe simulation, the life evolution simulation, the chemistry simulation or the card duel',
+    ko: { title: '우주 · 생명 · 학습 · 카드 대전' },
+    en: { title: 'Universe · Life · Learning · Card duel', h1: 'Choose the universe simulation, the life evolution simulation, the learning simulations or the card duel',
       u: 'Parallel Universe Simulation', ud: 'Set the laws of physics yourself and watch from the Big Bang to the end of the universe.', ug: 'Create a universe',
       l: 'Evolution of Life Simulation', ld: 'Choose a star and a planet, write the first genome, and observe billions of years of evolution.', lg: 'Bring life into being',
-      c: 'Chemistry Simulation', cd: 'Run 8 titrations, a galvanic cell, an iodine clock and a color equilibrium with levers.', cg: 'Start experimenting',
+      cb: 'Beta', c: 'Learning Simulations', cd: 'Pick an experiment from the physics, chemistry, life science and earth science folders.', cg: 'Start experimenting',
       d: 'Cosmic Duel card battle', dd: 'Meet stars, life and civilizations as cards, and duel the computer or a friend.', dg: 'Start a duel' }
   };
   var els = [].slice.call(document.querySelectorAll('[data-t]'));
@@ -118,7 +119,7 @@ h2{margin:0;font-weight:600;font-size:clamp(21px,2.15vw,42px);line-height:1.18;l
     els.forEach(function (e) { e.textContent = T[l][e.getAttribute('data-t')]; });
     document.getElementById('uni').href = 'universe/?lang=' + l;
     document.getElementById('life').href = 'life/?lang=' + l;
-    document.getElementById('chem').href = 'chem/?lang=' + l;
+    document.getElementById('learn').href = 'learn/?lang=' + l;
     document.getElementById('duel').href = 'duel/?lang=' + l;
     document.querySelectorAll('.fan img').forEach(function (i) { i.src = 'home/card-' + i.getAttribute('data-c') + '-' + l + '.webp'; });
     btn.textContent = l === 'en' ? '한국어' : 'English'; btn.lang = l === 'en' ? 'ko' : 'en';
@@ -131,14 +132,14 @@ h2{margin:0;font-weight:600;font-size:clamp(21px,2.15vw,42px);line-height:1.18;l
     return matchMedia('(max-aspect-ratio:1/1)').matches ? { cx: W * .8, cy: H * .5, R: Math.min(W * .34, H * .44) }
       : { cx: W / 2, cy: H * .385, R: Math.min(innerWidth / 4 * .47, H * .34) };
   }
-  var galaxy = HOME_ART.galaxy(document.querySelector('#uni canvas'), place, 3600), tree = HOME_ART.tree(document.querySelector('#life canvas'), place), flask = HOME_ART.flask(document.querySelector('#chem canvas'), function (W, H) { var p = place(W, H); if (p.cx > W / 2) { p.R = Math.min(W * .25, H * .36); p.cy = H * .54; } return p; });
+  var galaxy = HOME_ART.galaxy(document.querySelector('#uni canvas'), place, 3600), tree = HOME_ART.tree(document.querySelector('#life canvas'), place), learn = HOME_ART.learn(document.querySelector('#learn canvas'), function (W, H) { var p = place(W, H); if (p.cx > W / 2) { p.R = Math.min(W * .25, H * .36); p.cy = H * .54; } return p; });
   var still = matchMedia('(prefers-reduced-motion:reduce)'), last = 0, t = 0;
-  function size() { galaxy.size(); tree.size(); flask.size(); if (still.matches) { galaxy.draw(0); tree.draw(99); flask.draw(13); } else { galaxy.draw(t); tree.draw(t); flask.draw(t); } }
+  function size() { galaxy.size(); tree.size(); learn.size(); if (still.matches) { galaxy.draw(0); tree.draw(99); learn.draw(13); } else { galaxy.draw(t); tree.draw(t); learn.draw(t); } }
   addEventListener('resize', size); size();
   (function loop(n) {
     requestAnimationFrame(loop);
     if (still.matches || !n || n - last < 30) return; // 초당 약 30장이면 충분하다. 탭이 가려지면 브라우저가 멈춘다
-    t += Math.min(.1, (n - last) / 1000); last = n; galaxy.draw(t); tree.draw(t); flask.draw(t);
+    t += Math.min(.1, (n - last) / 1000); last = n; galaxy.draw(t); tree.draw(t); learn.draw(t);
   })();
 })();
 </script>
