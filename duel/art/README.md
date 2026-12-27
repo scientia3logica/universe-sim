@@ -32,7 +32,6 @@ Composited here from public raw data; colours are representative, ordered by wav
 | dom_hubble | 스테판 5중 은하 | JWST NIRCam, 2732 |
 | dom_chandra | 고리 성운 (M57) | JWST NIRCam, 1558 |
 | galaxy | 막대 나선은하 NGC 1300 | HST ACS |
-| bluegiant | 거품 성운 (NGC 7635) | HST WFC3 |
 | whitedwarf(배경) | 나비 성운 (NGC 6302) | HST WFC3 |
 | cepheid | 세페이드 변광성 고물자리 RS | HST ACS (렌즈 안에서 생긴 반사 고리는 지움) |
 | crab | 게 성운 (M1) | HST WFPC2 |
@@ -47,7 +46,7 @@ Composited here from public raw data; colours are representative, ordered by wav
 이 기관들이 이 게임을 만들거나 보증한 것은 아닙니다. / These agencies did not make or endorse this game.
 
 ## 2. 직접 계산한 그림 / Computed here
-blackhole · dom_hawking (슈바르츠실트 시공간의 빛 경로), wormhole (모리스-손 웜홀, 건너편 하늘은 hcloud), gwave (블랙홀 두 개의 중력 렌즈), dark · dom_rubin · bigbang (입자 1,124만 개의 중력 계산), tunnel (구리 표면 철 원자 48개가 만든 전자 물결), nucleo, neutron, pulsar, magnetar, kilonova, grb, quasar, whitehole, binary (로슈 퍼텐셜), redgiant, rogue, tidal, hotjup, doppler (빛의 속력의 절반으로 움직이는 근원의 물결을 지연 시각 식으로 계산), observe (단일 슬릿 회절 무늬 sinc²), dom_einstein (중력 퍼텐셜로 휜 격자와 그 위에서 휘는 빛).
+blackhole · dom_hawking (슈바르츠실트 시공간의 빛 경로), wormhole (모리스-손 웜홀, 건너편 하늘은 hcloud), gwave (블랙홀 두 개의 중력 렌즈), dark · dom_rubin · bigbang (입자 1,124만 개의 중력 계산), tunnel (구리 표면 철 원자 48개가 만든 전자 물결), nucleo, neutron, pulsar, magnetar, kilonova, grb, quasar, whitehole, binary (로슈 퍼텐셜), redgiant, bluegiant (빠른 자전으로 납작해진 별: 중력·가장자리 어두워짐을 계산, 무늬 대비와 푸른색은 과장), rogue, tidal, hotjup, doppler (빛의 속력의 절반으로 움직이는 근원의 물결을 지연 시각 식으로 계산), observe (단일 슬릿 회절 무늬 sinc²), dom_einstein (중력 퍼텐셜로 휜 격자와 그 위에서 휘는 빛).
 원자·분자 그림은 실제 결합 길이와 각도로 좌표를 만들어 3D 로 그렸습니다. strong(원자핵)도 3D 로 그렸습니다. 배경 사진은 생성 그림입니다.
 
 ## 3. 생성 그림 / Generated images
