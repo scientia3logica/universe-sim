@@ -4,13 +4,14 @@
   'use strict';
   var K = window.KIT, G = window.GEN, $ = K.$, X = K.X, f = K.f, FONT = '"IBM Plex Sans KR",sans-serif', still = matchMedia('(prefers-reduced-motion:reduce)');
   var o = { topic: 'two', t: 2, lk: [], rep: false, inter: false, r: .1, g1: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], g2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // t = 형질 수, lk[i] = i 번째와 다음 유전자가 연관인가, g = 형질마다 대문자 수
-     x: true, mo: 'Aa', fa: 'A', b1: 'AO', b2: 'BO', kind: 'abo', ra: 'C', rb: 'c', rc: 'h', rd: 'm', db1: 'Bb', de1: 'Ee', db2: 'Bb', de2: 'Ee', nose: false, n: 3, q1: 1, q2: 1, sd: 0 };
+     x: true, mo: 'Aa', fa: 'A', b1: 'AO', b2: 'BO', kind: 'abo', ra: 'C', rb: 'c', rc: 'h', rd: 'm', db1: 'Bb', de1: 'Ee', db2: 'Bb', de2: 'Ee', nose: false, n: 3, q1: 1, q2: 1, sd: 0, ps: 200, mate: 'any', s: 0, aim: '' };
   var mode = 'n', M, obs, N, rec, dom, list, an = null, tm = 0, x;
   var AZ = 'ABCDEFGHIJ', TR = [ // [형질, 우성, 열성]
     [['몸 색', 'Body'], ['빨간 몸', 'red'], ['흰 몸', 'white']], [['귀', 'Ears'], ['긴 귀', 'long ears'], ['짧은 귀', 'short ears']], [['무늬', 'Pattern'], ['점무늬', 'spots'], ['민무늬', 'plain']], [['뿔', 'Horn'], ['뿔 있음', 'horn'], ['뿔 없음', 'no horn']], [['꼬리', 'Tail'], ['긴 꼬리', 'long tail'], ['짧은 꼬리', 'short tail']],
     [['눈 색', 'Eyes'], ['검은 눈', 'black eyes'], ['파란 눈', 'blue eyes']], [['수염', 'Whiskers'], ['수염 있음', 'whiskers'], ['수염 없음', 'no whiskers']], [['날개', 'Wings'], ['날개 있음', 'wings'], ['날개 없음', 'no wings']], [['앞머리', 'Tuft'], ['앞머리 있음', 'tuft'], ['앞머리 없음', 'no tuft']], [['발', 'Feet'], ['큰 발', 'big feet'], ['작은 발', 'small feet']]];
   var ORD = { sex: ['f0', 'f1', 'm0', 'm1'], abo: ['A', 'B', 'AB', 'O'], rab: ['C', 'h', 'm', 'c'], dog: ['K', 'C', 'Y', 'y'] };
   var RB = { C: 'C', h: 'cᶜʰ', m: 'cʰ', c: 'c' }, RH = { C: 'C', h: 'c<sup>ch</sup>', m: 'c<sup>h</sup>', c: 'c' }; // 토끼 대립유전자: 그림용, 글용
+  var view = 'one', ov = [null, null], gn = 1, sel = [], geo = null; // ov = 자손을 부모로 삼았을 때의 실제 염색체, gn = 몇 세대째, sel = 고른 자손
   var CP = [['#f2a13c', '#ffe08a'], ['#4f9df0', '#a8e0ff']]; // 부모 1, 2 의 상동 염색체 색
 
   /* ───────── 지금 고른 교배 ───────── */
@@ -24,12 +25,12 @@
   }
   function model() {
     var P, r = [], i, L = 'ABCD'.slice(0, o.n), pl = function (q) { return q === 2 ? [L, L] : q ? [L, L.toLowerCase()] : [L.toLowerCase(), L.toLowerCase()]; };
-    if (o.topic === 'two') { P = [hap(o.g1), hap(o.g2)]; for (i = 1; i < o.t; i++) r.push(o.lk[i - 1] ? o.r : .5); }
+    if (o.topic === 'two') { P = [ov[0] || hap(o.g1), ov[1] || hap(o.g2)]; for (i = 1; i < o.t; i++) r.push(o.lk[i - 1] ? o.r : .5); }
     else if (o.topic === 'sex') P = [[o.mo[0], o.mo[1]], o.x ? [o.fa, 'Y'] : [o.af[0], o.af[1]]];
     else if (o.topic === 'abo') P = [[o.b1[0], o.b1[1]], [o.b2[0], o.b2[1]]];
     else if (o.topic === 'rab') P = [[o.ra, o.rb], [o.rc, o.rd]];
     else if (o.topic === 'dog') { P = [[o.db1[0] + o.de1[0], o.db1[1] + o.de1[1]], [o.db2[0] + o.de2[0], o.db2[1] + o.de2[1]]]; r = [.5]; }
-    else { P = [pl(o.q1), pl(o.q2)]; for (i = 1; i < o.n; i++) r.push(.5); }
+    else { P = [ov[0] || pl(o.q1), ov[1] || pl(o.q2)]; for (i = 1; i < o.n; i++) r.push(.5); }
     var c, ks; if (o.topic === 'two') { c = G.traits(P[0], P[1], r, o.inter); c.A = G.gam(P[0], r); c.B = G.gam(P[1], r); } else { c = G.cross(o, P[0], P[1], r); c.gt = Object.keys(c.gt).length; }
     if (o.topic === 'two') ks = order(Object.keys(c.ph)); else ks = ORD[o.topic] || Object.keys(c.ph).map(Number).sort(function (a, b) { return a - b; });
     ks = ks.filter(function (k) { return c.ph[k] > (o.sd && o.topic === 'poly' ? 2e-4 : 0); });
@@ -42,14 +43,14 @@
     return ks.sort(function (a, b) { return (o.inter ? 0 : low(a) - low(b)) || (rev(a) < rev(b) ? -1 : 1); });
   }
   function wide() { return o.topic === 'two' && M.k.length > 12; } // 표현형이 많아 하나씩 그릴 수 없을 때
-  function born() { // 자손 하나: 두 생식세포를 뽑아 합친다
-    var a = G.pick(M.P[0], M.r, Math.random), b = G.pick(M.P[1], M.r, Math.random), k = G.pheno(o, a.g, b.g), v = k;
+  function born(P) { // 자손 하나: 두 생식세포를 뽑아 합친다
+    P = P || M.P; var a = G.pick(P[0], M.r, Math.random), b = G.pick(P[1], M.r, Math.random), k = G.pheno(o, a.g, b.g), v = k;
     if (o.topic === 'sex' && !o.x) k = (Math.random() < .5 ? 'f' : 'm') + k;
     if (o.topic === 'poly' && o.sd) { var u = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()); v = k + o.sd * u; k = G.bin(v, o.n); }
     return { a: a, b: b, k: k, v: v, s: o.topic === 'dog' ? full(a.g, b.g) : k };
   }
   function add(c) {
-    obs[c.k] = (obs[c.k] || 0) + 1; N++; list.unshift(c); if (list.length > 40) list.pop();
+    obs[c.k] = (obs[c.k] || 0) + 1; N++; list.unshift(c); if (list.length > 40) list.pop(); sel = sel.filter(function (q) { return list.indexOf(q) >= 0; });
     if (o.topic !== 'two') return; if (wide()) for (var t = 0; t < o.t; t++) if (c.k[t] !== '0' && c.k[t] !== 'W') dom[t]++;
     [[M.P[0], c.a.path], [M.P[1], c.b.path]].forEach(function (q) { // 이형접합인 자리끼리만 재조합을 알아볼 수 있다
       for (var i = 0; i < o.t; i++) if (q[0][0][i] !== q[0][1][i]) for (var j = i + 1; j < o.t; j++) if (q[0][0][j] !== q[0][1][j]) { var z = rec[i * 10 + j] || (rec[i * 10 + j] = [0, 0]); z[1]++; if (q[1][i] !== q[1][j]) z[0]++; } });
@@ -57,7 +58,20 @@
   function many(n) { flush(); while (n--) add(born()); upd(); }
   function one() { flush(); an = { c: born(), t: 0 }; if (still.matches) flush(); }
   function flush() { if (an) { if (!an.in) add(an.c); an = null; upd(); } }
-  function reset() { an = null; M = model(); obs = {}; N = 0; rec = {}; dom = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; list = []; upd(); }
+  /* 고른 자손(없으면 최근 자손 가운데 아무 둘)을 다음 부모로. 하나만 고르면 부모 1 자리에 들어가 부모 2 와 교배한다(여교배) */
+  function girl(c) { return c.k[0] === 'f'; }
+  function choose(c) {
+    var i = sel.indexOf(c); if (i >= 0) sel.splice(i, 1); else { if (o.topic === 'sex') sel = sel.filter(function (q) { return girl(q) !== girl(c); }); sel.push(c); if (sel.length > 2) sel.shift(); } upd();
+  }
+  function nextPair() {
+    flush(); var two = sel.slice(), l = list.slice(), c, g0 = gn; if (!two.length) { while (two.length < 2 && l.length) { c = l.splice(Math.floor(Math.random() * l.length), 1)[0]; if (o.topic !== 'sex' || !two.length || girl(c) !== girl(two[0])) two.push(c); } }
+    two.forEach(function (c, i) { var q = o.topic === 'sex' ? (girl(c) ? 0 : 1) : i, h = [c.a.g, c.b.g], so = function (j) { return [h[0][j], h[1][j]].sort().join(''); };
+      if (o.topic === 'two') { ov[q] = h; for (var j = 0; j < o.t; j++) o[q ? 'g2' : 'g1'][j] = G.count(so(j)); } else if (o.topic === 'poly') ov[q] = h;
+      else if (o.topic === 'sex') { if (!q) o.mo = so(0); else if (o.x) o.fa = h[0]; else o.af = so(0); } else if (o.topic === 'abo') o[q ? 'b2' : 'b1'] = so(0);
+      else if (o.topic === 'rab') { o[q ? 'rc' : 'ra'] = h[0]; o[q ? 'rd' : 'rb'] = h[1]; } else { o[q ? 'db2' : 'db1'] = so(0); o[q ? 'de2' : 'de1'] = so(1); } });
+    reset(true); gn = g0 + 1; upd();
+  }
+  function reset(keep) { if (!keep) { ov = [null, null]; gn = 1; } sel = []; pop = null; auto = false; an = null; M = model(); obs = {}; N = 0; rec = {}; dom = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; list = []; upd(); }
 
   /* ───────── 이름 ───────── */
   function unit(n) { return n + (o.topic === 'sex' || o.topic === 'abo' ? X('명', '') : X('마리', '')); }
@@ -127,7 +141,7 @@
   function drop(c, k) { c.fillStyle = '#d3303c'; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(27, -2); c.bezierCurveTo(33, 11, 49, 20, 49, 32); c.arc(27, 32, 22, 0, Math.PI); c.bezierCurveTo(5, 20, 21, 11, 27, -2); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.font = '600 ' + (k === 'AB' ? 22 : 27) + 'px ' + FONT; c.textAlign = 'center'; c.fillText(k, 27, 42); }
   var cache = {}, held = 0;
   function sprite(k) { // 표현형 하나의 그림(120×120, 2배 해상도)
-    var id = o.topic + k + '/' + o.n; if (cache[id]) return cache[id]; if (++held > 150) { cache = {}; held = 1; } var e = document.createElement('canvas'), c = e.getContext('2d'); e.width = e.height = 240; c.scale(2, 2); c.translate(60, 66);
+    var id = o.topic + k + '/' + o.n; if (cache[id]) return cache[id]; if (++held > 260) { cache = {}; held = 1; } var e = document.createElement('canvas'), c = e.getContext('2d'); e.width = e.height = 240; c.scale(2, 2); c.translate(60, 66);
     if (o.topic === 'dog') dog(c, k);
     else if (o.topic === 'rab') critter(c, { C: '#a9794c', h: '#b4bac4', m: '#f8f5ef', c: '#ffffff' }[k], true, false, { C: { belly: '#ecd9bd', foot: true }, h: { belly: '#f1f3f6', foot: true }, m: { ear: '#43342f', foot: true, paw: '#43342f', nose: '#43342f', red: true }, c: { foot: true, red: true } }[k]);
     else if (o.topic === 'two') critter(c, { R: '#e8524a', P: '#f4a3b4', W: '#f7f4ee' }[k[0]], k[1] !== '0', false, looks(k));
@@ -169,6 +183,7 @@
   function label(t, cx, y, al, size, col) { x.font = (al || 400) + ' ' + (size || 14) + 'px ' + FONT; x.fillStyle = col || '#fff'; x.textAlign = 'center'; x.fillText(t, cx, y); }
 
   function draw(dt) {
+    if (view === 'gen') return drawPop(dt);
     var c = $('g-cv'), d = Math.min(2, devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight, i; if (!W) return; if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
     x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1f4a35'); g.addColorStop(1, '#12291e'); x.fillStyle = g; x.fillRect(0, 0, W, H);
     var gs = groups(), top = 92, rows = H > (o.topic === 'two' && o.t > 5 ? 860 : 560) ? 2 : 1, cell = Math.max(44, Math.min(62, W / 9)), strip = rows * cell + 34, half = W / 2, free = H - top - strip;
@@ -195,8 +210,10 @@
     if (!C) label(X('아래 단추를 누르면 자손이 태어나요', 'Press a button below to make offspring'), half, yC + 40 * s, 400, 15, '#cfe6d8');
     if (an && t >= .92 && !an.in) { an.in = true; add(an.c); upd(); } if (an && t >= 1) an = null;
     // 최근 자손
-    x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(0, H - strip, W, strip); x.textAlign = 'left'; x.font = '400 13.5px ' + FONT; x.fillStyle = '#cfe6d8'; x.fillText(N ? X('최근 자손(왼쪽이 가장 새로 태어난 자손)', 'Latest offspring (newest on the left)') : X('태어난 자손이 여기에 모여요', 'Offspring gather here'), 12, H - strip + 19);
-    var per = Math.floor((W - 16) / cell); for (i = 0; i < Math.min(list.length, per * rows); i++) pic(list[i].s, 8 + cell * (i % per + .5), H - strip + 28 + cell * (Math.floor(i / per) + .5), cell);
+    x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(0, H - strip, W, strip); x.textAlign = 'left'; x.font = '400 13.5px ' + FONT; x.fillStyle = '#cfe6d8'; x.fillText(N ? X('최근 자손. 누르면 다음 부모로 고를 수 있어요', 'Latest offspring. Tap to pick the next parents') : X('태어난 자손이 여기에 모여요', 'Offspring gather here'), 12, H - strip + 19);
+    var per = Math.floor((W - 16) / cell); geo = { y: H - strip + 28, cell: cell, per: per, n: Math.min(list.length, per * rows) };
+    sel.forEach(function (c, j) { i = list.indexOf(c); if (i < 0 || i >= geo.n) return; var sx = 8 + cell * (i % per), sy = geo.y + cell * Math.floor(i / per); x.fillStyle = 'rgba(255,224,138,.25)'; x.strokeStyle = '#ffe08a'; x.lineWidth = 2; x.beginPath(); x.roundRect(sx + 1, sy + 1, cell - 2, cell - 2, 8); x.fill(); x.stroke(); });
+    for (i = 0; i < Math.min(list.length, per * rows); i++) pic(list[i].s, 8 + cell * (i % per + .5), H - strip + 28 + cell * (Math.floor(i / per) + .5), cell);
   }
 
   /* ───────── 조절판 ───────── */
@@ -220,34 +237,39 @@
     else if (o.topic === 'rab') { var R4 = ['C', 'h', 'm', 'c'].map(function (v) { return [v, RH[v]]; }); h += T('예시', 'Example') + KS + T('부모 1의 두 대립유전자', "Parent 1's two alleles") + K.seg('ra', R4, o.ra) + K.seg('rb', R4, o.rb) + T('부모 2의 두 대립유전자', "Parent 2's two alleles") + K.seg('rc', R4, o.rc) + K.seg('rd', R4, o.rd) + '<p class="hint" style="margin-top:12px">' + X('한 유전자 자리에 대립유전자가 네 가지나 있어요. 우열은 C > c<sup>ch</sup> > c<sup>h</sup> > c 순서예요. C는 야생색, c<sup>ch</sup>는 친칠라, c<sup>h</sup>는 히말라얀, c는 알비노예요.', 'One gene has four alleles, dominant in the order C > c<sup>ch</sup> > c<sup>h</sup> > c: agouti, chinchilla, himalayan, albino.') + '</p>'; }
     else if (o.topic === 'abo') { var B = ['AA', 'AO', 'BB', 'BO', 'AB', 'OO'].map(function (v) { return [v, v]; }); h += T('예시', 'Example') + KS + T('부모 1', 'Parent 1') + K.seg('b1', B, o.b1) + T('부모 2', 'Parent 2') + K.seg('b2', B, o.b2) + '<p class="hint" style="margin-top:12px">' + X('대립유전자가 A, B, O 세 가지인 복대립 유전이에요. A와 B는 우열이 없고(공동 우성), 둘 다 O에 대해 우성이에요.', 'There are three alleles: A, B and O. A and B are codominant, and both are dominant over O.') + '</p>'; }
     else { var Q = [[2, X('모두 우성', 'All capital')], [1, X('모두 이형', 'All hetero')], [0, X('모두 열성', 'All small')]]; h += T('털색을 정하는 유전자 쌍', 'Gene pairs for fur shade') + K.seg('n', [1, 2, 3, 4].map(function (n) { return [n, X(n + '쌍', String(n))]; }), o.n) + T('부모 1', 'Parent 1') + K.seg('q1', Q, o.q1) + T('부모 2', 'Parent 2') + K.seg('q2', Q, o.q2) + T('환경의 영향', 'Environment') + K.slider('g-sd', X('환경이 바꾸는 정도', 'Spread from environment'), 0, 1, .1) + '<p class="hint">' + X('대문자 유전자가 하나 늘 때마다 털색이 한 단계 진해져요.', 'Each capital allele makes the fur one step darker.') + '</p>'; }
-    var modes = [['n', X('자손 비율', 'Ratio')], ['q', X('퍼넷 사각형', 'Punnett square')]]; if (o.topic === 'two' && o.t > 1) modes.push(['r', o.t > 2 ? X('연관 지도', 'Linkage map') : X('재조합률', 'Recombination')]); else if (mode === 'r') mode = 'n';
-    $('ge').classList.toggle('many', o.topic === 'two' && o.t > 4); $('ge').innerHTML = K.lay('g', h, '<div class="row" style="margin-top:0"><button type="button" class="pri" data-add="1">' + X('자손 하나 보기', 'Watch one') + '</button><button type="button" data-add="10">+10</button><button type="button" data-add="100">+100</button><button type="button" data-add="1000">+1000</button><button type="button" id="g-rs">' + X('처음부터', 'Start over') + '</button></div>', modes, mode, '<div id="g-v"></div>' + K.how([
+    if (view === 'gen') h = popCtl() + h;
+    var modes = view === 'gen' ? [['h', X('모습의 변화', 'Phenotypes')], ['f', X('대립유전자 빈도', 'Allele frequency')]] : [['n', X('자손 비율', 'Ratio')], ['q', X('퍼넷 사각형', 'Punnett square')]]; if (view === 'gen') { if (mode !== 'f') mode = 'h'; } else if (o.topic === 'two' && o.t > 1) modes.push(['r', o.t > 2 ? X('연관 지도', 'Linkage map') : X('재조합률', 'Recombination')]); else if (mode === 'r') mode = 'n'; if (view === 'one' && (mode === 'h' || mode === 'f')) mode = 'n';
+    $('ge').classList.toggle('many', o.topic === 'two' && o.t > 4); $('ge').innerHTML = K.lay('g', h, K.seg('view', [['one', X('한 번 교배', 'One cross')], ['gen', X('여러 세대', 'Generations')]], view) + (view === 'gen' ? '<div class="row"><button type="button" class="pri" data-gen="1">' + X('다음 세대', 'Next generation') + '</button><button type="button" id="g-au"></button><button type="button" data-gen="10">' + X('+10세대', '+10') + '</button><button type="button" id="g-rs">' + X('처음부터', 'Start over') + '</button></div>' : '<div class="row"><button type="button" class="pri" data-add="1">' + X('자손 하나 보기', 'Watch one') + '</button><button type="button" data-add="10">+10</button><button type="button" data-add="100">+100</button><button type="button" data-add="1000">+1000</button><button type="button" id="g-rs">' + X('처음부터', 'Start over') + '</button><button type="button" id="g-nx"></button></div>'), modes, mode, '<div id="g-v"></div>' + K.how([
       X('부모마다 생식세포를 하나씩 확률대로 뽑아 합쳐요. 예상 비율은 가능한 생식세포 조합을 모두 더한 정확한 값이에요.', 'Each parent contributes one random gamete. Expected ratios add up every possible pair of gametes exactly.'),
       X('여러 형질과 다인자의 동물은 가상의 동물이에요. 실제로는 완두의 씨 모양과 색이 독립유전, 스위트피의 꽃 색과 꽃가루 모양이 연관의 대표 예예요. 초파리의 검은 몸과 흔적 날개 유전자는 재조합률이 약 17%예요.', 'The animal is made up. Real examples: pea seed shape and color assort independently; sweet pea flower color and pollen shape are linked. Black body and vestigial wings in fruit flies recombine about 17% of the time.'),
       X('연관된 유전자가 셋 이상이면 구간마다 교차가 서로 상관없이 일어난다고 놓았어요. 실제로는 한 곳에서 교차하면 가까운 곳의 교차가 줄어드는 간섭이 있어요.', 'With three or more linked genes, crossovers in each interval are independent here. Real chromosomes show interference: one crossover makes another nearby less likely.'),
       X('재조합률은 아무리 멀어도 50%를 넘지 않아요. 한 번의 교차에는 염색 분체 4개 가운데 2개만 참여하기 때문이에요. 두 부모의 재조합률이 같다고 놓았어요(수컷 초파리는 교차가 거의 없어요).', 'Recombination never exceeds 50%, since one crossover involves only 2 of the 4 chromatids. Both parents get the same rate here (male fruit flies hardly recombine at all).'),
       X('리트리버의 E 유전자는 MC1R, B 유전자는 TYRP1이고 서로 다른 염색체에 있어요. 골든 리트리버는 모두 ee예요. 노란 털의 진하기를 정하는 다른 유전자는 넣지 않았어요. 토끼는 교과서처럼 대립유전자를 네 가지로, 우열은 완전하다고 단순화했어요(친칠라를 진한 것과 옅은 것으로 나눠 다섯 가지로 보는 자료도 있어요).', 'In retrievers E is MC1R and B is TYRP1, on different chromosomes. Golden retrievers are all ee. Genes that set the depth of yellow are left out. Rabbits use the textbook four alleles with complete dominance; some sources split chinchilla into dark and light, making five.'),
-      X('돌연변이, 생존율 차이, 색맹의 여러 종류는 넣지 않았어요. 다인자 유전은 모든 유전자의 효과가 같고 서로 독립이라고 단순화했어요.', 'Mutation, survival differences and the several kinds of color blindness are left out. Polygenic effects are taken as equal and independent.')]));
-    K.hover('g');
+      X('여러 세대에서는 세대가 겹치지 않고, 한 세대의 수가 늘 일정하다고 놓았어요. 자가 교배는 실제로는 식물에서 볼 수 있어요. 돌연변이와 다른 집단에서 들어오는 유전자는 없어요.', 'Across generations, generations do not overlap and the size stays fixed. Selfing really happens in plants. There is no mutation or migration.'),
+      X('돌연변이, 색맹의 여러 종류는 넣지 않았어요. 다인자 유전은 모든 유전자의 효과가 같고 서로 독립이라고 단순화했어요.', 'Mutation and the several kinds of color blindness are left out. Polygenic effects are taken as equal and independent.')]));
+    K.hover('g'); $('g-cv').addEventListener('click', function (e) { if (view !== 'one' || !geo) return; var q = this.getBoundingClientRect(), a = Math.floor((e.clientX - q.left - 8) / geo.cell), b = Math.floor((e.clientY - q.top - geo.y) / geo.cell), i = b * geo.per + a; if (a >= 0 && a < geo.per && b >= 0 && i < geo.n) choose(list[i]); });
   }
   $('ge').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || b.disabled) return; var q = b.closest('[data-g]'), id = b.id;
     if (b.dataset.add) return b.dataset.add === '1' ? one() : many(+b.dataset.add);
-    if (id === 'g-rs') return reset();
+    if (id === 'g-rs') return reset(); if (id === 'g-nx') return nextPair(); if (b.dataset.gen) { auto = false; for (var gi0 = +b.dataset.gen; gi0--;) breed(); return upd(); } if (id === 'g-au') { auto = !auto; since = 9; return upd(); }
     if (b.dataset.pre) { var pre = b.dataset.pre, rn = function () { return Math.floor(Math.random() * 3); }; o.g1 = o.g1.map(pre === 'r' ? rn : function () { return 1; }); o.g2 = o.g2.map(pre === 'r' ? rn : function () { return pre === 'f' ? 1 : 0; }); return reset(); }
     if (b.dataset.dog) { var dg = b.dataset.dog; o.db1 = dg.slice(0, 2); o.de1 = dg.slice(2, 4); o.db2 = dg.slice(5, 7); o.de2 = dg.slice(7); return reset(); }
     if (b.dataset.gt) { var gg = o['g' + b.dataset.gt], gi = +b.dataset.i; gg[gi] = (gg[gi] + 2) % 3; return reset(); }
-    if (b.dataset.tie) { o.lk[b.dataset.tie] = !o.lk[b.dataset.tie]; return reset(); }
-    if (id === 'g-link') { var on = !allLink(); for (var z = 0; z < 9; z++) o.lk[z] = on; } else if (id === 'g-rep') o.rep = !o.rep; else if (id === 'g-int') o.inter = !o.inter; else if (id === 'g-nose') o.nose = !o.nose; else if (id === 'g-x') { o.x = !o.x; build(); reset(); $('g-x').focus({ preventScroll: true }); return; }
+    if (b.dataset.tie) { o.lk[b.dataset.tie] = !o.lk[b.dataset.tie]; return reset(true); }
+    if (id === 'g-link') { var on = !allLink(); for (var z = 0; z < 9; z++) o.lk[z] = on; return reset(true); } else if (id === 'g-rep') o.rep = !o.rep; else if (id === 'g-int') o.inter = !o.inter; else if (id === 'g-nose') { o.nose = !o.nose; return reset(true); } else if (id === 'g-x') { o.x = !o.x; build(); reset(); $('g-x').focus({ preventScroll: true }); return; }
     else if (q) { var k = q.dataset.g, v = b.dataset.v;
       if (k === 'mode') { mode = v; return upd(); }
+      if (k === 'ps' || k === 'mate') { o[k] = k === 'ps' ? +v : v; return upd(); }
+      if (k === 'view') { if (v === view) return; flush(); view = v; auto = false; build(); upd(); return document.querySelector('[data-g=view] [aria-pressed=true]').focus({ preventScroll: true }); }
       if (k === 'topic' || k === 'kind') { if (k === 'kind') o.kind = v; else if (v === 'abo') v = o.kind; if (v === o.topic) return; o.topic = v; build(); reset(); q = document.querySelector('[data-g=' + k + '] [aria-pressed=true]'); return q.focus({ preventScroll: true }); }
       if (k === 't') { o.t = +v; build(); reset(); return document.querySelector('[data-g=t] [aria-pressed=true]').focus({ preventScroll: true }); }
       o[k] = k === 'n' || k === 'q1' || k === 'q2' ? +v : v;
     } else return;
     reset();
   });
-  $('ge').addEventListener('input', function (e) { if (e.target.id === 'g-r') o.r = e.target.value / 100; else if (e.target.id === 'g-sd') o.sd = +e.target.value; else return; reset(); });
+  $('ge').addEventListener('input', function (e) { if (e.target.id === 'g-r') o.r = e.target.value / 100; else if (e.target.id === 'g-sd') o.sd = +e.target.value; else if (e.target.id === 'g-s') { o.s = e.target.value / 100; return upd(); } else return; reset(true); });
+  $('ge').addEventListener('change', function (e) { if (e.target.id === 'g-aim') { o.aim = e.target.value; upd(); } });
 
   /* ───────── 그래프 ───────── */
   function marg() { return M.P[0][0].split('').map(function (_, i) { var a = 0, b = 0; [0, 1].forEach(function (k) { a += M.P[0][k][i] !== AZ[i]; b += M.P[1][k][i] !== AZ[i]; }); return 1 - a * b / 4; }); } // 형질마다 우성이 나올 확률
@@ -338,7 +360,7 @@
     } else {
       a = o.sd ? X('환경까지 더해지면 이어진 종 모양이 돼요', 'With environment, a smooth bell curve') : X('표현형 ' + M.k.length + '가지, 가운데가 가장 많아요', M.k.length + (M.k.length === 1 ? ' phenotype' : ' phenotypes, most in the middle')); if (!o.sd && M.k.length === 1) a = X('모두 같은 털색이에요', 'All have the same shade');
       b = X('여러 쌍의 유전자가 한 형질을 함께 정해요. 유전자 쌍이 많을수록 단계가 촘촘해져서 키나 피부색처럼 이어진 분포에 가까워져요.', 'Several gene pairs shape one trait. More pairs mean finer steps, approaching the continuous spread seen in height or skin color.');
-      c = o.q1 === 1 && o.q2 === 1 ? X('대문자가 k개일 확률 = ', 'P(k capitals) = ') + '<sub>' + 2 * o.n + '</sub>C<sub>k</sub> ÷ 2<sup>' + 2 * o.n + '</sup><br>' + (o.sd ? '' : rt() + X(' (합 ', ' (total ') + Math.pow(4, o.n) + ')') : X('이형접합 유전자 쌍만 자손의 차이를 만들어요.', 'Only heterozygous pairs create differences among offspring.');
+      c = !ov[0] && !ov[1] && o.q1 === 1 && o.q2 === 1 ? X('대문자가 k개일 확률 = ', 'P(k capitals) = ') + '<sub>' + 2 * o.n + '</sub>C<sub>k</sub> ÷ 2<sup>' + 2 * o.n + '</sup><br>' + (o.sd ? '' : rt() + X(' (합 ', ' (total ') + Math.pow(4, o.n) + ')') : X('이형접합 유전자 쌍만 자손의 차이를 만들어요.', 'Only heterozygous pairs create differences among offspring.');
     }
     K.say('g', a, b, c.replace(/<br>$/, ''));
   }
@@ -347,10 +369,12 @@
     set('g-link', T === 'two' && allLink()); set('g-rep', o.rep, !works()); set('g-int', o.inter); set('g-x', !o.x); set('g-nose', o.nose);
     if ($('g-r')) { $('g-r').value = o.r * 100; $('g-r').disabled = !anyLink(); $('o-g-r').textContent = anyLink() ? f(o.r * 100, 0) + '%' : X('연관일 때만', 'linked only'); }
     if ($('g-sd')) { $('g-sd').value = o.sd; $('o-g-sd').textContent = o.sd ? X('±' + f(o.sd, 1) + '단계', '±' + f(o.sd, 1) + ' step') : X('없음', 'none'); }
-    [['topic', T === 'rab' ? 'abo' : T], ['kind', o.kind], ['ra', o.ra], ['rb', o.rb], ['rc', o.rc], ['rd', o.rd], ['db1', o.db1], ['de1', o.de1], ['db2', o.db2], ['de2', o.de2], ['mode', mode], ['t', o.t], ['mo', o.mo], ['fa', o.fa], ['af', o.af], ['b1', o.b1], ['b2', o.b2], ['n', o.n], ['q1', o.q1], ['q2', o.q2]].forEach(function (a) { K.press($('ge'), a[0], a[1]); });
+    [['topic', T === 'rab' ? 'abo' : T], ['kind', o.kind], ['ra', o.ra], ['rb', o.rb], ['rc', o.rc], ['rd', o.rd], ['db1', o.db1], ['de1', o.de1], ['db2', o.db2], ['de2', o.de2], ['mode', mode], ['t', o.t], ['mo', o.mo], ['fa', o.fa], ['af', o.af], ['b1', o.b1], ['b2', o.b2], ['n', o.n], ['q1', ov[0] ? '' : o.q1], ['q2', ov[1] ? '' : o.q2], ['view', view], ['ps', o.ps], ['mate', mating()]].forEach(function (a) { K.press($('ge'), a[0], a[1]); });
     document.querySelectorAll('[data-gt]').forEach(function (b) { var i = +b.dataset.i, v = o['g' + b.dataset.gt][i], c = AZ[i], l = c.toLowerCase(), t = v === 2 ? c + c : v ? c + l : l + l; b.textContent = t; b.dataset.v = v; b.setAttribute('aria-label', X('부모 ', 'Parent ') + b.dataset.gt + ' ' + X.apply(null, TR[i][0]) + ' ' + t); });
     document.querySelectorAll('[data-tie]').forEach(function (b) { var i = +b.dataset.tie, on = !!o.lk[i]; b.setAttribute('aria-pressed', on); b.textContent = on ? X('연관', 'linked') : X('독립', 'free'); b.setAttribute('aria-label', AZ[i] + ', ' + AZ[i + 1] + ' ' + b.textContent); });
-    K.read('g', X('자손 ', '') + unit(N) + X('', ' offspring'), T === 'poly' && M.k.length > 9 ? X('유전자와 환경이 함께 정하는 털색', 'Fur shade from genes and environment') : X('예상 ', 'Expected ') + rt(), N && wide() ? X('지금까지 나온 표현형 ', 'Seen so far: ') + num(Object.keys(obs).length) + X('가지', '') : N && M.k.length <= 12 ? X('실제 ', 'Observed ') + M.k.map(function (k) { return obs[k] || 0; }).join(' : ') : '');
+    if (view === 'gen') return updPop();
+    var nx = $('g-nx'); nx.disabled = list.length < 2 && !sel.length; nx.textContent = sel.length > 1 ? X('고른 둘을 다음 부모로', 'Breed the two picked') : sel.length ? X('고른 자손을 다음 부모로', 'Breed the one picked') : X('아무 둘이나 다음 부모로', 'Breed any two');
+    K.read('g', (gn > 1 ? X(gn + '세대 ', 'Gen ' + gn + ': ') : '') + X('자손 ', '') + unit(N) + X('', ' offspring'), T === 'poly' && M.k.length > 9 ? X('유전자와 환경이 함께 정하는 털색', 'Fur shade from genes and environment') : X('예상 ', 'Expected ') + rt(), N && wide() ? X('지금까지 나온 표현형 ', 'Seen so far: ') + num(Object.keys(obs).length) + X('가지', '') : N && M.k.length <= 12 ? X('실제 ', 'Observed ') + M.k.map(function (k) { return obs[k] || 0; }).join(' : ') : '');
     var hint = ''; $('g-tip').hidden = true;
     if (mode === 'n') { bars(); hint = wide() ? X('표현형이 ' + num(M.k.length) + '가지라서, 형질마다 우성 형질이 나온 비율로 그렸어요.', 'With ' + num(M.k.length) + ' phenotypes, bars show how often each trait came out dominant.') : T === 'poly' ? X('아래 숫자는 ' + (o.sd ? '털색의 진하기' : '대문자 유전자의 수') + '예요.', 'Numbers below are ' + (o.sd ? 'the fur shade.' : 'the count of capital alleles.')) : X('아래 숫자는 예상 비율이에요. 자손이 적으면 우연 때문에 많이 어긋나고, 많아질수록 예상에 가까워져요.', 'Numbers below are the expected ratio. Small samples stray by chance; large ones close in.'); }
     else if (mode === 'q') { var big = square(); hint = big ? X('이럴 때는 형질마다 확률을 구해서 곱하는 방법이 훨씬 빨라요. 연관된 유전자는 생식세포 확률로 계산해요.', 'Multiplying the probability of each trait is far quicker. Linked genes need gamete probabilities.') : T === 'poly' ? X('생식세포에 든 대문자 유전자 수로 묶은 표예요.', 'Gametes are grouped by their number of capital alleles.') : T === 'sex' && !o.x ? X('칸마다 아들과 딸이 반반이라 딸로만 그렸어요.', 'Each cell is half sons and half daughters; only daughters are drawn.') : X('칸의 확률 = 가로 생식세포의 확률 × 세로 생식세포의 확률', 'Cell = probability of the row gamete × probability of the column gamete'); if (T === 'poly' && o.sd) hint += X(' 그림은 환경의 영향을 뺀 털색이에요.', ' Colors ignore the environment.'); }
@@ -365,8 +389,108 @@
     } else if (!(T === 'poly' && o.sd)) h += K.table([X('표현형', 'Phenotype'), X('실제', 'Seen'), X('예상', 'Expected')], M.k.map(function (k, i) { return [name(k), obs[k] || 0, N ? f(M.p[i] * N, 1) : pct(M.p[i])]; }));
     if ($('g-v')._h !== h) { $('g-v')._h = h; $('g-v').innerHTML = h; }
   }
+  /* ───────── 여러 세대: 집단을 이어서 교배한다 ─────────
+     pop = { g 세대, a 개체들 { h 두 염색체, k 표현형, s 그림 }, log 세대마다의 통계 }. 1세대는 모두 처음 두 부모의 자손이다 */
+  function aims() { // 자연 선택의 대상으로 고를 수 있는 모습: [이름표, 이름]
+    var T = o.topic, i, a = []; if (T === 'two') { for (i = 0; i < o.t; i++) (i || !o.inter ? [[0, 2], [1, 1]] : [['W', 2], ['P', 0], ['R', 1]]).forEach(function (q) { a.push([i + ':' + q[0], q[0] === 'P' ? X('분홍 몸', 'pink') : X.apply(null, TR[i][q[1]])]); }); return a; }
+    if (T === 'sex') return [['1', X('색맹', 'color-blind')], ['0', X('정상', 'normal vision')]];
+    if (T === 'poly') return [['lo', X('옅은 털', 'light fur')], ['hi', X('진한 털', 'dark fur')]];
+    return ORD[T].filter(function (k) { return T !== 'dog' || k !== 'y' || o.nose; }).map(function (k) { return [k, name(k)]; });
+  }
+  function hit(c) { var T = o.topic, k = c.k, q; if (T === 'two') { q = o.aim.split(':'); k = k[q[0]]; return q[1] === '0' ? k === '0' || k === 'W' : q[1] === '1' ? k !== '0' && k !== 'W' : k === q[1]; } if (T === 'sex') return k[1] === o.aim; if (T === 'poly') { q = o.sd ? k / 2 : k; return o.aim === 'lo' ? q < o.n : q > o.n; } return k === o.aim; }
+  function human() { return o.topic === 'sex' || o.topic === 'abo'; } // 사람 주제에는 자가 교배와 자연 선택을 두지 않는다
+  function mating() { return human() && o.mate === 'self' ? 'any' : o.mate; }
+  function press1() { return human() ? 0 : o.s; } // 선택의 세기
+  function popCtl() {
+    var a = aims(); if (!a.some(function (q) { return q[0] === o.aim; })) o.aim = a[0][0];
+    return '<h2>' + X('한 세대의 수', 'Size of each generation') + '</h2>' + K.seg('ps', [[10, 10], [50, 50], [200, 200], [1000, 1000]], o.ps) + '<h2>' + X('누구와 교배할까요', 'Who mates with whom') + '</h2>' +
+      K.seg('mate', [['any', X('무작위', 'Random')], ['like', X('같은 모습끼리', 'Look-alikes')]].concat(human() ? [] : [['self', X('자가 교배', 'Selfing')]]), o.mate) +
+      (human() ? '' : '<h2>' + X('자연 선택', 'Natural selection') + '</h2><label class="aim"><span>' + X('불리한 모습', 'Disadvantaged') + '</span><select id="g-aim">' + a.map(function (q) { return '<option value="' + q[0] + '"' + (q[0] === o.aim ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select></label>' + K.slider('g-s', X('부모가 되지 못할 확률', 'Chance of not breeding'), 0, 100, 5)) + '<p class="hint" style="margin-top:10px">' + X('세대를 이어 가는 도중에 바꿔도 돼요. 아래에서 처음 두 부모를 바꾸면 1세대부터 다시 시작해요.', 'You can change these midway. Changing the first two parents below starts over.') + '</p>';
+  }
+  var pop = null, auto = false, since = 0, shot = null, old = null, fade = 1;
+  function draws(a) { // 살아남을 확률에 비례해 하나를 뽑는 함수. 뽑을 개체가 없으면 null
+    var c = [], t = 0; a.forEach(function (q) { t += press1() && hit(q) ? 1 - press1() : 1; c.push(t); }); if (t < 1e-9) return null;
+    return function () { var u = Math.random() * t, l = 0, r = c.length - 1, m; while (l < r) { m = l + r >> 1; if (c[m] > u) r = m; else l = m + 1; } return a[l]; };
+  }
+  function kin(c) { return o.topic === 'sex' ? c.k[1] : o.topic === 'two' && o.t > 3 ? c.k[0] : String(c.k); }
+  function breed() {
+    if (pop && (pop.dead || pop.g >= 500)) { auto = false; return; } var a = pop ? pop.a : [], n = [], i, P, w, m, g, f, tr, G2 = {}, sx = o.topic === 'sex', mate = mating();
+    if (pop) {
+      w = draws(sx ? a.filter(girl) : a); m = sx ? draws(a.filter(function (c) { return !girl(c); })) : w; if (!w || !m || a.length < 2 && mate !== 'self') { pop.dead = true; auto = false; return; }
+      if (mate === 'like') { a.forEach(function (c) { if (!sx || !girl(c)) (G2[kin(c)] = G2[kin(c)] || []).push(c); }); Object.keys(G2).forEach(function (k) { G2[k] = { n: G2[k].length, f: draws(G2[k]) }; }); }
+    }
+    for (i = 0; i < o.ps; i++) {
+      if (!pop) P = M.P; else { f = w(); if (mate === 'self') g = f; else { g = null; tr = 0; if (mate === 'like' && G2[kin(f)] && G2[kin(f)].f && (sx || G2[kin(f)].n > 1)) do g = G2[kin(f)].f(); while (g === f && ++tr < 40); if (!g || g === f) { tr = 0; do g = m(); while (g === f && ++tr < 40); } } P = [f.h, g.h]; }
+      var c = born(P); n.push({ h: [c.a.g, c.b.g], k: c.k, s: c.s });
+    }
+    pop = { g: pop ? pop.g + 1 : 1, a: n, log: pop ? pop.log : [] }; pop.log.push(stats(n)); fade = 0; old = shot; shot = null;
+  }
+  function stats(a) { // 표현형 수, 대립유전자 빈도, 이형접합 비율(본 값, 하디·바인베르크 예상)
+    var ph = {}, L = a[0].h[0].length, al = [], i, ho = 0, he = 0, d = 0, S = { n: a.length, ph: ph, al: al, f: 0, fb: 0, mb: 0 };
+    for (i = 0; i < L; i++) al.push({}); a.forEach(function (c) { ph[c.k] = (ph[c.k] || 0) + 1; if (o.topic === 'sex') { if (girl(c)) { S.f++; S.fb += c.k[1] === '1'; } else S.mb += c.k[1] === '1'; } var hemi = c.h[1] === 'Y'; for (var i = 0; i < L; i++) { al[i][c.h[0][i]] = (al[i][c.h[0][i]] || 0) + 1; if (!hemi) { al[i][c.h[1][i]] = (al[i][c.h[1][i]] || 0) + 1; ho += c.h[0][i] !== c.h[1][i]; d++; } } });
+    al.forEach(function (m) { var t = 0, q = 1, k; for (k in m) t += m[k]; for (k in m) { m[k] /= t; q -= m[k] * m[k]; } he += q / L; }); S.ho = d ? ho / d : 0; S.he = he;
+    if (o.topic === 'two') { S.dom = []; for (i = 0; i < o.t; i++) { d = 0; a.forEach(function (c) { d += c.k[i] !== '0' && c.k[i] !== 'W'; }); S.dom.push(d / a.length); } } return S;
+  }
+  function series() { // 그래프에 그릴 줄: { n 이름, v(통계) → 0~1 }
+    var T = o.topic, i, a = [], at = function (i, c) { return function (S) { return S.al[i][c] || 0; }; };
+    if (mode === 'f') { if (T === 'abo' || T === 'rab') return (T === 'abo' ? 'ABO' : 'Chmc').split('').map(function (c) { return { n: T === 'rab' ? RH[c] : c, v: at(0, c) }; }); if (T === 'sex') return [{ n: 'A', v: at(0, 'A') }, { n: 'a', v: at(0, 'a') }]; var L = T === 'dog' ? 'BE' : AZ.slice(0, T === 'two' ? o.t : o.n); if (L.length === 1) return [{ n: 'A', v: at(0, 'A') }, { n: 'a', v: at(0, 'a') }]; return L.split('').map(function (c, i) { return { n: c, v: at(i, c) }; }); }
+    if (T === 'sex') return [{ n: X('남자 가운데 색맹', 'color-blind males'), v: function (S) { return S.n > S.f ? S.mb / (S.n - S.f) : 0; } }, { n: X('여자 가운데 색맹', 'color-blind females'), v: function (S) { return S.f ? S.fb / S.f : 0; } }];
+    if (T === 'two' && o.t > 2) { for (i = 0; i < o.t; i++) a.push({ n: AZ[i] + ' ' + (o.inter && !i ? X('빨강·분홍', 'red or pink') : X.apply(null, TR[i][1])), s: AZ[i], v: (function (i) { return function (S) { return S.dom[i]; }; })(i) }); return a; }
+    var ks = T === 'two' ? (o.t === 1 ? ['R', 'P', 'W'] : ['R1', 'P1', 'W1', 'R0', 'P0', 'W0']).filter(function (k) { return o.inter || k[0] !== 'P'; }) : ORD[T] ? ORD[T].filter(function (k) { return T !== 'dog' || k !== 'y' || o.nose; }) : null; if (!ks) { ks = []; for (i = o.sd ? -2 : 0; i <= (o.sd ? 4 * o.n + 2 : 2 * o.n); i++) ks.push(i); }
+    return ks.map(function (k) { return { n: name(k), s: T === 'poly' ? String(o.sd ? k / 2 : k) : '', v: function (S) { return (S.ph[k] || 0) / S.n; } }; });
+  }
+  var COL = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#9085e9'];
+  function trend() {
+    var q = series(), log = pop ? pop.log : [], g = $('g-gr'), W = g.clientWidth, h = ''; if (!W) return '';
+    if (q.length <= 6) { g.style.height = '290px';
+      K.chart('g', { x: [1, Math.max(10, log.length)], y: [0, 100], xl: X('세대', 'Generation'), yl: mode === 'f' ? X('대립유전자 빈도 (%)', 'Allele frequency (%)') : X('비율 (%)', 'Share (%)'), lines: q.map(function (s, i) { return { p: log.map(function (S, j) { return [j + 1, s.v(S) * 100]; }), c: COL[i] }; }), dots: log.length ? q.map(function (s, i) { return { x: log.length, y: s.v(log[log.length - 1]) * 100, c: COL[i] }; }) : [],
+        hov: function (v) { v = Math.round(v); if (!log[v - 1]) return null; return { x: v, t: X(v + '세대: ', 'Gen ' + v + ': ') + q.map(function (s) { return f(s.v(log[v - 1]) * 100, 0) + '%'; }).join(' / ') }; } });
+      return '<span id="leg">' + q.map(function (s, i) { return '<span><i style="background:' + COL[i] + '"></i>' + s.n + (log.length ? ' ' + pct(s.v(log[log.length - 1])) : '') + '</span>'; }).join('') + '</span>'; }
+    if (o.topic === 'poly' && mode === 'h') q.reverse(); // 줄이 많으면 색칠한 표: 가로 = 세대, 세로 = 형질(또는 진하기)
+    var l = 30, t = 20, n = Math.max(20, Math.min(log.length, 60)), from = Math.max(0, log.length - n), cw = (W - l - 4) / n, ch = Math.min(26, 270 / q.length), mx = mode === 'h' && o.topic === 'poly' ? Math.max.apply(null, [.2].concat(log.slice(from).map(function (S) { return Math.max.apply(null, q.map(function (s) { return s.v(S); })); }))) : 1;
+    q.forEach(function (s, i) { if (!s.s || ch >= 12 || i % 2 === 0) h += '<text class="hl on" x="' + (l - 8) + '" y="' + (t + ch * (i + .5) + 4) + '" text-anchor="end">' + (s.s || s.n) + '</text>'; for (var j = 0; j < n; j++) { var S = log[from + j], u = S ? s.v(S) / mx : 0; h += '<rect x="' + (l + cw * j).toFixed(1) + '" y="' + (t + ch * i + .5).toFixed(1) + '" width="' + Math.max(1, cw - 1).toFixed(1) + '" height="' + (ch - 1).toFixed(1) + '" fill="' + (S ? 'rgb(' + [30 + 109 * u, 48 + 192 * u, 40 + 130 * u].map(Math.round) + ')' : 'rgba(255,255,255,.04)') + '"/>'; } });
+    for (var j = 0; j < n; j++) if ((from + j + 1) % (n > 30 ? 10 : 5) === 0 || !j) h += '<text x="' + (l + cw * (j + .5)) + '" y="' + (t + ch * q.length + 16) + '" text-anchor="middle">' + (from + j + 1) + '</text>';
+    h += '<text x="' + l + '" y="13">' + (mode === 'f' ? X('대문자 유전자의 빈도', 'Frequency of the capital allele') : o.topic === 'poly' ? X('털색 진하기마다의 비율', 'Share of each fur shade') : X('우성 형질이 나타난 비율', 'Share showing the dominant trait')) + '</text><text x="' + (W - 4) + '" y="' + (t + ch * q.length + 32) + '" text-anchor="end">' + X('세대', 'Generation') + '</text>';
+    svg(h, W, t + ch * q.length + 38, X('세대마다의 변화', 'Change over generations')); return X('가로는 세대예요. 칸이 밝을수록 비율이 높아요' + (mx === 1 ? '(가장 어두운 칸 0%, 가장 밝은 칸 100%).' : '.'), 'Generations run left to right. Brighter means a higher share' + (mx === 1 ? ' (darkest 0%, brightest 100%).' : '.'));
+  }
+  function updPop() {
+    var S = pop && pop.log[pop.log.length - 1], S1 = pop && pop.log[0], a, b, c, drift = 0, sx = o.topic === 'sex', mate = mating(), aim = aims().filter(function (q) { return q[0] === o.aim; })[0], gone = [], sh = pop ? pop.a.filter(hit).length / pop.a.length : 0;
+    if ($('g-s')) $('g-s').value = o.s * 100; if ($('g-s')) $('o-g-s').textContent = o.s ? f(o.s * 100, 0) + '%' : X('선택 없음', 'none'); $('g-au').textContent = auto ? X('멈춤', 'Pause') : X('자동으로 계속', 'Auto-run'); $('g-au').setAttribute('aria-pressed', auto);
+    if (S) M.P[0][0].split('').forEach(function (_, i) { var was = {}; M.P.forEach(function (h) { h.forEach(function (g) { if (g !== 'Y') was[g[i]] = 1; }); }); Object.keys(was).forEach(function (k) { if (!S.al[i][k]) gone.push(o.topic === 'rab' ? RH[k] : k); }); });
+    if (S) S.al.forEach(function (m, i) { for (var k in S1.al[i]) drift = Math.max(drift, Math.abs((m[k] || 0) - S1.al[i][k])); });
+    K.read('g', pop ? X(pop.g + '세대', 'Generation ' + pop.g) : X('처음 두 부모', 'The first two parents'), pop ? unit(S.n) + X(', ', ' offspring, ') + { any: X('무작위 교배', 'random mating'), like: X('같은 모습끼리 교배', 'look-alikes mate'), self: X('자가 교배', 'selfing') }[mate] : X('"다음 세대"를 누르면 자손끼리 계속 교배해요', 'Press "Next generation" to keep breeding'), pop ? aim[1] + ' ' + pct(sh) : '');
+    if (!pop) { a = X('두 부모에서 시작해요', 'Start from two parents'); b = X('1세대는 모두 이 두 부모의 자손이에요. 2세대부터는 그 자손들끼리 교배해요. 대립유전자의 비율이 세대마다 어떻게 바뀌는지 보세요.', 'Generation 1 all come from these two parents. From generation 2 on, they breed among themselves. Watch how allele frequencies change.'); }
+    else if (pop.dead) { a = X('더 이어 갈 수 없어요', 'The line has ended'); b = X('부모가 될 수 있는 개체가 남지 않았어요. 선택을 약하게 하거나 한 세대의 수를 늘려 보세요.', 'No individuals are left to breed. Weaken selection or use a larger generation.'); }
+    else if (press1() && o.topic === 'poly') { a = X('자연 선택: ' + aim[1] + ' ' + pct(sh), 'Selection against ' + aim[1] + ': ' + pct(sh)); b = X('불리한 쪽이 부모가 되기 어려워서 분포 전체가 반대쪽으로 옮겨 가요. 이것을 방향성 선택이라고 해요. 여러 유전자가 조금씩 바뀌어서, 처음 두 부모보다 훨씬 진하거나 옅은 자손도 흔해져요.', 'The disadvantaged side rarely breeds, so the whole distribution shifts the other way: directional selection. Many genes change a little each, so shades far beyond the first parents become common.'); }
+    else if (press1()) { a = X('자연 선택: ' + aim[1] + ' ' + pct(sh), 'Selection against ' + aim[1] + ': ' + pct(sh)); b = X('불리한 모습은 부모가 되기 어려워서 그 유전자가 점점 줄어요. 하지만 열성 유전자는 이형접합(Aa) 속에 숨어 선택을 피하기 때문에, 드물어질수록 줄어드는 속도가 느려지고 좀처럼 사라지지 않아요. 우성 유전자는 숨지 못해 훨씬 빨리 사라져요.', 'The disadvantaged form rarely breeds, so its alleles decline. A recessive allele hides inside heterozygotes (Aa), so it declines ever more slowly and rarely vanishes. A dominant allele cannot hide and disappears much faster.'); }
+    else if (mate === 'self') { a = X('자가 교배: 이형접합 ' + pct(S.ho), 'Selfing: ' + pct(S.ho) + ' heterozygous'); b = X('자가 교배를 하면 이형접합 비율이 세대마다 절반으로 줄어요. 대립유전자의 빈도는 거의 그대로인데 AA와 aa로 갈라져서, 순종만 남게 돼요. 품종을 만들 때 쓰는 원리예요.', 'Selfing halves heterozygosity every generation. Allele frequencies hardly change, but the line splits into AA and aa: pure-breeding lines. Plant breeders rely on this.'); }
+    else if (mate === 'like') { a = X('같은 모습끼리: 이형접합 ' + pct(S.ho), 'Look-alikes: ' + pct(S.ho) + ' heterozygous'); b = X('비슷한 개체끼리 교배하면 대립유전자 빈도는 크게 바뀌지 않아도 이형접합이 줄고 동형접합이 늘어요. 자가 교배보다는 느려요.', 'When look-alikes mate, allele frequencies change little but heterozygotes decline and homozygotes grow, more slowly than with selfing.') + (o.topic === 'two' && o.t > 3 ? X(' 형질이 많아서 몸 색이 같은 것끼리 짝지었어요.', ' With this many traits, matching is by body color.') : ''); }
+    else if (drift < .06) { a = X('빈도가 거의 그대로예요', 'Frequencies barely change'); b = X('집단이 크고, 무작위로 교배하고, 선택이 없으면 대립유전자의 빈도가 세대가 지나도 유지돼요. 이것이 <b>하디·바인베르크 평형</b>이에요. 우성이라고 해서 저절로 늘어나지 않아요. 한 세대의 수가 적으면 달라져요. 10으로 줄여 비교해 보세요.', 'In a large, randomly mating population without selection, allele frequencies stay put. This is <b>Hardy–Weinberg equilibrium</b>. Being dominant does not make an allele spread. Try a generation size of 10.'); }
+    else { a = X('우연만으로 빈도가 흔들려요', 'Chance alone shifts frequencies'); b = X('선택이 없어도 누가 부모가 되는지의 우연 때문에 빈도가 조금씩 옮겨 가요. 이것이 <b>유전적 부동</b>이에요. 집단이 작을수록, 세대가 길어질수록 크게 흔들리고, 한쪽 유전자가 완전히 사라지기도 해요. 한 세대의 수를 바꿔 비교해 보세요.', 'Even without selection, luck over who breeds shifts frequencies. This is <b>genetic drift</b>. It is stronger in small populations and over many generations, and an allele can vanish altogether. Try another generation size.'); }
+    if (gone.length && !pop.dead) b += '<br>' + X('사라진 유전자: ', 'Lost alleles: ') + '<b>' + gone.join(', ') + '</b>. ' + X('돌연변이가 없어서 다시 생기지 않아요.', 'Without mutation they cannot return.');
+    c = mate === 'self' && !press1() ? X('n세대 뒤 이형접합 비율 = 처음 비율 × (1/2)<sup>n</sup>', 'Heterozygosity after n generations = initial × (1/2)<sup>n</sup>') : X('무작위 교배의 예상: p² + 2pq + q² = 1<br>p, q는 두 대립유전자의 빈도, 2pq는 이형접합의 비율', 'Random mating predicts p² + 2pq + q² = 1<br>p and q are allele frequencies; 2pq is the heterozygote share'); if (o.topic === 'abo' || o.topic === 'rab') c = X('대립유전자가 여럿이면 이형접합의 예상 비율 = 1 − (빈도 제곱의 합)', 'With several alleles, expected heterozygotes = 1 − (sum of squared frequencies)');
+    K.say('g', a, b, c); $('g-tip').hidden = true; $('g-gn').innerHTML = trend();
+    var h = '', sr; if (S) { h = K.vals([[X('이형접합 비율(실제)', 'Heterozygotes (actual)') + (sx && o.x ? X(', 여자만', ', females') : ''), pct(S.ho)], [X('무작위 교배일 때의 예상', 'Expected with random mating'), pct(S.he)]].concat(M.P[0][0].length > 1 ? [[X('유전자가 여럿이라 평균값이에요', 'Averaged over all genes'), '']] : []));
+      sr = series(); h += K.table([mode === 'f' ? X('대립유전자', 'Allele') : X('모습', 'Phenotype'), X('1세대', 'Gen 1'), X(pop.g + '세대', 'Gen ' + pop.g)], sr.map(function (q) { return [q.n, pct(q.v(S1)), pct(q.v(S))]; })); }
+    if ($('g-v')._h !== h) { $('g-v')._h = h; $('g-v').innerHTML = h; }
+  }
+  function snap(W, H, d) { // 이번 세대를 한 장에 그려 둔다(개체가 많아 매번 그리지 않는다). 모습 순서로 늘어놓아 비율이 넓이로 보인다
+    var e = document.createElement('canvas'), top = 96, A = pop ? pop.a : M.P.map(function (h, q) { var k = pk(h); if (o.topic === 'sex') k = (q ? 'm' : 'f') + (o.x ? k[1] : G.pheno(o, h[0], h[1])); return { k: k, s: k }; }), n = Math.min(A.length, 200), w = W - 20, hh = H - top - 12, c = 1, i, od = {}, z; e.width = Math.round(W * d); e.height = Math.round(H * d); z = e.getContext('2d'); z.scale(d, d);
+    var ks = ORD[o.topic] || null; A.forEach(function (q) { od[q.s] = ks ? ks.indexOf(q.k) * 10 + (q.s !== q.k) : o.topic === 'poly' ? +q.s : q.s.replace(/1/g, 'a').replace(/0/g, 'b').replace('R', 'a').replace('P', 'b').replace('W', 'c'); });
+    var step = A.length / n, B = A.slice().sort(function (p, q) { return od[p.s] < od[q.s] ? -1 : od[p.s] > od[q.s] ? 1 : 0; }), cs = 8; for (i = 130; i >= 8; i--) if (Math.floor(w / i) * Math.floor(hh / i) >= n) { cs = i; break; } c = Math.min(n, Math.floor(w / cs)); var rw = Math.ceil(n / c), x0 = (W - c * cs) / 2, y0 = top + (hh - rw * cs) / 2;
+    for (i = 0; i < n; i++) z.drawImage(sprite(B[Math.floor(i * step)].s), x0 + cs * (i % c), y0 + cs * Math.floor(i / c), cs, cs); if (A.length > n) { z.font = '400 13.5px ' + FONT; z.fillStyle = '#cfe6d8'; z.textAlign = 'right'; z.fillText(X(num(A.length) + '마리 가운데 ' + n + '마리'.replace('마리', '') + ' 표시', n + ' of ' + num(A.length) + ' shown').replace(/마리/g, o.topic === 'sex' || o.topic === 'abo' ? '명' : '마리'), W - 14, 82); }
+    e.W = W; e.H = H; return e;
+  }
+  function drawPop(dt) {
+    var c = $('g-cv'), d = Math.min(2, devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight; if (!W) return; if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
+    if (auto && (since += dt) > .7) { since = 0; breed(); upd(); }
+    if (!shot || shot.W !== W || shot.H !== H || shot.of !== (pop ? pop.a : M)) { shot = snap(W, H, d); shot.of = pop ? pop.a : M; }
+    fade = still.matches ? 1 : Math.min(1, fade + dt / .35); x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); var g = x.createLinearGradient(0, 0, 0, c.height); g.addColorStop(0, '#1f4a35'); g.addColorStop(1, '#12291e'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    if (fade < 1 && old && old.W === W && old.H === H) { x.globalAlpha = 1 - fade; x.drawImage(old, 0, 0); } x.globalAlpha = fade; x.drawImage(shot, 0, 0); x.globalAlpha = 1;
+  }
+
   var last = 0; function tick(n) { requestAnimationFrame(tick); var dt = Math.min(.1, (n - last) / 1000 || 0); last = n; tm += dt; draw(dt); }
   K.lang(function (L) { document.title = X('유전과 형질 · 종합 학습용 시뮬레이션', 'Genes and traits · Learning simulations'); $('ttl').textContent = X('유전과 형질', 'Genes and traits'); $('beta').textContent = X('베타', 'Beta'); $('home').textContent = X('← 생명과학', '← Life science'); $('home').href = '../../?lang=' + L + '&f=biology'; build(); if (M) upd(); else reset(); });
   var rz; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(upd, 120); });
-  requestAnimationFrame(tick); window.__ge = function () { return { o: o, M: M, N: N, obs: obs, an: an, rec: rec, list: list, one: one }; }; // 점검용
+  requestAnimationFrame(tick); window.__ge = function () { return { o: o, M: M, N: N, obs: obs, an: an, rec: rec, list: list, one: one, pop: pop, breed: breed, geo: geo, gn: gn, sel: sel }; }; // 점검용
 })();
