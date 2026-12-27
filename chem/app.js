@@ -5,7 +5,7 @@
   var still = matchMedia('(prefers-reduced-motion:reduce)');
   /* ───────── 언어: ?lang= > evo-lang(사이트 공통) > 브라우저 ───────── */
   var EN = {
-    chem: 'Chemistry simulation · ', tit: '8 acid–base titrations', pick: 'Pick an experiment with the levers and switch', sa: 'Strong acid', wa: 'Weak acid', sb: 'Strong base', wb: 'Weak base',
+    chem: 'Chemistry lab', pick: 'Pick an experiment with the levers and switch', sa: 'Strong acid', wa: 'Weak acid', sb: 'Strong base', wb: 'Weak base',
     ab: 'Add base to acid', ba: 'Add acid to base', why8: 'Three two-way controls give 2 × 2 × 2 = 8 experiments. You can also press a number directly.', ind: 'Indicator', conc: 'Concentration and volume',
     cock: 'Stopcock lever', b1: 'One drop, 0.05 mL', auto: 'Run to equivalence', reset: 'Start over', curve: 'Titration curve', now: 'What is happening in the flask', ion: 'Particle model', log: 'Reading log', how: 'Method and limits',
     how1: 'pH is not taken from approximations: it comes from solving the charge balance (sum of positive charge = sum of negative charge). 25 °C, Kw = 1.0×10⁻¹⁴, Ka(CH₃COOH) = 1.75×10⁻⁵, Kb(NH₃) = 1.76×10⁻⁵.',
@@ -295,7 +295,7 @@
   }
   var last = 0;
   function tick(n) {
-    requestAnimationFrame(tick); var dt = Math.min(.1, (n - last) / 1000 || 0); last = n; tm += dt;
+    requestAnimationFrame(tick); var dt = Math.min(.1, (n - last) / 1000 || 0); last = n; if ($('lab-titration').hidden) return; tm += dt; // 다른 실험을 보는 동안은 멈춘다
     var r = rate(), ch = false, k;
     if (r) {
       carry += r * dt / DROP; k = Math.floor(carry); carry -= k; k = Math.min(k, nmax - out); if (auto) k = Math.min(k, Math.round(veq / DROP) - out);
@@ -310,7 +310,7 @@
     if (still.matches) ions.forEach(function (p) { p.g = 1; });
   }
   function lang() {
-    document.documentElement.lang = L; document.title = X('화학 시뮬레이션 · 중화적정', 'Chemistry simulation · Titration');
+    document.documentElement.lang = L; document.title = X('화학 시뮬레이션', 'Chemistry simulation');
     els.forEach(function (x) { var k = x.getAttribute('data-t'); x.textContent = L === 'en' ? EN[k] : KO[k]; });
     $('lang').textContent = L === 'en' ? '한국어' : 'English'; $('lang').lang = L === 'en' ? 'ko' : 'en'; $('home').textContent = X('⌂ 홈', '⌂ Home'); $('home').href = '../?lang=' + L;
     controls(); if (S) update();

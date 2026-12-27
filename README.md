@@ -19,6 +19,10 @@ Set the laws of physics yourself and watch one universe's life from the Big Bang
 - 중화적정 8가지 = 산 레버(강산 HCl·약산 CH₃COOH) × 염기 레버(강염기 NaOH·약염기 NH₃) × 방향 스위치(산에 염기·염기에 산).
 - `chem.js` — 계산만 하는 순수 함수(`CHEM`, node 에서 `require` 가능). 25 °C, 활동도 계수 1. pH 는 전하 균형식을 이분법으로 풀고, 지시약 판정은 변색 범위가 당량점 부피에서 벗어난 비율로 정합니다.
 - `app.js` — 화면·실험대 그림·그래프·입자 모형·설명(한국어/영어). 1방울 = 0.05 mL. 끝낸 실험은 `chem-done` 에 저장합니다.
+- 위쪽 탭으로 실험을 바꿉니다(`?lab=cell|clock|eq`). 심화 실험 3가지는 `labs-calc.js`(계산, `LABC`)와 `labs.js`(화면·그림)에 있습니다.
+  - 화학 전지: 금속 6가지, 네른스트 식, 회로를 닫으면 패러데이 법칙으로 농도·전극 질량이 바뀜.
+  - 아이오딘 시계 반응: S₂O₈²⁻ + I⁻, v = k[S₂O₈²⁻][I⁻]. 자동 실험으로 차수와 활성화 에너지를 구함. 촉매 값은 가상 값.
+  - 평형과 색: Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺, 비어–람베르트 법칙으로 K 를 구함. K·ΔH 는 대표값.
 - 파일을 고치면 `chem/index.html` 의 `?v=` 를 바꿉니다.
 
 ## 배포 (GitHub Pages)

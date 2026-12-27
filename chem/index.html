@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>화학 시뮬레이션 · 중화적정</title>
-<meta name="description" content="레버와 스위치로 산과 염기를 골라 중화적정 8가지를 직접 해 보는 시뮬레이션">
+<title>화학 시뮬레이션</title>
+<meta name="description" content="중화적정 8가지, 화학 전지, 아이오딘 시계 반응, 착이온 평형을 레버와 스위치로 직접 해 보는 시뮬레이션">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
@@ -15,14 +15,16 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sa
 body{word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 button,input{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
-header{display:flex;align-items:center;gap:12px;height:56px;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left))}
+#tabs{order:3;width:100%}#tabs button{padding:4px 8px;min-height:42px;font-size:14.5px}
+main[hidden]{display:none!important}
 h1{flex:1;margin:0;font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill{flex:none;min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--ln);border-radius:999px;background:none;text-decoration:none;color:var(--ink);font-size:14px}
 .pill:hover{border-color:var(--ink)}
 main{display:grid;gap:10px;padding:0 10px 10px;grid-template-columns:minmax(0,1fr);grid-template-areas:'ctl' 'sc' 'gr'}
-#ctl{grid-area:ctl}#mid{grid-area:sc}#rt{grid-area:gr}
-section,#mid{background:var(--pan);border-radius:14px}
-#ctl,#rt{padding:16px}
+.ctl{grid-area:ctl}.mid{grid-area:sc}.rt{grid-area:gr}
+section,.mid{background:var(--pan);border-radius:14px}
+.ctl,.rt{padding:16px}
 h2{margin:0 0 8px;font-size:15px;font-weight:600}
 h2:not(:first-child){margin-top:20px}
 .hint{margin:0 0 10px;font-size:13.5px;color:var(--soft)}
@@ -59,13 +61,13 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--c)}
 #verdict{margin:10px 0 0;font-size:14px}
 #verdict b{font-weight:600}
 /* 실험대 */
-#mid{display:flex;flex-direction:column;overflow:hidden}
-#stage{position:relative;flex:1;height:min(560px,72svh);min-height:400px}
-#lab{position:absolute;inset:0;width:100%;height:100%;display:block}
-#read{position:absolute;left:14px;top:12px;color:#2b1a29;pointer-events:none;line-height:1.3;max-width:calc(50% - 48px)}
-#read b{display:block;white-space:nowrap;font-size:clamp(27px,3.6vw,50px);font-weight:600;line-height:1.05;letter-spacing:-.02em}
-#read span{display:block;font-size:14px}
-#flow{padding:12px 14px 14px}
+.mid{display:flex;flex-direction:column;overflow:hidden}
+.stage{position:relative;flex:1;height:min(560px,72svh);min-height:400px}
+.lab{position:absolute;inset:0;width:100%;height:100%;display:block}
+.read{position:absolute;left:14px;top:12px;color:#2b1a29;pointer-events:none;line-height:1.3;max-width:calc(50% - 48px)}
+.read b{display:block;white-space:nowrap;font-size:clamp(27px,3.6vw,50px);font-weight:600;line-height:1.05;letter-spacing:-.02em}
+.read span{display:block;font-size:14px}
+.flow{padding:12px 14px 14px}
 #cock{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;font-size:14px}
 #valve{appearance:none;-webkit-appearance:none;height:44px;background:none}
 #valve::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:#0c070d;box-shadow:inset 0 2px 4px #000}
@@ -80,15 +82,15 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--c)}
 #bAuto{background:var(--c);border-color:var(--c);color:#2a0817;font-weight:600}
 #warn{margin:10px 0 0;font-size:14px;color:#ffd08a}#warn:empty{display:none}
 /* 그래프·설명 */
-#gwrap{position:relative;margin-top:10px}
-#gr{display:block;width:100%;height:290px;touch-action:pan-y}
-#gr text{fill:var(--soft);font-size:12.5px;font-family:var(--sans)}
-#gr .hl{fill:var(--ink);paint-order:stroke;stroke:var(--pan);stroke-width:4px;stroke-linejoin:round}
-#tip{position:absolute;pointer-events:none;padding:4px 9px;border-radius:7px;background:#000;color:#fff;font-size:13px;white-space:nowrap}
-#st{margin:0;font-size:18px;font-weight:600;line-height:1.35}
-#tx{margin:6px 0 0}
-#fx{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--in);font-size:14.5px;line-height:1.7}
-#rx{margin:0 0 8px;font-size:16px;font-weight:500}
+.gwrap{position:relative;margin-top:10px}
+.gr{display:block;width:100%;height:290px;touch-action:pan-y}
+.gr text{fill:var(--soft);font-size:12.5px;font-family:var(--sans)}
+.gr .hl{fill:var(--ink);paint-order:stroke;stroke:var(--pan);stroke-width:4px;stroke-linejoin:round}
+.tip{position:absolute;pointer-events:none;padding:4px 9px;border-radius:7px;background:#000;color:#fff;font-size:13px;white-space:nowrap}
+.st{margin:0;font-size:18px;font-weight:600;line-height:1.35}
+.tx{margin:6px 0 0}
+.fx{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--in);font-size:14.5px;line-height:1.7}
+.rx{margin:0 0 8px;font-size:16px;font-weight:500}
 #ions{display:block;width:100%;height:150px;border-radius:10px;background:#0e0910}
 #leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;font-size:13.5px}
 #leg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
@@ -97,25 +99,30 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 details p{margin:0 0 8px;font-size:14px;color:var(--soft)}
 #log{max-height:240px;overflow:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:4px 6px;text-align:right;border-bottom:1px solid var(--ln);font-weight:400}th{color:var(--soft);position:sticky;top:0;background:var(--pan)}
-@media(min-width:700px){main{grid-template-columns:300px minmax(0,1fr);grid-template-areas:'ctl sc' 'gr gr'}#mid{align-self:start}}
+@media(max-width:699px){main:not(#lab-titration){grid-template-areas:'sc' 'ctl' 'gr'}#tabs button{padding:4px 2px;font-size:13px}}
+@media(min-width:700px){main{grid-template-columns:300px minmax(0,1fr);grid-template-areas:'ctl sc' 'gr gr'}.mid{align-self:start}}
 @media(min-width:1100px){
+  #tabs{order:0;width:auto;margin-right:auto}#tabs button{padding:4px 18px;min-height:36px}h1{flex:none;margin-right:12px}
   main{grid-template-columns:304px minmax(0,1fr) minmax(380px,31vw);grid-template-areas:'ctl sc gr'}
 }
 @media(min-width:1100px) and (min-height:600px){
   body{height:100vh;height:100svh;overflow:hidden;display:flex;flex-direction:column}
   header{flex:none}main{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
-  #ctl,#rt{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#57405a transparent}
-  #mid{align-self:stretch}
-  #stage{height:auto;min-height:0}
+  .ctl,.rt{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#57405a transparent}
+  .mid{align-self:stretch}
+  .stage{height:auto;min-height:0}
 }
-@media(max-width:420px){h1 span{display:none}}
+.vals{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:10px 0 0;font-size:14.5px}.vals dt{color:var(--soft)}.vals dd{margin:0;text-align:right}
+.tbl{overflow-x:auto}.tbl td,.tbl th{white-space:nowrap;position:static}
+.row.gap{margin-bottom:4px}
+.row button.pri{background:var(--c);border-color:var(--c);color:#2a0817;font-weight:600}
 @media(prefers-reduced-motion:reduce){.arm,.tg::after{transition:none}}
 </style>
 </head>
 <body>
-<header><a class="pill" id="home" href="../">⌂ 홈</a><h1><span data-t="chem">화학 시뮬레이션 · </span><b data-t="tit" style="font-weight:600">중화적정 8가지</b></h1><button type="button" class="pill" id="lang">English</button></header>
-<main>
-  <section id="ctl">
+<header><a class="pill" id="home" href="../">⌂ 홈</a><h1 data-t="chem">화학 시뮬레이션</h1><nav class="seg" id="tabs"></nav><button type="button" class="pill" id="lang">English</button></header>
+<main id="lab-titration">
+  <section class="ctl" id="ctl">
     <h2 data-t="pick">레버와 스위치로 실험 고르기</h2>
     <button type="button" class="lv" id="lA" role="switch" aria-checked="false"><b><span data-t="sa">강산</span><small>HCl</small></b><span class="slot"><i class="arm"></i></span><b><span data-t="wa">약산</span><small>CH₃COOH</small></b></button>
     <button type="button" class="lv" id="lB" role="switch" aria-checked="false"><b><span data-t="sb">강염기</span><small>NaOH</small></b><span class="slot"><i class="arm"></i></span><b><span data-t="wb">약염기</span><small>NH₃</small></b></button>
@@ -130,29 +137,34 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:4px 6px;t
     <label class="sl"><span id="nVx"></span><output id="oVx"></output><input type="range" id="iVx" min="10" max="30" step="1"></label>
     <label class="sl"><span id="nCt"></span><output id="oCt"></output><input type="range" id="iCt" min="0.05" max="0.2" step="0.01"></label>
   </section>
-  <div id="mid">
-    <div id="stage"><canvas id="lab" role="img"></canvas><div id="read"><b id="rP"></b><span id="rV"></span><span id="rT"></span></div></div>
-    <div id="flow">
+  <div class="mid" id="mid">
+    <div class="stage" id="stage"><canvas class="lab" id="lab" role="img"></canvas><div class="read" id="read"><b id="rP"></b><span id="rV"></span><span id="rT"></span></div></div>
+    <div class="flow" id="flow">
       <label id="cock"><span data-t="cock">뷰렛 콕 레버</span><input type="range" id="valve" min="0" max="100" value="0"><span id="vtxt"></span></label>
       <div class="row"><button type="button" id="b1" data-t="b1">한 방울 0.05 mL</button><button type="button" id="b2">+1 mL</button><button type="button" id="bAuto" data-t="auto">당량점까지 자동</button><button type="button" id="bR" data-t="reset">처음부터</button></div>
       <p id="warn" role="status"></p>
     </div>
   </div>
-  <section id="rt">
+  <section class="rt" id="rt">
     <h2 data-t="curve">적정 곡선</h2>
     <div class="seg" id="modes"></div>
-    <div id="gwrap"><svg id="gr" role="img"></svg><div id="tip" hidden></div></div>
+    <div class="gwrap" id="gwrap"><svg class="gr" id="gr" role="img"></svg><div class="tip" id="tip" hidden></div></div>
     <h2 data-t="now">지금 플라스크 안에서는</h2>
-    <p id="st"></p><p id="tx"></p><p id="fx"></p>
+    <p class="st" id="st"></p><p class="tx" id="tx"></p><p class="fx" id="fx"></p>
     <h2 data-t="ion">입자 모형</h2>
-    <p id="rx"></p>
+    <p class="rx" id="rx"></p>
     <canvas id="ions" role="img"></canvas>
     <div id="leg"></div>
     <details id="dl"><summary data-t="log">측정 기록표</summary><div id="log"></div></details>
     <details><summary data-t="how">계산 방법과 한계</summary><p data-t="how1">pH는 근사식이 아니라 전하 균형식(양전하의 합 = 음전하의 합)을 풀어 구합니다. 25 °C, Kw = 1.0×10⁻¹⁴, Ka(CH₃COOH) = 1.75×10⁻⁵, Kb(NH₃) = 1.76×10⁻⁵를 씁니다.</p><p data-t="how2">이온끼리 끌어당기는 효과(활동도), 공기 중 CO₂, 온도 변화는 넣지 않아 실제 실험값과 0.1 정도 다를 수 있습니다. 지시약 색은 변색 범위에 맞춘 대표색이고, 떨어뜨리는 속도는 보기 좋게 빠르게 했습니다.</p></details>
   </section>
 </main>
+<main id="lab-cell" hidden></main>
+<main id="lab-clock" hidden></main>
+<main id="lab-eq" hidden></main>
 <script src="chem.js?v=20261227a"></script>
-<script src="app.js?v=20261227a"></script>
+<script src="app.js?v=20261227b"></script>
+<script src="labs-calc.js?v=20261227b"></script>
+<script src="labs.js?v=20261227b"></script>
 </body>
 </html>
