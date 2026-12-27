@@ -97,7 +97,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 details p{margin:0 0 8px;font-size:14px;color:var(--soft)}
 #log{max-height:240px;overflow:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:4px 6px;text-align:right;border-bottom:1px solid var(--ln);font-weight:400}th{color:var(--soft);position:sticky;top:0;background:var(--pan)}
-@media(min-width:700px){main{grid-template-columns:300px minmax(0,1fr);grid-template-areas:'ctl sc' 'gr gr'}}
+@media(min-width:700px){main{grid-template-columns:300px minmax(0,1fr);grid-template-areas:'ctl sc' 'gr gr'}#mid{align-self:start}}
 @media(min-width:1100px){
   main{grid-template-columns:304px minmax(0,1fr) minmax(380px,31vw);grid-template-areas:'ctl sc gr'}
 }
@@ -105,6 +105,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:4px 6px;t
   body{height:100vh;height:100svh;overflow:hidden;display:flex;flex-direction:column}
   header{flex:none}main{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
   #ctl,#rt{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#57405a transparent}
+  #mid{align-self:stretch}
   #stage{height:auto;min-height:0}
 }
 @media(max-width:420px){h1 span{display:none}}
