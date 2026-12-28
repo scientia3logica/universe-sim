@@ -165,6 +165,17 @@ a{color:var(--cool)}
 #banner{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:45;pointer-events:none;text-align:center;padding:16px 26px;border-radius:14px;background:rgba(6,9,18,.9);border:1px solid var(--accent);box-shadow:0 0 40px rgba(255,191,94,.25);animation:ban 1.6s ease forwards;max-width:90vw}
 #banner b{display:block;font-size:22px;color:var(--accent)}#banner span{font-size:13.5px;color:var(--muted);white-space:pre-line}
 @keyframes ban{0%{opacity:0;transform:translate(-50%,-40%)}12%,80%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0}}
+#wpeer{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:35;pointer-events:none;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 24px);padding:10px 18px 10px 14px;border-radius:14px;background:rgba(10,8,22,.95);border:1px solid var(--evt);box-shadow:0 0 28px color-mix(in srgb,var(--evt) 35%,transparent);animation:wpin .25s ease-out}
+#wpeer span{display:flex;flex-direction:column;gap:3px}#wpeer span>b{font-size:16px;color:#fff}#wpeer small{font-size:12.5px;color:#cfd6e6}#wpeer u{text-decoration:none;font-size:12px;color:var(--muted)}
+#wpeer u::before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#62e39a;animation:wpdot 1.2s ease-in-out infinite}#wpeer.lag u{color:#ffcf87}#wpeer.lag u::before{background:#ffb04a}
+#wpeer em{font-style:normal}#wpeer em i{font-style:normal;animation:wpdot 1.2s ease-in-out infinite}#wpeer em i:nth-child(2){animation-delay:.2s}#wpeer em i:nth-child(3){animation-delay:.4s}
+#wpeer .wc{position:relative;flex:none;width:38px;height:53px;animation:wpturn 2.4s ease-in-out infinite}#wpeer .wc .card{display:block;width:100%;height:100%}#wpeer .wc b{position:absolute;inset:0;display:grid;place-items:center;font:700 24px/1 var(--mono);color:#fff;text-shadow:0 0 10px var(--evt),0 0 4px #000}
+#wpeer.no{border-color:var(--line);box-shadow:none;animation:wpout 1.1s ease forwards}#wpeer.no span>b{font-size:14.5px;color:#cfd6e6}
+body.wpT #sTop .srow .card.back,body.wpB #sBot .srow .card.back{animation:wptrap 1.6s ease-in-out infinite}body.wpT #sTop .srow .slot:nth-child(2) .card.back,body.wpB #sBot .srow .slot:nth-child(2) .card.back{animation-delay:.22s}body.wpT #sTop .srow .slot:nth-child(3) .card.back,body.wpB #sBot .srow .slot:nth-child(3) .card.back{animation-delay:.44s}
+body.wpT #sTop .brow,body.wpT #sBot,body.wpB #sTop,body.wpB #sBot .brow{opacity:.62;transition:opacity .25s}
+@keyframes wpin{0%{opacity:0;transform:translate(-50%,-50%) scale(.9)}}@keyframes wpout{0%,65%{opacity:1}100%{opacity:0}}@keyframes wpdot{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes wpturn{0%,100%{transform:perspective(200px) rotateY(-38deg)}50%{transform:perspective(200px) rotateY(38deg)}}
+@keyframes wptrap{0%,100%{transform:none;box-shadow:0 0 0 1.5px var(--evt),0 0 6px var(--evt)}45%{transform:translateY(-6px) scale(1.07);box-shadow:0 0 0 2px #fff,0 0 24px 5px var(--evt)}}
 #pick{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-radius:12px;background:rgba(8,12,22,.95);border:1px solid var(--accent);font-size:14px;max-width:94vw;box-shadow:0 8px 30px rgba(0,0,0,.6)}
 
 /* 덮개 화면 */
@@ -2125,7 +2136,7 @@ async function enter(p, z, how, asId) {
 function fxPart(id, n, lang) { const t = fxNamed(id, lang), m = ['①', '②', '③'], i = t.indexOf(m[n - 1]); if (i < 0) return t; const j = t.indexOf(m[n], i + 1); return t.slice(i, j < 0 ? undefined : j).trim(); }
 function chooseOpt(p, title, opts, aiPick) {
   if (P(p).ai) return Promise.resolve(aiPick());
-  if (P(p).remote) return netRecv('ch').then(m => m ? +m.id : 0);
+  if (P(p).remote) return waitPeer(p, 'ch').then(m => m ? +m.id : 0);
   return new Promise(res0 => {
     const res = i => { recIn({ t: 'ch', id: i }); if (G.mode === 'net') netSend({ t: 'ch', id: i }); res0(i); };
     openDlg(`<h2>${esc(title)}</h2><div class="acts" style="flex-direction:column;align-items:stretch">${opts.map((o, i) => `<button type="button" class="btn${i ? '' : ' pri'}" data-o="${i}" style="text-align:left;white-space:normal">${esc(o)}</button>`).join('')}</div>`, false);
@@ -2333,7 +2344,11 @@ async function offerEvents(o, when, ctx) {
   render();
 }
 function promptEvents(o, list, when, ctx) {
-  if (P(o).remote) { const tk = $('tick'); if (tk) tk.textContent = tt('상대가 사건 카드를 고르는 중…', 'Opponent is deciding on an Event…'); return netRecv('ev').then(m => m ? m.i : -1); }
+  if (P(o).remote) {
+    const n = when === 'law' ? ctx.id : (when === 'attack' ? ctx.a : ctx.b).id;
+    return waitPeer(o, 'ev', when === 'attack' ? tt(`${NM(n)}의 공격에 대응할지 정하고 있습니다`, `Deciding whether to answer ${NM(n)}'s attack`) : when === 'law' ? tt(`법칙 「${NM(n)}」에 대응할지 정하고 있습니다`, `Deciding whether to answer the Law "${NM(n)}"`)
+      : when === 'summon' ? tt(`${NM(n)}의 등장에 대응할지 정하고 있습니다`, `Deciding whether to answer the arrival of ${NM(n)}`) : tt(`${NM(n)}의 파괴에 대응할지 정하고 있습니다`, `Deciding whether to answer the loss of ${NM(n)}`)).then(m => m ? m.i : -1);
+  }
   return new Promise(res0 => {
     const res = i => { recIn({ t: 'ev', i }); if (G.mode === 'net') netSend({ t: 'ev', i }); res0(i); };
     const hot = G.mode === 'hot';
@@ -3944,7 +3959,7 @@ function openDlg(html, closable = true) {
 function closeDlg() { $('ov').hidden = true; $('dlg').innerHTML = ''; }
 function choose(p, title, ids) {
   if (P(p).ai) return Promise.resolve(ids.reduce((m, id) => D(id).a > D(m).a ? id : m, ids[0]));
-  if (P(p).remote) return netRecv('ch').then(m => m ? m.id : ids[0]);
+  if (P(p).remote) return waitPeer(p, 'ch').then(m => m ? m.id : ids[0]);
   return new Promise(res0 => {
     const res = id => { recIn({ t: 'ch', id }); if (G.mode === 'net') netSend({ t: 'ch', id }); res0(id); };
     openDlg(`<h2>${esc(title)}</h2><div class="ch">${ids.map(id => `<button type="button" data-c="${id}" title="${esc(FXT(id))}">${cardHTML(id)}</button>`).join('')}</div>`, false);
@@ -4648,6 +4663,29 @@ function netRecv(t) {
     else if (G && G.mode === 'replay') { replayEnd(); res(null); }
     else NET.wait = () => { NET.wait = null; take(); };
   });
+}
+/* 상대가 고르는 동안의 연출: 상대의 뒷면 법칙·사건 카드가 차례로 떠오르며 빛나고, 가운데 안내에 지난 시간과 연결 상태가 나온다.
+   어느 카드를 쓸 수 있는지는 비밀이므로 뒷면 카드를 모두 똑같이 빛나게 한다. */
+async function waitPeer(p, t, why) {
+  const g = G, t0 = Date.now(), ev = t === 'ev', who = g.mode === 'net' ? tt('상대가', 'Your opponent is') : tt(`${P(p).name} 님이`, `${P(p).name} is`);
+  let e = $('wpeer'); if (e) e.remove();
+  const off = () => { clearInterval(iv); if (e.isConnected) e.remove(); document.body.classList.remove('wpT', 'wpB'); };
+  const step = () => {
+    if (G !== g || g.over) { off(); return; }
+    const m = $('mid').getBoundingClientRect(), c = g.mode === 'net' && NET.conn, ok = !c || Date.now() - c.seen < 10000, sec = Math.floor((Date.now() - t0) / 1000);
+    e.style.top = m.top + m.height / 2 + 'px'; e.classList.toggle('lag', !ok);
+    e.querySelector('u').textContent = (ok ? tt('연결 정상', 'Connected') : tt('연결 확인 중', 'Checking the connection')) + ' · ' + tt(`${sec}초째`, `${sec}s`);
+  };
+  e = document.createElement('div'); e.id = 'wpeer'; e.setAttribute('role', 'status');
+  e.innerHTML = `<i class="wc"><i class="card back"></i><b>?</b></i><span><b>${esc(who)} ${ev ? tt('함정을 고르는 중', 'choosing a trap') : tt('카드 효과를 고르는 중', 'choosing an effect')}<em><i>.</i><i>.</i><i>.</i></em></b>${why ? `<small>${esc(why)}</small>` : ''}<u></u></span>`;
+  const iv = setInterval(step, 250);
+  if (!FAST) { document.body.append(e); if (ev) document.body.classList.add(p === viewMe() ? 'wpB' : 'wpT'); step(); }
+  const m = await netRecv(t); off();
+  if (ev && m && m.i < 0 && !FAST && G === g && !g.over && Date.now() - t0 > 400) { // 넘겼을 때도 결과를 짧게 알려 준다(진행은 멈추지 않는다)
+    e.className = 'no'; e.innerHTML = `<span><b>${esc(g.mode === 'net' ? tt('상대가 함정을 쓰지 않았습니다', 'Your opponent did not use a trap') : tt(`${P(p).name} 님이 함정을 쓰지 않았습니다`, `${P(p).name} did not use a trap`))}</b></span>`;
+    document.body.append(e); setTimeout(() => e.remove(), 1100);
+  }
+  return m;
 }
 function netOnData(m) {
   if (!m || typeof m !== 'object') return;
