@@ -20,9 +20,9 @@ for (const n of artHero) artGet(`art/s/${n}.avif`, 'high').then(async blob => { 
 <style>
 /* 글꼴: IBM Plex(SIL OFL 1.1)에서 이 게임에 쓰인 글자만 남긴 것. 만드는 법과 라이선스는 font/README.md */
 @font-face{font-family:'Duel Sans KR';font-weight:100 500;font-display:swap;src:url(font/kr400a.woff2) format('woff2')}
-@font-face{font-family:'Duel Sans KR';font-weight:100 500;font-display:swap;src:url(font/kr400b.woff2) format('woff2');unicode-range:U+B3,U+BD,U+F7,U+2022,U+2032,U+2070,U+2076-2079,U+207F,U+2083-2084,U+2086,U+2103,U+2190-2191,U+2193-2194,U+2197,U+2460-2465,U+24D8,U+2500,U+25B6,U+25C6,U+300E-300F,U+AC01,U+AC07,U+AC11-AC14,U+AC16,U+AC19,U+AC1D,U+AC20,U+AC31,U+AC78,U+AC80-AC81,U+AC89,U+AC94,U+ACA0,U+ACA8,U+ACAA,U+ACB8-ACB9,U+ACBC,U+ACC1,U+ACE7,U+ACF1,U+ACF3,U+AD04,U+AD50,U+AD73,U+AD75-AD76,U+AD81,U+ADA4,U+ADC0,U+ADFC,U+AE00,U+AE40-AE41,U+AE4A,U+AE4E,U+AE50,U+AE54,U+AE5C-AE5D,U+AE65,U+AE68,U+AEBC,U+AEBE,U+AECD,U+AED8,U+AEF4,U+AF2C-AF2D,U+AF34,U+AF42,U+AF49,U+AF64,U+AFB8,U+AFBC,U+AFC0,U+AFC8-AFC9,U+AFD4,U+AFE8,U+AFF0,U+B00C,U+B010,U+B014,U+B01D,U+B044,U+B048,U+B04A,U+B04C,U+B054,U+B057,U+B05D,U+B07C,U+B080,U+B08C,U+B099-B09A,U+B0A0,U+B0A9,U+B0AB-B0AC,U+B0AE,U+B0B1,U+B0B3,U+B0B8,U+B0BC,U+B0C5,U+B0C8,U+B0D0,U+B0D8,U+B0E5,U+B10C,U+B118,U+B11B,U+B123,U+B137,U+B140-B141,U+B144,U+B150,U+B179,U+B17C,U+B180,U+B192-B193,U+B1CC,U+B1E8,U+B215,U+B220,U+B258,U+B25C,U+B260,U+B269,U+B284,U+B290,U+B299,U+B2A6,U+B2AC,U+B2CC,U+B2D0,U+B2D8-B2D9,U+B2DD,U+B2E5,U+B2ED-B2EE,U+B2F4-B2F5,U+B2F7,U+B304,U+B354-B355,U+B358,U+B35C,U+B364,U+B367,U+B369,U+B36E,U+B374,U+B383,U+B3D5,U+B3FC,U+B410,U+B418,U+B41C,U+B420,U+B428,U+B451,U+B454,U+B458,U+B460-B461,U+B4D0,U+B4DD,U+B4E3,U+B4EC-B4ED,U+B4EF,U+B518,U+B51C,U+B524-B525,U+B527,U+B529-B52A,U+B530-B531,U+B545,U+B5A1,U+B5A4,U+B5A8,U+B5BB,U+B610-B611,U+B69C,U+B6AB,U+B6F0,U+B6F8,U+B701,U+B72C,U+B730,U+B738-B739,U+B73B,U+B744,U+B760,U+B764,U+B77D,U+B780,U+B784,U+B78D,U+B78F-B791,U+B79C,U+B7A8,U+B7AB,U+B7B4-B7B5,U+B7F4,U+B7FC-B7FD,U+B7FF-B801,U+B807,U+B818,U+B81B,U+B828,U+B835,U+B837-B839,U+B864,U+B86D,U+B86F,U+B871,U+B8B0,U+B8EC,U+B8F0,U+B8F9,U+B8FB,U+B8FD,U+B93C,U+B959,U+B985,U+B9AD,U+B9BD,U+B9C9,U+B9D0-B9D1,U+B9DE,U+B9E1,U+B9E5,U+B9E8,U+B9EC,U+B9F9-B9FA,U+BA39,U+BA40,U+BA48,U+BA4B,U+BA4D,U+BA67,U+BA70,U+BA87,U+BAB0,U+BAB8-BAB9,U+BABB,U+BABD,U+BB18,U+BB36,U+BB3B,U+BB3D,U+BB47,U+BB49,U+BB4D,U+BB90,U+BBA4,U+BBC0,U+BBFF,U+BC08,U+BC0B,U+BC0D,U+BC11,U+BC15-BC16,U+BC1D,U+BC1F,U+BC24-BC25,U+BC2D,U+BC30,U+BC43,U+BC85,U+BC8C,U+BC97,U+BCA4,U+BCBC-BCBD,U+BCCD,U+BCD1,U+BCF5,U+BCFC,U+BD05,U+BD09,U+BD10,U+BD59,U+BD81,U+BD90,U+BDF0,U+BE00,U+BE4C,U+BE57,U+BE59-BE5B,U+BE60-BE61,U+BE75,U+BE7C,U+BE80,U+BED0,U+BED7,U+BFCC,U+BFD0,U+BFD4,U+BFDC,U+C058,U+C068,U+C0AD,U+C0B6,U+C0BD,U+C0C0,U+C0D8,U+C100,U+C12C-C12D,U+C12F-C130,U+C139,U+C13C,U+C140,U+C148,U+C14B-C14C,U+C170,U+C19C,U+C19F,U+C1A1,U+C1F3,U+C204,U+C219,U+C220,U+C228,U+C22B,U+C22D,U+C22F,U+C232,U+C26C-C26D,U+C270,U+C27D,U+C290,U+C298,U+C2AC,U+C2AE,U+C2B4-C2B5,U+C2B7,U+C2B9,U+C2E3,U+C2EC-C2ED,U+C2F6,U+C2F8,U+C2FC,U+C30C,U+C313,U+C368,U+C37C,U+C3D8,U+C3DC,U+C3DF-C3E0,U+C4F4,U+C4F8,U+C500-C501,U+C528-C529,U+C52C,U+C539,U+C53B,U+C545,U+C549-C54A,U+C54E,U+C555,U+C557-C558,U+C560-C561,U+C564,U+C571,U+C574-C575,U+C57C-C57D,U+C584,U+C587,U+C5B5,U+C5BB,U+C5BD,U+C5C4,U+C5C6-C5C9,U+C5CE,U+C5EE,U+C5FC,U+C600,U+C606-C607,U+C61B,U+C625,U+C62C,U+C633,U+C635,U+C637,U+C653-C654,U+C678,U+C67C,U+C695,U+C6B8,U+C6C1,U+C6C3,U+C6D4,U+C6E0,U+C6E8,U+C6F0,U+C6F9,U+C70C,U+C721,U+C724,U+C74A,U+C74D,U+C775,U+C77D,U+C783,U+C787,U+C789-C78A,U+C78E,U+C794,U+C798,U+C7A1,U+C7A3,U+C7A6,U+C7B0,U+C7B4,U+C7BD,U+C7C0-C7C1,U+C80A,U+C811,U+C820,U+C824,U+C838,U+C84C,U+C871,U+C881,U+C887,U+C88C,U+C8FD,U+C90C-C90D,U+C918,U+C92C,U+C950,U+C958,U+C989,U+C990,U+C998,U+C9D0,U+C9D3,U+C9D9,U+C9DC-C9DD,U+C9E7,U+C9F8,U+CA4C,U+CABC-CABD,U+CAD3,U+CBE4,U+CC0C-CC0D,U+CC22,U+CC29,U+CC38,U+CC3C,U+CC44-CC45,U+CC4C,U+CC98,U+CCA9,U+CCE4,U+CD09,U+CD0C,U+CD18,U+CD94,U+CD98,U+CDA4,U+CDA7,U+CDB0,U+CDC4,U+CDE8,U+CE20,U+CE60,U+CE69,U+CE6D,U+CE90,U+CE94,U+CE98,U+CEE4,U+CEEC,U+CEF5,U+CEF7-CEF8,U+CF04,U+CF08,U+CF20,U+CF30,U+CF69,U+CFE0,U+D034,U+D050,U+D07D,U+D0B5,U+D0C1,U+D0C8,U+D0D1,U+D0D3,U+D0D5,U+D0ED,U+D0F1,U+D131,U+D138,U+D145,U+D14D,U+D150,U+D154,U+D15C,U+D17C,U+D1A4,U+D1F4,U+D22D,U+D280,U+D295,U+D2AC,U+D2BC,U+D2C0,U+D2F8,U+D300-D301,U+D30E,U+D314,U+D316,U+D321,U+D329,U+D32C,U+D37C,U+D380,U+D38C,U+D399,U+D39C,U+D3A9,U+D3B4,U+D3BC,U+D3D0,U+D3F0,U+D3FC,U+D47C,U+D480,U+D488,U+D48D,U+D4F0,U+D508,U+D53D,U+D540,U+D54D,U+D551,U+D565,U+D57C,U+D587-D588,U+D5A5,U+D5CC,U+D5D0,U+D5D8,U+D5E4,U+D600-D601,U+D604,U+D608,U+D610-D611,U+D614,U+D639,U+D64D,U+D65C,U+D669,U+D68D,U+D69F,U+D6C5,U+D6D1,U+D6D4,U+D6D7,U+D6E8,U+D718,U+D729,U+D734,U+D749,U+D750,U+D754,U+D758-D759,U+D761,U+D765,U+D769,U+D76C,U+D770,U+D788-D789,U+D78C,U+D790,U+D798-D799}
+@font-face{font-family:'Duel Sans KR';font-weight:100 500;font-display:swap;src:url(font/kr400b.woff2) format('woff2');unicode-range:U+B3,U+BD,U+F7,U+2022,U+2032,U+2070,U+2076-2079,U+207F,U+2083-2084,U+2086,U+2103,U+2190-2191,U+2193-2194,U+2197,U+2460-2465,U+24D8,U+2500,U+25B6,U+25C6,U+300E-300F,U+AC01,U+AC07,U+AC11-AC14,U+AC16,U+AC19-AC1A,U+AC1D,U+AC20,U+AC31,U+AC78,U+AC80-AC81,U+AC89,U+AC94,U+ACA0,U+ACA8,U+ACAA,U+ACB8-ACB9,U+ACBC,U+ACC1,U+ACE7,U+ACF1,U+ACF3,U+AD04,U+AD50,U+AD73,U+AD75-AD76,U+AD81,U+ADA4,U+ADC0,U+ADFC,U+AE00,U+AE40-AE41,U+AE4A,U+AE4E,U+AE50,U+AE54,U+AE5C-AE5D,U+AE65,U+AE68,U+AEBC,U+AEBE,U+AECD,U+AED8,U+AEF4,U+AF2C-AF2D,U+AF34,U+AF42,U+AF49,U+AF64,U+AFB8,U+AFBC,U+AFC0,U+AFC8-AFC9,U+AFD4,U+AFE8,U+AFF0,U+B00C,U+B010,U+B014,U+B01D,U+B044,U+B048,U+B04A,U+B04C,U+B054,U+B057,U+B05D,U+B07C,U+B080,U+B08C,U+B099-B09A,U+B0A0,U+B0A9,U+B0AB-B0AC,U+B0AE,U+B0B1,U+B0B3,U+B0B8,U+B0BC,U+B0C5,U+B0C8,U+B0D0,U+B0D8,U+B0E5,U+B10C,U+B118,U+B11B,U+B123,U+B137,U+B140-B141,U+B144,U+B150,U+B179,U+B17C,U+B180,U+B192-B193,U+B1CC,U+B1E8,U+B215,U+B220,U+B258,U+B25C,U+B260,U+B269,U+B284,U+B290,U+B299,U+B2A6,U+B2AC,U+B2CC,U+B2D0,U+B2D8-B2D9,U+B2DD,U+B2E5,U+B2ED-B2EE,U+B2F4-B2F5,U+B2F7,U+B2FF,U+B304,U+B354-B355,U+B358,U+B35C,U+B364,U+B367,U+B369,U+B36E,U+B374,U+B383,U+B3D5,U+B3FC,U+B410,U+B418,U+B41C,U+B420,U+B428,U+B451,U+B454,U+B458,U+B460-B461,U+B4D0,U+B4DD,U+B4E3,U+B4EC-B4ED,U+B4EF,U+B518,U+B51C,U+B524-B525,U+B527,U+B529-B52A,U+B530-B531,U+B545,U+B5A1,U+B5A4,U+B5A8,U+B5BB,U+B610-B611,U+B69C,U+B6AB,U+B6F0,U+B6F8,U+B701,U+B72C,U+B730,U+B738-B739,U+B73B,U+B744,U+B760,U+B764,U+B77D,U+B780,U+B784,U+B78D,U+B78F-B791,U+B79C,U+B7A8,U+B7AB,U+B7B4-B7B5,U+B7F4,U+B7FC-B7FD,U+B7FF-B801,U+B807,U+B818,U+B81B,U+B828,U+B835,U+B837-B839,U+B864,U+B86D,U+B86F,U+B871,U+B8B0,U+B8EC,U+B8F0,U+B8F9,U+B8FB,U+B8FD,U+B93C,U+B959,U+B985,U+B9AD,U+B9BD,U+B9C9,U+B9D0-B9D1,U+B9DE,U+B9E1,U+B9E5,U+B9E8,U+B9EC,U+B9F9-B9FA,U+BA39,U+BA40,U+BA48,U+BA4B,U+BA4D,U+BA67,U+BA70,U+BA87,U+BAB0,U+BAB8-BAB9,U+BABB,U+BABD,U+BB18,U+BB36,U+BB3B,U+BB3D,U+BB47,U+BB49,U+BB4D,U+BB90,U+BBA4,U+BBC0,U+BBFF,U+BC08,U+BC0B,U+BC0D,U+BC11,U+BC15-BC16,U+BC1D,U+BC1F,U+BC24-BC25,U+BC2D,U+BC30,U+BC43,U+BC85,U+BC8C,U+BC97,U+BCA4,U+BCBC-BCBD,U+BCCD,U+BCD1,U+BCF5,U+BCFC,U+BD05,U+BD09,U+BD10,U+BD59,U+BD81,U+BD90,U+BDF0,U+BE00,U+BE4C,U+BE57,U+BE59-BE5B,U+BE60-BE61,U+BE75,U+BE7C,U+BE80,U+BED0,U+BED7,U+BFCC,U+BFD0,U+BFD4,U+BFDC,U+C058,U+C068,U+C0AD,U+C0B6,U+C0BD,U+C0C0,U+C0D8,U+C100,U+C12C-C12D,U+C12F-C130,U+C139,U+C13C,U+C140,U+C148,U+C14B-C14C,U+C170,U+C19C,U+C19F,U+C1A1,U+C1F3,U+C204,U+C219,U+C220,U+C228,U+C22B,U+C22D,U+C22F,U+C232,U+C26C-C26D,U+C270,U+C27D,U+C290,U+C298,U+C2AC,U+C2AE,U+C2B4-C2B5,U+C2B7,U+C2B9,U+C2E3,U+C2EC-C2ED,U+C2F6,U+C2F8,U+C2FC,U+C30C,U+C313,U+C368,U+C37C,U+C3D8,U+C3DC,U+C3DF-C3E0,U+C4F4,U+C4F8,U+C500-C501,U+C528-C529,U+C52C,U+C539,U+C53B,U+C545,U+C549-C54A,U+C54E,U+C555,U+C557-C558,U+C560-C561,U+C564,U+C571,U+C574-C575,U+C57C-C57D,U+C584,U+C587,U+C5B5,U+C5BB,U+C5BD,U+C5C4,U+C5C6-C5C9,U+C5CE,U+C5EE,U+C5FC,U+C600,U+C606-C607,U+C61B,U+C625,U+C62C,U+C633,U+C635,U+C637,U+C653-C654,U+C678,U+C67C,U+C695,U+C6B8,U+C6C1,U+C6C3,U+C6D4,U+C6E0,U+C6E8,U+C6F0,U+C6F9,U+C70C,U+C721,U+C724,U+C74A,U+C74D,U+C775,U+C77D,U+C783,U+C787,U+C789-C78A,U+C78E,U+C794,U+C798,U+C7A1,U+C7A3,U+C7A6,U+C7B0,U+C7B4,U+C7BD,U+C7C0-C7C1,U+C80A,U+C811,U+C820,U+C824,U+C838,U+C84C,U+C871,U+C881,U+C887,U+C88C,U+C8FD,U+C90C-C90D,U+C918,U+C92C,U+C950,U+C958,U+C989,U+C990,U+C998,U+C9D0,U+C9D3,U+C9D9,U+C9DC-C9DD,U+C9E7,U+C9F8,U+CA4C,U+CABC-CABD,U+CAD3,U+CBE4,U+CC0C-CC0D,U+CC22,U+CC29,U+CC38,U+CC3C,U+CC44-CC45,U+CC4C,U+CC98,U+CCA9,U+CCE4,U+CD09,U+CD0C,U+CD18,U+CD94,U+CD98,U+CDA4,U+CDA7,U+CDB0,U+CDC4,U+CDE8,U+CE20,U+CE60,U+CE69,U+CE6D,U+CE90,U+CE94,U+CE98,U+CEE4,U+CEEC,U+CEF5,U+CEF7-CEF8,U+CF04,U+CF08,U+CF20,U+CF30,U+CF69,U+CFE0,U+D034,U+D050,U+D07D,U+D0B5,U+D0C1,U+D0C8,U+D0D1,U+D0D3,U+D0D5,U+D0ED,U+D0F1,U+D131,U+D138,U+D145,U+D14D,U+D150,U+D154,U+D15C,U+D168,U+D17C,U+D1A4,U+D1F4,U+D22D,U+D280,U+D295,U+D2AC,U+D2BC,U+D2C0,U+D2F8,U+D300-D301,U+D30E,U+D314,U+D316,U+D321,U+D329,U+D32C,U+D37C,U+D380,U+D38C,U+D399,U+D39C,U+D3A9,U+D3B4,U+D3BC,U+D3D0,U+D3F0,U+D3FC,U+D47C,U+D480,U+D488,U+D48D,U+D4F0,U+D508,U+D53D,U+D540,U+D54D,U+D551,U+D565,U+D57C,U+D587-D588,U+D5A5,U+D5CC,U+D5D0,U+D5D8,U+D5E4,U+D600-D601,U+D604,U+D608,U+D610-D611,U+D614,U+D639,U+D64D,U+D65C,U+D669,U+D68D,U+D69F,U+D6C5,U+D6D1,U+D6D4,U+D6D7,U+D6E8,U+D718,U+D729,U+D734,U+D749,U+D750,U+D754,U+D758-D759,U+D761,U+D765,U+D769,U+D76C,U+D770,U+D788-D789,U+D78C,U+D790,U+D798-D799}
 @font-face{font-family:'Duel Sans KR';font-weight:501 900;font-display:swap;src:url(font/kr600a.woff2) format('woff2')}
-@font-face{font-family:'Duel Sans KR';font-weight:501 900;font-display:swap;src:url(font/kr600b.woff2) format('woff2');unicode-range:U+B3,U+BD,U+F7,U+2022,U+2032,U+2070,U+2076-2079,U+207F,U+2083-2084,U+2086,U+2103,U+2190-2191,U+2193-2194,U+2197,U+2460-2465,U+24D8,U+2500,U+25B6,U+25C6,U+300E-300F,U+AC01,U+AC07,U+AC11-AC14,U+AC16,U+AC19,U+AC1D,U+AC20,U+AC31,U+AC78,U+AC80-AC81,U+AC89,U+AC94,U+ACA0,U+ACA8,U+ACAA,U+ACB8-ACB9,U+ACBC,U+ACC1,U+ACE7,U+ACF1,U+ACF3,U+AD04,U+AD50,U+AD73,U+AD75-AD76,U+AD81,U+ADA4,U+ADC0,U+ADFC,U+AE00,U+AE40-AE41,U+AE4A,U+AE4E,U+AE50,U+AE54,U+AE5C-AE5D,U+AE65,U+AE68,U+AEBC,U+AEBE,U+AECD,U+AED8,U+AEF4,U+AF2C-AF2D,U+AF34,U+AF42,U+AF49,U+AF64,U+AFB8,U+AFBC,U+AFC0,U+AFC8-AFC9,U+AFD4,U+AFE8,U+AFF0,U+B00C,U+B010,U+B014,U+B01D,U+B044,U+B048,U+B04A,U+B04C,U+B054,U+B057,U+B05D,U+B07C,U+B080,U+B08C,U+B099-B09A,U+B0A0,U+B0A9,U+B0AB-B0AC,U+B0AE,U+B0B1,U+B0B3,U+B0B8,U+B0BC,U+B0C5,U+B0C8,U+B0D0,U+B0D8,U+B0E5,U+B10C,U+B118,U+B11B,U+B123,U+B137,U+B140-B141,U+B144,U+B150,U+B179,U+B17C,U+B180,U+B192-B193,U+B1CC,U+B1E8,U+B215,U+B220,U+B258,U+B25C,U+B260,U+B269,U+B284,U+B290,U+B299,U+B2A6,U+B2AC,U+B2CC,U+B2D0,U+B2D8-B2D9,U+B2DD,U+B2E5,U+B2ED-B2EE,U+B2F4-B2F5,U+B2F7,U+B304,U+B354-B355,U+B358,U+B35C,U+B364,U+B367,U+B369,U+B36E,U+B374,U+B383,U+B3D5,U+B3FC,U+B410,U+B418,U+B41C,U+B420,U+B428,U+B451,U+B454,U+B458,U+B460-B461,U+B4D0,U+B4DD,U+B4E3,U+B4EC-B4ED,U+B4EF,U+B518,U+B51C,U+B524-B525,U+B527,U+B529-B52A,U+B530-B531,U+B545,U+B5A1,U+B5A4,U+B5A8,U+B5BB,U+B610-B611,U+B69C,U+B6AB,U+B6F0,U+B6F8,U+B701,U+B72C,U+B730,U+B738-B739,U+B73B,U+B744,U+B760,U+B764,U+B77D,U+B780,U+B784,U+B78D,U+B78F-B791,U+B79C,U+B7A8,U+B7AB,U+B7B4-B7B5,U+B7F4,U+B7FC-B7FD,U+B7FF-B801,U+B807,U+B818,U+B81B,U+B828,U+B835,U+B837-B839,U+B864,U+B86D,U+B86F,U+B871,U+B8B0,U+B8EC,U+B8F0,U+B8F9,U+B8FB,U+B8FD,U+B93C,U+B959,U+B985,U+B9AD,U+B9BD,U+B9C9,U+B9D0-B9D1,U+B9DE,U+B9E1,U+B9E5,U+B9E8,U+B9EC,U+B9F9-B9FA,U+BA39,U+BA40,U+BA48,U+BA4B,U+BA4D,U+BA67,U+BA70,U+BA87,U+BAB0,U+BAB8-BAB9,U+BABB,U+BABD,U+BB18,U+BB36,U+BB3B,U+BB3D,U+BB47,U+BB49,U+BB4D,U+BB90,U+BBA4,U+BBC0,U+BBFF,U+BC08,U+BC0B,U+BC0D,U+BC11,U+BC15-BC16,U+BC1D,U+BC1F,U+BC24-BC25,U+BC2D,U+BC30,U+BC43,U+BC85,U+BC8C,U+BC97,U+BCA4,U+BCBC-BCBD,U+BCCD,U+BCD1,U+BCF5,U+BCFC,U+BD05,U+BD09,U+BD10,U+BD59,U+BD81,U+BD90,U+BDF0,U+BE00,U+BE4C,U+BE57,U+BE59-BE5B,U+BE60-BE61,U+BE75,U+BE7C,U+BE80,U+BED0,U+BED7,U+BFCC,U+BFD0,U+BFD4,U+BFDC,U+C058,U+C068,U+C0AD,U+C0B6,U+C0BD,U+C0C0,U+C0D8,U+C100,U+C12C-C12D,U+C12F-C130,U+C139,U+C13C,U+C140,U+C148,U+C14B-C14C,U+C170,U+C19C,U+C19F,U+C1A1,U+C1F3,U+C204,U+C219,U+C220,U+C228,U+C22B,U+C22D,U+C22F,U+C232,U+C26C-C26D,U+C270,U+C27D,U+C290,U+C298,U+C2AC,U+C2AE,U+C2B4-C2B5,U+C2B7,U+C2B9,U+C2E3,U+C2EC-C2ED,U+C2F6,U+C2F8,U+C2FC,U+C30C,U+C313,U+C368,U+C37C,U+C3D8,U+C3DC,U+C3DF-C3E0,U+C4F4,U+C4F8,U+C500-C501,U+C528-C529,U+C52C,U+C539,U+C53B,U+C545,U+C549-C54A,U+C54E,U+C555,U+C557-C558,U+C560-C561,U+C564,U+C571,U+C574-C575,U+C57C-C57D,U+C584,U+C587,U+C5B5,U+C5BB,U+C5BD,U+C5C4,U+C5C6-C5C9,U+C5CE,U+C5EE,U+C5FC,U+C600,U+C606-C607,U+C61B,U+C625,U+C62C,U+C633,U+C635,U+C637,U+C653-C654,U+C678,U+C67C,U+C695,U+C6B8,U+C6C1,U+C6C3,U+C6D4,U+C6E0,U+C6E8,U+C6F0,U+C6F9,U+C70C,U+C721,U+C724,U+C74A,U+C74D,U+C775,U+C77D,U+C783,U+C787,U+C789-C78A,U+C78E,U+C794,U+C798,U+C7A1,U+C7A3,U+C7A6,U+C7B0,U+C7B4,U+C7BD,U+C7C0-C7C1,U+C80A,U+C811,U+C820,U+C824,U+C838,U+C84C,U+C871,U+C881,U+C887,U+C88C,U+C8FD,U+C90C-C90D,U+C918,U+C92C,U+C950,U+C958,U+C989,U+C990,U+C998,U+C9D0,U+C9D3,U+C9D9,U+C9DC-C9DD,U+C9E7,U+C9F8,U+CA4C,U+CABC-CABD,U+CAD3,U+CBE4,U+CC0C-CC0D,U+CC22,U+CC29,U+CC38,U+CC3C,U+CC44-CC45,U+CC4C,U+CC98,U+CCA9,U+CCE4,U+CD09,U+CD0C,U+CD18,U+CD94,U+CD98,U+CDA4,U+CDA7,U+CDB0,U+CDC4,U+CDE8,U+CE20,U+CE60,U+CE69,U+CE6D,U+CE90,U+CE94,U+CE98,U+CEE4,U+CEEC,U+CEF5,U+CEF7-CEF8,U+CF04,U+CF08,U+CF20,U+CF30,U+CF69,U+CFE0,U+D034,U+D050,U+D07D,U+D0B5,U+D0C1,U+D0C8,U+D0D1,U+D0D3,U+D0D5,U+D0ED,U+D0F1,U+D131,U+D138,U+D145,U+D14D,U+D150,U+D154,U+D15C,U+D17C,U+D1A4,U+D1F4,U+D22D,U+D280,U+D295,U+D2AC,U+D2BC,U+D2C0,U+D2F8,U+D300-D301,U+D30E,U+D314,U+D316,U+D321,U+D329,U+D32C,U+D37C,U+D380,U+D38C,U+D399,U+D39C,U+D3A9,U+D3B4,U+D3BC,U+D3D0,U+D3F0,U+D3FC,U+D47C,U+D480,U+D488,U+D48D,U+D4F0,U+D508,U+D53D,U+D540,U+D54D,U+D551,U+D565,U+D57C,U+D587-D588,U+D5A5,U+D5CC,U+D5D0,U+D5D8,U+D5E4,U+D600-D601,U+D604,U+D608,U+D610-D611,U+D614,U+D639,U+D64D,U+D65C,U+D669,U+D68D,U+D69F,U+D6C5,U+D6D1,U+D6D4,U+D6D7,U+D6E8,U+D718,U+D729,U+D734,U+D749,U+D750,U+D754,U+D758-D759,U+D761,U+D765,U+D769,U+D76C,U+D770,U+D788-D789,U+D78C,U+D790,U+D798-D799}
+@font-face{font-family:'Duel Sans KR';font-weight:501 900;font-display:swap;src:url(font/kr600b.woff2) format('woff2');unicode-range:U+B3,U+BD,U+F7,U+2022,U+2032,U+2070,U+2076-2079,U+207F,U+2083-2084,U+2086,U+2103,U+2190-2191,U+2193-2194,U+2197,U+2460-2465,U+24D8,U+2500,U+25B6,U+25C6,U+300E-300F,U+AC01,U+AC07,U+AC11-AC14,U+AC16,U+AC19-AC1A,U+AC1D,U+AC20,U+AC31,U+AC78,U+AC80-AC81,U+AC89,U+AC94,U+ACA0,U+ACA8,U+ACAA,U+ACB8-ACB9,U+ACBC,U+ACC1,U+ACE7,U+ACF1,U+ACF3,U+AD04,U+AD50,U+AD73,U+AD75-AD76,U+AD81,U+ADA4,U+ADC0,U+ADFC,U+AE00,U+AE40-AE41,U+AE4A,U+AE4E,U+AE50,U+AE54,U+AE5C-AE5D,U+AE65,U+AE68,U+AEBC,U+AEBE,U+AECD,U+AED8,U+AEF4,U+AF2C-AF2D,U+AF34,U+AF42,U+AF49,U+AF64,U+AFB8,U+AFBC,U+AFC0,U+AFC8-AFC9,U+AFD4,U+AFE8,U+AFF0,U+B00C,U+B010,U+B014,U+B01D,U+B044,U+B048,U+B04A,U+B04C,U+B054,U+B057,U+B05D,U+B07C,U+B080,U+B08C,U+B099-B09A,U+B0A0,U+B0A9,U+B0AB-B0AC,U+B0AE,U+B0B1,U+B0B3,U+B0B8,U+B0BC,U+B0C5,U+B0C8,U+B0D0,U+B0D8,U+B0E5,U+B10C,U+B118,U+B11B,U+B123,U+B137,U+B140-B141,U+B144,U+B150,U+B179,U+B17C,U+B180,U+B192-B193,U+B1CC,U+B1E8,U+B215,U+B220,U+B258,U+B25C,U+B260,U+B269,U+B284,U+B290,U+B299,U+B2A6,U+B2AC,U+B2CC,U+B2D0,U+B2D8-B2D9,U+B2DD,U+B2E5,U+B2ED-B2EE,U+B2F4-B2F5,U+B2F7,U+B2FF,U+B304,U+B354-B355,U+B358,U+B35C,U+B364,U+B367,U+B369,U+B36E,U+B374,U+B383,U+B3D5,U+B3FC,U+B410,U+B418,U+B41C,U+B420,U+B428,U+B451,U+B454,U+B458,U+B460-B461,U+B4D0,U+B4DD,U+B4E3,U+B4EC-B4ED,U+B4EF,U+B518,U+B51C,U+B524-B525,U+B527,U+B529-B52A,U+B530-B531,U+B545,U+B5A1,U+B5A4,U+B5A8,U+B5BB,U+B610-B611,U+B69C,U+B6AB,U+B6F0,U+B6F8,U+B701,U+B72C,U+B730,U+B738-B739,U+B73B,U+B744,U+B760,U+B764,U+B77D,U+B780,U+B784,U+B78D,U+B78F-B791,U+B79C,U+B7A8,U+B7AB,U+B7B4-B7B5,U+B7F4,U+B7FC-B7FD,U+B7FF-B801,U+B807,U+B818,U+B81B,U+B828,U+B835,U+B837-B839,U+B864,U+B86D,U+B86F,U+B871,U+B8B0,U+B8EC,U+B8F0,U+B8F9,U+B8FB,U+B8FD,U+B93C,U+B959,U+B985,U+B9AD,U+B9BD,U+B9C9,U+B9D0-B9D1,U+B9DE,U+B9E1,U+B9E5,U+B9E8,U+B9EC,U+B9F9-B9FA,U+BA39,U+BA40,U+BA48,U+BA4B,U+BA4D,U+BA67,U+BA70,U+BA87,U+BAB0,U+BAB8-BAB9,U+BABB,U+BABD,U+BB18,U+BB36,U+BB3B,U+BB3D,U+BB47,U+BB49,U+BB4D,U+BB90,U+BBA4,U+BBC0,U+BBFF,U+BC08,U+BC0B,U+BC0D,U+BC11,U+BC15-BC16,U+BC1D,U+BC1F,U+BC24-BC25,U+BC2D,U+BC30,U+BC43,U+BC85,U+BC8C,U+BC97,U+BCA4,U+BCBC-BCBD,U+BCCD,U+BCD1,U+BCF5,U+BCFC,U+BD05,U+BD09,U+BD10,U+BD59,U+BD81,U+BD90,U+BDF0,U+BE00,U+BE4C,U+BE57,U+BE59-BE5B,U+BE60-BE61,U+BE75,U+BE7C,U+BE80,U+BED0,U+BED7,U+BFCC,U+BFD0,U+BFD4,U+BFDC,U+C058,U+C068,U+C0AD,U+C0B6,U+C0BD,U+C0C0,U+C0D8,U+C100,U+C12C-C12D,U+C12F-C130,U+C139,U+C13C,U+C140,U+C148,U+C14B-C14C,U+C170,U+C19C,U+C19F,U+C1A1,U+C1F3,U+C204,U+C219,U+C220,U+C228,U+C22B,U+C22D,U+C22F,U+C232,U+C26C-C26D,U+C270,U+C27D,U+C290,U+C298,U+C2AC,U+C2AE,U+C2B4-C2B5,U+C2B7,U+C2B9,U+C2E3,U+C2EC-C2ED,U+C2F6,U+C2F8,U+C2FC,U+C30C,U+C313,U+C368,U+C37C,U+C3D8,U+C3DC,U+C3DF-C3E0,U+C4F4,U+C4F8,U+C500-C501,U+C528-C529,U+C52C,U+C539,U+C53B,U+C545,U+C549-C54A,U+C54E,U+C555,U+C557-C558,U+C560-C561,U+C564,U+C571,U+C574-C575,U+C57C-C57D,U+C584,U+C587,U+C5B5,U+C5BB,U+C5BD,U+C5C4,U+C5C6-C5C9,U+C5CE,U+C5EE,U+C5FC,U+C600,U+C606-C607,U+C61B,U+C625,U+C62C,U+C633,U+C635,U+C637,U+C653-C654,U+C678,U+C67C,U+C695,U+C6B8,U+C6C1,U+C6C3,U+C6D4,U+C6E0,U+C6E8,U+C6F0,U+C6F9,U+C70C,U+C721,U+C724,U+C74A,U+C74D,U+C775,U+C77D,U+C783,U+C787,U+C789-C78A,U+C78E,U+C794,U+C798,U+C7A1,U+C7A3,U+C7A6,U+C7B0,U+C7B4,U+C7BD,U+C7C0-C7C1,U+C80A,U+C811,U+C820,U+C824,U+C838,U+C84C,U+C871,U+C881,U+C887,U+C88C,U+C8FD,U+C90C-C90D,U+C918,U+C92C,U+C950,U+C958,U+C989,U+C990,U+C998,U+C9D0,U+C9D3,U+C9D9,U+C9DC-C9DD,U+C9E7,U+C9F8,U+CA4C,U+CABC-CABD,U+CAD3,U+CBE4,U+CC0C-CC0D,U+CC22,U+CC29,U+CC38,U+CC3C,U+CC44-CC45,U+CC4C,U+CC98,U+CCA9,U+CCE4,U+CD09,U+CD0C,U+CD18,U+CD94,U+CD98,U+CDA4,U+CDA7,U+CDB0,U+CDC4,U+CDE8,U+CE20,U+CE60,U+CE69,U+CE6D,U+CE90,U+CE94,U+CE98,U+CEE4,U+CEEC,U+CEF5,U+CEF7-CEF8,U+CF04,U+CF08,U+CF20,U+CF30,U+CF69,U+CFE0,U+D034,U+D050,U+D07D,U+D0B5,U+D0C1,U+D0C8,U+D0D1,U+D0D3,U+D0D5,U+D0ED,U+D0F1,U+D131,U+D138,U+D145,U+D14D,U+D150,U+D154,U+D15C,U+D168,U+D17C,U+D1A4,U+D1F4,U+D22D,U+D280,U+D295,U+D2AC,U+D2BC,U+D2C0,U+D2F8,U+D300-D301,U+D30E,U+D314,U+D316,U+D321,U+D329,U+D32C,U+D37C,U+D380,U+D38C,U+D399,U+D39C,U+D3A9,U+D3B4,U+D3BC,U+D3D0,U+D3F0,U+D3FC,U+D47C,U+D480,U+D488,U+D48D,U+D4F0,U+D508,U+D53D,U+D540,U+D54D,U+D551,U+D565,U+D57C,U+D587-D588,U+D5A5,U+D5CC,U+D5D0,U+D5D8,U+D5E4,U+D600-D601,U+D604,U+D608,U+D610-D611,U+D614,U+D639,U+D64D,U+D65C,U+D669,U+D68D,U+D69F,U+D6C5,U+D6D1,U+D6D4,U+D6D7,U+D6E8,U+D718,U+D729,U+D734,U+D749,U+D750,U+D754,U+D758-D759,U+D761,U+D765,U+D769,U+D76C,U+D770,U+D788-D789,U+D78C,U+D790,U+D798-D799}
 @font-face{font-family:'Duel Mono';font-weight:100 500;font-display:swap;src:url(font/mono400.woff2) format('woff2')}
 @font-face{font-family:'Duel Mono';font-weight:501 900;font-display:swap;src:url(font/mono600.woff2) format('woff2')}
 :root{
@@ -653,7 +653,7 @@ const ALTFROM = { agri: ['tribe'] };
 const NOKEEP = {};
 const MUSTRUN = { truman: 1 }; // 진화 효과가 아니라 카드 자체의 설정(시뮬레이션 횟수)이라 언제나 발동
 // n: 효과 번호(①=1). 계승으로 특정 효과 하나만 보유했으면 그 번호의 효과만 인정한다
-const hasFx = (b, id, n) => (b.id === id && !b.mute) || (b.inh === id && (!n || !b.inhN || b.inhN === n));
+const hasFx = (b, id, n) => !(b.sil && G && b.sil >= G.turn) && ((b.id === id && !b.mute) || (b.inh === id && (!n || !b.inhN || b.inhN === n))); // sil: 침묵의 봄 영역 안
 RAW.forEach(r => { CARDS[r[0]] = { id: r[0], t: r[1], lv: r[2], a: r[3], d: r[4], art: r[5], from: r[6], tag: r[7], ko: [r[8], r[9]], en: [r[10], r[11]] }; });
 const D = id => CARDS[id];
 /* 카드 파워(n.x): 카드의 힘이 아니라 판에 미치는 영향력. 소환 조건(응축·진화 전용·결합 재료)이나 발동 조건이 까다로울수록 같은 힘이라도 낮게 매긴다. 덱은 파워 합계로 제한한다. */
@@ -930,61 +930,172 @@ const DOM_ART = {
   diamond: ['총, 균, 쇠', 'Guns, Germs, and Steel'],
   kardashev: ['다이슨 구', 'Dyson Sphere'],
 };
-// 영역마다 하나씩 붙는 고유 효과. 영역이 펼쳐져 있는 동안, 매 턴(양쪽 턴 모두)이 시작될 때마다 터진다 (pulse)
+/* 영역의 고유 효과는 두 부분이다.
+   r (법칙): 영역이 펼쳐져 있는 동안 게임의 규칙 자체가 바뀐다. 구현은 DM(영역 주인, 과학자)로 확인하는 곳들에 흩어져 있다 (domAtk·domDef·domArrive·domFell·domKill, hurt·heal·destroy·attack 등)
+   f (맥박): 펼친 순간 한 번, 이후 매 턴(양쪽 턴 모두)이 시작될 때마다 터진다 (pulse)
+   원칙: 과학자의 패시브·스킬과 같은 일을 하지 않는다. 덱과 상황에 따라 쓰는 법이 달라지게 한다. */
+const topAtk = q => faceUp(q).sort((a, b) => atkOf(q, b.b) - atkOf(q, a.b))[0], lowAtk = q => faceUp(q).sort((a, b) => atkOf(q, a.b) - atkOf(q, b.b))[0];
 const cel = b => D(b.id).t === 'cel', tOf = b => D(b.id).t;
-const topAtk = q => faceUp(q).sort((a, b) => atkOf(q, b.b) - atkOf(q, a.b))[0];
-const buff = (q, f, a, d) => faceUp(q).filter(x => f(x.b)).forEach(x => { x.b.ba = (x.b.ba || 0) + a; x.b.bd = (x.b.bd || 0) + d; floatAt(slotEl(q, 'B', x.z), (a >= 0 ? '+' : '') + (a || d), a < 0 || d < 0 ? 'dmg' : 'heal'); });
+const DM = (q, id) => domMode() && domSci(q) === id;
+function bump(q, x, a, d = 0) { x.b.ba = (x.b.ba || 0) + a; x.b.bd = (x.b.bd || 0) + d; floatAt(slotEl(q, 'B', x.z), a || d ? ((a || d) > 0 ? '+' : '−') + Math.abs(a || d) : '', (a || d) < 0 ? 'dmg' : 'heal'); }
+const buff = (q, g, a, d) => faceUp(q).filter(x => g(x.b)).forEach(x => bump(q, x, a, d));
+// 약해져 공격력이 0이 된 개체는 부서진다
+async function wither(q) { for (const x of faceUp(q)) if (!G.over && P(q).B[x.z] === x.b && atkOf(q, x.b) <= 0 && D(x.b.id).a > 0) await destroy(q, x.z, 'effect'); }
+function lift(q, z) { const b = P(q).B[z]; P(q).B[z] = null; b.under.forEach(c => P(b.borrow ?? q).gy.push(c)); boomAt(slotEl(q, 'B', z)); return { u: b.u, id: b.id }; }
+async function domChoose(p, title, ids) { const hot = G.mode === 'hot'; if (hot) { G.prompting = p; render(); } const x = await choose(p, title, ids); if (hot) { G.prompting = null; render(); } return x; }
+async function domCall(p, c, z, plus) { place(p, z, c); if (plus) P(p).B[z].ba += plus; render(); floatIn(p, z); await wait(300); await enter(p, z, 'special'); }
 const DOM_FX = {
-  galileo: { ko: '매 턴 시작마다 버림 더미에서 공격력이 가장 높은 천체 카드 1장을 손으로 되찾는다 (다시 본 하늘).', en: 'At the start of every turn, return the highest-ATK Celestial card from your discard pile to your hand (the sky seen again).', pulse: async p => { takeBest(p, 'gy', id => D(id).t === 'cel', tt('별의 전령', 'Starry Messenger')); } },
-  kepler: { ko: '매 턴 시작마다 내 천체 개체 공격력 +300 (영구, 누적).', en: 'At the start of every turn, your Celestial entities permanently gain 300 ATK (stacking).', pulse: async p => buff(p, cel, 300, 0) },
-  newton: { ko: '매 턴 시작마다 상대 앞면 개체 중 공격력이 가장 높은 1장을 끌어당겨 공격력 −600 (영구).', en: 'At the start of every turn, pull down the strongest enemy face-up entity: −600 ATK (permanent).', pulse: async p => { const o = opp(p), x = topAtk(o); if (x) { x.b.ba = (x.b.ba || 0) - 600; floatAt(slotEl(o, 'B', x.z), '−600', 'dmg'); log(`만유인력의 장: ${NM(x.b.id)} 공격력 −600`, `Field of Gravitation: ${NM(x.b.id)} −600 ATK`); } } },
-  hubble: { ko: '매 턴 시작마다 상대 앞면 개체 중 공격력이 가장 높은 1장을 손으로 밀어낸다.', en: 'At the start of every turn, push your opponent\'s highest-ATK face-up entity back to their hand.',
-    pulse: async p => { const o = opp(p), x = topAtk(o); if (!x) return; P(o).B[x.z] = null; x.b.under.forEach(c => P(o).gy.push(c)); P(o).hand.push({ u: x.b.u, id: x.b.id }); log(`팽창하는 우주: ${NM(x.b.id)}이(가) 손으로 밀려났습니다.`, `Expanding Universe: ${NM(x.b.id)} is pushed back to the hand.`); } },
-  chandra: { ko: '매 턴 시작마다 공격력 2500 이상인 상대 앞면 개체 중 가장 강한 1장이 무너진다 (파괴).', en: 'At the start of every turn, the strongest enemy face-up entity with 2500+ ATK collapses (destroyed).',
-    pulse: async p => { const o = opp(p), x = topAtk(o); if (x && atkOf(o, x.b) >= 2500) { log(`찬드라세카르 한계: ${NM(x.b.id)} 붕괴`, `Chandrasekhar Limit: ${NM(x.b.id)} collapses`); await destroy(o, x.z, 'effect'); } } },
-  rubin: { ko: '매 턴 시작마다 내 개체 모두 공격력·수비력 +200 (영구, 누적).', en: 'At the start of every turn, all your entities permanently gain 200 ATK and DEF (stacking).', pulse: async p => buff(p, () => true, 200, 200) },
-  hawking: { ko: '매 턴 시작마다 상대 필드의 개체 1장당 상대에게 300 피해 (호킹 복사).', en: 'At the start of every turn, deal 300 damage per entity on your opponent\'s field (Hawking radiation).', pulse: async p => { const o = opp(p), n = bodiesOf(o).length; if (n) hurt(o, 300 * n, ['호킹 복사', 'Hawking radiation']); } },
-  darwin: { ko: '매 턴 시작마다 상대 앞면 개체 중 공격력이 가장 낮은 1장이 도태된다 (파괴).', en: 'At the start of every turn, your opponent\'s weakest face-up entity is selected out (destroyed).',
-    pulse: async p => { const o = opp(p), x = faceUp(o).sort((a, b) => atkOf(o, a.b) - atkOf(o, b.b))[0]; if (x) { log(`생명의 나무: ${NM(x.b.id)}이(가) 도태됩니다.`, `Tree of Life: ${NM(x.b.id)} is selected out.`); await destroy(o, x.z, 'effect'); } } },
-  mendel: { ko: '매 턴 시작마다 내 필드에서 공격력이 가장 높은 개체를 1장 복제해 손에 넣는다.', en: 'At the start of every turn, add a copy of your highest-ATK entity to your hand.',
-    pulse: async p => { const x = topAtk(p); if (!x) return; P(p).hand.push(mkInst(x.b.id)); log(`완두콩 밭: ${NM(x.b.id)}을(를) 복제해 손에 넣었습니다.`, `Pea Garden: a copy of ${NM(x.b.id)} was added to the hand.`); } },
-  carson: { ko: '매 턴 시작마다 상대 생명 개체 모두 공격력 −400 (영구).', en: 'At the start of every turn, all enemy Life entities permanently lose 400 ATK.', pulse: async p => buff(opp(p), b => tOf(b) === 'life', -400, 0) },
-  einstein: { ko: '매 턴 시작마다 내 버림 더미에서 레벨이 가장 높은 카드 1장을 에너지로 바꿔(게임에서 사라짐) 레벨 × 300만큼 상대에게 피해 (E = mc²).', en: 'At the start of every turn, convert the highest-Level card in your discard pile into energy (it leaves the game) and deal Level × 300 damage (E = mc²).',
-    pulse: async p => { const g = P(p).gy; if (!g.length) return; let bi = 0; g.forEach((c, i) => { if (D(c.id).lv > D(g[bi].id).lv) bi = i; }); const c = g.splice(bi, 1)[0], n = Math.max(1, D(c.id).lv) * 300; log(`질량-에너지 등가: ${NM(c.id)}이(가) 에너지로 바뀝니다.`, `Mass-energy equivalence: ${NM(c.id)} becomes energy.`); hurt(opp(p), n, ['E = mc²', 'E = mc²']); } },
-  harari: { ko: '매 턴 시작마다 버림 더미에서 공격력이 가장 높은 문명 개체 1장을 불러낸다 (다시 믿게 된 이야기).', en: 'At the start of every turn, summon the highest-ATK Civilization entity from your discard pile (a story believed again).', pulse: async p => callOut(p, 'gy', id => D(id).t === 'civ', tt('허구의 질서', 'Imagined Order')) },
-  mead: { ko: '매 턴 시작마다 LP 1000 회복.', en: 'At the start of every turn, gain 1000 LP.', pulse: async p => heal(p, 1000) },
-  leakey: { ko: '매 턴 시작마다 버림 더미에서 공격력이 가장 높은 생명·문명 개체 1장을 불러낸다 (화석에서 되살아난 조상).', en: 'At the start of every turn, summon the highest-ATK Life or Civilization entity from your discard pile (ancestors back from the fossils).', pulse: async p => callOut(p, 'gy', id => ['life', 'civ'].includes(D(id).t), tt('인류의 요람', 'Cradle of Humankind')) },
-  sagan: { ko: '영역 동안 내가 받는 피해가 절반. 매 턴 시작마다 LP 500 회복.', en: 'While the domain lasts, damage you take is halved, and you gain 500 LP at the start of every turn.', pulse: async p => heal(p, 500) },
-  avogadro: { ko: '매 턴 시작마다 버림 더미에서 공격력이 가장 높은 원자·분자 개체 1장을 불러낸다.', en: 'At the start of every turn, summon the highest-ATK Atom/Molecule entity from your discard pile.', pulse: async p => callOut(p, 'gy', id => D(id).t === 'mol', tt('몰의 바다', 'Sea of Moles')) },
-  boyle: { ko: '매 턴 시작마다 상대 공격 표시 개체를 모두 수비 표시로 짓누른다.', en: 'At the start of every turn, crush every enemy Attack-position entity into Defense position.', pulse: async p => { const o = opp(p); faceUp(o).filter(x => x.b.pos === 'atk').forEach(x => { x.b.pos = 'def'; floatAt(slotEl(o, 'B', x.z), tt('수비', 'DEF'), 'info'); }); } },
-  charles: { ko: '매 턴 시작마다 내 원자·분자 개체 공격력 +500 (영구, 누적).', en: 'At the start of every turn, your Atom/Molecule entities permanently gain 500 ATK (stacking).', pulse: async p => buff(p, b => tOf(b) === 'mol', 500, 0) },
-  pauling: { ko: '매 턴 시작마다 내 개체 모두 수비력 +400 (영구, 누적).', en: 'At the start of every turn, all your entities permanently gain 400 DEF (stacking).', pulse: async p => buff(p, () => true, 0, 400) },
-  lavoisier: { ko: '매 턴 시작마다 내 버림 더미 카드 1장당 LP 150 회복 (질량은 사라지지 않는다).', en: 'At the start of every turn, gain 150 LP per card in your discard pile (mass is never lost).', pulse: async p => heal(p, 150 * P(p).gy.length) },
-  franklin: { ko: '매 턴 시작마다 상대의 뒷면 법칙·사건 카드 1장을 파괴한다.', en: 'At the start of every turn, destroy 1 of your opponent\'s face-down Law/Event cards.', pulse: async p => { zapSet(opp(p), tt('사진 51', 'Photo 51')); } },
-  oparin: { ko: '매 턴 시작마다 버림 더미에서 레벨 3 이하 생명 개체 1장(공격력 최고)을 불러낸다 (수프에서 다시 태어난다).', en: 'At the start of every turn, summon the highest-ATK Level 3 or lower Life entity from your discard pile (reborn from the soup).', pulse: async p => callOut(p, 'gy', id => D(id).t === 'life' && D(id).lv <= 3, tt('원시 수프', 'Primordial Soup')) },
-  mendeleev: { ko: '매 턴 시작마다 버림 더미에서 공격력이 가장 높은 원자·분자 카드 1장을 손으로 되찾는다 (빈칸을 채운다).', en: 'At the start of every turn, return the highest-ATK Atom/Molecule card from your discard pile to your hand (filling the gap).', pulse: async p => { takeBest(p, 'gy', id => D(id).t === 'mol', tt('주기율의 성전', 'Temple of Periods')); } },
-  miller: { ko: '매 턴 시작마다 번개가 쳐서 상대 앞면 개체 모두 공격력 −300 (영구).', en: 'At the start of every turn, lightning strikes: all enemy face-up entities permanently lose 300 ATK.', pulse: async p => buff(opp(p), () => true, -300, 0) },
-  payne: { ko: '매 턴 시작마다 내 별 개체 공격력 +400 (영구, 누적).', en: 'At the start of every turn, your star entities permanently gain 400 ATK (stacking).', pulse: async p => buff(p, b => isStar(b.id), 400, 0) },
-  leavitt: { ko: '매 턴 시작마다 상대 앞면 개체 중 레벨이 가장 높은 1장 공격력 −800 (영구).', en: 'At the start of every turn, the highest-Level enemy face-up entity permanently loses 800 ATK.',
-    pulse: async p => { const o = opp(p), x = faceUp(o).sort((a, b) => D(b.b.id).lv - D(a.b.id).lv)[0]; if (!x) return; x.b.ba = (x.b.ba || 0) - 800; floatAt(slotEl(o, 'B', x.z), '−800', 'dmg'); log(`표준 촛불의 회랑: ${NM(x.b.id)} 공격력 −800`, `Hall of Candles: ${NM(x.b.id)} −800 ATK`); } },
-  margulis: { ko: '매 턴 시작마다 내 개체 1장당 LP 300 회복.', en: 'At the start of every turn, gain 300 LP per entity you control.', pulse: async p => heal(p, 300 * bodiesOf(p).length) },
-  goodall: { ko: '매 턴 시작마다 내 생명 개체 공격력·수비력 +300 (영구, 누적).', en: 'At the start of every turn, your Life entities permanently gain 300 ATK and DEF (stacking).', pulse: async p => buff(p, b => tOf(b) === 'life', 300, 300) },
-  diamond: { ko: '매 턴 시작마다 레벨 3 이하인 상대 앞면 생명 개체를 모두 파괴한다 (균).', en: 'At the start of every turn, destroy every enemy face-up Life entity of Level 3 or lower (germs).',
-    pulse: async p => { const o = opp(p); for (const x of faceUp(o).filter(x => D(x.b.id).t === 'life' && D(x.b.id).lv <= 3)) if (!G.over && P(o).B[x.z] === x.b) await destroy(o, x.z, 'effect'); } },
-  kardashev: { ko: '매 턴 시작마다 내 앞면 별 개체 1장당 상대에게 500 피해 (다이슨 구).', en: 'At the start of every turn, deal 500 damage per face-up star entity you control (Dyson sphere).', pulse: async p => { const n = faceUp(p).filter(x => isStar(x.b.id)).length; if (n) hurt(opp(p), 500 * n, ['다이슨 구', 'Dyson Sphere']); } },
+  galileo: { r: ['천체를 소환해도 소환 횟수가 줄지 않는다 (망원경 속에서 새 별이 끝없이 나타난다).', 'Summoning a Celestial does not use up a summon (new stars keep appearing in the telescope).'],
+    f: ['상대 덱 위 3장을 들여다보고, 그중 1장을 골라 내 손으로 가져온다. 나머지는 버림 더미로 보내고 1장마다 상대에게 600 피해.', 'Look at the top 3 cards of your opponent\'s deck, take 1 into your hand and discard the rest, dealing 600 damage for each.'],
+    pulse: async p => { const o = opp(p), xs = P(o).deck.splice(-3); if (!xs.length) { draw(p, 1); return; } const id = await domChoose(p, tt('내 손으로 가져올 카드', 'Card to take into your hand'), xs.map(c => c.id)); const c = xs.splice(Math.max(0, xs.findIndex(x => x.id === id)), 1)[0]; P(p).hand.push(c); P(p).fresh = (P(p).fresh || 0) + 1; P(o).gy.push(...xs); log(`${P(p).name}: 상대 덱에서 카드 1장을 가져오고 ${xs.length}장을 버렸습니다.`, `${P(p).name} took 1 card from the opposing deck and discarded ${xs.length}.`); hurt(o, 600 * xs.length, ['별의 전령', 'Starry Messenger']); } },
+  kepler: { r: ['내 턴에는 내 천체의 공격력에 수비력의 절반이, 상대 턴에는 수비력에 공격력의 절반이 더해진다 (태양에 가까우면 빨라지고, 멀면 느려진다).', 'On your turn your Celestials add half their DEF to their ATK; on your opponent\'s turn they add half their ATK to their DEF (fast near the Sun, slow far away).'],
+    f: ['버림 더미에서 공격력이 가장 높은 천체 1장이 한 바퀴를 돌아 필드로 돌아오고, 내 천체 모두 공격력·수비력 +600 (영구).', 'The highest-ATK Celestial in your discard pile completes its orbit and returns to the field; all your Celestials permanently gain 600 ATK and DEF.'],
+    pulse: async p => { if (P(p).gy.some(c => D(c.id).t === 'cel' && !evoOnly(c.id))) await callOut(p, 'gy', id => D(id).t === 'cel', tt('공전', 'Orbit')); buff(p, cel, 600, 600); } },
+  newton: { r: ['상대 개체는 나타날 때마다(진화 포함) 수비 표시로 떨어지고, 상대는 그 레벨 × 200 피해를 받는다 (떨어지는 사과).', 'Every enemy entity that appears (evolving included) falls into Defense Position, and your opponent takes its Level × 200 damage (the falling apple).'],
+    f: ['상대 앞면 개체 모두의 공격력이 그중 가장 낮은 개체의 공격력까지 끌려 내려간 뒤, 300씩 더 내려간다. 1장뿐이면 −1200 (영구).', 'Every enemy face-up entity is dragged down to the lowest ATK among them, then loses 300 more. A lone entity loses 1200 (permanent).'],
+    pulse: async p => { const o = opp(p), xs = faceUp(o); if (!xs.length) return; const m = Math.min(...xs.map(x => atkOf(o, x.b))), v = xs.map(x => xs.length > 1 ? atkOf(o, x.b) - m + 300 : 1200); xs.forEach((x, i) => bump(o, x, -v[i])); render(); await wait(300); await wither(o); } },
+  hubble: { r: ['상대는 개체를 2장까지만 필드에 둘 수 있다 (이미 있는 것은 남는다). 넓어진 공간에 닿지 못한다.', 'Your opponent can hold at most 2 entities on the field (ones already there stay). The rest cannot cross the widening space.'],
+    f: ['상대 앞면 개체 중 가장 강한 1장을 우주 끝(덱 맨 아래)으로 밀어내고, 그 공격력의 절반만큼 상대에게 피해. 없으면 1000 피해.', 'Push the strongest enemy face-up entity to the edge of the universe (the bottom of the deck) and deal half its ATK as damage. With none, deal 1000.'],
+    pulse: async p => { const o = opp(p), x = topAtk(o); if (!x) { hurt(o, 1000, ['팽창하는 우주', 'Expanding Universe']); return; } const n = Math.round(atkOf(o, x.b) / 2), w = x.b.borrow ?? o; P(w).deck.unshift(lift(o, x.z)); log(`${NM(x.b.id)}이(가) 우주 끝으로 밀려났습니다.`, `${NM(x.b.id)} is pushed to the edge of the universe.`); render(); hurt(o, n, ['팽창하는 우주', 'Expanding Universe']); } },
+  chandra: { r: ['상대 개체의 공격력은 2000을 넘을 수 없다 (한계 질량).', 'Enemy entities cannot have more than 2000 ATK (the limiting mass).'],
+    f: ['공격력이 한계 2000에 닿은 상대 앞면 개체를 모두 무너뜨리고, 1장마다 레벨 × 200 피해. 무너진 것이 없으면 상대에게 1200 피해.', 'Collapse every enemy face-up entity whose ATK has reached the 2000 limit, dealing Level × 200 damage for each. If none collapses, deal 1200.'],
+    pulse: async p => { const o = opp(p); let n = 0; for (const x of faceUp(o).filter(x => atkOf(o, x.b) >= 2000)) if (!G.over && P(o).B[x.z] === x.b && await destroy(o, x.z, 'effect')) { n++; hurt(o, D(x.b.id).lv * 200, ['한계 질량', 'Limiting mass']); } if (!n) hurt(o, 1200, ['백색왜성의 냉각', 'White dwarf cooling']); } },
+  rubin: { r: ['내 개체는 효과로 파괴되지 않고, 내 버림 더미의 카드 1장마다 내 개체 모두 공격력 +100 (최대 +1000). 보이지 않는 질량이 은하를 붙든다.', 'Your entities cannot be destroyed by effects and all gain 100 ATK per card in your discard pile (up to 1000). Unseen mass holds the galaxy together.'],
+    f: ['상대 앞면 개체 중 가장 강한 1장의 공격력 절반을 빼앗아 내 앞면 개체 중 가장 강한 1장에게 더한다 (영구). 받을 개체가 없으면 그만큼 LP 회복. 빼앗을 것이 없으면 내 개체 모두 +600.', 'Steal half the ATK of the strongest enemy face-up entity and give it to your strongest face-up entity (permanent). With no one to receive it, gain that much LP. With nothing to steal, your entities gain 600 ATK.'],
+    pulse: async p => { const o = opp(p), x = topAtk(o), y = topAtk(p); if (!x) { buff(p, () => true, 600, 0); return; } const n = Math.round(atkOf(o, x.b) / 2); bump(o, x, -n); if (y) bump(p, y, n); else heal(p, n); } },
+  hawking: { r: ['상대가 회복할 LP는 모두 내가 회복하고, 파괴된 상대 개체는 버림 더미에도 가지 못하고 게임에서 사라진다 (빛도 빠져나가지 못한다).', 'Any LP your opponent would gain is gained by you instead, and destroyed enemy entities leave the game instead of going to the discard pile (not even light escapes).'],
+    f: ['상대 앞면 개체 중 가장 약한 1장을 삼키고(게임에서 사라짐) 그 공격력의 절반만큼 상대에게 피해. 없으면 상대 덱 위 3장을 삼키고 1200 피해.', 'Swallow the weakest enemy face-up entity (it leaves the game) and deal half its ATK as damage. With none, swallow the top 3 cards of their deck and deal 1200.'],
+    pulse: async p => { const o = opp(p), x = lowAtk(o); if (!x) { P(o).deck.splice(-3); hurt(o, 1200, ['호킹 복사', 'Hawking radiation']); return; } const n = Math.round(atkOf(o, x.b) / 2); lift(o, x.z); log(`${NM(x.b.id)}이(가) 지평선 너머로 사라졌습니다.`, `${NM(x.b.id)} vanished beyond the horizon.`); render(); hurt(o, n, ['호킹 복사', 'Hawking radiation']); } },
+  darwin: { r: ['내 개체가 전투로 상대 개체를 파괴할 때마다 그 공격력의 절반을 영구히 얻고, 턴마다 한 번은 바로 다시 공격할 수 있다 (적자생존).', 'Whenever your entity destroys an enemy in battle, it permanently gains half that entity\'s ATK and, once per turn each, may attack again (survival of the fittest).'],
+    f: ['상대 앞면 개체 중 가장 약한 1장이 도태되고(파괴), 내 앞면 개체 중 가장 강한 1장은 공격력·수비력 +600 (영구).', 'The weakest enemy face-up entity is selected out (destroyed), and your strongest face-up entity permanently gains 600 ATK and DEF.'],
+    pulse: async p => { const o = opp(p), x = lowAtk(o), y = topAtk(p); if (y) bump(p, y, 600, 600); if (x) await destroy(o, x.z, 'effect'); } },
+  mendel: { r: ['내 앞면 개체가 파괴되면 그 공격력의 절반이 남아, 다음에 나타나는 내 개체에게 유전된다 (영구, 여러 번 쌓임).', 'When your face-up entity is destroyed, half its ATK is kept and inherited by the next entity you bring out (permanent, stacks).'],
+    f: ['내 앞면 개체 모두가 서로의 가장 높은 공격력과 가장 높은 수비력을 함께 물려받는다 (영구, 잡종 강세). 거기에 300씩 더 오른다. 1장뿐이면 +1000.', 'All your face-up entities inherit both the highest ATK and the highest DEF among them (permanent, hybrid vigour), plus 300 more of each. A lone entity gains 1000.'],
+    pulse: async p => { const xs = faceUp(p); if (xs.length === 1) { bump(p, xs[0], 1000, 1000); return; } const A = xs.map(x => atkOf(p, x.b)), Z = xs.map(x => defOf(p, x.b)), a = Math.max(...A), z = Math.max(...Z); xs.forEach((x, i) => bump(p, x, a - A[i] + 300, z - Z[i] + 300)); } },
+  carson: { r: ['상대 개체의 효과가 모두 침묵한다 (등장·지속·파괴 효과가 발동하지 않는다).', 'All effects of enemy entities fall silent (entry, continuous and destruction effects do not work).'],
+    f: ['독이 먹이 사슬을 따라 쌓인다: 상대 앞면 개체마다 자기 레벨 × 200만큼 공격력·수비력이 내려가고 (영구), 공격력이 0이 되면 파괴. 개체가 없으면 상대에게 1000 피해.', 'Poison builds up the food chain: each enemy face-up entity permanently loses its Level × 200 ATK and DEF and is destroyed at 0 ATK. With none, deal 1000 damage.'],
+    pulse: async p => { const o = opp(p), xs = faceUp(o); if (!xs.length) { hurt(o, 1000, ['생물 농축', 'Biomagnification']); return; } xs.forEach(x => { x.b.sil = G.dom[p].end; bump(o, x, -200 * D(x.b.id).lv, -200 * D(x.b.id).lv); }); render(); await wait(300); await wither(o); } },
+  einstein: { r: ['상대가 공격할 때마다 50% 확률로 공간을 따라 휘어, 그 공격력만큼 상대 자신이 피해를 받는다.', 'Each enemy attack has a 50% chance to curve through space and deal the attacker\'s ATK to your opponent instead.'],
+    f: ['내 버림 더미에서 레벨이 가장 높은 카드 1장을 에너지로 바꿔(게임에서 사라짐) 레벨 × 400만큼 상대에게 피해 (E = mc²). 버림 더미가 비었으면 상대 덱 맨 위 카드를 대신 태운다.', 'Convert the highest-Level card in your discard pile into energy (it leaves the game) and deal Level × 400 damage (E = mc²). If the pile is empty, burn the top card of your opponent\'s deck instead.'],
+    pulse: async p => { const g = P(p).gy.length ? P(p).gy : P(opp(p)).deck; if (!g.length) return; let bi = g.length - 1; if (g === P(p).gy) g.forEach((c, i) => { if (D(c.id).lv > D(g[bi].id).lv) bi = i; }); const c = g.splice(bi, 1)[0], n = Math.max(2, D(c.id).lv) * 400; log(`질량-에너지 등가: ${NM(c.id)}이(가) 에너지로 바뀝니다.`, `Mass-energy equivalence: ${NM(c.id)} becomes energy.`); hurt(opp(p), n, ['E = mc²', 'E = mc²']); } },
+  harari: { r: ['내가 입는 피해는 LP를 깎지 않고 빚으로 적힌다. 영역이 걷힐 때 그 절반만 갚는다 (모두가 믿는 신용).', 'Damage you take is written down as debt instead of lowering your LP. When the domain fades you pay back only half (credit everyone believes in).'],
+    f: ['덱에서(없으면 버림 더미에서) 공격력이 가장 높은 문명 1장을 불러낸 뒤, 내 앞면 개체 수 × 200만큼 내 개체 모두 공격력이 오른다 (영구).', 'Summon the highest-ATK Civilization from your deck (or discard pile), then all your entities permanently gain 200 ATK × the number of your face-up entities.'],
+    pulse: async p => { const ok = id => D(id).t === 'civ', src = P(p).deck.some(c => ok(c.id) && !evoOnly(c.id)) ? 'deck' : 'gy'; if (freeB(p) >= 0 && P(p)[src].some(c => ok(c.id) && !evoOnly(c.id))) await callOut(p, src, ok, tt('상상의 공동체', 'Imagined community')); buff(p, () => true, 200 * faceUp(p).length, 0); } },
+  mead: { r: ['내 개체는 다른 내 개체가 곁에 있으면 파괴되지 않는다. 대신 공격력 −300, 수비 표시가 된다 (개체마다 턴에 한 번).', 'While another entity of yours is beside it, your entity is not destroyed; it loses 300 ATK and moves to Defense instead (once per turn each).'],
+    f: ['손패가 상대보다 적으면 같아질 때까지 뽑고(최대 3장), LP가 낮으면 차이의 절반을 회복한다(최대 3500). 둘 다 아니면 1장 뽑고 LP 1500 회복 (선물의 고리).', 'If you hold fewer cards, draw until even (up to 3); if your LP is lower, regain half the gap (up to 3500). If neither, draw 1 and gain 1500 LP (the ring of gifts).'],
+    pulse: async p => { const o = opp(p), n = Math.min(3, P(o).hand.length - P(p).hand.length), h = Math.min(3500, Math.floor((P(o).lp - P(p).lp) / 2)); if (n > 0) draw(p, n); if (h > 0) heal(p, h); if (n <= 0 && h <= 0) { draw(p, 1); heal(p, 1500); } } },
+  leakey: { r: ['내 앞면 개체가 파괴되면 그 아래의 바로 전 진화 단계가 같은 자리에 되살아난다. 깔린 단계가 없으면 카드 1장을 뽑는다 (더 깊은 지층이 드러난다).', 'When your face-up entity is destroyed, the evolution stage beneath it rises in the same place. With none beneath, draw 1 card (a deeper layer is exposed).'],
+    f: ['버림 더미의 개체 1장을 골라 발굴한다: 진화로만 나오는 카드도 조건 없이 불러내고 공격력 +300. 빈칸이나 후보가 없으면 카드 2장을 뽑는다.', 'Excavate 1 entity of your choice from your discard pile: summon it with no conditions, even an evolution-only card, with +300 ATK. With no zone or no candidate, draw 2 cards.'],
+    pulse: async p => { const g = P(p).gy, ids = [...new Set(g.filter(c => isBody(c.id)).map(c => c.id))], z = freeB(p); if (z < 0 || !ids.length) { draw(p, 2); return; } const id = await domChoose(p, tt('발굴할 개체', 'Entity to excavate'), ids), i = Math.max(0, g.findIndex(c => c.id === id)); await domCall(p, g.splice(i, 1)[0], z, 300); } },
+  sagan: { r: ['상대는 턴마다 한 번만 공격할 수 있고, 공격한 개체는 다음 상대 턴까지 얼어붙는다 (핵겨울).', 'Your opponent can attack only once per turn, and the attacker freezes through their next turn (nuclear winter).'],
+    f: ['버림 더미의 무작위 카드 5장까지 덱으로 돌려보내고, 1장마다 LP 200 회복, 카드 1장을 뽑는다 (죽은 별의 재에서 새 별이 태어난다).', 'Return up to 5 random cards from your discard pile to your deck, gain 200 LP for each, and draw 1 card (new stars from old ashes).'],
+    pulse: async p => { const g = P(p).gy; let n = 0; for (; n < 5 && g.length; n++) P(p).deck.push(g.splice(Math.floor(RND() * g.length), 1)[0]); if (n) { shuffle(P(p).deck); heal(p, 200 * n); } draw(p, 1); } },
+  avogadro: { r: ['내 원자/분자는 서로 모여 싸운다: 다른 내 앞면 원자/분자 1장마다 공격력 +500.', 'Your Atoms/Molecules fight as one: each gains 500 ATK for every other face-up Atom/Molecule you control.'],
+    f: ['버림 더미에서 원자/분자를 2장까지 불러낸다 (공격력 높은 순). 부르지 못한 1장마다 대신 카드 2장을 뽑는다.', 'Summon up to 2 Atoms/Molecules from your discard pile (highest ATK first). For each one you cannot summon, draw 2 cards instead.'],
+    pulse: async p => { let n = 0; for (; n < 2 && !G.over && freeB(p) >= 0 && P(p).gy.some(c => D(c.id).t === 'mol' && isBody(c.id) && !evoOnly(c.id)); n++) await callOut(p, 'gy', id => D(id).t === 'mol', tt('몰의 바다', 'Sea of Moles')); if (n < 2 && !G.over) draw(p, 2 * (2 - n)); } },
+  boyle: { r: ['상대 개체의 수비력은 0이 되고, 내 개체가 수비 표시 개체를 파괴할 때마다 진공이 터지며 상대에게 1000 피해 (버텨 줄 공기가 없다).', 'Enemy entities have 0 DEF, and each Defense-position entity you destroy in battle implodes for 1000 damage to your opponent (there is no air to hold against).'],
+    f: ['상대 앞면 개체를 모두 수비 표시로 짓눌러 다음 상대 턴까지 묶고, 1장마다 상대에게 400 피해. 개체가 없으면 1000 피해.', 'Crush every enemy face-up entity into Defense, locked through their next turn, and deal 400 damage for each. With none, deal 1000.'],
+    pulse: async p => { const o = opp(p), xs = faceUp(o); xs.forEach(x => { x.b.pos = 'def'; x.b.lock = G.turn + 2; floatAt(slotEl(o, 'B', x.z), tt('압축', 'Crushed'), 'info'); }); hurt(o, xs.length ? 400 * xs.length : 1000, ['압력', 'pressure']); } },
+  charles: { r: ['상대는 공격할 수 없다 (하늘 높이 뜬 기구에는 닿지 않는다).', 'Your opponent cannot attack (nothing reaches a balloon that high).'],
+    f: ['뜨거워진 만큼 부푼다: 내 앞면 개체 모두의 공격력이 지금의 25%만큼 오른다 (영구, 적어도 +400).', 'Everything expands with heat: all your face-up entities permanently gain 25% of their current ATK (at least 400).'],
+    pulse: async p => faceUp(p).map(x => [x, Math.max(400, Math.round(atkOf(p, x.b) * .25))]).forEach(([x, n]) => bump(p, x, n)) },
+  pauling: { r: ['내 개체는 바로 옆 칸에 있는 내 앞면 개체의 공격력 절반을 나눠 쓴다 (공유 결합, 칸 배치가 중요).', 'Your entities share half the ATK of your face-up entities in adjacent zones (covalent bonds, so placement matters).'],
+    f: ['전자를 끌어온다: 상대 앞면 개체 모두 공격력 −400, 내 앞면 개체 모두 공격력 +400 (영구).', 'Pull electrons across: every enemy face-up entity loses 400 ATK and each of yours gains 400 (permanent).'],
+    pulse: async p => { buff(opp(p), () => true, -400, 0); buff(p, () => true, 400, 0); render(); await wait(300); await wither(opp(p)); } },
+  lavoisier: { r: ['내가 LP를 잃으면 상대도 그 절반을 잃고, 상대가 LP를 회복하면 나도 같은 만큼 회복한다 (저울은 늘 균형을 맞춘다).', 'When you lose LP your opponent loses half as much, and when they gain LP you gain the same (the scale always balances).'],
+    f: ['내 버림 더미 카드 1장마다 상대에게 150 피해를 주고 나는 150 회복한다 (각각 적어도 900, 최대 2400).', 'For each card in your discard pile, deal 150 damage and gain 150 LP (at least 900, at most 2400 each).'],
+    pulse: async p => { const n = Math.min(2400, Math.max(900, 150 * P(p).gy.length)); hurt(opp(p), n, ['질량 보존의 저울', 'Scale of Conservation']); heal(p, n); } },
+  franklin: { r: ['상대가 개체를 내거나 법칙을 쓸 때마다, 나는 그 구조를 읽어 카드 1장을 뽑는다.', 'Whenever your opponent brings out an entity or plays a Law, you read its structure and draw 1 card.'],
+    f: ['상대의 뒷면 카드(개체·법칙·사건)를 모두 파괴하고 1장마다 500 피해. 뒷면 카드가 없으면 가장 강한 앞면 개체의 공격력·수비력을 절반으로 줄인다 (영구).', 'Destroy every face-down enemy card (entities, Laws, Events) and deal 500 damage for each. With none, halve the ATK and DEF of their strongest face-up entity (permanent).'],
+    pulse: async p => { const o = opp(p); let n = 0; while (zapSet(o, tt('사진 51', 'Photo 51'))) n++; for (const x of bodiesOf(o).filter(x => x.b.down)) if (!G.over && P(o).B[x.z] === x.b && await destroy(o, x.z, 'effect')) n++; if (n) { hurt(o, 500 * n, ['X선 노출', 'X-ray exposure']); return; } const x = topAtk(o); if (x) bump(o, x, -Math.round(atkOf(o, x.b) / 2), -Math.round(defOf(o, x.b) / 2)); else hurt(o, 1000, ['X선 노출', 'X-ray exposure']); } },
+  oparin: { r: ['내 개체가 진화할 때마다 공격력·수비력 +700 (영구). 급격한 진화로 약해지지도 않는다.', 'Each time your entity evolves it permanently gains 700 ATK and DEF, and rapid evolution no longer weakens it.'],
+    f: ['버림 더미에서 레벨 5 이하 생명 1장(공격력 최고)이 되살아난 뒤, 버림 더미의 원자/분자 1장마다 내 생명 개체 모두 공격력 +150 (영구, +300~+900).', 'The highest-ATK Life of Level 5 or lower returns from your discard pile, then your Life entities permanently gain 150 ATK per Atom/Molecule in the pile (300 to 900).'],
+    pulse: async p => { const ok = id => D(id).t === 'life' && D(id).lv <= 5, src = P(p).gy.some(c => ok(c.id) && !evoOnly(c.id)) ? 'gy' : 'deck'; if (src === 'gy') await callOut(p, 'gy', ok, tt('원시 수프', 'Primordial Soup')); buff(p, b => tOf(b) === 'life', Math.min(900, Math.max(300, 150 * P(p).gy.filter(c => D(c.id).t === 'mol').length)), 0); } },
+  mendeleev: { r: ['내 필드의 빈 개체 칸 1칸마다 내 개체 모두 공격력 +500 (비워 둔 칸이 예언이 된다).', 'Each empty entity zone on your field gives all your entities +500 ATK (the gaps you leave are predictions).'],
+    f: ['덱에서 원하는 카드 1장을 골라 손에 넣는다 (빈칸에 들어갈 원소를 이미 안다).', 'Choose any 1 card from your deck and add it to your hand (you already know what fits the gap).'],
+    pulse: async p => { const d = P(p).deck, ids = [...new Set(d.map(c => c.id))]; if (!ids.length) return; const id = await domChoose(p, tt('손에 넣을 카드', 'Card to add to your hand'), ids), i = Math.max(0, d.findIndex(c => c.id === id)); P(p).hand.push(d.splice(i, 1)[0]); P(p).fresh = (P(p).fresh || 0) + 1; shuffle(d); log(`${P(p).name}: 덱에서 카드 1장을 골라 손에 넣었습니다.`, `${P(p).name} chose a card from the deck.`); } },
+  miller: { r: ['상대 개체가 나타날 때마다(진화 포함) 번개가 떨어진다: 그 개체 공격력 −600 (영구), 상대에게 400 피해.', 'Lightning strikes every enemy entity that appears (evolving included): it permanently loses 600 ATK and your opponent takes 400 damage.'],
+    f: ['번개가 세 번 친다: 칠 때마다 무작위 상대 개체 1장의 공격력 −600 (영구). 공격력이 0이 되면 파괴. 개체가 없으면 번개마다 500 피해.', 'Three bolts strike: each hits a random enemy entity for −600 ATK (permanent), destroying it at 0 ATK. With no entity, each bolt deals 500 damage.'],
+    pulse: async p => { const o = opp(p); for (let k = 0; k < 3 && !G.over; k++) { const xs = faceUp(o); if (!xs.length) hurt(o, 500, ['번개 방전', 'lightning']); else { bump(o, xs[Math.floor(RND() * xs.length)], -600); render(); await wait(260); await wither(o); } } } },
+  payne: { r: ['상대 개체의 공격력은 늘어난 만큼이 모두 벗겨져, 카드에 적힌 기본 공격력을 넘지 못한다 (별빛이 진짜 성분을 드러낸다).', 'Enemy entities lose every ATK boost: they cannot exceed the base ATK printed on the card (starlight shows what things are really made of).'],
+    f: ['내 앞면 별마다 레벨 × 150만큼 공격력이 오르고 (영구), 그 합만큼 상대에게 피해. 별이 없으면 먼저 덱에서 별 1장(공격력 최고)을 불러낸다.', 'Each face-up star of yours permanently gains Level × 150 ATK, and your opponent takes the total as damage. With no star, first summon the highest-ATK star from your deck.'],
+    pulse: async p => { const st = () => faceUp(p).filter(x => isStar(x.b.id)); if (!st().length) await callOut(p, 'deck', isStar, tt('별의 스펙트럼', 'Stellar Spectrum')); const xs = st(); let n = 0; xs.forEach(x => { const v = 150 * D(x.b.id).lv; n += v; bump(p, x, v); }); hurt(opp(p), n, ['별빛', 'starlight']); } },
+  leavitt: { r: ['내 턴에는 내 개체 공격력 +40%, 상대 턴에는 상대 개체 공격력 −40% (밝아졌다 어두워지는 변광성).', 'On your turn your entities have +40% ATK; on your opponent\'s turn theirs have −40% (a variable star brightens and dims).'],
+    f: ['레벨이 가장 높은 상대 앞면 개체까지의 거리를 잰다: 레벨 × 150만큼 그 개체의 공격력·수비력이 내려가고 (영구) 상대도 같은 만큼 피해. 없으면 1000 피해.', 'Measure the distance to the highest-Level enemy face-up entity: it permanently loses Level × 150 ATK and DEF, and your opponent takes the same as damage. With none, deal 1000.'],
+    pulse: async p => { const o = opp(p), x = faceUp(o).sort((a, b) => D(b.b.id).lv - D(a.b.id).lv)[0]; if (!x) { hurt(o, 1000, ['별빛', 'starlight']); return; } const n = 150 * D(x.b.id).lv; bump(o, x, -n, -n); hurt(o, n, ['별빛', 'starlight']); render(); await wait(260); await wither(o); } },
+  margulis: { r: ['내가 상대에게 준 전투 피해만큼 LP를 회복하고, 내가 입는 전투 피해는 내 앞면 개체 1장마다 20% 줄어든다 (최대 80%).', 'You regain LP equal to the battle damage you deal, and battle damage you take falls by 20% per face-up entity you control (up to 80%).'],
+    f: ['내 앞면 개체의 갈래(천체·생명·문명·원자/분자) 수 × 400만큼 내 개체 모두 공격력·수비력이 오른다 (영구). 서로 다를수록 강하다.', 'All your entities permanently gain 400 ATK and DEF for each different group (Celestial, Life, Civilization, Atom/Molecule) among your face-up entities. Diversity is strength.'],
+    pulse: async p => { const k = new Set(faceUp(p).map(x => tOf(x.b))).size; if (k) buff(p, () => true, 400 * k, 400 * k); } },
+  goodall: { r: ['무리 사냥: 이번 턴에 이미 공격한 다른 내 개체 1장마다 내 개체의 공격력 +500 (공격 순서가 중요).', 'Pack hunt: your entity gains 500 ATK for each other entity of yours that has already attacked this turn (attack order matters).'],
+    f: ['도구를 만든다: 손의 카드 1장을 골라 버리면 내 개체 모두 그 레벨 × 200만큼 공격력·수비력이 오르고 (영구, 적어도 +500), 카드 1장을 뽑는다. 손이 비었으면 카드 2장을 뽑는다.', 'Make a tool: choose and discard 1 card from your hand. All your entities permanently gain its Level × 200 ATK and DEF (at least 500), and you draw 1 card. With an empty hand, draw 2.'],
+    pulse: async p => { const h = P(p).hand; if (!h.length) { draw(p, 2); return; } const ids = [...new Set(h.map(c => c.id))], id = await domChoose(p, tt('도구로 쓸 카드', 'Card to use as a tool'), ids), c = h.splice(Math.max(0, h.findIndex(c => c.id === id)), 1)[0], n = Math.max(500, 200 * (D(c.id).lv || 0)); P(p).gy.push(c); log(`${P(p).name}: ${NM(c.id)}을(를) 도구로 써서 무리 모두 +${n}`, `${P(p).name} used ${NM(c.id)} as a tool: +${n} for the whole troop`); buff(p, () => true, n, n); draw(p, 1); } },
+  diamond: { r: ['내 개체가 전투로 상대 개체를 파괴할 때마다 카드 1장을 뽑고, 상대에게 레벨 × 300 피해 (정복한 땅의 자원).', 'Whenever your entity destroys an enemy in battle, draw 1 card and deal its Level × 300 damage (the resources of conquered land).'],
+    f: ['차례로 터진다. ① 총: 가장 강한 상대 앞면 개체 1장 파괴 ② 균: 상대 앞면 개체 모두 공격력·수비력 −900, 0이 되면 파괴 ③ 쇠: 내 개체 모두 공격력·수비력 +900 (②③은 영구).', 'They come in order. ① Guns: destroy the strongest enemy face-up entity. ② Germs: all enemy face-up entities lose 900 ATK and DEF, destroyed at 0. ③ Steel: all your entities gain 900 ATK and DEF (② and ③ are permanent).'],
+    pulse: async (p, d) => { const o = opp(p), k = (d.n - 1) % 3; floatAt(lpEl(p), [tt('총', 'Guns'), tt('균', 'Germs'), tt('쇠', 'Steel')][k], 'info'); if (k === 0) { const x = topAtk(o); if (x) await destroy(o, x.z, 'effect'); } else if (k === 1) { buff(o, () => true, -900, -900); render(); await wait(300); await wither(o); } else buff(p, () => true, 900, 900); } },
+  kardashev: { r: ['영역 동안 누구든 LP를 잃으면 그만큼 에너지로 저장된다 (펼칠 때 5000에서 시작).', 'While the domain lasts, all LP lost by either player is stored as energy (starting at 5000).'],
+    f: ['저장된 에너지의 절반을 방출해 상대에게 그만큼 피해 (최대 4000). 이 피해도 다시 저장된다.', 'Release half the stored energy as damage to your opponent (up to 4000). That damage is stored again too.'],
+    pulse: async (p, d) => { const n = Math.min(4000, Math.round((d.en || 0) / 2)); d.en -= n; hurt(opp(p), n, ['다이슨 구', 'Dyson Sphere']); } },
 };
 // 영역의 맥박: 매 턴 시작에 펼쳐진(상쇄되지 않은) 영역의 효과가 터진다
 async function domPulse(only) {
   if (!domMode() || G.over) return;
-  for (const q of only != null ? [only] : [G.cur, opp(G.cur)]) { const d = G.dom[q], fx = d && DOM_FX[d.sci]; if (!fx || !fx.pulse || !domOn(q) || G.over) continue;
-    const an = domArt(d.sci); log(`「${an[0]}」: ${fx.ko}`, `"${an[1]}": ${fx.en}`); floatAt(lpEl(q), an[L === 'en' ? 1 : 0], 'info');
-    await fx.pulse(q); render(); await wait(600); }
+  for (const q of only != null ? [only] : [G.cur, opp(G.cur)]) { const d = G.dom[q], fx = d && DOM_FX[d.sci]; if (!fx || !domOn(q) || G.over) continue;
+    const an = domArt(d.sci); d.n = (d.n || 0) + 1; log(`「${an[0]}」 맥박: ${fx.f[0]}`, `"${an[1]}" pulse: ${fx.f[1]}`); floatAt(lpEl(q), an[L === 'en' ? 1 : 0], 'info');
+    await fx.pulse(q, d); render(); await wait(600);
+    if (d.burst) { d.burst = 0; if (!G.over) { d.n++; await fx.pulse(q, d); render(); await wait(600); } } } // 충돌로 억눌렸다가 되찾은 영역은 한 번 더
+}
+/* 법칙(r)이 수치에 주는 변화. 다른 보정을 모두 더한 뒤 마지막에 적용한다. 서로를 다시 부르지 않게 이웃·수비력은 카드 값으로 센다 */
+function domAtk(p, b, v) {
+  const s = domSci(p), t = domSci(opp(p)); if (!s && !t) return v;
+  if (s === 'kepler') { if (G.cur === p && cel(b)) v += Math.max(0, baseAD(b)[1] + (b.bd || 0)) / 2; }
+  else if (s === 'rubin') v += Math.min(1000, 100 * P(p).gy.length);
+  else if (s === 'avogadro') { if (tOf(b) === 'mol') v += 500 * faceUp(p).filter(x => x.b !== b && tOf(x.b) === 'mol').length; }
+  else if (s === 'mendeleev') v += 500 * P(p).B.filter(x => !x).length;
+  else if (s === 'goodall') { if (G.cur === p) v += 500 * faceUp(p).filter(x => x.b !== b && x.b.att > 0).length; }
+  else if (s === 'pauling') { const z = P(p).B.indexOf(b); for (const y of [P(p).B[z - 1], P(p).B[z + 1]]) if (z >= 0 && y && !y.down) v += Math.max(0, baseAD(y)[0] + (y.ba || 0)) / 2; }
+  else if (s === 'leavitt') { if (G.cur === p) v *= 1.4; }
+  if (t === 'chandra') v = Math.min(2000, v); else if (t === 'payne') v = Math.min(v, baseAD(b)[0]); else if (t === 'leavitt' && G.cur === p) v *= .6;
+  return Math.round(v);
+}
+function domDef(p, b, v) {
+  if (domSci(p) === 'kepler' && G.cur !== p && cel(b)) v += Math.max(0, baseAD(b)[0] + (b.ba || 0)) / 2;
+  return DM(opp(p), 'boyle') ? 0 : Math.round(v);
+}
+// p의 개체가 앞면으로 나타났을 때. 개체가 사라졌으면 false
+async function domArrive(p, z, b) {
+  const o = opp(p), d = G.dom[p], t = domSci(o), x = { b, z };
+  if (DM(p, 'mendel') && d.gene) { log(`유전: ${NM(b.id)}이(가) 공격력 ${d.gene}을(를) 물려받았습니다.`, `Inheritance: ${NM(b.id)} inherits ${d.gene} ATK.`); bump(p, x, d.gene); d.gene = 0; }
+  if (t === 'newton') { b.pos = 'def'; b.lock = G.turn; hurt(p, 200 * D(b.id).lv, ['떨어지는 사과', 'the falling apple']); }
+  else if (t === 'carson') { b.sil = G.dom[o].end; floatAt(slotEl(p, 'B', z), tt('침묵', 'Silenced'), 'info'); }
+  else if (t === 'franklin') draw(o, 1);
+  else if (t === 'miller') { bump(p, x, -600); hurt(p, 400, ['번개 방전', 'lightning']); if (!G.over && atkOf(p, b) <= 0 && D(b.id).a > 0) await destroy(p, z, 'effect'); }
+  render(); return !G.over && P(p).B[z] === b;
+}
+// 파괴를 막는 법칙
+function domSave(p, b, z, cause) {
+  if (b.down) return false;
+  if (cause !== 'battle' && DM(p, 'rubin')) { floatAt(slotEl(p, 'B', z), tt('암흑 물질', 'Dark matter'), 'info'); return true; }
+  if (DM(p, 'mead') && b.care !== G.turn && faceUp(p).length > 1) { b.care = G.turn; b.pos = 'def'; bump(p, { b, z }, -300); log(`서로 돌봄: ${NM(b.id)}이(가) 무리의 돌봄으로 살아남았습니다.`, `Mutual care: ${NM(b.id)} survives thanks to its community.`); render(); return true; }
+  return false;
+}
+// p의 앞면 개체 b(공격력 a)가 파괴된 뒤
+function domFell(p, b, z, a) {
+  const g = P(p).gy;
+  if (DM(opp(p), 'hawking')) { const us = [b.u, ...b.under.map(c => c.u)]; P(p).gy = g.filter(c => !us.includes(c.u)); return; }
+  if (DM(p, 'mendel')) { const d = G.dom[p]; d.gene = (d.gene || 0) + Math.round(a / 2); }
+  if (DM(p, 'leakey')) {
+    if (!b.under.length || b.borrow != null) { draw(p, 1); return; }
+    const us = b.under.map(c => c.u), cs = b.under.slice(); P(p).gy = g.filter(c => !us.includes(c.u)); const c = cs.pop();
+    place(p, z, c, { under: cs, noCount: true }); log(`더 깊은 지층: ${NM(c.id)}이(가) 되살아났습니다.`, `A deeper layer: ${NM(c.id)} rises again.`); render(); floatIn(p, z);
+  }
+}
+// p의 개체 a가 전투로 상대 개체 t(공격력 ta)를 파괴하고 살아남았을 때
+function domKill(p, z, a, t, ta) {
+  if (DM(p, 'darwin')) { bump(p, { b: a, z }, Math.round(ta / 2)); if (a.dwx !== G.turn) { a.dwx = G.turn; a.att = Math.max(0, a.att - 1); log(`적자생존: ${NM(a.id)}은(는) 한 번 더 공격할 수 있습니다.`, `Survival of the fittest: ${NM(a.id)} may attack again.`); } }
+  if (DM(p, 'boyle') && t.pos === 'def') hurt(opp(p), 1000, ['진공 붕괴', 'implosion']);
+  if (DM(p, 'diamond')) { draw(p, 1); hurt(opp(p), 300 * D(t.id).lv, ['정복', 'conquest']); }
 }
 const domSci = q => domOn(q) ? G.dom[q].sci : null;
-// 영역이 개체 수치에 주는 변화 (상대 영역의 약화 포함)
-function domStat(p, b, k) { if (!domMode() || !G.dom) return 0; let v = 0;
-  const a = DOM_FX[domSci(p)], z = DOM_FX[domSci(opp(p))];
-  if (a && a[k]) v += a[k](p, b); if (z && z['o' + k]) v += z['o' + k](p, b); return v; }
 // 베타: 영역의 한자 이름 (아티팩트판에서만 켠다)
 const BETA = false;
 // 관리자 코드로 이 브라우저에서만 베타(영역전개 모드·한자 영역 이름)를 연다
@@ -1781,7 +1892,8 @@ const recIn = m => { if (G && G.rec && G.mode !== 'replay' && G.mode !== 'auto')
 const ctrl = p => P(p).ai || P(p).remote; // 이 화면에서 직접 조작하지 않는 쪽
 const bodiesOf = p => P(p).B.map((b, z) => ({ b, z })).filter(x => x.b);
 const faceUp = p => bodiesOf(p).filter(x => !x.b.down);
-const freeB = p => P(p).B.findIndex(b => !b);
+const freeB0 = p => P(p).B.findIndex(b => !b);
+const freeB = p => DM(opp(p), 'hubble') && bodiesOf(p).length >= 2 ? -1 : freeB0(p); // 팽창하는 우주: 상대는 개체를 2장까지만 둔다
 const freeS = p => P(p).S.findIndex(s => !s);
 const hasUp = (p, id, n) => P(p).B.some(b => b && !b.down && hasFx(b, id, n));
 const lawUp = (p, id) => P(p).S.some(s => s && !s.down && s.id === id);
@@ -1822,7 +1934,8 @@ function atkRaw(p, b) {
   if (b.su >= G.turn) v += b.sa || 0;
   { const h = P(p).sci; if (h === 'galileo' && c.t === 'cel') v += 200; else if (h === 'kardashev' && c.t === 'civ') v += 300 + (faceUp(p).some(x => isStar(x.b.id)) ? 300 : 0); else if (h === 'hawking' && COMPACT.includes(b.id)) v += 200; else if (h === 'darwin' && b.under && b.under.length) v += 300; else if (h === 'harari' && c.t === 'civ') v += 200; else if (h === 'mendel') v += (c.lv <= 4 ? 200 : 0) + (countUp(p, b.id) >= 2 ? 300 : 0); else if (h === 'carson' && c.t === 'life') v += 200; else if (h === 'sagan' && (c.t === 'cel' || c.t === 'life') && sagUp(p)) v += 200; else if (h === 'newton' && b.pos === 'atk') v += 100; else if (h === 'payne' && isStar(b.id)) v += 200; else if (h === 'charles' && c.t === 'mol') v += 300; else if (h === 'pauling' && faceUp(p).filter(x => D(x.b.id).t === 'mol').length >= 2) v += 200; else if (h === 'mendeleev' && c.t === 'mol') v += 300; else if (h === 'goodall' && GOOD.includes(b.id)) v += 400; }
   if (lawUp(opp(p), 'hubble')) v -= 300;
-  v += domStat(p, b, 'atk'); if (itemMode()) v += itAtk(p, b);
+  if (itemMode()) v += itAtk(p, b);
+  if (domMode()) v = domAtk(p, b, v);
   return Math.max(0, v);
 }
 function defRaw(p, b) {
@@ -1838,7 +1951,8 @@ function defRaw(p, b) {
   if (lawUp(p, 'dark')) v += 300;
   if (c.t === 'cel' && lawUp(p, 'strong')) v += 500;
   { const h = P(p).sci; if (h === 'kepler' && c.t === 'cel') v += 400; else if (h === 'leakey' && (c.t === 'life' || c.t === 'civ') && b.under && b.under.length) v += 400; else if (h === 'mendeleev' && c.t === 'mol') v += 300; else if (h === 'boyle' && b.pos === 'def') v += 300; else if (h === 'margulis' && c.t === 'life' && faceUp(p).filter(x => D(x.b.id).t === 'life').length >= 2) v += 300; }
-  v += domStat(p, b, 'def'); if (itemMode()) v += itDef(p, b);
+  if (itemMode()) v += itDef(p, b);
+  if (domMode()) v = domDef(p, b, v);
   return Math.max(0, v);
 }
 const valueOf = (p, b) => b.down ? 1500 : atkOf(p, b) + defOf(p, b) * .4 + D(b.id).lv * 120 + (b.under ? b.under.length * 250 : 0);
@@ -1874,21 +1988,32 @@ function hurt(p, n, why) {
   // 이순신 「필생즉사 필사즉생」 뒤 4턴: 전투가 아닌 피해는 막는다
   if (P(p).yImm >= G.turn && !(why && BATTLE_WHY.includes(why[0]))) { floatAt(lpEl(p), tt('보호', 'Shielded'), 'info'); log(`${P(p).name}: 필사즉생의 보호로 피해 ${Math.round(n)}을(를) 막았습니다.`, `${P(p).name}: the shield of "Seek death and live" blocks ${Math.round(n)} damage.`); return; }
   if (itemMode()) { n = itHurt(p, n, why); if (n <= 0) return; }
-  if (P(p).dot || domSci(p) === 'sagan') n = Math.ceil(n / 2);
+  if (P(p).dot) n = Math.ceil(n / 2);
   if (P(p).voidT === G.turn) n = Math.ceil(n / 2); // 공허 「충만한 무소유」: 이번 턴에 입는 피해 절반
-  n = Math.round(n); P(p).lp = Math.max(0, P(p).lp - n); G.stats.dmg[opp(p)] += n;
+  n = Math.round(n);
+  const fight = !!why && BATTLE_WHY.includes(why[0]);
+  if (domMode()) {
+    if (fight && DM(p, 'margulis')) { n = Math.round(n * (1 - .2 * Math.min(4, faceUp(p).length))); if (n <= 0) return; }
+    if (DM(p, 'harari')) { const d = G.dom[p]; d.debt = (d.debt || 0) + n; floatAt(lpEl(p), tt(`빚 +${n}`, `Debt +${n}`), 'info'); log(`${P(p).name}: ${n} 피해를 빚으로 적었습니다 (모두 ${d.debt}).`, `${P(p).name}: ${n} damage written down as debt (${d.debt} in all).`); return; }
+  }
+  P(p).lp = Math.max(0, P(p).lp - n); G.stats.dmg[opp(p)] += n;
   floatAt(lpEl(p), '−' + n, 'dmg');
   if (why) log(`${P(p).name}: ${n} 피해 (${why[0]})`, `${P(p).name}: ${n} damage (${why[1]})`);
   if (itemMode()) itAfter(p, n, why);
   njCheck();
+  if (domMode() && P(p).lp > 0) {
+    for (const q of [0, 1]) if (DM(q, 'kardashev')) G.dom[q].en = (G.dom[q].en || 0) + n;
+    if (fight && DM(opp(p), 'margulis')) heal(opp(p), n);
+    if (DM(p, 'lavoisier')) hurt(opp(p), Math.ceil(n / 2), ['질량 보존의 저울', 'Scale of Conservation']);
+  }
   if (P(p).lp <= 0) { const f = G.hit; if (f && !FAST) { const el = f.el || (f.z != null ? slotEl(f.p, 'B', f.z) : null); G.fin = { ...f, r: el && el.isConnected ? el.getBoundingClientRect() : null }; } endGame(opp(p)); }
 }
-function heal(p, n) { if (G.over || n <= 0) return; if (itemMode()) n = itHeal(p, n); P(p).lp += n; floatAt(lpEl(p), '+' + n, 'heal'); njCheck(); }
+function heal(p, n) { if (G.over || n <= 0) return; if (DM(opp(p), 'hawking')) p = opp(p); if (itemMode()) n = itHeal(p, n); P(p).lp += n; floatAt(lpEl(p), '+' + n, 'heal'); njCheck(); if (DM(opp(p), 'lavoisier')) heal(opp(p), n); }
 /* ───────── 영역전개 모드 ─────────
    · 과학자는 7턴(전체 턴 수)에 한 번 영역을 펼칠 수 있다. 영역은 내 다음 턴이 끝날 때까지 이어진다.
    · 영역이 걷힌 뒤 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인된다.
-   · 영역 효과: ① 상대는 스킬을 쓸 수 없고, 이미 이어지던 상대 스킬 효과는 취소 ② 상대 뒷면 개체·법칙·사건 카드가 앞면으로 보인다 ③ 과학자별 고유 효과(DOM_FX)
-   · 상대 영역이 펼쳐진 동안 내가 영역을 펼치면 LP 3000을 내고, 두 영역의 효과가 모두 사라진다. 대신 후발 영역은 2턴 더 이어진다. 먼저 걷히는 쪽이 생기면 남은 영역은 효과를 되찾는다. */
+   · 영역 효과: ① 상대는 스킬을 쓸 수 없고, 이미 이어지던 상대 스킬 효과는 취소 ② 상대 뒷면 개체·법칙·사건 카드가 앞면으로 보인다 ③ 상대는 사건 카드를 발동할 수 없다(필중) ④ 과학자별 법칙과 맥박(DOM_FX)
+   · 상대 영역이 펼쳐진 동안 내가 영역을 펼치면 LP 3000을 내고, 두 영역의 효과가 모두 사라진다. 대신 후발 영역은 2턴 더 이어진다. 먼저 걷히는 쪽이 생기면 남은 영역은 효과를 되찾고, 그 순간 맥박이 두 번 터진다. */
 const domOn = q => domMode() && !!G.dom[q] && !G.dom[q].nul && G.turn <= G.dom[q].end;
 const seeOn = q => domOn(q) || itHas(q, 'enigma') || P(q).seeT === G.turn; // q가 상대의 뒷면 카드를 볼 수 있는가
 const domUp = q => domMode() && !!G.dom[q] && G.turn <= G.dom[q].end; // 상쇄됐어도 그림은 남는다
@@ -1909,7 +2034,7 @@ function domCancel(o) {
   if (them.dot) { them.dot = false; n++; }
   P(p).B.forEach(b => { if (b && b.su >= G.turn) { b.su = 0; b.sa = 0; n++; } });
   them.B.forEach(b => { if (b && b.lead >= G.turn) { b.lead = 0; n++; } });
-  for (let z = 0; z < them.B.length; z++) { const b = them.B[z]; if (b && b.borrow === p) { const fz = freeB(p); them.B[z] = null; delete b.borrow; n++;
+  for (let z = 0; z < them.B.length; z++) { const b = them.B[z]; if (b && b.borrow === p) { const fz = freeB0(p); them.B[z] = null; delete b.borrow; n++;
     if (fz >= 0) { P(p).B[fz] = b; b.pc = true; } else { b.under.forEach(c => P(p).gy.push(c)); P(p).gy.push({ u: b.u, id: b.id }); } } }
   if (n) log(`영역 안에서 ${them.name}의 스킬 효과 ${n}개가 취소되었습니다.`, `${n} of ${them.name}'s ongoing skill effects were cancelled inside the domain.`);
 }
@@ -1939,10 +2064,10 @@ async function deployDomain(p) {
   await rpGate();
   if (!domReady(p)) return;
   const me = P(p), o = opp(p), clash = domClash(p), an = domArt(me.sci), h = SCI_BY[me.sci];
-  G.dom[p] = { t0: G.turn, end: G.turn + 2, sci: me.sci, nul: false }; me.domNext = G.turn + 7;
+  G.dom[p] = { t0: G.turn, end: G.turn + 2, sci: me.sci, nul: false, en: 5000 }; me.domNext = G.turn + 7;
   domSound(p === viewMe());
   if (clash) {
-    me.lp = Math.max(0, me.lp - 3000); floatAt(lpEl(p), '−3000', 'dmg'); G.dom[o].nul = true; G.dom[p].nul = true; G.dom[p].end += 2; me.domNext = G.dom[p].end + 5; // 후발 영역은 2턴 더
+    me.lp = Math.max(0, me.lp - 3000); floatAt(lpEl(p), '−3000', 'dmg'); G.dom[o].nul = true; G.dom[p].nul = true; for (const q of [0, 1]) bodiesOf(q).forEach(x => { x.b.sil = 0; }); G.dom[p].end += 2; me.domNext = G.dom[p].end + 5; // 후발 영역은 2턴 더
     log(`영역 충돌! ${me.name}이(가) LP 3000을 내고 「${an[0]}」을(를) 펼쳐, 두 영역의 효과가 모두 사라집니다. 대신 이 영역은 2턴 더 이어집니다.`, `Domain clash! ${me.name} pays 3000 LP to expand "${an[1]}"; both domains lose their effects, but this one lasts 2 turns longer.`);
     render(); banner(tt('영역 충돌', 'Domain clash'), tt('두 영역의 효과가 서로 상쇄됩니다', 'The two domains cancel each other out'));
   } else {
@@ -1957,7 +2082,8 @@ function domTick() {
   if (!domMode()) return;
   for (const q of [0, 1]) { const d = G.dom[q], me = P(q); if (!d) continue;
     if (G.turn === d.end + 1) { const od = G.dom[opp(q)], om = P(opp(q)); // 내 영역이 걷히면, 충돌로 상쇄됐던 상대 영역은 효과를 되찾는다
-      if (od && od.nul && G.turn <= od.end) { od.nul = false; log(`${me.name}의 영역이 걷혀 ${om.name}의 영역 「${domArt(od.sci)[0]}」이(가) 효과를 되찾았습니다.`, `${me.name}'s domain has faded, so ${om.name}'s domain "${domArt(od.sci)[1]}" regains its effects.`); banner(tt('영역 회복', 'Domain restored'), domArt(od.sci)[L === 'en' ? 1 : 0]); } }
+      if (od && od.nul && G.turn <= od.end) { od.nul = false; od.burst = 1; log(`${me.name}의 영역이 걷혀 ${om.name}의 영역 「${domArt(od.sci)[0]}」이(가) 효과를 되찾고, 억눌렸던 맥박이 두 번 이어 터집니다.`, `${me.name}'s domain has faded, so ${om.name}'s domain "${domArt(od.sci)[1]}" regains its effects, and its pent-up pulse fires twice.`); banner(tt('영역 회복', 'Domain restored'), domArt(od.sci)[L === 'en' ? 1 : 0]); } }
+    if (G.turn === d.end + 1 && d.debt) { const n = Math.ceil(d.debt / 2); d.debt = 0; log(`신용의 만기: ${me.name}이(가) 빚의 절반 ${n}을(를) 갚습니다.`, `Credit falls due: ${me.name} pays back half the debt, ${n}.`); hurt(q, n, ['빚', 'debt']); if (G.over) return; }
     if (G.turn === d.end + 1 && !me.sciSeal && me.sci) { me.sciSeal = me.sci; me.sci = null;
       log(`${me.name}의 영역 「${domArt(d.sci)[0]}」이(가) 걷혔습니다. ${me.name}의 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인됩니다.`, `${me.name}'s domain "${domArt(d.sci)[1]}" fades. ${me.name}'s scientist passive and skill are sealed for their next 2 turns.`); }
     if (G.turn >= d.end + 5) { if (me.sciSeal) { me.sci = me.sciSeal; me.sciSeal = null; log(`${me.name}의 과학자 봉인이 풀렸습니다.`, `${me.name}'s scientist is no longer sealed.`); } G.dom[q] = null; }
@@ -1968,12 +2094,12 @@ function showDom(p) {
   const st = domUp(p) ? (d.nul ? tt('영역이 펼쳐져 있지만 충돌로 효과가 상쇄된 상태입니다.', 'The domain is up, but its effects were cancelled by a clash.') : tt(`영역 전개 중 (턴 ${d.end}이 끝날 때까지).`, `Domain active (until the end of turn ${d.end}).`))
     : me.sciSeal ? tt('영역이 걷힌 뒤라 과학자의 패시브와 스킬이 봉인되어 있습니다.', 'The domain has faded; the scientist\'s passive and skill are sealed.')
     : domLeft(p) > 0 ? tt(`턴 ${me.domNext || 7}부터 펼칠 수 있습니다 (${domLeft(p)}턴 남음).`, `Available from turn ${me.domNext || 7} (${domLeft(p)} turns left).`)
-    : domClash(p) ? tt('상대 영역이 펼쳐져 있습니다. 지금 펼치면 LP 3000을 내고 두 영역의 효과가 모두 사라지는 대신, 내 영역이 2턴 더 이어집니다. 상대 영역이 먼저 걷히면 내 영역은 효과를 되찾습니다.', 'Your opponent\'s domain is up. Expanding now costs 3000 LP and cancels both domains\' effects, but yours lasts 2 turns longer and regains its effects once theirs fades.')
+    : domClash(p) ? tt('상대 영역이 펼쳐져 있습니다. 지금 펼치면 LP 3000을 내고 두 영역의 효과가 모두 사라지는 대신, 내 영역이 2턴 더 이어집니다. 상대 영역이 먼저 걷히면 내 영역은 효과를 되찾고, 그 순간 맥박이 두 번 터집니다.', 'Your opponent\'s domain is up. Expanding now costs 3000 LP and cancels both domains\' effects, but yours lasts 2 turns longer. Once theirs fades, yours regains its effects and its pulse fires twice at once.')
     : tt('영역을 펼칠 수 있습니다 (자기 턴).', 'Ready to expand (on your turn).');
   openDlg(`${FAST ? '' : `<div style="position:relative;overflow:hidden;height:clamp(120px,24vh,210px);margin:-2px 0 12px;border-radius:12px">${phHTML('dom_' + id, 1)}</div>`}<h2>${tt('영역전개', 'Domain Expansion')} · ${esc(an[L === 'en' ? 1 : 0])}</h2><p style="color:var(--muted);font-size:13px;margin-top:-4px">${esc(me.name)}${id ? ' · ' + esc(SCI_BY[id][L][0]) : ''}</p>
-    <ul style="line-height:1.6;padding-left:1.2em;margin:8px 0"><li>${tt('상대 과학자는 내 영역에서 스킬을 쓸 수 없고, 이어지던 상대 스킬 효과는 취소됩니다.', 'Your opponent cannot use skills in your domain, and their ongoing skill effects are cancelled.')}</li><li>${tt('상대의 뒷면 개체와 뒷면 법칙·사건(함정) 카드가 잠시 앞면으로 보입니다.', 'Your opponent\'s face-down entities and face-down Law/Event (trap) cards are shown face-up.')}</li>${DOM_FX[id] ? `<li><b>${tt('고유 효과', 'Signature effect')}</b>: ${esc(DOM_FX[id][L === 'en' ? 'en' : 'ko'])} ${tt('(펼친 순간에 한 번, 이후 매 턴 시작마다 — 모두 3번)', '(once on expansion, then at the start of each turn: 3 times in all)')}</li>` : ''}</ul>
+    <ul style="line-height:1.6;padding-left:1.2em;margin:8px 0"><li>${tt('상대 과학자는 내 영역에서 스킬을 쓸 수 없고, 이어지던 상대 스킬 효과는 취소됩니다.', 'Your opponent cannot use skills in your domain, and their ongoing skill effects are cancelled.')}</li><li>${tt('상대의 뒷면 개체와 뒷면 법칙·사건(함정) 카드가 잠시 앞면으로 보입니다.', 'Your opponent\'s face-down entities and face-down Law/Event (trap) cards are shown face-up.')}</li><li>${tt('<b>필중</b>: 상대는 사건(함정) 카드를 발동할 수 없습니다.', '<b>Sure hit</b>: your opponent cannot activate Event (trap) cards.')}</li>${DOM_FX[id] ? `<li><b style="color:var(--accent)">${tt('법칙', 'Law of the domain')}</b> ${tt('(영역이 이어지는 내내)', '(for as long as it lasts)')}: ${esc(DOM_FX[id].r[L === 'en' ? 1 : 0])}</li><li><b style="color:var(--accent)">${tt('맥박', 'Pulse')}</b> ${tt('(펼친 순간 한 번, 이후 매 턴 시작마다. 모두 3번)', '(once on expansion, then at the start of each turn: 3 times in all)')}: ${esc(DOM_FX[id].f[L === 'en' ? 1 : 0])}</li>` : ''}</ul>
     <p style="font-size:13px;color:var(--muted)">${tt('영역은 내 다음 턴이 끝날 때까지 이어지고, 걷힌 뒤 내 턴 2번 동안 과학자의 패시브와 스킬이 봉인됩니다. 7턴에 한 번 펼칠 수 있습니다.', 'A domain lasts until the end of your next turn; after it fades, your scientist\'s passive and skill are sealed for your next 2 turns. Once every 7 turns.')}</p>
-    <div class="mods">${st}</div><div class="acts">${can ? `<button class="btn pri" data-dx>${domClash(p) ? tt('영역전개 (LP 3000 · 충돌)', 'Expand (3000 LP · clash)') : tt('영역전개', 'Expand domain')}</button>` : ''}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
+    <div class="mods">${st}${d && domUp(p) && !d.nul && (d.debt || d.sci === 'kardashev' || d.gene) ? `<br>${d.sci === 'kardashev' ? tt(`저장된 에너지: ${d.en}`, `Stored energy: ${d.en}`) : d.debt ? tt(`적힌 빚: ${d.debt} (영역이 걷힐 때 ${Math.ceil(d.debt / 2)} 갚음)`, `Debt so far: ${d.debt} (${Math.ceil(d.debt / 2)} due when the domain fades)`) : tt(`다음 개체에게 유전될 공격력: ${d.gene}`, `ATK waiting to be inherited: ${d.gene}`)}` : ''}</div><div class="acts">${can ? `<button class="btn pri" data-dx>${domClash(p) ? tt('영역전개 (LP 3000 · 충돌)', 'Expand (3000 LP · clash)') : tt('영역전개', 'Expand domain')}</button>` : ''}<button class="btn" data-x>${tt('닫기', 'Close')}</button></div>`);
   picSoon(); const b = $('dlg').querySelector('[data-dx]'); if (b) b.onclick = () => act(['dom', p]);
 }
 async function aiDomain(p) {
@@ -2066,6 +2192,7 @@ async function enter(p, z, how, asId) {
   // 등장 효과 (앞면으로 나왔을 때). asId: 계승으로 다른 카드의 등장 효과를 대신 발동
   const b = P(p).B[z]; if (!b || b.down || G.over) return;
   sagReveal(p, z);
+  if (domMode() && !asId && how !== 'inh') { if (!await domArrive(p, z, b) || (b.sil && b.sil >= G.turn)) return; }
   const o = opp(p); let E = how === 'evolve' || how === 'inh';
   let inhPick = null;
   if (how === 'evolve' && !asId && b.under.length) { inhPick = await inheritPick(p, z, b); if (inhPick !== 'own') { if (inhPick.k === 'skip') inhPick = null; E = false; } }
@@ -2197,6 +2324,8 @@ async function destroy(p, z, cause) {
     if (isStar(b.id) && b.id !== 'reddwarf') { const rd = bodiesOf(p).find(x => x.b !== b && !x.b.down && hasFx(x.b, 'reddwarf') && x.b.sub !== G.turn); if (rd) { rd.b.sub = G.turn; log(`적색왜성이 ${NM(b.id)} 대신 파괴됩니다.`, `The Red Dwarf is destroyed in place of ${NM(b.id)}.`); await destroy(p, rd.z, 'effect'); return false; } }
   }
   if (itemMode() && itSave(p, b, z, cause)) return false;
+  if (domMode() && domSave(p, b, z, cause)) return false;
+  const fallA = domMode() && !b.down ? atkOf(p, b) : 0;
   boomAt(slotEl(p, 'B', z));
   P(p).B[z] = null;
   { const gp = b.borrow != null ? b.borrow : p; b.under.forEach(c => P(gp).gy.push(c)); P(gp).gy.push({ u: b.u, id: b.id }); }
@@ -2204,6 +2333,7 @@ async function destroy(p, z, cause) {
   if (itemMode()) itKilled(p, b, cause);
   render(); await wait(280);
   if (G.over) return true;
+  if (domMode() && !b.down) { domFell(p, b, z, fallA); if (G.over) return true; }
   if (!b.down) {
     if (hasFx(b, 'bluegiant')) { hurt(opp(p), 500, ['청색 거성 초신성', 'Blue Giant supernova']); if (!G.over) await wipe(x => D(x.b.id).lv <= 3, NM('bluegiant')); }
     if (hasFx(b, 'prok')) { const i = P(p).deck.findIndex(c => c.id === 'prok'); const fz = freeB(p); if (i >= 0 && fz >= 0) { const c = P(p).deck.splice(i, 1)[0]; place(p, fz, c); log('원핵세포가 분열했습니다.', 'The Prokaryote divided.'); render(); floatIn(p, fz); await wait(250); } }
@@ -2333,6 +2463,7 @@ async function offerEvents(o, when, ctx) {
   if (G.over) return;
   const list = P(o).S.map((s, i) => ({ s, i })).filter(x => x.s && x.s.down && D(x.s.id).t === 'evt' && D(x.s.id).tag === when && x.s.tin < G.turn && EV[x.s.id].ok(o, ctx));
   if (!list.length) return;
+  if (domOn(opp(o))) { log(`필중: 영역 안에서 ${P(o).name}은(는) 사건 카드를 발동할 수 없습니다.`, `Sure hit: inside the domain, ${P(o).name} cannot activate Events.`); return; }
   let pickI = -1;
   if (P(o).ai) { const x = list.find(x => EV[x.s.id].ai(o, ctx)); if (x && !(aiL(o).evt && RND() < aiL(o).evt)) pickI = x.i; }
   else pickI = await promptEvents(o, list, when, ctx);
@@ -2433,12 +2564,12 @@ async function doSummon(p, hi, down, tribZ) {
   const me = P(p), inst = me.hand.splice(hi, 1)[0];
   const tribs = tribZ.map(z => me.B[z]);
   for (const z of tribZ) { const t = me.B[z], tg = t.borrow != null ? P(t.borrow).gy : me.gy; me.B[z] = null; t.under.forEach(c => tg.push(c)); tg.push({ u: t.u, id: t.id }); boomAt(slotEl(p, 'B', z)); if (!t.down) matUsed(p, t.id); }
-  const z = freeB(p);
+  const z = freeB0(p);
   const nb = place(p, z, inst, { down });
   if (!down) nb.ba += 200 * tribs.filter(t => hasFx(t, 'protostar') && !t.down).length;
   // 불안정한 소환: 화합 없이 그냥 소환한 화합물은 결합이 불안정해 다음 내 턴이 끝날 때 소멸한다(버림 더미로). 다음 내 턴에 한 번 더 쓸 수 있다
   if (RECIPE[inst.id]) { nb.unst = 2; log(`불안정한 소환: ${down ? '세트한 화합물' : NM(inst.id)}은(는) 다음 내 턴이 끝날 때 소멸합니다.`, `Unstable summon: ${down ? 'the set compound' : NM(inst.id)} will vanish at the end of your next turn.`); }
-  me.sumLeft--;
+  if (!(DM(p, 'galileo') && D(inst.id).t === 'cel')) me.sumLeft--;
   log(down ? `${me.name}: 개체 1장을 뒷면으로 세트했습니다.` : `${me.name}: ${NM(inst.id)} 소환${tribZ.length ? ' (응축 ' + tribZ.length + '장)' : ''}`,
       down ? `${me.name} set an entity face-down.` : `${me.name} summoned ${NM(inst.id)}${tribZ.length ? ' (Collapse ×' + tribZ.length + ')' : ''}`);
   if (tribZ.length) itGrow(p, z);
@@ -2450,11 +2581,13 @@ async function doEvolve(p, src, srcI, z) {
   const nb = place(p, z, inst, { under: [...base.under, { u: base.u, id: base.id }] });
   nb.tin = base.tin; nb.att = base.att; nb.evo = true; nb.pc = true; nb.tfT = base.tfT;
   // 급격한 진화: 같은 턴에 두 번째 이후로 진화하면 공격력 −500, 수비력 −300이 쌓인다 (이 개체가 남아 있는 동안 계속)
-  nb.rush = (base.rush || 0) + (base.evo ? 1 : 0);
+  const soup = DM(p, 'oparin');
+  nb.rush = soup ? 0 : (base.rush || 0) + (base.evo ? 1 : 0);
+  if (soup) bump(p, { b: nb, z }, 700, 700);
   // 진화 보정: 진화한 모습의 기본 공격력·수비력은 진화 원본보다 낮아지지 않는다 (진화하면 적어도 손해는 없다)
   nb.fa = Math.max(base.fa || 0, D(base.id).a); nb.fd = Math.max(base.fd || 0, D(base.id).d);
   log(`${me.name}: ${NM(base.id)} → ${NM(inst.id)} 진화!`, `${me.name}: ${NM(base.id)} evolved into ${NM(inst.id)}!`);
-  if (base.evo) { floatAt(slotEl(p, 'B', z), tt('급격한 진화', 'Rapid evolution'), 'dmg'); log(`급격한 진화: ${NM(inst.id)} 공격력 −500, 수비력 −300 (누적 ${nb.rush})`, `Rapid evolution: ${NM(inst.id)} −500 ATK, −300 DEF (stack ${nb.rush})`); }
+  if (base.evo && !soup) { floatAt(slotEl(p, 'B', z), tt('급격한 진화', 'Rapid evolution'), 'dmg'); log(`급격한 진화: ${NM(inst.id)} 공격력 −500, 수비력 −300 (누적 ${nb.rush})`, `Rapid evolution: ${NM(inst.id)} −500 ATK, −300 DEF (stack ${nb.rush})`); }
   banner(NM(inst.id), tt('진화', 'Evolution'), inst.id);
   if (D(inst.id).t === 'life') { const gl = countUp(p, 'glucose'); if (gl) heal(p, 300 * gl); const am = countUp(p, 'amino'); if (am) { nb.ba += 300 * am; floatAt(slotEl(p, 'B', z), '+' + 300 * am, 'heal'); log(`단백질 접힘: ${NM(inst.id)} 공격력 +${300 * am}`, `Protein Folding: ${NM(inst.id)} +${300 * am} ATK`); } if (me.sci === 'franklin') draw(p, 1); }
   itGrow(p, z);
@@ -2502,7 +2635,7 @@ const LAW = {
     run: async p => { const me = P(p), mats = faceUp(p).filter(x => ['neutron', 'pulsar', 'magnetar'].includes(x.b.id)).sort((x, y) => atkOf(p, x.b) - atkOf(p, y.b)).slice(0, 2);
       for (const x of mats) { boomAt(slotEl(p, 'B', x.z)); x.b.under.forEach(c => me.gy.push(c)); me.gy.push({ u: x.b.u, id: x.b.id }); me.B[x.z] = null; }
       let hi = me.hand.findIndex(c => c.id === 'blackhole'), c; if (hi >= 0) c = me.hand.splice(hi, 1)[0]; else { c = me.deck.splice(me.deck.findIndex(c => c.id === 'blackhole'), 1)[0]; shuffle(me.deck); }
-      const z = freeB(p); place(p, z, c); log('두 중성자별이 합쳐져 블랙홀이 태어났습니다!', 'Two neutron stars merged into a Black Hole!'); render(); floatIn(p, z); await wait(400); await enter(p, z, 'special'); hurt(opp(p), 1000, ['킬로노바', 'Kilonova']); } },
+      const z = freeB0(p); place(p, z, c); log('두 중성자별이 합쳐져 블랙홀이 태어났습니다!', 'Two neutron stars merged into a Black Hole!'); render(); floatIn(p, z); await wait(400); await enter(p, z, 'special'); hurt(opp(p), 1000, ['킬로노바', 'Kilonova']); } },
   nucleo: { ok: p => fuseMats(p, isStar).length >= 2 && P(p).deck.some(c => D(c.id).t === 'cel' && D(c.id).lv >= 7 && !evoOnly(c.id)) && (freeB(p) >= 0 || fuseMats(p, isStar).slice(0, 2).some(m => m.z != null)),
     run: async p => fuseRun(p, isStar, c => D(c.id).t === 'cel' && D(c.id).lv >= 7 && !evoOnly(c.id), tt('불러낼 큰 천체', 'Large Celestial to summon')) },
   symb: { ok: p => fuseMats(p, id => D(id).t === 'life').length >= 2 && P(p).deck.some(c => D(c.id).t === 'life' && D(c.id).lv <= 5) && (freeB(p) >= 0 || fuseMats(p, id => D(id).t === 'life').slice(0, 2).some(m => m.z != null)),
@@ -2524,10 +2657,10 @@ async function fuseRun(p, f, tf, title) {
   }
   log(`결합 재료: ${mats.map(m => D(m.id).ko[0]).join(', ')}`, `Fusion materials: ${mats.map(m => D(m.id).en[0]).join(', ')}`);
   render(); await wait(350);
-  const ids = [...new Set(me.deck.filter(tf).map(c => c.id))]; if (!ids.length || freeB(p) < 0) return;
+  const ids = [...new Set(me.deck.filter(tf).map(c => c.id))]; if (!ids.length || freeB0(p) < 0) return;
   const id = await choose(p, title, ids);
   const c = me.deck.splice(me.deck.findIndex(x => x.id === id), 1)[0]; shuffle(me.deck);
-  const z = freeB(p); place(p, z, c); log(`${me.name}: 결합으로 ${NM(id)} 등장!`, `${me.name}: ${NM(id)} appears by Fusion!`); banner(NM(id), tt('결합', 'Fusion'));
+  const z = freeB0(p); place(p, z, c); log(`${me.name}: 결합으로 ${NM(id)} 등장!`, `${me.name}: ${NM(id)} appears by Fusion!`); banner(NM(id), tt('결합', 'Fusion'));
   render(); floatIn(p, z); await wait(400); await enter(p, z, 'special');
 }
 function lawPlayable(p, id) {
@@ -2545,6 +2678,7 @@ async function playLaw(p, hi, target) {
   { const ctx = { p, id }; await wait(500); await offerEvents(opp(p), 'law', ctx); if (ctx.neg) { log(`「${NM(id)}」이(가) 무효가 됐습니다.`, `"${NM(id)}" was negated.`); me.gy.push(inst); render(); return; } if (G.over) return; }
   { const n = countUp(p, 'sapiens'); if (n) heal(p, 300 * n); }
   if (me.sci === 'einstein') hurt(opp(p), 300, ['상대성 이론', 'Relativity']);
+  if (DM(opp(p), 'franklin')) draw(opp(p), 1);
   if (LAW[id].cont) { const z = freeS(p); me.S[z] = { u: inst.u, id, down: false, tin: G.turn }; render(); await wait(500); return; }
   await wait(600);
   await LAW[id].run(p, target);
@@ -2557,7 +2691,7 @@ function maxAtt(b) { return 1 + (b.xa || 0); }
 function canAttack(p, z) {
   const b = P(p).B[z];
   if (b && hasFx(b, 'city')) return false; // 직접민주주의: 공격할 수 없다
-  return b && !b.down && b.pos === 'atk' && b.att < maxAtt(b) && G.turn > 1 && !G.noBattle && G.cur === p && !(G.truce >= G.turn) && !(b.frz >= G.turn);
+  return b && !b.down && b.pos === 'atk' && b.att < maxAtt(b) && G.turn > 1 && !G.noBattle && G.cur === p && !(G.truce >= G.turn) && !(b.frz >= G.turn) && !DM(opp(p), 'charles') && !(DM(opp(p), 'sagan') && P(p).atT === G.turn);
 }
 function attackTargets(p, z) {
   const o = opp(p), all0 = bodiesOf(o);
@@ -2581,13 +2715,14 @@ async function attack(p, z, tz) {
   // 슈퍼보이드: 어디를 노렸든 대상은 무작위
   if (tz >= 0 && voidOn()) { const ts = attackTargets(p, z); if (ts.length) { tz = ts[Math.floor(RND() * ts.length)]; log('슈퍼보이드: 공격 대상이 무작위로 정해졌습니다.', 'Supervoid: the attack target was chosen at random.'); } }
   const dmF = tz < 0 ? directMode(p, z) : 1, half = dmF === .5;
-  a.att++; G.hit = { p, id: a.id, el: slotEl(p, 'B', z) };
+  a.att++; P(p).atT = G.turn; if (DM(o, 'sagan')) a.frz = G.turn + 2; G.hit = { p, id: a.id, el: slotEl(p, 'B', z) };
   log(tz < 0 ? `${NM(a.id)}의 직접 공격!` : `${NM(a.id)} → ${hid(o, P(o).B[tz]) || voidOn() ? tt('보이지 않는 개체', 'an unseen entity') : NM(P(o).B[tz].id)} 공격!`,
       tz < 0 ? `${NM(a.id)} attacks directly!` : `${NM(a.id)} attacks ${hid(o, P(o).B[tz]) || voidOn() ? 'an unseen entity' : NM(P(o).B[tz].id)}!`);
   const el = slotEl(p, 'B', z), c = el && el.firstElementChild;
   if (c && !FAST) { c.classList.add(p === viewMe() ? 'lunge-up' : 'lunge-dn'); }
   await wait(380);
   if (itHas(o, 'heis') && RND() < 1 - .85 ** itNum(o, 'heis')) { floatAt(el, tt('빗나감', 'Miss'), 'info'); log(`하이젠베르크의 불확정성: ${NM(a.id)}의 공격이 빗나갔습니다.`, `Heisenberg Uncertainty: ${NM(a.id)}'s attack misses.`); render(); await wait(400); return; }
+  if (DM(o, 'einstein') && RND() < .5) { const n = atkOf(p, a); floatAt(el, tt('휘어짐', 'Curved'), 'info'); log(`휘어진 시공간: ${NM(a.id)}의 공격이 공간을 돌아 ${P(p).name}에게 돌아왔습니다.`, `Curved spacetime: ${NM(a.id)}'s attack bends back to ${P(p).name}.`); hurt(p, n, ['휘어진 시공간', 'Curved Spacetime']); render(); await wait(400); return; }
   const ctx = { p, z, a, tz, half };
   await offerEvents(o, 'attack', ctx);
   if (G.over || ctx.neg || P(p).B[z] !== a) { render(); return; }
@@ -2607,7 +2742,7 @@ async function attack(p, z, tz) {
   const t = P(o).B[tz];
   if (t.down) { t.down = false; render(); floatAt(slotEl(o, 'B', tz), tt('공개', 'Flip'), 'info'); sagReveal(o, tz); await wait(450); }
   const pierce = hasFx(a, 'neutron') || hasFx(a, 'mammoth') || itHas(p, 'tov'), newton = P(p).sci === 'newton';
-  let killA = false, killT = false, hitA = 0;
+  let killA = false, killT = false, hitA = 0; const tA0 = domMode() ? atkOf(o, t) : 0;
   if (t.pos === 'atk') {
     let B = atkOf(o, t);
     // 세계대전 문명 ①: 총력전 — 더 센 개체에게 공격받으면 내 필드 전체의 공격력으로 싸우고 나머지는 모두 잃는다
@@ -2648,6 +2783,7 @@ async function attack(p, z, tz) {
     if (itHas(p, 'fermi')) { const n = 300 * itNum(p, 'fermi'); a.ba += n; floatAt(slotEl(p, 'B', z), '+' + n, 'heal'); }
     if (itTurn(p, 'superfl')) { a.att = Math.max(0, a.att - 1); floatAt(slotEl(p, 'B', z), tt('다시 공격', 'Again'), 'info'); log(`초유체 헬륨: ${NM(a.id)}은(는) 한 번 더 공격할 수 있습니다.`, `Superfluid Helium: ${NM(a.id)} may attack again.`); }
   }
+  if (domMode() && tGone && !G.over && P(p).B[z] === a && !killA) domKill(p, z, a, t, tA0);
   // 공허 ② 코스모스: 수비 표시로 공격받아 파괴되면 다음 내 턴에 손으로 돌아온다
   if (tGone && hasFx(t, 'emptiness', 2) && t.pos === 'def') { const ow = t.borrow != null ? t.borrow : o; (P(ow).cosmos = P(ow).cosmos || []).push(t.u); log('코스모스: 공허는 다음 턴에 다시 차오릅니다.', 'Cosmos: the Void will fill up again next turn.'); }
   if (tGone && hasFx(t, 'nuke', 1) && P(p).B[z] === a && !G.over) await nukeMAD(o, p, z, A);
@@ -2790,7 +2926,7 @@ async function startTurn() {
   const E = curEra();
   me.sumLeft = 1 + (E.sum || 0);
   me.B.forEach(b => { if (b) { b.att = 0; b.pc = false; b.evo = false; b.ta = 0; b.dir = false; b.dirH = false; b.xa = 0; } });
-  njCheck(); domTick();
+  njCheck(); domTick(); if (G.over) return;
   await domPulse(); if (G.over) return;
   if (me.cd > 0 && !me.dot && !(itHas(opp(p), 'dilate') && (me.dlC = (me.dlC || 0) + 1) % (1 + itNum(opp(p), 'dilate')))) me.cd--; // 세이건의 창백한 푸른 점이 이어지는 동안 쿨타임이 멈춘다
   const e0 = eraOf(G.turn - 1), e1 = eraOf(G.turn);
@@ -2851,7 +2987,7 @@ async function endTurn() {
   if (G.over) return;
   const p = G.cur, me = P(p);
   G.busy = true; G.pick = null; $('pick').hidden = true;
-  for (let z = 0; z < me.B.length; z++) { const b = me.B[z]; if (b && b.borrow != null) { const q = b.borrow, fz = freeB(q); me.B[z] = null; delete b.borrow; if (fz >= 0) { P(q).B[fz] = b; b.pc = true; log(`${b.byIt ? '조종이 풀려' : '상상의 질서가 끝나'} ${NM(b.id)}이(가) 원래 주인에게 돌아갑니다.`, `${b.byIt ? 'Control wears off' : 'The Imagined Order ends'}; ${NM(b.id)} returns to its owner.`); delete b.byIt; } else { b.under.forEach(c => P(q).gy.push(c)); P(q).gy.push({ u: b.u, id: b.id }); log(`${NM(b.id)}이(가) 돌아갈 자리가 없어 버림 더미로 갑니다.`, `${NM(b.id)} has no free zone to return to and is discarded.`); } render(); } }
+  for (let z = 0; z < me.B.length; z++) { const b = me.B[z]; if (b && b.borrow != null) { const q = b.borrow, fz = freeB0(q); me.B[z] = null; delete b.borrow; if (fz >= 0) { P(q).B[fz] = b; b.pc = true; log(`${b.byIt ? '조종이 풀려' : '상상의 질서가 끝나'} ${NM(b.id)}이(가) 원래 주인에게 돌아갑니다.`, `${b.byIt ? 'Control wears off' : 'The Imagined Order ends'}; ${NM(b.id)} returns to its owner.`); delete b.byIt; } else { b.under.forEach(c => P(q).gy.push(c)); P(q).gy.push({ u: b.u, id: b.id }); log(`${NM(b.id)}이(가) 돌아갈 자리가 없어 버림 더미로 갑니다.`, `${NM(b.id)} has no free zone to return to and is discarded.`); } render(); } }
   for (const b of me.B) if (b && !b.down) {
     if (hasFx(b, 'reddwarf')) heal(p, 200);
     if (hasFx(b, 'agri') && me.hand.length <= 3) draw(p, 1);
@@ -4451,7 +4587,7 @@ function pickMode(go, onCancel) {
     <button type="button" class="mb" data-gm="std" style="--sc:#7ab8ff"><b>${tt('기본 대전', 'Standard')}</b><small>${tt('고른 과학자 그대로 끝까지 싸웁니다.', 'Fight to the end with the scientists you chose.')}</small></button>
     <button type="button" class="mb" data-gm="nanjung" style="--sc:#ff7a68"><b>${tt('난중일기', 'Nanjung Ilgi')}</b><small>${tt('LP가 상대보다 10000 이상 뒤지면 과학자가 이순신으로 바뀌고, 차이가 10000 미만이 되면 원래대로 돌아옵니다. 승리·패배 문구는 『난중일기』의 대목과 이순신의 장계, 전해지는 말입니다.', 'Fall 10000 LP behind and your scientist becomes Yi Sun-sin until the gap closes below 10000. Victory and defeat lines come from his War Diary, his reports to the king and his recorded words.')}</small></button>
     <button type="button" class="mb" data-gm="item" style="--sc:#ffc94d"><b>${tt('아이템전', 'Item Battle')}</b><small>${tt('턴을 마치거나 상대에게 피해를 주고 개체를 파괴하면 코인을 얻습니다. 가운데 「상점」에서 과학 아이템 100종을 사서 나만의 빌드를 짜세요. 상대 이름을 누르면 상대가 산 아이템이 보입니다.', 'Earn coins by ending turns, dealing damage and destroying entities. Spend them in the Shop on 100 science items and shape your own build. Tap your opponent\'s name to see what they bought.')}</small></button>
-    ${betaOn() ? `<button type="button" class="mb" data-gm="domain" style="--sc:#c79bff"><b>${tt('영역전개', 'Domain Expansion')}</b><small>${tt('7턴에 한 번, 과학자가 자기 업적을 담은 영역을 펼칩니다. 영역 안에서는 상대가 스킬을 못 쓰고, 상대 뒷면 카드(개체·함정)가 보이며, 영역마다 고유 효과가 매 턴 터집니다. 영역이 걷히면 내 턴 2번 동안 과학자가 봉인됩니다.', 'Once every 7 turns your scientist expands a domain drawn from their life\'s work. Inside it your opponent cannot use skills, their face-down cards (entities and traps) are revealed, and the domain\'s signature effect fires every turn. Afterwards your scientist is sealed for 2 of your turns.')}</small></button>` : `<button type="button" class="mb" data-lock style="--sc:#777;opacity:.6"><b>🔒 ${tt('개발 중', 'In development')}</b><small>${tt('새 모드를 준비하고 있습니다.', 'A new mode is on the way.')}</small></button><div id="mgrBox" hidden style="display:flex;gap:8px"><input id="mgrCode" type="password" autocomplete="off" placeholder="${tt('관리자 코드', 'Admin code')}" style="flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#121a2c;color:var(--text);font:600 16px var(--mono);padding:0 12px"><button type="button" class="btn" data-mgr>${tt('확인', 'OK')}</button></div><p id="mgrMsg" hidden style="color:var(--bad);font-size:13px;margin:0"></p>`}
+    ${betaOn() ? `<button type="button" class="mb" data-gm="domain" style="--sc:#c79bff"><b>${tt('영역전개', 'Domain Expansion')}</b><small>${tt('7턴에 한 번, 과학자가 자기 업적을 담은 영역을 펼칩니다. 영역 안에서는 상대가 스킬과 사건 카드를 못 쓰고 뒷면 카드가 보입니다. 과학자마다 게임 규칙을 바꾸는 「법칙」이 계속되고, 펼친 턴부터 매 턴 「맥박」이 터집니다. LP 3000을 내고 상대 영역에 맞부딪치면 내 영역이 2턴 더 남습니다. 영역이 걷히면 내 턴 2번 동안 과학자가 봉인됩니다.', 'Once every 7 turns your scientist expands a domain drawn from their life\'s work. Inside it your opponent cannot use skills or Events, and their face-down cards are revealed. Each scientist has a Law that rewrites the rules while the domain lasts, and a Pulse that fires every turn, starting at once. Pay 3000 LP to clash with an enemy domain and yours lasts 2 turns longer. After it fades, your scientist is sealed for 2 of your turns.')}</small></button>` : `<button type="button" class="mb" data-lock style="--sc:#777;opacity:.6"><b>🔒 ${tt('개발 중', 'In development')}</b><small>${tt('새 모드를 준비하고 있습니다.', 'A new mode is on the way.')}</small></button><div id="mgrBox" hidden style="display:flex;gap:8px"><input id="mgrCode" type="password" autocomplete="off" placeholder="${tt('관리자 코드', 'Admin code')}" style="flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#121a2c;color:var(--text);font:600 16px var(--mono);padding:0 12px"><button type="button" class="btn" data-mgr>${tt('확인', 'OK')}</button></div><p id="mgrMsg" hidden style="color:var(--bad);font-size:13px;margin:0"></p>`}
     </div><div class="acts"><button class="btn" data-cx>${tt('취소', 'Cancel')}</button></div>`);
   $('dlg').querySelectorAll('[data-gm]').forEach(b => b.onclick = () => go(b.dataset.gm));
   const lk = $('dlg').querySelector('[data-lock]');
@@ -4750,7 +4886,7 @@ function bindConn(conn) {
 function rulesV() {
   if (NET.v) return NET.v;
   const S = x => typeof x === 'function' ? x.toString() : Array.isArray(x) ? x.map(S).join() : x && typeof x === 'object' ? Object.keys(x).map(k => k + ':' + S(x[k])).join() : String(x);
-  const t = S([CARDS, POW, SCI, ITEMS, IT_USE, SKILL, LAW, EV, FLUX, ERA_POOL, RECIPE, OPS, attack, destroy, enter, startTurn, endTurn, doSummon, doEvolve, place, hurt, heal, draw, wipe, promptEvents, EV_MS, callOut, atkOf, defOf, itAtk, domStat, newGame]);
+  const t = S([CARDS, POW, SCI, ITEMS, IT_USE, SKILL, LAW, EV, FLUX, ERA_POOL, RECIPE, OPS, attack, destroy, enter, startTurn, endTurn, doSummon, doEvolve, place, hurt, heal, draw, wipe, promptEvents, EV_MS, callOut, atkOf, defOf, itAtk, domAtk, domDef, domArrive, domSave, domFell, domKill, domPulse, domTick, deployDomain, DOM_FX, newGame]);
   let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) + c | 0; }
   return NET.v = (a >>> 0).toString(36) + (b >>> 0).toString(36);
 }
