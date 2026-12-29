@@ -117,7 +117,7 @@ void main(){gW=1.;gS=1.;gD=vec3(0.);gT=vec3(0.);vec2 d=(floor(gl_FragCoord.xy)+.
     e+=mix(hp,hm,m);float st=uP.x,q=e/st,fr=fract(q);if(uS<st*4.)e=mix(e,(floor(q)+smoothstep(.0,.35,fr))*st,.8*(1.-smoothstep(st*1.,st*4.,uS)));aux=clamp(.5+ds.x*.05+hp/uP.w,0.,1.);}
   else if(uKind==6){ /* 용암: 굳은 껍질과 달아오른 틈, 낮은 곳의 용암 호수 */
     for(int k=0;k<uK1;k++){float bw=band(k);if(bw<=0.)break;vec4 n=ns(k,D,1u);vec3 g=(n.yzw-U*dot(n.yzw,U))*uW[k].z;ds+=g;hp+=bw*uW[k].x*n.x;hm+=bw*uW[k].y*mnt(k,n,U,8);}
-    float gl=0.;for(int j=0;j<5;j++){int k=int(uP.x)+j*2;if(k>=uK1)break;float bw=band(k);vec4 q=ns(k,D,51u+uint(j));float lam=uW[k].z,gg=length(q.yzw-U*dot(q.yzw,U))*lam+.2,dd=abs(q.x)/gg,wd=.012+.05*uP.y;gl=max(gl,bw*exp(-dd*dd/(wd*wd))*(1.-.12*float(j)));hp-=bw*lam*.02*exp(-dd*dd/(wd*wd*6.));}
+    float gl=0.;for(int j=0;j<5;j++){int k=int(uP.x)+j*2;if(k>=uK1)break;float bw=band(k);vec4 q=ns(k,D,51u+uint(j));float lam=uW[k].z,gg=length(q.yzw-U*dot(q.yzw,U))*lam+.2,dd=abs(q.x)/gg,wd=.012+.05*uP.y,wg=max(wd,.8*uS/lam);gl=max(gl,bw*exp(-dd*dd/(wg*wg))*pow(wd/wg,.4)*(1.-.12*float(j)));/* 눈금보다 가는 용암 줄기는 점으로 끊기지 않게 눈금만큼 넓히고 그만큼 어둡게 */hp-=bw*lam*.02*exp(-dd*dd/(wd*wd*6.));}
     float lk=(e+mix(hp,hm,m))-uP.z;e+=mix(hp,hm,m);if(lk<0.){float t=smoothstep(0.,-uP.w*.02,lk);e=mix(e,uP.z+lk*.02,t);gl=max(gl*.8,t*.92);}aux=clamp(gl,0.,1.);}
   else{ /* 대륙: 깎인 산맥, 언덕, 바닷가 */
     float vy=0.,hv=0.,pf=mix(.16,1.,smoothstep(.02,.16,m));gT=vec3(0.);for(int k=0;k<uK1;k++){float bw=band(k),lam=uW[k].z;if(bw<=0.)break;vec4 n=ns(k,D,1u);hp+=bw*uW[k].x*n.x;hm+=bw*uW[k].y*mnt(k,n,U,9);
@@ -280,23 +280,26 @@ const G_CLC=G_HEAD+`uniform sampler2D tA,tB,tZ;uniform vec2 uTan,uPs;uniform flo
 void main(){vec2 u=vN*.5+.5;float fw=1./length(vec3(vN*uTan,-1.)),far=40.;if(uHasZ>.5){float z=textureLod(tZ,u,0.).r;if(z<1.)far=log2((exp2(z*2./uZk)-1.)/fw+1.);}
   vec2 sz=vec2(textureSize(tA,0)),p=u*sz-.5,i=floor(p),f=p-i;vec4 s=vec4(0.);float w=0.;for(int k=0;k<4;k++){vec2 d=vec2(k&1,k>>1);ivec2 c=ivec2(clamp(i+d,vec2(0.),sz-1.));float b=(d.x>.5?f.x:1.-f.x)*(d.y>.5?f.y:1.-f.y),e=abs(texelFetch(tB,c,0).g-far);b=(b+1e-3)/(1e-2+e*e);s+=texelFetch(tA,c,0)*b;w+=b;}s/=w;o=vec4(s.rgb,s.a);}`;
 /* ---------- 땅 그리기 ---------- */
-const G_LANDV=G_HEAD+G_LV+G_ATM+`layout(location=0) in vec2 aG;uniform mat3 uV;uniform vec2 uTan;uniform vec4 uMs2;uniform float uDl,uHc,uZk,uSea,uTime,uWav,uRg;uniform vec3 uEX,uEY,uS,uE;uniform vec2 uWk;
+const G_LANDV=G_HEAD+G_LV+G_ATM+`layout(location=0) in vec2 aG;uniform mat3 uV;uniform vec2 uTan;uniform vec3 uSL;uniform vec4 uMs2;uniform float uDl,uHc,uZk,uSea,uTime,uWav,uRg;uniform vec3 uEX,uEY,uS,uE;uniform vec2 uWk;
 out vec3 vP,vU,vI,vT,vL,vA;out vec2 vQ;out float vH,vD;
 void main(){float az=uMs2.x+aG.x*uMs2.y,d=uMs2.z*(exp(aG.y*uDl)-1.),th=d/uRg,sn=sin(th),s2=sin(th*.5);vec2 dr=vec2(cos(az),sin(az));vec3 U=vec3(dr*sn,cos(th)),D=vec3(dr*sn*uRg,-2.*uRg*s2*s2);vec2 q=vec2(dot(D,uEX),dot(D,uEY));
   float h=hAt(q,d);vH=h;if(uSea>.5&&h<0.){h=0.;if(d<900.){float a=1.-d/900.;h=uWav*a*(sin(dot(q,vec2(.8,.6))*uWk.x-uTime*uWk.y)+.6*sin(dot(q,vec2(-.35,.94))*uWk.x*1.7-uTime*uWk.y*1.304));}}
   vec3 P=D+U*h-vec3(0,0,uHc);vP=P;vU=U;vQ=q;float w=dot(P,-uV[2]);vec3 v=P*uV;vD=length(P);
   gl_Position=vec4(v.x/uTan.x,v.y/uTan.y,(log2(max(1e-6,1.+w))*uZk-1.)*w,w);
-  float m=dot(U,uS);vL=uE*Tr(min(h,uAt.x+uZ0),m);vA=uAt.w>.5?uE*texture(tAm,vec2((sign(m)*sqrt(abs(m))+.775)/1.775,.5)).rgb:vec3(0.);
+  float m=dot(U,uS);vL=uE*Tr(min(h,uAt.x+uZ0),dot(U,uSL));vA=uAt.w>.5?uE*texture(tAm,vec2((sign(m)*sqrt(abs(m))+.775)/1.775,.5)).rgb:vec3(0.);
   if(uAt.w>.5&&vD>.01){vec3 V=P/vD;float h0=uHc-uZ0,r0=uRp+h0,t0=0.;if(h0>uAt.x){float rt=uRp+uAt.x,b2=r0*r0*(1.-V.z*V.z),dt=rt*rt-b2;t0=dt>0.?max(0.,-r0*V.z-sqrt(dt)):vD;}
     vec3 A,B,T;march(uHc,V.z,min(t0,vD),vD,uS,vec3(0,0,1),V,9,1.35,A,B,T);vI=uE*(A+B*pM(dot(V,uS)));vT=T;}else{vI=vec3(0.);vT=vec3(1.);}}`;
-const G_DET=`uniform sampler2DArray tD;uniform vec4 uTl[4];uniform vec4 uTk; /* 잔무늬: 크기가 다른 세 겹 · uTk = (평지 무늬, 바위 무늬, 세기, 바위 세기) */
+const G_DET=`uniform sampler2DArray tD;uniform vec4 uTl[5];uniform vec4 uTk; /* 잔무늬: 크기가 다른 세 겹 · uTk = (평지 무늬, 바위 무늬, 세기, 바위 세기) */
 vec4 det(vec2 q,vec2 gx,vec2 gy,float lay){vec4 a=textureGrad(tD,vec3(q*uTl[0].z+uTl[0].xy,lay),gx*uTl[0].z,gy*uTl[0].z),b=textureGrad(tD,vec3(vec2(q.y,-q.x)*uTl[1].z+uTl[1].xy,lay),vec2(gx.y,-gx.x)*uTl[1].z,vec2(gy.y,-gy.x)*uTl[1].z);a.xy=a.xy*2.-1.;b.xy=b.xy*2.-1.;b.xy=vec2(-b.y,b.x);return vec4(a.xy*.65+b.xy*.75,a.z*.5+b.z*.5,a.w*b.w*2.);}
 /* 발밑 십여 m 안에서만 더하는 고운 겹 (한 장이 0.53 m). 결의 높이만큼 보는 방향으로 당겨 읽어 울퉁불퉁한 깊이가 느껴지게 함 */
 vec4 fin(vec2 q,vec2 gx,vec2 gy,float lay,vec2 vh){float k=uTl[2].z;vec2 u=q*k+uTl[2].xy;if(uTl[2].w<.5)u+=vh*(textureGrad(tD,vec3(u,lay),gx*k,gy*k).z-.5)*.125;vec4 a=textureGrad(tD,vec3(u,lay),gx*k,gy*k);a.xy=a.xy*2.-1.;return a;}
 `;
-const G_LANDF=G_HEAD+G_LV+G_ATM+G_SKYFN+G_DET+G_CLD+G_FOR+`uniform sampler2DArray tN,tC,tSh;uniform vec3 uEX,uEY,uE,uGl;uniform float uHc,uSea,uLS,uSpec,uTime,uRho,uAmb0,uEmK,uKindF,uWav,uShOn,uClS,uPxA,uRg;uniform mat3 uPx;uniform vec2 uWk;uniform vec3 uWc,uEU,uE2,uS2,uCn;uniform sampler2D tTs;uniform float uTsk;
+const G_LANDF=G_HEAD+G_LV+G_ATM+G_SKYFN+G_DET+G_CLD+G_FOR+`uniform sampler2DArray tN,tC,tSh;uniform vec3 uEX,uEY,uE,uGl;uniform vec4 uSe;uniform float uHc,uSea,uLS,uSpec,uTime,uRho,uAmb0,uEmK,uKindF,uWav,uShOn,uClS,uPxA,uRg;uniform mat3 uPx;uniform vec2 uWk;uniform vec3 uWc,uEU,uE2,uS2,uCn;uniform sampler2D tTs;uniform float uTsk;
 in vec3 vP,vU,vI,vT,vL,vA;in vec2 vQ;in float vH,vD;out vec4 o;
 vec4 sA(sampler2DArray t,int i,vec2 gx,vec2 gy){float k=uLv[i].z/uTN;return textureGrad(t,vec3((vQ*uLv[i].z+uLv[i].xy)/uTN,uLw[i].x),gx*k,gy*k);}
+const mat2 RL=mat2(.8387,-.5446,.5446,.8387);
+/* 하늘에서 크게 보이는 별(반지름 r)이 비추는 세기: 별의 일부만 비탈 너머로 떠 있어도 부드럽게 이어짐 */
+float sLd(float m,float r){return m>=r?m:m<=-r?0.:(m+r)*(m+r)*.25/r;}
 vec2 un(vec2 e){e=e*2.-1.;return e/max(1.-abs(e),.02);}
 vec2 wv(vec2 q,vec2 d,float k,float w,float a,float ph){float p=dot(q,d)*k-uTime*w+ph;return d*k*a*cos(p);}
 void main(){vec3 U=normalize(vU),V=normalize(vP);vec2 gx=dFdx(vQ),gy=dFdy(vQ);float w;int i=pick(vQ,length(vQ),w);vec4 n4=sA(tN,i,gx,gy),c4=sA(tC,i,gx,gy);float sh=uShOn>.5?sA(tSh,i,gx,gy).r:1.,sc=8./uLv[i].z;vec2 g=un(n4.xy);float hs=(n4.z*2.-1.)*sc;
@@ -313,13 +316,13 @@ void main(){vec3 U=normalize(vU),V=normalize(vP);vec2 gx=dFdx(vQ),gy=dFdy(vQ);fl
   {float ly=uTk.x;if(ly>3.5&&ly<4.5)ly=min(al.r,al.b)>.42?3.:n4.w>.30?(vD<90.&&forF(texelFetch(tH,ivec3(ivec2(vQ*uLv[i].z+uLv[i].xy),int(uLw[i].x)),0).a,n4.w)>.30?6.:4.):0.; /* 풀이 있는 곳, 낙엽 깔린 숲, 맨흙, 눈 */float rq=rk*(uKindF==6.?0.:1.);vec4 d0=vec4(0.,0.,.5,.5),d1=d0; /* 섞일 일이 없는 무늬는 읽지 않음 */if(rq<.95||ly==uTk.y)d0=det(vQ,gx,gy,ly);if(ly==uTk.y)d1=d0;else if(rq>.03)d1=det(vQ,gx,gy,uTk.y);float bw=rq<=.03?0.:rq>=.95?1.:clamp((rq-.5)*3.+(d1.z-d0.z)*1.6+.5,0.,1.);vec2 dg=mix(d0.xy*uTk.z,d1.xy*uTk.w,bw);g+=dg;if(ly>5.5)al*=mix(vec3(.80,1.,.95),vec3(1.75,1.12,.62),smoothstep(.22,.62,d0.w)*(1.-bw))*1.5;float av=mix(d0.w,d1.w,bw),hz=mix(d0.z,d1.z,bw);al*=mix(1.,av*2.,.85);ho=mix(1.,smoothstep(.05,.5,hz),.45);
     float mv=textureGrad(tD,vec3(vQ*uTl[3].z+uTl[3].xy,2.),gx*uTl[3].z,gy*uTl[3].z).w;al*=.80+.40*mv; /* 30 m쯤의 얼룩: 무늬가 되풀이되는 티를 없앰 */
     float nf=1.-smoothstep(6.,17.,vD);if(nf>0.&&uTk.w>0.){vec2 vh=vec2(dot(V,uEX),dot(V,uEY))/min(-dot(V,U),-.30);vec4 f=vec4(0.);if(bw<.98)f+=(bw>.02?1.-bw:1.)*fin(vQ,gx,gy,ly,vh);if(bw>.02)f+=(bw<.98?bw:1.)*fin(vQ,gx,gy,uTk.y,vh);float gs=ly>5.5?.6:ly>3.5?.55:1.;g+=f.xy*mix(uTk.z,uTk.w,bw)*.95*nf*gs;al*=mix(1.,f.w*2.,.75*nf*gs);ho*=mix(1.,smoothstep(.12,.60,f.z),.55*nf*gs);}}
-  vec3 gv=uEX*g.x+uEY*g.y;N=normalize(U-(gv-U*dot(gv,U)));float nl=dot(N,uS),nv=max(dot(N,-V),.03);
+  vec3 gv=uEX*g.x+uEY*g.y;N=normalize(U-(gv-U*dot(gv,U)));float nl=sLd(dot(N,uSe.xyz),uSe.w),nv=max(dot(N,-V),.03);
   float df=max(nl,0.);if(uLS>0.){float cp=dot(uS,V),pa=(1.+.55*exp(-acos(clamp(-cp,-1.,1.))*5.))*(.72+.28*cp*cp);df=mix(df,df>0.?2.*nl/(nl+nv)*pa*.62*smoothstep(0.,.06,nl):0.,uLS);}
   
   vec3 il=E*df*sh*.3183,am=vA*(.55+.45*dot(N,U))*ho*.3183+uE*uAmb0*(max(m,0.)*.8+.0)*(.5+.5*dot(N,U))*.3183;
   if(uE2.r>0.)il+=uE2*max(dot(N,uS2),0.)*.3183;am+=vec3(.8,.9,1.1)*uGl.x*(.6+.4*dot(N,U));
   vec3 L=al*(il+am);if(uSpec>0.){vec3 H=normalize(uS-V);float nh=max(dot(N,H),0.),ru=.09,D=ru/(3.14159*pow(nh*nh*(ru-1.)+1.,2.)),f=.03+.97*pow(1.-max(dot(H,-V),0.),5.);L+=E*sh*max(nl,0.)*D*f*.25/max(nl+nv,.1)*uSpec*2.;if(uAt.w>.5){vec3 R=reflect(V,N);R.z=abs(R.z);L+=skyL(R,uE)*(.03+.5*pow(1.-nv,5.))*uSpec*.5*ho;}}
-  if(uKindF==6.){float q=clamp(rk*1.1,0.,1.),z=det(vQ,gx,gy,5.).z;q=clamp(max(q*(.55+.9*smoothstep(.62,.40,z)),smoothstep(.47,.33,z)*.62),0.,1.);L+=uEU*pow(q,3.);}
+  if(uKindF==6.){float q=clamp(rk*1.1,0.,1.),fp=max(length(gx),length(gy)),kn=1.-smoothstep(.025,.16,fp),z=(textureGrad(tD,vec3(RL*vQ*uTl[4].z+uTl[4].xy,5.),RL*gx*uTl[4].z,RL*gy*uTl[4].z).z-.5)*mix(1.-smoothstep(.2,1.1,fp),.5,kn)+.5;if(kn>0.)z+=(det(vQ,gx,gy,5.).z-.5)*kn; /* 멀리서는 작은 무늬가 점으로 보이기 전에 돌려 놓은 61 m 무늬로 넘어감 */q=clamp(max(q*(.55+.9*smoothstep(.62,.40,z)),smoothstep(.47,.33,z)*.62),0.,1.);L+=uEU*pow(q,3.);}
   o=vec4(L*vT+vI,1.);}`;
 /* ---------- 별의 표면 (광구) ----------
    쌀알 무늬: 크기 ≈ 10 × 압력 눈금 높이 (Freytag 외 1997), 밝기 = 그 온도의 흑체. 가장자리가 어두운 것(주연 감광)과 흑점의 온도도 온도 → 밝기로 셈.
@@ -517,11 +520,11 @@ function ico(n){const t=(1+sqrt(5))/2;let v=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0]
 function initRock(){Q.ico=[1,2].map(n=>{const m=ico(n),a=gl.createVertexArray();gl.bindVertexArray(a);const b=gl.createBuffer(),e=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,m.v,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.i,gl.STATIC_DRAW);gl.bindVertexArray(null);return{a,n:m.i.length};});}
 /* 네 겹: 가까운 돌, 중간 바위, 먼 큰 바위, 발밑의 잔돌 */
 const RSET=[[2.2,11,.16,.55,1],[8,13,.45,2.2,1],[38,14,1.3,7,1],[.55,12,.022,.15,0]];
-function rocks(view,au,lv,Hc){const c=W.c,k=c.rock,al=Hc-(S.gh||0);if(!k||al>900)return;const EX=S.EX,EY=S.EY,dt=EX[0]*EY[1]-EX[1]*EY[0],iq=[EY[1]/dt,-EY[0]/dt,-EX[1]/dt,EX[0]/dt],st=c.star,a=W.atm,E=st.rgb.map(x=>x*st.E),m=S.sun[2],t=a?a.tr(max(Hc-W.z0,0),m):[1,1,1].map(x=>m>0?x:0),am=a?a.amb(m).map((x,i)=>x*E[i]):E.map(x=>x*.02*max(m,0)).map(x=>x+(c.night||1.2e-5)),sT=E.map((x,i)=>x*t[i]),sk=am.map((x,i)=>x*.85/(x+sT[i]*max(m,.02)+1e-12));
+function rocks(view,au,lv,Hc){const c=W.c,k=c.rock,al=Hc-(S.gh||0);if(!k||al>900)return;const EX=S.EX,EY=S.EY,dt=EX[0]*EY[1]-EX[1]*EY[0],iq=[EY[1]/dt,-EY[0]/dt,-EX[1]/dt,EX[0]/dt],st=c.star,a=W.atm,E=st.rgb.map(x=>x*st.E),bs=S.sL,m=bs.d[2],t=(a?a.tr(max(Hc-W.z0,0),m):[1,1,1].map(x=>m>0?x:0)).map(x=>x*(bs.r>0&&!shOn()?0:1)),am=a?a.amb(m).map((x,i)=>x*E[i]):E.map(x=>x*.02*max(m,0)).map(x=>x+(c.night||1.2e-5)),sT=E.map((x,i)=>x*t[i]),sk=am.map((x,i)=>lerp(x*.85/(x+sT[i]*max(m,.02)+1e-12),1,clamp(bs.r/.12,0,1))); /* 크게 보이는 별의 그림자는 가장자리가 번져 옅어짐 */
   const set1=(q,i)=>{const s=q[0],X=S.xy[0]/s,Y=S.xy[1]/s,cx=floor(X),cy=floor(Y);set({uCl:[cx,cy],uQf:[X-cx,Y-cy],uRk:[s,Q.ph?round(q[1]*.8):q[1],q[2]*(k.s||1),q[3]*(k.s||1)],uRn:[i>2?min(k.d*(k.w?.8:2.4),.8):k.d*(k.w?k.w[i]:1),k.f||.72,k.b==null?.25:k.b,0],uIq:iq,uLay:i});const M=Q.ico[Q.ph?0:q[4]],n=(Q.ph?round(q[1]*.8):q[1])*2+1;gl.bindVertexArray(M.a);gl.drawElementsInstanced(gl.TRIANGLES,M.n,gl.UNSIGNED_SHORT,0,n*n);};
   const com={uHc:Hc,uZk:S.zk,uSea:W.land.sea?1:0,uRg:c.R,tN:GT.N,tC:GT.C,tSh:GT.S};
-  RSET.forEach((q,i)=>{if(al>q[0]*q[1]*2.5)return;if(m>.03&&max(...sT)>0&&(i<2||al<200)){gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.enable(gl.BLEND);gl.blendFunc(gl.ZERO,gl.SRC_COLOR);gl.depthMask(false);use('rsh',lv);set(view);set(com);set({uSk:sk,uEq:[EX[0],EX[1],EY[0],EY[1]]});set1(q,i);gl.disable(gl.STENCIL_TEST);gl.disable(gl.BLEND);gl.depthMask(true);}
-    use('rock',au);set(lv);set(view);set(com);set({tD:GT.D,uE:E,uAm:am,uSunT:sT,uRc:k.c||[.2,.2,.2,.3],uLS:c.LS||0,uSpec:c.spec||0});set1(q,i);});}
+  RSET.forEach((q,i)=>{if(al>q[0]*q[1]*2.5)return;if(m>.03&&bs.r<.11&&max(...sT)>0&&(i<2||al<200)){gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.enable(gl.BLEND);gl.blendFunc(gl.ZERO,gl.SRC_COLOR);gl.depthMask(false);use('rsh',lv);set(view);set(com);set({uSk:sk,uEq:[EX[0],EX[1],EY[0],EY[1]]});set1(q,i);gl.disable(gl.STENCIL_TEST);gl.disable(gl.BLEND);gl.depthMask(true);}
+    use('rock',au);set(lv);set(view);set(com);set({uS:bs.d,tD:GT.D,uE:E,uAm:am,uSunT:sT,uRc:k.c||[.2,.2,.2,.3],uLS:c.LS||0,uSpec:c.spec||0});set1(q,i);});}
 /* ---------- 식물: 풀과 나무 ----------
    지도에서 식물의 빛깔이 짙은 곳에만 자람. 숲과 풀밭은 땅의 잔무늬(aux)로 갈리고, 멀리서는 같은 무늬가 땅의 색으로 이어짐.
    키 ∝ 1/중력: 물을 끌어올리는 한계(공동 현상)가 중력에 반비례하기 때문 (Koch 외 2004). 모양은 지구 식물을 본뜸 */
@@ -862,7 +865,7 @@ function levels(budget){const R=W.c.R,N=Q.TN;if(!A||dot(S.n,A.n)<.94)anchor();S.
   let n=0;for(let l=min(lb+NL-1,lm);l>=lb&&n<budget;l--){const v=LV[l%NL],s=lSp(l),q=s*Q.sn;if(v.ok&&v.l===l&&max(abs(S.xy[0]-v.cx),abs(S.xy[1]-v.cy))<Q.th*s)continue;let cx=round(S.xy[0]/q)*q,cy=round(S.xy[1]/q)*q;const rr=hypot(cx,cy),mx=R*.5;if(rr>mx){cx*=mx/rr;cy*=mx/rr;}genLevel(v,l,cx,cy);n++;for(let m=lb;m<l;m++)LV[m%NL].sun=null;if(l===lb+1||l===lb&&!probe)readProbe(v,l===lb&&!probe);}
   if(!probe)for(const q of [lb+1,lb]){const v=LV[q%NL];if(v.ok&&v.l===q){readProbe(v,true);break;}}
   /* 그림자: 해가 움직인 만큼만 돌아가며 다시 계산 */
-  if(W.c.star.E>0&&S.sun[2]>-.12){let k=n?max(1,2-n):2;if(budget>9)k=NL;const c=[];for(let i=0;i<NL;i++){const v=LV[(lb+i)%NL];if(!v.ok||v.l!==lb+i)continue;const d=v.sun?1-dot(v.sun,S.sunP):9;if(d>4e-7)c.push([d,i,v]);}c.sort((a,b)=>b[0]-a[0]);for(let i=0;i<min(k,c.length);i++)shadowLevel(c[i][1],c[i][2]);}
+  if(shOn()){let k=n?max(1,2-n):2;if(budget>9)k=NL;const c=[];for(let i=0;i<NL;i++){const v=LV[(lb+i)%NL];if(!v.ok||v.l!==lb+i)continue;const d=v.sun?1-dot(v.sun,S.sunP):9;if(d>4e-7)c.push([d,i,v]);}c.sort((a,b)=>b[0]-a[0]);for(let i=0;i<min(k,c.length);i++)shadowLevel(c[i][1],c[i][2]);}
   return n;}
 /* 발밑 높이: 층 하나의 가운데를 읽어 옴 (첫 번째만 기다리고, 그 뒤로는 기다리지 않음) */
 let pend=null;
@@ -882,16 +885,19 @@ const tan2=x=>Math.tan(x/2);
 /* 화면에 들어오는 방위각의 폭 */
 function azSpan(c){let m=0;const nz=-c.f[2]>0&&(()=>{const d=[0,0,-1],w=dot(d,c.f),x=dot(d,c.r)/w/c.tx,y=dot(d,c.u)/w/c.ty;return w>0&&abs(x)<1.15&&abs(y)<1.15;})();if(nz)return TAU;for(let i=0;i<=8;i++)for(const [x,y] of [[i/4-1,-1],[i/4-1,1],[-1,i/4-1],[1,i/4-1]]){const d=[0,1,2].map(k=>c.f[k]+c.r[k]*x*c.tx+c.u[k]*y*c.ty),l=hypot(...d);if(d[2]/l>.62)continue;let a=abs(atan2(d[0],d[1])-S.yaw)%TAU;if(a>PI)a=TAU-a;m=max(m,a);}
   for(const q of [40,55,75,100,130,170,220])if(m*2*1.06<q*PI/180)return q*PI/180;return TAU;}
+/* 하늘에서 크게 보이는 별: 지평선 위에 남은 부분의 가운데 방향 d, 그 부분의 반높이 r, 보이는 몫 v. 작은 별은 그대로 둠 */
+const shOn=()=>W.c.star.E>0&&S.sun[2]>-(W.c.star.rho>.03?W.c.star.rho+.12:.12); /* 별이 졌어도 높은 봉우리에는 빛이 닿음 */
+function bigSun(s,rh){if(!(rh>.03))return{d:s,r:0,v:1};const al=Math.asin(clamp(s[2],-1,1)),lo=max(al-rh,0),hi=max(al+rh,2e-4),m=(lo+hi)/2,k=cos(m)/max(hypot(s[0],s[1]),1e-6);return{d:[s[0]*k,s[1]*k,sin(m)],r:(hi-lo)/2,v:clamp(.5+.5*al/rh,0,1)};}
 function draw(dt){if(W.c.exo)return drawExo(dt);if(W.c.sun)return drawStar(dt);const c=W.c,a=W.atm,st=c.star,R=c.R,s2=st.close||st.far,E2=s2?s2.rgb.map(x=>x*s2.E):[0,0,0],r2=s2?max(s2.rho,2.4e-3):0,cam=camera(),Hc=S.h+S.eye,E=st.rgb.map(x=>x*st.E),au=atmU();TM+=dt;frameN++;
-  {const m=S.sun[2],t=a?a.tr(max(Hc-W.z0,0),m):[m>0?1:0,m>0?1:0,m>0?1:0],q=a?a.amb(m):[0,0,0];let l=0;[.2126,.7152,.0722].forEach((k,i)=>l+=k*E[i]*(t[i]*max(m,.02)+q[i]));S.lux=l;const ab=c.alb?dot([.2126,.7152,.0722],c.alb):.2;S.Lr=max(max(.2,min(ab*.8,.62))*l/PI,(c.night||1.2e-5)*.1,c.glowL||0,1e-9);}
+  {const m=S.sun[2],e=bigSun(S.sun,st.rho),mL=e.d[2],t=a?a.tr(max(Hc-W.z0,0),mL):e.v>0&&mL>0?[1,1,1]:[0,0,0],q=a?a.amb(m):[0,0,0],nL=e.r>0?e.v*max(mL,.2):max(m,.02);S.sL=e;let l=0;[.2126,.7152,.0722].forEach((k,i)=>l+=k*E[i]*(t[i]*nL+q[i]));S.lux=l;const ab=c.alb?dot([.2126,.7152,.0722],c.alb):.2;S.Lr=max(max(.2,min(ab*.8,.62))*l/PI,(c.night||1.2e-5)*.1,c.glowL||0,1e-9);S.bmax=st.rho>.03?clamp(4*S.Lr/st.rho**2,1e-3,1e4):0;}
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(true);
   const z0=W.z0,cm=[Hc,-acos(clamp((R+z0)/(R+z0+max(Hc-z0,.01)),0,1)),0,0],lv=W.land?lvU():null;
   if(a){to(FB.lut);use('lut',au);set({uSz:[168,144],uCm:cm,uS:S.sun});tri();}
   to(FB.sc);gl.clearColor(0,0,0,1);gl.clearDepth(1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
   const view={uV:cam.V,uTan:[cam.tx,cam.ty],uCm:cm,uS:S.sun,uE:E,uTime:TM};
   if(W.land){const L=W.land,gh=S.gh||0,hg=max(Hc-gh,.3),far=min(R*3.05,(acos(clamp(R/(R+max(Hc-L.lo,1)),0,1))+acos(R/(R+max(L.hi-L.lo,1))))*R*1.02+50),dm=hg*.35,sp=azSpan(cam),stp=sp/Q.NA,az=sp>6?0:floor((PI/2-S.yaw-sp/2)/stp)*stp,zk=2/log(1+far*1.3)*log(2);S.far=far;S.zk=zk;
-    const EX=[dot(A.E,S.T1),dot(A.E,S.T2),dot(A.E,S.n)],EY=[dot(A.N,S.T1),dot(A.N,S.T2),dot(A.N,S.n)];S.EX=EX;S.EY=EY;if(c.plant){treeShadow(view,au,lv,Hc);to(FB.sc);gl.enable(gl.DEPTH_TEST);}const tl=[1.9,6.7,.53,29].flatMap(z=>[((S.xy[0]/z)%1+1)%1,((S.xy[1]/z)%1+1)%1,1/z,0]),k=TAU/18,wg=sqrt(c.g*k);tl[4]=((S.xy[1]/6.7)%1+1)%1;tl[5]=((-S.xy[0]/6.7)%1+1)%1;tl[11]=Q.ph?1:0;
-    use('land',au);set(lv);set(view);const gm=c.gem||{};set({tN:GT.N,tC:GT.C,tSh:GT.S,tD:GT.D,tS0:a?GT.S0:GT.blk,tS1:a?GT.S1:GT.blk,uMs2:[az,sp,dm,0],uDl:log(1+far/dm),uHc:Hc,uRg:R,uZk:zk,uSea:L.sea?1:0,uWav:c.wave||.12,uEX:EX,uEY:EY,uWk:[k,wg],uTl:tl,uTk:c.tile||[0,2,.55,.8],uFb:c.plant?plFb(S.n):0,uLS:c.LS||0,uSpec:c.spec||0,uRho:st.rho,uAmb0:a?0:.02,uKindF:L.kd,uShOn:st.E>0&&S.sun[2]>-.12?1:0,...(W.cl?cloudU(Hc):{tN3:GT.b3,tClM:GT.blk}),uClS:W.cl?1:0,uPx:[...S.T1,...S.T2,...S.n],uPxA:2*cam.ty/FB.sc.h,uWc:c.waterC||[.006,.03,.05],uEU:c.glow||[0,0,0],uGl:[c.night||1.2e-5,0,0],uE2:E2,uS2:S.sun2||[0,0,1],tTs:c.plant&&S.tsk?GT.Ts:GT.blk,uTsk:c.plant&&S.tsk||0});
+    const EX=[dot(A.E,S.T1),dot(A.E,S.T2),dot(A.E,S.n)],EY=[dot(A.N,S.T1),dot(A.N,S.T2),dot(A.N,S.n)];S.EX=EX;S.EY=EY;if(c.plant){treeShadow(view,au,lv,Hc);to(FB.sc);gl.enable(gl.DEPTH_TEST);}const tl=[1.9,6.7,.53,29].flatMap(z=>[((S.xy[0]/z)%1+1)%1,((S.xy[1]/z)%1+1)%1,1/z,0]),k=TAU/18,wg=sqrt(c.g*k);tl[4]=((S.xy[1]/6.7)%1+1)%1;tl[5]=((-S.xy[0]/6.7)%1+1)%1;tl[11]=Q.ph?1:0;tl.push(((( .8387*S.xy[0]+.5446*S.xy[1])/61)%1+1)%1,(((-.5446*S.xy[0]+.8387*S.xy[1])/61)%1+1)%1,1/61,0);
+    use('land',au);set(lv);set(view);const gm=c.gem||{};set({tN:GT.N,tC:GT.C,tSh:GT.S,tD:GT.D,tS0:a?GT.S0:GT.blk,tS1:a?GT.S1:GT.blk,uMs2:[az,sp,dm,0],uDl:log(1+far/dm),uHc:Hc,uRg:R,uZk:zk,uSea:L.sea?1:0,uWav:c.wave||.12,uEX:EX,uEY:EY,uWk:[k,wg],uTl:tl,uTk:c.tile||[0,2,.55,.8],uFb:c.plant?plFb(S.n):0,uLS:c.LS||0,uSpec:c.spec||0,uRho:st.rho,uAmb0:a?0:.02,uKindF:L.kd,uSL:S.sL.d,uSe:S.sL.r>0&&!shOn()?[0,0,-1,0]:[...S.sL.d,S.sL.r],uShOn:shOn()?1:0,...(W.cl?cloudU(Hc):{tN3:GT.b3,tClM:GT.blk}),uClS:W.cl?1:0,uPx:[...S.T1,...S.T2,...S.n],uPxA:2*cam.ty/FB.sc.h,uWc:c.waterC||[.006,.03,.05],uEU:c.glow||[0,0,0],uGl:[c.night||1.2e-5,0,0],uE2:E2,uS2:S.sun2||[0,0,1],tTs:c.plant&&S.tsk?GT.Ts:GT.blk,uTsk:c.plant&&S.tsk||0});
     gl.bindVertexArray(Q.vao);gl.drawElements(gl.TRIANGLES,Q.nIx,gl.UNSIGNED_INT,0);if(c.rock)rocks(view,au,lv,Hc);if(c.plant)plants(view,au,lv,Hc);lateGL(dt);if(Hc-gh<400&&Q.lf>0)aoPass(cam,zk);}
   /* 하늘 */
   const th=S.sid,ct=cos(th),sn=sin(th),ry=p=>[p[0]*ct-p[2]*sn,p[1],p[0]*sn+p[2]*ct],I=[...ry(S.T1),...ry(S.T2),...ry(S.n)],It=[I[0],I[3],I[6],I[1],I[4],I[7],I[2],I[5],I[8]];
@@ -903,7 +909,7 @@ function aoPass(cam,zk){gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthM
 /* 햇살 줄기: 해가 화면 앞쪽에 있고 땅 가까이 있을 때만 */
 function shafts(cam,view,E,Hc){const s=S.sun,w=dot(s,cam.f),a=W.atm;if(!(Q.lf>0)||!P.shf||w<.12||s[2]<.01||Hc-(S.gh||0)>300)return;const p=[dot(s,cam.r)/w/cam.tx*.5+.5,dot(s,cam.u)/w/cam.ty*.5+.5],t=a.tr(max(Hc-W.z0,0),s[2]),bM=max(...a.bMs),D=90,k=W.c.plant&&W.c.plant.H>0?clamp(bM*10*D,0,.035)*ss(.12,.45,w)*Q.lf:0;if(!(k>1e-4)||W.c.air.deck)return; /* 숲의 축축한 공기: 맑은 날 하늘의 열 배쯤 뿌옇다고 가정 */
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(false);to(FB.sf);use('shf',{tZ:GT.Z,uPs:[1/FB.sf.w,1/FB.sf.h],uSp:p});tri();to(FB.sc2);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);use('shc',{tA:GT.Sf,tZ:GT.Z,uPs:[1/FB.sc.w,1/FB.sc.h],uTan:[cam.tx,cam.ty],uC:E.map((x,i)=>x*t[i]*k),uS:s,uV:cam.V,uZk:S.zk,uD:D});tri();gl.disable(gl.BLEND);gl.depthMask(true);}
-function post(dt,cam){const X=W.c.px,w=FB.sc.w,h=FB.sc.h;let src=GT.X;for(let i=0;i<6;i++){to(FB.bl[i]);use('down',{tX:src,uPs:[1/FB.bl[i].w,1/FB.bl[i].h],uFst:i?0:S.bmax||1e4});tri();src=GT.B[i];}
+function post(dt,cam){const X=W.c.px,w=FB.sc.w,h=FB.sc.h;let src=GT.X;for(let i=0;i<6;i++){to(FB.bl[i]);use('down',{tX:src,uPs:[1/FB.bl[i].w,1/FB.bl[i].h],uFst:i?0:!W.c.sun&&!W.c.exo&&S.bmax||1e4});tri();src=GT.B[i];}
   const e=S.ef=S.ef?0:1,E1=e?GT.E1:GT.E0,E0=e?GT.E0:GT.E1;to(e?FB.e1:FB.e0);use('expo',{tX:GT.B[4],tP:E0,uRt:S.expNew-->0?1:1-exp(-dt*1.6),uLo:1e-7,uHi:W.c.expMax||6000,uKey:X?X.key:W.c.air&&W.c.air.deck?.115:W.c.expKey||(W.c.sun?(W.c.cps>1?.15:W.c.gran>0&&W.c.T<9000?.62:.36):.19),uLr:S.Lr,uLm:X?X.lm:W.c.sun?(W.c.cps>1?.5:.35):.55});tri();if(S.expNew<0)S.expNew=0;
   let up=GT.B[5];for(let i=4;i>=0;i--){to(FB.bu[i]);use('up',{tX:up,uPs:[1/FB.bu[i].w,1/FB.bu[i].h],uTx:[1/FB.bl[i+1].w,1/FB.bl[i+1].h],uK:1});tri();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);use('down',{tX:GT.B[i],uPs:[1/FB.bu[i].w,1/FB.bu[i].h],uFst:0});tri();gl.disable(gl.BLEND);up=GT.B2[i];}
   to(FB.ldr);use('fin',{tX:GT.X,tB:up,tE:E1,uPs:[1/w,1/h],uTime:TM,uVg:.35,uBl:X?X.bl:W.c.sun?(W.c.cps>1?.03:.06):W.c.glowT?.04:.012,uFade:S.fade==null?1:S.fade,uTint:W.tint});tri();
@@ -959,7 +965,7 @@ function bodyOf(r){const s=r.star,Gl=r.G||1,c={name:r.name,raw:r,sky:r.sky||{see
   if(k==='rock'&&r.look.c0)c.rock.c=[...r.look.c0.map(x=>pow(x/255,2.2)*.8),.35];
   if(c.plant){c.c1=[.098,.092,.085];c.c2=[.205,.192,.175];} /* 회색빛 바위 */
   if(k==='venus'){c.c1=[.085,.075,.066];c.c2=[.19,.165,.145];}
-  if(k==='lava'){c.c1=[.035,.031,.029];c.c2=[.085,.073,.065];const Tm=clamp((c.tidal?c.T*(c.look.sub?.80:.9):c.T)+60,1220,2900),q=planckRGB(Tm);c.glow=q.slice(0,3).map(x=>14720*x/SUNRGB[3]);c.Tm=Tm;} /* 녹은 바위의 밝기 = 그 온도의 흑체 (해의 표면 밝기에 견줌) */
+  if(k==='lava'){c.c1=[.035,.031,.029];c.c2=[.085,.073,.065];const Tm=clamp((c.tidal?c.T*(c.look.sub?.80:.9):c.T)+60,1220,2900),q=planckRGB(Tm);c.glow=q.slice(0,3).map(x=>14720*x/SUNRGB[3]);c.glowL=.3*(.2126*c.glow[0]+.7152*c.glow[1]+.0722*c.glow[2]);c.Tm=Tm;} /* 녹은 바위의 밝기 = 그 온도의 흑체 (해의 표면 밝기에 견줌) */
   const Ga=.0058*c.g/C_.g0,Te=1.0462*c.T;c.snow=k==='earth'||k==='terra'?(c.tidal?[(c.T*1.09-273.15)/Ga,.19*c.T/Ga*2.2,0,1]:[(Te-273.15)/Ga,3160*c.T/288*C_.g0/c.g,1740*c.T/288*C_.g0/c.g,0]):[1e9,0,0,0];c.red=c.look.red==null?.5:c.look.red;
   c.wave=clamp(.10*pow(C_.g0/c.g,1)*(c.air?clamp(sqrt(c.air.P/C_.atm),.2,2):0),.01,.5);c.wet=(k==='earth'||k==='terra')&&c.T>235&&c.T<350;
   /* 기온: 별빛, 낮밤, 위도. 대기가 두꺼우면(식는 시간 = cₚP/4gσT³) 고르게 퍼짐 */
@@ -1148,7 +1154,7 @@ function intro(dt){const q=S.intro;q.t+=dt/q.T;const u=clamp(q.t,0,1),e=u*u*(3-2
 function place2(n,b,yaw){const v=S.v,g=S.gh;place(n);S.gh=g;S.yaw=yaw;advance(sin(yaw)*b,cos(yaw)*b,W.c.R);S.v=v;}
 /* 내릴 곳 고르기: 볼거리가 있고 평평한 땅 */
 function pickSite(seed,home){const c=W.c,LN=W.land,R=rng(seed*7919+17);let best=null,bs=-1e9;if(!LN){if(c.spots&&c.spots.length&&home){const s=c.spots[0],t=norm(cross(s[0],[0,1,0]));return norm(add(add(s[0],t,-s[1]*1.5/c.R),[0,1,0],-s[1]*.9/c.R*sign(s[0][1])));}const la=c.ring?(R()<.5?-1:1)*(.30+R()*.25):(R()-.5)*1.1,lo=R()*TAU;if(c.tidal){const a=.5+R()*.75,b=R()*TAU;return[cos(a),sin(a)*sin(b)*.7,sin(a)*cos(b)];}return[cos(la)*cos(lo),sin(la),cos(la)*sin(lo)];}
-  for(let i=0;i<260;i++){let n;if(c.key==='moon'){const x=.42+R()*.16,b=R()*TAU,q=sqrt(1-x*x);n=[x,q*sin(b),q*cos(b)];}else if(c.tidal){const dk=c.look.k==='lava',a=dk?PI/2+c.star.rho*.4+.03+R()*.05:.55+R()*.75,b=R()*TAU;n=[cos(a),sin(a)*sin(b),sin(a)*cos(b)];}else{const y=(R()-.5)*1.5,q=sqrt(max(0,1-y*y)),l=R()*TAU;n=[q*cos(l),y,q*sin(l)];}
+  for(let i=0;i<260;i++){let n;if(c.key==='moon'){const x=.42+R()*.16,b=R()*TAU,q=sqrt(1-x*x);n=[x,q*sin(b),q*cos(b)];}else if(c.tidal){const dk=c.look.k==='lava',a=dk?PI/2+c.star.rho*(c.glowL*3e4<c.star.E?1.1:.4)+.03+R()*.05:.55+R()*.75,b=R()*TAU;n=[cos(a),sin(a)*sin(b),sin(a)*cos(b)];}else{const y=(R()-.5)*1.5,q=sqrt(max(0,1-y*y)),l=R()*TAU;n=[q*cos(l),y,q*sin(l)];}
     const m=macAt(LN.mac,n);let s=R()*.35-abs(m[1]-.38)*.9;if(LN.sea){if(m[0]<25)continue;s-=max(0,m[0]-900)/900;let near=0;for(let k=0;k<6;k++){const a=k*TAU/6,p=norm([n[0]+cos(a)*.02,n[1]+sin(a)*.02,n[2]+sin(a+1)*.02]);if(macAt(LN.mac,p)[0]<0)near=1;}s+=near*.55;if(c.plant){s-=abs(n[1])*.35;const q=mapAt(c.maps,n),y=.2126*pow(q[0]/255,2.2)+.7152*pow(q[1]/255,2.2)+.0722*pow(q[2]/255,2.2);s+=(1-ss(.075,.16,y))*1.3;if(m[0]<70)s-=.8;}}
     if(W.cl&&c.maps&&c.maps.c){const M=c.maps,q=cloudMap(M,n);s-=abs(q-.42)*.8;}if(c.look.k==='lava')s+=m[0]>LN.P[2]?0:-1;if(s>bs){bs=s;best=n;}}
   return best||[1,0,0];}

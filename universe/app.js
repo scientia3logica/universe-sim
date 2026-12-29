@@ -4481,16 +4481,20 @@ $('slower').onclick=()=>{setAuto(false);V.sv=clamp(V.sv-SV_STEP,0,1);V.ff=null;s
 $('faster').onclick=()=>{setAuto(false);V.sv=clamp(V.sv+SV_STEP,0,1);V.ff=null;syncSpeed();};
 function syncPlay(){const b=$('play');b.innerHTML=V.playing?_t[2212]:_t[2213];if(V.playing&&!momEl.hidden)momHide();}
 /* ---------- 중요한 순간: 큰 사건에서 멈추고 설명. 켜고 끄는 단추는 시간 바에 있음 (글은 moment.js, 우주를 시작한 뒤에 받음) ---------- */
-const momEl=$('mom'),MOM={on:true,q:[],gap:0,seen:{},e:null};try{MOM.on=localStorage.getItem('uni-autopause')!=='0';}catch(e){}
+const momEl=$('mom'),MOM={on:true,q:[],seen:{},e:null,n:0};try{MOM.on=localStorage.getItem('uni-autopause')!=='0';}catch(e){}
 const momLoad=()=>{if(typeof MOMENT!=='undefined'||MOM.ld)return;MOM.ld=1;const s=document.createElement('script');s.src='moment.js?v='+(window.UNI_VER||'');s.onerror=()=>{s.remove();MOM.ld=0;};document.head.appendChild(s);};
 function momSet(v,quiet){MOM.on=v;MOM.q.length=0;$('momBtn').setAttribute('aria-checked',v);try{localStorage.setItem('uni-autopause',v?'1':'0');}catch(e){}if(v&&V.started)momLoad();if(!quiet)toast(v?XL('중요한 순간에 멈추고 설명합니다','Pauses to explain important moments'):XL('중요한 순간에도 멈추지 않습니다','No longer pauses at important moments'));}
-function momReset(){MOM.q.length=0;MOM.gap=0;MOM.seen={};momEl.hidden=true;if(MOM.on)momLoad();}
-function momHide(){momEl.hidden=true;MOM.gap=4;}
-function momCheck(ev,dt){const ff=MOM.ff;MOM.ff=!!V.ff; /* 빨리 감는 동안과 막 도착한 순간의 사건은 건너뜀 */
-  if(!MOM.on||V.ff||ff||V.ended||!V.started||S.t>=T_END||window.__GVIEW||typeof MOMENT==='undefined'||document.body.classList.contains('gLocked')||!$('lawDoc').hidden||walkOn()||(typeof ANIM!=='undefined'&&ANIM.live)||(typeof HOME!=='undefined'&&HOME.touring)){MOM.q.length=0;return;}
-  for(const e of ev){const k=MOMENT.of(e);if(k&&!MOM.seen[k]){MOM.seen[k]=1;if(MOM.q.length<3)MOM.q.push([k,e]);}} /* 같은 종류는 우주마다 한 번만 */
-  if(!V.playing||tlDrag)return;MOM.gap-=dt; /* 다시 재생하고 4초는 이어서 보여 준 뒤에 다음 설명 */
-  if(MOM.q.length&&MOM.gap<=0)momShow(...MOM.q.shift());}
+function momReset(){MOM.q.length=0;MOM.n=0;MOM.w=0;MOM.seen={};momEl.hidden=true;if(MOM.on)momLoad();}
+function momHide(){momEl.hidden=true;}
+const momLive=()=>!(!MOM.on||V.ff||V.ended||!V.started||S.t>=T_END||window.__GVIEW||document.body.classList.contains('gLocked')||!$('lawDoc').hidden||walkOn()||(typeof ANIM!=='undefined'&&ANIM.live)||(typeof HOME!=='undefined'&&HOME.touring));
+function momScan(L,i){for(;i<L.length;i++){const e=L[i],k=MOMENT.of(e);if(k&&!MOM.seen[k]&&!evErased(e)){MOM.seen[k]=1;MOM.q.push([k,e]);}}} /* 같은 종류는 우주마다 한 번만 */
+/* 시간을 한 조각 보낼 때마다 새 사건을 훑어, 중요한 사건이 있으면 남은 시간을 버리고 바로 멈춤 → 카드가 사건이 일어난 그때에 뜸 */
+function momStop(){if(S.fresh.length<MOM.n)MOM.n=0;momScan(S.fresh,MOM.n);MOM.n=S.fresh.length;return MOM.q.length>0;}
+/* 설명 글(moment.js)을 받는 중이면 잠깐 기다림 (길어도 1.5초) */
+const momWait=()=>typeof MOMENT==='undefined'&&MOM.ld&&performance.now()-(MOM.w=MOM.w||performance.now())<1500;
+function momCheck(ev){const ff=MOM.ff;MOM.ff=!!V.ff;MOM.n=0; /* 빨리 감는 동안과 막 도착한 순간의 사건은 건너뜀 */
+  if(ff||typeof MOMENT==='undefined'||!momLive()){MOM.q.length=0;return;}
+  momScan(ev,0);if(V.playing&&!tlDrag&&MOM.q.length)momShow(...MOM.q.shift());}
 function momShow(k,e){const X=MOMENT.row(k,EN),L=COS.lnaOfT(e.t),z=Math.exp(-L)-1,T=photonT(L,LAW.me);MOM.e=e;V.playing=false;syncPlay();
   const go=e.ref&&e.wx!=null;
   momEl.innerHTML='<div class="momTag">'+XL('중요한 순간','Important moment')+'</div><h2 class="ih" id="momT">'+esc(e.title)+'</h2><div class="ity">'+XL('우주 나이 ','Age ')+fmtGyr(e.t)+(z>0.05&&z<3000?' · z '+(z<10?z.toFixed(1):z.toFixed(0)):'')+(T>1e-3&&T<1e30?' · '+XL('우주의 온도 ','cosmic temperature ')+(T>=1e5?sci(T,2):T>=100?Math.round(T).toLocaleString():T.toPrecision(3))+' K':'')+'</div>'+
@@ -5287,17 +5291,17 @@ function frame(now){
       let d=manual?gyrPerS*SLK*rdt+(V.tDebt||0):gyrPerS*SLK*dt; /* 수동: 실제 흐른 시간 기준 (프레임이 느려도 속도 유지) */
       if(V.ff){const rem=V.ff.target-S.t;if(!V.ff.lin)V.ff.lin=Math.max(rem/6,1e-4);d=Math.max(d,rem*dt*1.6,V.ff.lin*dt);d=Math.min(d,rem);}
       if(earlyLog)d=gyrPerS*dt;
-      const tB=S.t;if(d>0)advance(d,dt,(V.ff||d>0.05)?26:11);
+      const tB=S.t,hit=d>0&&advance(d,dt,(V.ff||d>0.05)?26:11);
       /* 한 프레임 계산 예산 안에 다 못 간 시간은 다음 프레임으로 넘김 (최대 1초 분량) → 실제 흐름이 표시 속도와 일치 */
-      V.tDebt=manual&&S.t<T_END?clamp(d-(S.t-tB),0,gyrPerS*SLK):0;
-      if(manual&&rdt>0&&SLK>0.999){const r=(S.t-tB)/rdt;V.realRate=V.realRate==null?r:V.realRate+(r-V.realRate)*Math.min(1,dt*1.5);V.realT=now;}
+      V.tDebt=manual&&!hit&&S.t<T_END?clamp(d-(S.t-tB),0,gyrPerS*SLK):0;
+      if(manual&&!hit&&rdt>0&&SLK>0.999){const r=(S.t-tB)/rdt;V.realRate=V.realRate==null?r:V.realRate+(r-V.realRate)*Math.min(1,dt*1.5);V.realT=now;}
       if(V.ff&&S.t>=V.ff.target-1e-9){V.ff=null;toast(fmtGyr(S.t)+_t[2693]);}
       if(S.t>=T_END){V.playing=false;V.ff=null;syncPlay();if(!V.ended){V.ended=true;record(now,true);const ft=COS.crunch?'crunch':COS.rip?'rip':'freeze';render(FR,now);fxStart(ft,now);setTimeout(showEnding,FX_DUR[ft]+(ft==='freeze'?500:700));}}
     }
   }
   if(V.started&&!V.replay)record(now,false);
   godUpdate(dt,now);
-  const fresh=window.__GVIEW?window.__GVIEW.fresh():(window.__GREC&&window.__GREC.t(),takeFresh());if(!V.replay){autoFav();countEvents(fresh);for(const e of fresh)addPopup(e,popNow);momCheck(fresh,dt);}
+  const fresh=window.__GVIEW?window.__GVIEW.fresh():(window.__GREC&&window.__GREC.t(),takeFresh());if(!V.replay){autoFav();countEvents(fresh);for(const e of fresh)addPopup(e,popNow);momCheck(fresh);}
   FR=viewFrame();
   if(V.replay&&tlDrag)lastVT=VT();
   if(fresh.length&&V.panel==='log'&&!holdUI&&now-panelT>500){panelT=now;renderLog();}
@@ -5315,15 +5319,17 @@ function frame(now){
 }
 // 한 프레임에 쓸 계산 시간을 정해 두고 작은 조각으로 나눠 진행 → 빠르게 진행해도 화면이 멈추지 않음
 function advance(d,dt,budgetMs){
-  const t0=performance.now();let rem=d,guard=0;
-  while(rem>0&&S.t<T_END&&guard++<400){
+  const t0=performance.now(),mom=momLive()&&(momWait()?2:typeof MOMENT!=='undefined'?1:0);let rem=d,guard=0;
+  if(mom===2||mom&&MOM.q.length)return true; /* 보여 줄 설명이 남아 있으면 시간을 보내지 않음 */
+  while(rem>0&&S.t<T_END&&guard++<(mom&&S.t<0.02?4000:400)){
     const hmax=Math.min(0.02,0.06/Math.max(Math.abs(S.H),1e-6));
     let chunk=(S.a>8&&!S.contracting)?rem:Math.min(rem,hmax*(rem>hmax*400?60:rem>hmax*5?10:3)); /* 아주 빠르게 돌릴 때는 큰 조각으로 → 계산이 속도를 따라감 */
+    if(mom)chunk=Math.min(chunk,Math.max(S.t*0.03,S.t<0.02?1e-50:d/4)); /* 멈출 때를 놓치지 않게 잘게 */
     chunk=Math.max(chunk,S.t*4e-16);
     if(webHold(chunk)){if(S.tGal-S.t>1e-9)chunk=(S.tGal-S.t)*0.5;else break;V.tDebt=0;}
     const before=S.t;
     try{const rd=dt*Math.min(1,chunk/d);if(window.__GREC)window.__GREC.s(chunk,rd,step);else step(chunk,rd);}catch(err){console.error('step error',err);errCount++;S.t=Math.min(S.t+chunk,T_END);}
-    const adv=S.t-before;rem-=adv>0?adv:chunk;
+    const adv=S.t-before;rem-=adv>0?adv:chunk;if(mom&&momStop())return true;
     if(performance.now()-t0>budgetMs)break;
   }
 }
