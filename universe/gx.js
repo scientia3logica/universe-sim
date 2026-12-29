@@ -157,6 +157,15 @@ const GX=(()=>{
   /* 띠 무늬: 씨앗마다 다른 띠의 폭과 밝기 */
   function belts(seed,A,B,n){const L=[],R=rng(seed);let y=-90,k=R()<0.5?0:1;while(y<90){const w=(150/n)*(0.35+R()*1.3)*(0.6+0.5*cos(y*0.0175));L.push([Math.min(y+w*0.25,90),mx3(k?A:B,k?B:A,R()*0.45)]);L.push([Math.min(y+w*0.75,90),mx3(k?A:B,k?B:A,R()*0.35)]);y+=w;k^=1;}return L;}
   const glowC=t=>rmp([[0,[0,0,0]],[0.18,[70,8,2]],[0.4,[205,52,10]],[0.65,[255,132,38]],[0.85,[255,206,120]],[1,[255,244,214]]],t);
+  /* 가스 행성의 띠와 소용돌이 */
+  function gasPar(o,R){const k=o.k,s=o.seed|0,T=o.T||130;let L,am=1,sw=1,spot=null;
+    if(k==='jupiter'){L=JUP;spot=[-60,-22,9.5,5.6,[196,102,70]];}
+    else if(k==='saturn'){L=SAT;am=0.45;sw=0.6;}
+    else if(k==='uranus'){L=[[-90,[150,206,214]],[0,[168,218,224]],[45,[180,226,230]],[90,[202,236,238]]];am=0.08;sw=0.4;}
+    else if(k==='neptune'){L=[[-90,[120,172,206]],[-60,[126,180,212]],[-20,[140,192,218]],[10,[132,184,214]],[50,[128,180,210]],[90,[118,170,204]]];am=0.14;sw=0.5;spot=[40,-21,9,5,[92,140,184]];}
+    else if(k==='ice2'){const c=T<250?[[150,206,216],[176,222,228]]:T<450?[[196,214,226],[224,234,240]]:T<900?[[150,140,136],[182,170,160]]:[[112,94,86],[146,122,108]];L=belts(s,c[0],c[1],7);am=0.12;sw=0.45;} /* 작은 가스 행성: 연무에 덮여 무늬가 거의 없음 */
+    else{const c=T<180?[[232,218,192],[150,100,70]]:T<360?[[240,243,246],[188,204,220]]:T<850?[[58,104,172],[34,68,128]]:T<1450?[[46,46,58],[26,26,36]]:[[150,140,130],[104,96,92]];L=belts(s,c[0],c[1],T<180?13:T<360?10:6);am=T<180?1:T<360?0.6:0.35;if(h1(s,3)<0.6&&T<360)spot=[R()*300-150,(R()<0.5?-1:1)*(14+R()*24),6+R()*6,3.5+R()*3,T<180?[188,104,74]:[214,222,232]];}
+    return{L,am,sw,spot,T};}
   /* 표면 한 가지: o = {k: 종류, seed, …} → 점 함수 (x,y,z,경도°,위도°,out) */
   function surfFn(o,W){const k=o.k,s=o.seed|0,R=rng(s*7+13),sx=R()*50,sy=R()*50,sz=R()*50;
     const cloud=(x,y,z,la,cv)=>{const a=Math.abs(la),wx=fb(x*1.6+sx,y*1.6,z*1.6+3,3),wy=fb(x*1.6-4,y*1.6+sy,z*1.6,3),q=fb(x*2.6+wx*1.9+sz,y*4.4+wy*1.9,z*2.6+wx*1.3,6)+0.35*fb(x*11+wx*5,y*15+wy*5,z*11+sx,3);
@@ -171,7 +180,7 @@ const GX=(()=>{
         const ice=la>0?ss(74,83,la+f*10):ss(62,70,-la+f*7),gl=spots([[-41,72,14,10,1.6]],lo,la);let c;const ld=ss(0.44,0.56,L);
         if(ld>0){const dz=clamp(spots(DES,lo,la)*1.1+f*0.5,0,1),mt=clamp(spots(MTN,lo,la)+f*0.4,0,1),bo=ss(46,60,a),tu=ss(62,72,a);let l=mx3([28,66,26],[66,84,40],clamp(0.45+f*1.4,0,1));if(a<13)l=mx3(l,[20,58,22],0.7);l=mx3(l,[44,66,42],bo);l=mx3(l,[112,106,86],tu*0.8);l=mx3(l,[204,172,122],dz);l=mx3(l,[122,102,78],mt*0.7);l=mx3(l,[240,244,250],clamp(ice+gl+(mt>0.85&&a>25?(mt-0.85)*4:0),0,1));c=l;}
         if(ld<1){const sh=ss(0.06,0.45,L),w=mx3([5,18,48],[16,66,104],sh*0.75),e=la>0?ss(77,84,la+f*8):ss(66,72,-la+f*6),wt=mx3(w,[226,236,246],e);c=c?mx3(wt,c,ld):wt;}
-        q[0]=c[0];q[1]=c[1];q[2]=c[2];q[3]=255*(1-ld)*(1-ice);q[4]=255*cloud(x,y,z,la,-0.02);q[5]=128+ld*(f*26+spots(MTN,lo,la)*fb(x*18,y*18,z*18,3)*95);
+        q[0]=c[0];q[1]=c[1];q[2]=c[2];q[3]=255*(1-ld)*(1-ice);q[4]=255*cloud(x,y,z,la,-0.02);q[5]=128+ld*(f*26+spots(MTN,lo,la)*fb(x*18,y*18,z*18,3)*58);
         if(o.city){const cl=clamp(spots(CITY,lo,la),0,1.2)*ld,p=fb(x*70,y*70,z*70,2);const v=clamp((p+cl*0.34-0.33)*4.2,0,1)*Math.min(1,cl*1.8);q[6]=255*v;q[7]=196*v;q[8]=112*v;}};
     if(k==='terra'){ /* 바다와 대륙이 있는 암석 행성. sea = 바다 비율, veg = 식물 색, ice = 얼음이 시작되는 위도, sub = 항성을 늘 마주 보는 면 */
       const lv=o.sea==null?0.55:o.sea,vg=o.veg,dry=[168,138,98],rk=[122,104,84],cv=o.cv==null?0:o.cv,il=o.ice==null?72:o.ice,wc=o.sc||[5,20,50];
@@ -195,13 +204,7 @@ const GX=(()=>{
     if(k==='lava'){const hot=clamp(o.hot==null?0.5:o.hot,0,1);return(x,y,z,lo,la,q)=>{const w=fb(x*1.7+sx,y*1.7,z*1.7,3),f=fb(x*4+w,y*4,z*4+sz,5),cr=Math.pow(rdg(x*3.4+w*1.5,y*3.4+w,z*3.4+sy,4),7)*2.2,a=o.sub?ss(80,25,Math.acos(clamp(x,-1,1))*57.3+f*30):0.35,m=clamp(cr*(0.35+hot)+a*(0.55+hot*0.6)*(0.7+f),0,1),c=mx3([58,48,44],[30,24,24],clamp(0.5+f*1.4,0,1));
         q[0]=c[0];q[1]=c[1];q[2]=c[2];q[3]=0;q[5]=clamp(128+(f*0.8-m*0.6)*60,0,255);const e=glowC(clamp(m*(0.42+0.5*hot),0,1));q[6]=e[0];q[7]=e[1];q[8]=e[2];};}
     /* 가스 행성 */
-    const T=o.T||130,ex=o.ex;let L,am=1,sw=1,spot=null;
-    if(k==='jupiter'){L=JUP;spot=[-60,-22,9.5,5.6,[196,102,70]];}
-    else if(k==='saturn'){L=SAT;am=0.45;sw=0.6;}
-    else if(k==='uranus'){L=[[-90,[150,206,214]],[0,[168,218,224]],[45,[180,226,230]],[90,[202,236,238]]];am=0.08;sw=0.4;}
-    else if(k==='neptune'){L=[[-90,[120,172,206]],[-60,[126,180,212]],[-20,[140,192,218]],[10,[132,184,214]],[50,[128,180,210]],[90,[118,170,204]]];am=0.14;sw=0.5;spot=[40,-21,9,5,[92,140,184]];}
-    else if(k==='ice2'){const c=T<250?[[150,206,216],[176,222,228]]:T<450?[[196,214,226],[224,234,240]]:T<900?[[150,140,136],[182,170,160]]:[[112,94,86],[146,122,108]];L=belts(s,c[0],c[1],7);am=0.12;sw=0.45;} /* 작은 가스 행성: 연무에 덮여 무늬가 거의 없음 */
-    else{const c=T<180?[[232,218,192],[150,100,70]]:T<360?[[240,243,246],[188,204,220]]:T<850?[[58,104,172],[34,68,128]]:T<1450?[[46,46,58],[26,26,36]]:[[150,140,130],[104,96,92]];L=belts(s,c[0],c[1],T<180?13:T<360?10:6);am=T<180?1:T<360?0.6:0.35;if(h1(s,3)<0.6&&T<360)spot=[R()*300-150,(R()<0.5?-1:1)*(14+R()*24),6+R()*6,3.5+R()*3,T<180?[188,104,74]:[214,222,232]];}
+    const {L,am,sw,spot,T}=gasPar(o,R);
     const hot=clamp((T-900)/1500,0,1);
     return(x,y,z,lo,la,q)=>{const jet=sin(la*0.21+s)*0.6,w=fb(x*2+sx,y*5,z*2+jet,3),w2=fb(x*5.5+w*2.4+sz,y*16+w*2,z*5.5+jet*2,5),w3=fb(x*14+w2*3,y*42+w2*3,z*14+sx,3);let l=la+(w*7+w2*6.5+w3*2.2)*sw*(1-0.5*ss(50,80,Math.abs(la))),c=rmp(L,clamp(l,-90,90)),v=1+(w2*0.20+w3*0.16)*am;
       if(spot){let d=lo-spot[0];if(d>180)d-=360;else if(d<-180)d+=360;const u=d*cos(la*0.01745)/spot[2],p=(la-spot[1])/spot[3],r=Math.hypot(u,p),t=Math.atan2(p,u);if(r<2.2){const sc=mx3(spot[4],[spot[4][0]*0.86,spot[4][1]*0.8,spot[4][2]*0.8],0.5+0.5*sin(r*9+t*1.0+w2*3));c=mx3(c,[Math.min(255,c[0]*1.1),Math.min(255,c[1]*1.1),Math.min(255,c[2]*1.1)],0.8*exp(-(((r-1.25)/0.22)**2)));c=mx3(c,sc,ss(1.12,0.86,r));}}
@@ -371,5 +374,8 @@ const GX=(()=>{
   /* 작업자 스레드로 들어온 일 한 가지 */
   function run(m){if(m.k==='neb3')return neb3(m.kind,m.w,m.h,m.seed,m.G);if(m.k==='samp')return{p:samp(m.o,m.n)};if(m.k==='lens')return lensPic(m.w,m.h,m.seed);if(m.k==='turb')return turb(m.N,m.seed);if(m.k==='ion')return ionMap(m.X,m.Y,m.N,m.box,m.x0,m.y0,m.sm);if(m.k==='patch')return patch(m.N,m.seed,m.box,m.rs);if(m.k==='surf')return surf(m.o,m.w,m.h);if(m.k==='bh')return bhMap(m.n,m.inc,24,22,m.T);if(m.k==='sky')return{im:sky(m.w,m.h,m.seed,m.kind),w:m.w,h:m.h};if(m.k==='gal'){const t=performance.now(),r=make(m.o,m.N,m.cu,m.cv,m.hw,m.ex,m.iq,m.rot);r.ms=performance.now()-t;return r;}if(m.k==='web')return{im:web(m.X,m.Y,m.N,m.win,m.x0,m.y0,m.box)};
     if(m.k==='set')return{L:m.L.map(q=>q.neb?{im:neb(q.neb,q.N,q.seed),N:q.N}:make(q.o,q.N))};}
-  return{RM,clamp,rng,noise,ns,model,at,job,rows,finish,make,web,neb,run,surf,surfNew,surfRows,orb,PAD,sky,fb,bhPaint,geo:{gn,rdg,craters,landAt,spots,MTN,DES,MARS,MARE}}; /* geo: 1인칭 화면(walk.js)이 같은 지형을 쓰기 위한 것 */
+  /* 그래픽 칩으로 같은 표면을 만들 때(orb.js) 필요한 표와 값 */
+  const bake=(L,a,b)=>{const d=new Uint8Array(4096);for(let i=0;i<1024;i++){const c=rmp(L,a+(b-a)*i/1023);d[i*4]=c[0];d[i*4+1]=c[1];d[i*4+2]=c[2];d[i*4+3]=255;}return d;};
+  const gpu={PM,land,DES,MTN,CITY,MARE,MARS,CMF,CMW,par(o){const R=rng((o.seed|0)*7+13),S=[R()*50,R()*50,R()*50];if(o.k==='cmb')return{S,ramp:bake(CMP,-1,1),hot:0};if(['star','giant','earth','terra','rock','mars','ice','venus','desert','lava'].includes(o.k))return{S,hot:0};const g=gasPar(o,R);return{S,ramp:bake(g.L,-90,90),am:g.am,sw:g.sw,spot:g.spot,hot:clamp((g.T-900)/1500,0,1)};}};
+  return{RM,clamp,rng,gpu,noise,ns,model,at,job,rows,finish,make,web,neb,run,surf,surfNew,surfRows,orb,PAD,sky,fb,bhPaint,geo:{gn,rdg,craters,landAt,spots,MTN,DES,MARS,MARE}}; /* geo: 1인칭 화면(walk.js)이 같은 지형을 쓰기 위한 것 */
 })();

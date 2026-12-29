@@ -2408,16 +2408,24 @@ function drawGal(F,i,sx,sy,rs,now){
   ctx.globalAlpha=al*(c.P||T.N>128?q||0.01:1);blit(T.E,-hs,-hs,2*hs,vx,vy,vi);ctx.restore();
 }
 /* 프레임 끝: 가장 급한 그림 하나를 작업자에게 맡기고, 오래 안 쓴 그림은 버림 */
-function gxTick(){GW.tick();const q=gxWant;gxWant=null;if(q&&GW.idle){if(q.pre)q.pre();GW.send(q.m,q.cb,q.no,q.tr);}
+function gxTick(){GW.tick();if(OGL)OGL.tick();const q=gxWant;gxWant=null;if(q&&GW.idle){if(q.pre)q.pre();GW.send(q.m,q.cb,q.no,q.tr);}
   if(++gxN%120===0){let n=0;for(const c of GXC.values())n+=(c.T?c.T.N*c.T.N*2:0)+(c.Z?6e5:0);if(n>(W<800?5e6:1.2e7)||GXC.size>400)for(const [k,c] of GXC)if(gxN-c.used>240)GXC.delete(k);}}
-/* ---------- 별과 행성의 표면 창고: 작은 그림을 먼저 쓰고, 작업자가 큰 그림을 다 만들면 바꿔 끼움 ---------- */
+/* ---------- 별과 행성의 표면 창고: 작은 지도를 먼저 쓰고, 큰 지도가 다 되면 바꿔 끼움 ----------
+   지도와 공은 그래픽 칩(orb.js)이 계산함. 그래픽 칩을 쓸 수 없으면 예전처럼 작업자(gx.js)가 지도를 만들고 CPU가 공을 그림 */
+const OGL=typeof ORBGL==='undefined'?null:ORBGL;
 const SURF=(()=>{const M=new Map();
-  const get=(o,w,p)=>{w=w||512;const key=JSON.stringify(o);let e=M.get(key);if(!e){M.set(key,e={t:GX.surf(o,48,24),w:0});if(M.size>(W<800?14:30)){let k0=null,b=Infinity;for(const [k,x] of M)if(x!==e&&x.used<b){b=x.used;k0=k;}M.delete(k0);}}
-    e.used=performance.now();if(e.w<w)gxAsk(p||(w>512?2.5e3:3e3),{k:'surf',o,w,h:w>>1},r=>{e.t=r;e.w=w;});return e.t;};
-  return{get,ready:(o,w)=>{const e=M.get(JSON.stringify(o));return!!e&&e.w>=(w||512);}};})();
+  if(OGL)OGL.lost=()=>{for(const [k,e] of M)if(e.t&&e.t.gl)M.delete(k);};
+  const mem=x=>x.t&&x.t.gl?x.t.w*x.t.h*5.4*(1+!!x.t.B+!!x.t.E):0,drop=k=>{const x=M.get(k);if(x&&x.t&&x.t.gl)OGL.free(x.t);M.delete(k);}; /* 그래픽 메모리가 넘치지 않게 오래 안 쓴 지도부터 버림 */
+  const get=(o,w,p)=>{w=w||512;const G=OGL&&OGL.init(),key=JSON.stringify(o),now=performance.now();let e=M.get(key);
+    if(!e){M.set(key,e={t:G?OGL.quick(o):null,w:0});if(M.size>(W<800?14:30)){let k0=null,b=Infinity;for(const [k,x] of M)if(x!==e&&x.used<b){b=x.used;k0=k;}drop(k0);}if(G){let n=0;for(const x of M.values())n+=mem(x);while(n>(W<800?1e8:1.8e8)){let k0=null,b=now-1500;for(const [k,x] of M)if(x.used<b&&mem(x)>4e6){b=x.used;k0=k;}if(k0==null)break;n-=mem(M.get(k0));drop(k0);}}}
+    e.used=now;if(G){const q=w>512?2048:1024;if(!e.t||!e.t.gl){const t=OGL.quick(o);if(t){e.t=t;e.w=0;}}if(e.w<q)OGL.ask(key,o,q,p||(w>512?2.5e3:3e3),t=>{if(M.get(key)!==e||e.w>=t.w){OGL.free(t);return;}if(e.t&&e.t.gl)OGL.free(e.t);e.t=t;e.w=t.w;});if(!e.t)e.t=GX.surf(o,48,24);return e.t;}
+    if(!e.t)e.t=GX.surf(o,48,24);if(e.w<w)gxAsk(p||(w>512?2.5e3:3e3),{k:'surf',o,w,h:w>>1},r=>{e.t=r;e.w=w;});return e.t;};
+  return{get};})();
 const ORBN=[16,24,32,48,64,96,128,192,256,384,512,640,768,1024],ORBC=new Map();
 /* 공 하나 그리기. key = 그림을 다시 쓰기 위한 이름. 다시 계산하는 간격은 걸린 시간에 맞추고, 큰 공은 여러 프레임에 나눠 계산해 화면이 끊기지 않게 함 */
-function drawOrb(X,key,x,y,R,T,o,cap){const want=R*2*GX.PAD*(o.dpr||DPR);let n=1024;for(const q of ORBN)if(q>=want*0.96){n=q;break;}n=Math.min(n,cap||512);let e=ORBC.get(key);const now=performance.now();
+function drawOrb(X,key,x,y,R,T,o,cap){const want=R*2*GX.PAD*(o.dpr||DPR);
+  if(T.gl){const n=Math.max(4,Math.min(Math.ceil(want),(cap||512)*1.5|0)),c=OGL.draw(T,n,o);if(c){const r=R*GX.PAD;X.drawImage(c,0,c.height-n,n,n,x-r,y-r,2*r,2*r);}if(c||!T.d)return;}
+  let n=1024;for(const q of ORBN)if(q>=want*0.96){n=q;break;}n=Math.min(n,cap||512);let e=ORBC.get(key);const now=performance.now();
   if(!e){ORBC.set(key,e={n:0,c:null,q:null,im:null,t:0,T:null,ms:0,row:-1,o:null,nT:null});if(ORBC.size>40)for(const [k,v] of ORBC)if(v!==e&&now-v.t>4000)ORBC.delete(k);}
   if(e.n!==n){e.n=n;e.im=null;e.row=-1;e.T=null;}
   if(e.row<0&&(e.T!==T||now-e.t>Math.max(n>=512?50:n>=256?32:n>=128?20:0,e.ms*3))){e.row=0;e.o=Object.assign({},o);e.nT=T;e.w=0;if(!e.im)e.im=new ImageData(n,n);}
@@ -6569,9 +6577,10 @@ const ANIM=(()=>{
       case'dyson':case'engine':case'brain':sf(sun);break;case'galciv':g('civhost');st('civhost',14000);break;case'redgiant':sf(SPC.giant);sf(SPC.earth);sf(SPC.molten);break;case'wd':nebPic('pn',2);sf(SPC.wd);break;case'dimgal':case'evap':g('home');st('home',14000);break;case'end':if(sh.end==='rip'){st('home',14000);sf(sun);}break;
       case'nursery':nebPic('hii',5);break;case'pulsar':nebPic('snr',2);break;case'wr':nebPic('wr',2);sf(hot);break;case'tde':sf(sun);bh(m*0.043,9000,1.25);break;case'lens':lensPic();break;case'wormhole':g('wmA');g('wmB');break;}}
   /* 재생 전에 앞쪽 장면의 그림이 다 될 때까지 (길어야 7초) 기다림 */
+  const FKIND=['star','giant','earth','terra','rock','lava','cmb','ice'],warmed=()=>!OGL||OGL.warm(FKIND.concat(shots.flatMap(q=>[q.civ,q.civ2]).filter(Boolean).map(c=>civLook(c,c.t0).o.k)));
   let prepTok=0;
   function prep(done){const tok=++prepTok,pe=$('aPrep'),t0=performance.now();pe.hidden=false;
-    (function tick(){if(tok!==prepTok||!running){pe.hidden=true;return;}const e=performance.now()-t0;orbN.clear();gxWant=null;for(let i=0;i<4;i++)if(shots[si+i]){prN=9e3-i*1e3;try{need(shots[si+i]);}catch(x){}}const left=!!gxWant||!GW.idle;gxTick();
+    (function tick(){if(tok!==prepTok||!running){pe.hidden=true;return;}const e=performance.now()-t0;orbN.clear();gxWant=null;for(let i=0;i<4;i++)if(shots[si+i]){prN=9e3-i*1e3;try{need(shots[si+i]);}catch(x){}}const left=!!gxWant||!GW.idle||!warmed()||!!OGL&&OGL.busy;gxTick();if(OGL)for(let i=0;i<3;i++)OGL.tick();
       pe.querySelector('i').style.width=(100*(1-Math.exp(-e/2200))).toFixed(1)+'%';if(!left||e>7000){pe.hidden=true;done();}else setTimeout(tick,30);})();}
   function syncBtns(){$('aPause').textContent=paused?(si===shots.length-1&&shotT>=shots[si].dur?_t[2810]:_t[2089]):_t[2811];}
   /* ===== 장(章) 단추: 우주의 시대별로 묶어 바로 이동 · 시대마다 강조색 ===== */
