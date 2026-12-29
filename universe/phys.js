@@ -34,26 +34,27 @@ const T_NU=T_CMB*Math.pow(4/11,1/3)*Math.pow(NEFF/3,0.25);
 function densities(h,sumMnu){const og=2.47282e-5/(h*h),onr=og*0.22710731766*NEFF; /* 광자, 중성미자(질량 0일 때) */
   const y0=sumMnu/3/(KB_EV*T_NU);return{og,onr,y0,nu:a=>onr/(a*a*a*a)*nuF(y0*a),onu:onr*nuF(y0)};}
 
-/* ── 3. 재결합: 피블스 3준위 원자 + 헬륨 사하 평형 (RECFAST 방식, Seager 외 1999 · 보정 계수 1.125) ──
+/* ── 3. 재결합: 피블스 3준위 원자 + 헬륨 사하 평형 (RECFAST 1.5 방식: Seager 외 1999, 보정 계수 1.125와
+   라이먼 알파 탈출의 두 가우시안 보정은 Rubiño-Martín 외 2010, Scott 외) ──
    미세 구조 상수 α와 전자 질량 mₑ가 바뀌면 결합 에너지 ∝ α²mₑ, 산란 단면적 ∝ α²/mₑ², 2광자 붕괴 ∝ α⁸mₑ 로 함께 바뀜 */
 function recomb(o){const {Hs,Yp,obh2,al,me}=o; /* Hs(z): 1/초 */
-  const eB=13.605693*al*al*me,B=eB/KB_EV,B2=B/4,mek=2.4146830e15*Math.pow(me,1.5); /* (2πmₑk/h²)^{3/2} cm⁻³·10⁰ → m⁻³는 1e6배 */
+  const eB=13.598434*al*al*me,B=eB/KB_EV,B2=B/4,mek=2.4146830e15*Math.pow(me,1.5); /* 13.598434 eV: 양성자의 질량까지 넣은 수소의 이온화 에너지 · (2πmₑk/h²)^{3/2} cm⁻³·10⁰ → m⁻³는 1e6배 */
   const nH0=11.2238*obh2*(1-Yp),fHe=Yp/(3.9715*(1-Yp)),L2=8.2245809*Math.pow(al,8)*me,la=1.215668e-7/(al*al*me);
   const sT=6.6524587e-29*al*al/(me*me),c=2.99792458e8;
   const zs=[],xe=[];const z1=2600*al*al*me,z0=200*al*al*me,N=2400,dz=(z1-z0)/N;let xH=1;
   const he=(z)=>{const T=T_CMB*(1+z),n=nH0*Math.pow(1+z,3),q=al*al*me;const f=4*mek*1e6*Math.pow(T,1.5)*Math.exp(-24.587387*q/(KB_EV*T))/n; /* He⁺ + e ⇌ He */
     let x=1+fHe;for(let i=0;i<30;i++){const r=f/x;x=xHs+fHe*r/(1+r);}return Math.max(0,x-xHs);};let xHs=1;
   const dx=(z,x)=>{const T=T_CMB*(1+z),n=nH0*Math.pow(1+z,3),t4=T/1e4/(al*al*me),aB=1.125*4.309e-19*Math.pow(t4,-0.6166)/(1+0.6703*Math.pow(t4,0.5300))*al*al*al/Math.pow(me,1.5);
-    const bB=aB*mek*1e6*Math.pow(T,1.5)*Math.exp(-B2/T),H=Hs(z),K=la*la*la/(8*Math.PI*H),n1=n*Math.max(1-x,1e-12);
+    const bB=aB*mek*1e6*Math.pow(T,1.5)*Math.exp(-B2/T),H=Hs(z),lz=Math.log((1+z)/(al*al*me)),g1=(lz-7.28)/0.18,g2=(lz-6.73)/0.33,K=la*la*la/(8*Math.PI*H)*(1-0.14*Math.exp(-g1*g1)+0.079*Math.exp(-g2*g2)),n1=n*Math.max(1-x,1e-12);
     const Cr=(1+K*L2*n1)/(1+K*(L2+bB)*n1),xt=x+Math.min(fHe,xeHe);return Cr*(xt*x*n*aB-bB*Math.exp(-(B-B2)/T)*(1-x))/(H*(1+z));};let xeHe=0;
-  let saha=true;for(let i=0;i<=N;i++){const z=z1-i*dz,T=T_CMB*(1+z),n=nH0*Math.pow(1+z,3);
+  let saha=true,dp=0;for(let i=0;i<=N;i++){const z=z1-i*dz,T=T_CMB*(1+z),n=nH0*Math.pow(1+z,3);
     const s=mek*1e6*Math.pow(T,1.5)*Math.exp(-B/T)/n;xHs=(-s+Math.sqrt(s*s+4*s))/2;if(!(xHs>=0)||s>1e8)xHs=1;xeHe=he(z);
     if(saha){xH=xHs;if(xHs<0.985)saha=false;}
-    else{ /* 음함수(뉴턴) 적분: 뻣뻣한 방정식이라 안정적으로 */
-      let x=xH;for(let k=0;k<12;k++){const f=x-xH+dz*dx(z,x),e=1e-6,g=1+dz*(dx(z,x+e)-dx(z,x))/e,d=f/g;x=clamp(x-d,1e-9,1);if(Math.abs(d)<1e-10)break;}xH=x;}
+    else{ /* 사다리꼴 음함수(뉴턴) 적분: 뻣뻣한 방정식이라 안정적으로, 걸음의 제곱으로 정확 */
+      const h=0.5*dz,f0=h*dp;let x=xH;for(let k=0;k<12;k++){const v=dx(z,x),f=x-xH+f0+h*v,e=1e-6,g=1+h*(dx(z,x+e)-v)/e,d=f/g;x=clamp(x-d,1e-9,1);if(Math.abs(d)<1e-10)break;}xH=x;}dp=saha?0:dx(z,xH);
     zs.push(z);xe.push(xH+xeHe);}
   /* 광학적 깊이 τ(z) = ∫ c·σ_T·nₑ/(H(1+z)) dz, 마지막 산란면 z*: τ = 1 */
-  let tau=0,zst=null,zpk=0,gmx=0;for(let i=N;i>0;i--){const z=zs[i],ne=xe[i]*nH0*Math.pow(1+z,3),d=c*sT*ne/(Hs(z)*(1+z))*dz,g=d*Math.exp(-tau);if(g>gmx){gmx=g;zpk=z;}const t2=tau+d;if(zst===null&&t2>=1)zst=z+dz*(1-tau)/d;tau=t2;if(tau>40)break;}
+  let tau=0,zst=null,zpk=0,gmx=0;for(let i=N;i>0;i--){const z=zs[i],ne=xe[i]*nH0*Math.pow(1+z,3),d=c*sT*ne/(Hs(z)*(1+z))*dz,g=d*Math.exp(-tau);if(g>gmx){gmx=g;zpk=z;}const t2=tau+d;if(zst===null&&t2>=1)zst=z+dz*((1-tau)/d-0.5); /* 칸은 z±dz/2 */tau=t2;if(tau>40)break;}
   return{zStar:zst,zPeak:zpk,z:zs,xe,xFrozen:xe[N]};}
 /* 음파 지평선 r_s(z) = ∫ c_s/H dz (Mpc) */
 function soundHorizon(Hm,og,ob,z){let s=0;const N=800,a1=1/(1+z);for(let i=0;i<N;i++){const u=(i+0.5)/N,a=a1*u*u,da=a1*2*u/N,R=0.75*ob/og*a;s+=da/(a*a*Hm(a)*Math.sqrt(3*(1+R)));}return s*C_KMS;}
@@ -269,39 +270,65 @@ function web(o){const g=webGen(o);for(;;){const r=g.next();if(r.done)return r.va
 
 /* ── 8. 헤일로 가스와 별 형성 ──
    헤일로에 떨어지는 가스를 유체 방정식으로 직접 풀어(gas.js의 계산기: 충격파·복사 냉각·초신성 바람·블랙홀 가열) 별이 얼마나 생기는지 잰 결과.
-   법칙(G·α·mₑ·물질·암흑에너지·Q)을 무작위로 바꾼 우주의 헤일로 679개를 풀었더니, 별 형성은 적색편이나 시각이 아니라 세 가지로 정해짐:
+   법칙(G·α·mₑ·물질·암흑에너지·Q)을 무작위로 바꾼 우주의 헤일로 1026개를 풀었더니, 별 형성은 적색편이나 시각 자체가 아니라 네 가지로 정해짐:
      ① 헤일로의 깊이 V_c (초신성이 가스를 날릴 수 있는지, 블랙홀이 얼마나 큰지)   ② 가스가 식는 시간 ÷ 떨어지는 시간   ③ 떨어지는 시간 동안 헤일로가 자라는 비율
-   은하의 관측값(질량 분포, 별 형성률의 역사)에는 어느 숫자도 맞추지 않음. 들어간 값은 은하 원반 조각 계산의 초신성 바람 세기(TIGRESS, Kim 외 2020), 블랙홀 질량(King 2003), 분자 구름의 별 형성 속도(Krumholz 외 2009) */
+     ④ 우주의 나이 ÷ 떨어지는 시간 (성장이 멈춘 헤일로가 남은 가스를 써 버린 정도)
+   은하의 관측값(질량 분포, 별 형성률의 역사)에는 어느 숫자도 맞추지 않음. 들어간 값은 은하 원반 조각 계산의 초신성 바람 세기(TIGRESS, Kim 외 2020), 초신성 하나가 주는 운동량(Ostriker & Shetty 2011), 블랙홀 질량(King 2003), 분자 구름의 별 형성 속도(Krumholz 외 2009) */
 const GK=4.49850e-6; /* 중력 상수, kpc³/Gyr²/M☉ */
 /* 비리얼 밀도(Bryan & Norman 1998) → 시각마다 하나로 정해지는 값: td = R/V (Gyr), R = kR·M^⅓ (kpc), V = kV·M^⅓ (km/s) */
-function virial(rm,H,G){const g=GK*G,rc=3*H*H/(8*Math.PI*g),x=rm/Math.max(rc,1e-300)-1,rv=Math.max((18*Math.PI*Math.PI+82*x-39*x*x)*rc,60*rm),kR=Math.cbrt(3/(4*Math.PI*rv));return{rv,rc,td:1/Math.sqrt(4*Math.PI/3*g*rv),kR,kV:Math.sqrt(g/kR)/1.0227};}
+function virial(rm,H,G,t){const g=GK*G,rc=3*H*H/(8*Math.PI*g),x=rm/Math.max(rc,1e-300)-1,rv=Math.max((18*Math.PI*Math.PI+82*x-39*x*x)*rc,60*rm),kR=Math.cbrt(3/(4*Math.PI*rv));const td=1/Math.sqrt(4*Math.PI/3*g*rv);return{rv,rc,td,x:Math.log10(Math.max((t||0)/td,1)),kR,kV:Math.sqrt(g/kR)/1.0227};}
 /* 복사 냉각 (Sutherland & Dopita 1993, 금속 0.1 Z☉): −100·log₁₀Λ, log T = 4에서 0.1 간격. 선 냉각 ∝ α⁵/mₑ, 제동 복사 ∝ α⁴/mₑ, 온도 눈금 ∝ α²·mₑ */
 const COOL_L=[2594,2349,2210,2199,2213,2215,2206,2190,2172,2157,2153,2150,2144,2138,2140,2175,2207,2212,2220,2245,2255,2260,2259,2267,2280,2287,2291,2293,2294,2293,2291,2290,2289,2287,2284,2281,2277,2273,2269,2265,2260,2256,2251,2247,2242,2238];
 function coolL(T,al,me){const t=Math.max(T/(al*al*me),1.01e4),x=clamp(Math.log(t)*4.342944819-40,0,COOL_L.length-1.001),i=Math.floor(x),L=Math.exp(-0.02302585093*(COOL_L[i]+(COOL_L[i+1]-COOL_L[i])*(x-i))),ff=Math.min(L,2.352e-27*Math.sqrt(t)),a4=al*al*al*al;return((L-ff)*a4*al+ff*a4)/me;}
 /* 식는 시간 ÷ 떨어지는 시간 */
 const coolR=(V,vr,fb,al,me)=>{const T=35.9*V*V,nH=0.76*fb*vr.rv*6.7699e-32/1.6726e-24;return 1.5*1.3807e-16*T*2.27/(1.2*nH*coolL(T,al,me))/3.15576e16/vr.td;};
-const GSN=679,GS={V:[1.1,1.35,1.6,1.85,2.1,2.35,2.6,2.85,3.1],Y:[-4.0,-3.0,-2.25,-1.5,-0.75,0.0,0.75,1.5,2.5],G:[-3.5,-2.5,-1.75,-1.1,-0.6,-0.1],P:[1.1,1.35,1.6],A:[-10.996,-8.24,-6.131,-4.312,-2.96,-1.618,-10.049,-8.082,-6.406,-4.834,-3.779,-2.81,-9.604,-8.013,-6.639,-5.437,-4.667,-3.991,-9.712,-8.024,-6.825,-6.085,-5.568,-5.091,-9.957,-7.956,-6.723,-6.256,-6.087,-5.906,-10.11,-7.903,-6.754,-6.449,-6.47,-6.533,-10.208,-8.233,-7.205,-6.856,-6.886,-6.925,-10.331,-8.712,-7.719,-7.195,-6.959,-6.638,-10.509,-9.298,-8.277,-7.346,-6.584,-5.776,-9.993,-7.56,-5.716,-4.192,-3.166,-2.077,-9.458,-7.624,-6.078,-4.444,-3.305,-2.505,-9.032,-7.602,-6.415,-5.244,-3.805,-3.244,-9.154,-7.539,-6.486,-5.946,-4.451,-3.741,-9.196,-7.205,-5.841,-5.393,-4.864,-4.225,-9.329,-7.182,-5.978,-5.525,-5.289,-4.946,-9.609,-7.652,-6.552,-5.983,-5.714,-5.419,-10.039,-8.234,-7.066,-6.38,-5.972,-5.493,-10.705,-8.971,-7.681,-6.682,-5.959,-5.246,-8.877,-6.819,-5.28,-4.039,-3.199,-2.381,-8.875,-7.075,-5.641,-4.271,-3.156,-2.465,-8.762,-7.122,-5.942,-4.677,-3.018,-2.677,-8.562,-6.91,-5.885,-4.862,-2.907,-2.607,-8.322,-6.371,-5.254,-4.554,-3.595,-2.82,-8.477,-6.548,-5.465,-4.835,-4.275,-3.573,-8.95,-7.075,-5.956,-5.244,-4.72,-4.114,-9.71,-7.745,-6.463,-5.617,-5.06,-4.481,-10.992,-8.774,-7.227,-6.118,-5.417,-4.808,-7.552,-5.94,-4.748,-3.775,-3.06,-2.333,-8.009,-6.314,-5.062,-3.965,-3.061,-2.353,-8.287,-6.493,-5.221,-3.884,-2.703,-2.95,-8.041,-6.362,-5.156,-4.172,-2.475,-2.686,-7.735,-6.037,-4.922,-4.097,-2.922,-2.514,-7.671,-6.005,-4.995,-4.403,-3.452,-2.579,-8.171,-6.359,-5.275,-4.683,-3.956,-3.065,-9.35,-7.316,-5.966,-5.031,-4.353,-3.678,-11.616,-9.074,-7.162,-5.83,-5.109,-4.559,-5.976,-4.868,-4.043,-3.319,-2.733,-2.136,-6.536,-5.208,-4.251,-3.452,-2.793,-2.2,-6.841,-5.379,-4.314,-3.401,-2.788,-2.593,-6.851,-5.379,-4.314,-3.412,-2.662,-3.211,-6.68,-5.243,-4.313,-3.565,-2.274,-2.843,-6.623,-5.165,-4.186,-3.847,-2.726,-2.123,-7.151,-5.353,-4.303,-4.193,-3.358,-2.398,-8.948,-7.05,-5.835,-4.803,-3.825,-3.157,-12.685,-10.164,-7.786,-6.039,-5.251,-4.566,-4.132,-3.583,-3.152,-2.731,-2.363,-1.974,-4.556,-3.804,-3.261,-2.82,-2.478,-2.115,-4.796,-3.917,-3.292,-2.835,-2.569,-2.315,-4.925,-3.949,-3.301,-2.825,-2.574,-2.72,-4.995,-3.884,-3.309,-2.959,-2.646,-3.217,-5.214,-3.807,-3.275,-3.225,-2.541,-2.535,-5.856,-4.196,-3.64,-3.625,-2.66,-2.3,-8.58,-7.076,-6.45,-5.285,-3.675,-2.958,-14.06,-11.993,-9.425,-7.018,-6.012,-4.702,-2.053,-2.115,-2.119,-2.06,-1.972,-1.862,-2.243,-2.19,-2.154,-2.131,-2.107,-2.064,-2.388,-2.232,-2.161,-2.182,-2.241,-2.278,-2.596,-2.264,-2.149,-2.235,-2.451,-2.644,-2.977,-2.312,-2.153,-2.343,-2.688,-3.001,-3.688,-2.533,-2.326,-2.561,-2.694,-2.879,-4.925,-3.504,-3.226,-3.231,-2.843,-2.698,-8.419,-6.952,-6.727,-6.374,-4.532,-3.208,-15.291,-13.686,-11.437,-9.36,-6.928,-4.605,0.182,-0.528,-1.005,-1.351,-1.579,-1.79,0.252,-0.454,-0.972,-1.406,-1.727,-2.038,0.212,-0.425,-0.949,-1.458,-1.865,-2.261,-0.068,-0.479,-0.942,-1.527,-2.053,-2.541,-0.789,-0.735,-1.021,-1.624,-2.243,-2.792,-2.174,-1.447,-1.42,-1.886,-2.429,-2.96,-4.572,-3.151,-2.73,-2.859,-3.133,-3.34,-8.755,-6.836,-6.054,-5.432,-5.221,-4.184,-15.752,-13.755,-11.905,-9.947,-6.866,-4.613,2.482,1.108,0.141,-0.631,-1.192,-1.737,2.814,1.332,0.245,-0.665,-1.345,-2.017,2.885,1.429,0.299,-0.7,-1.461,-2.216,2.524,1.327,0.275,-0.765,-1.587,-2.401,1.388,0.792,0.049,-0.914,-1.762,-2.625,-0.888,-0.524,-0.606,-1.24,-2.066,-3.014,-4.502,-2.998,-2.031,-1.808,-2.534,-3.606,-9.107,-6.732,-4.741,-2.901,-3.29,-4.27,-15.457,-12.74,-11.049,-8.707,-7.261,-5.517],B:[-0.934,-0.282,0.0]};/*GSTAB*/
-/* 표의 끝보다 느리게 자라는 헤일로(먼 미래)에서는 별 형성률이 성장률에 비례해 줄어듦. 끝값을 그대로 쓰면 자라기를 멈춘 헤일로가 별을 끝없이 만들게 됨 */
-const gasTail=lg=>lg<GS.G[0]?(lg-GS.G[0])*2.302585093:0;
-/* 별 형성률 (M☉/Gyr). M: 헤일로 질량, dM: 성장률 (M☉/Gyr), post: 재이온화 뒤, fbk: 별 질량당 초신성 에너지의 배율 */
-function gasSF(M,dM,vr,fb,al,me,post,fbk){const V=vr.kV*Math.cbrt(M),q=(A,x)=>{const n=A.length;let i=0;while(i<n-2&&A[i+1]<=x)i++;return[i,clamp((x-A[i])/(A[i+1]-A[i]),0,1)];};
+const GSN=1026,GS={V:[1.1,1.35,1.6,1.85,2.1,2.35,2.6,2.85,3.1],Y:[-4,-3,-2.25,-1.5,-0.75,0,0.75,1.5,2.5],G:[-2.5,-1.75,-1.1,-0.7,-0.35,0],P:[1.1,1.35,1.6],A:[-6.56,-5.82,-5.56,-5.62,-5.77,-5.93,-7.91,-6.59,-5.63,-5.42,-5.6,-5.88,-9.5,-7.52,-5.92,-5.4,-5.57,-5.95,-11.33,-8.64,-6.5,-5.79,-5.9,-6.28,-12.41,-9.35,-7.2,-6.56,-6.58,-6.83,-12.46,-9.53,-7.7,-7.28,-7.33,-7.36,-11.74,-9.23,-7.83,-7.53,-7.51,-7.44,-10.58,-8.66,-7.62,-7.33,-7.23,-7.14,-8.79,-7.81,-7.15,-6.84,-6.65,-6.49,-6.8,-5.53,-5.09,-5.1,-5.09,-5.07,-7.15,-5.76,-4.78,-4.66,-4.87,-4.93,-8.08,-6.6,-5.03,-4.22,-4.58,-4.83,-9.73,-7.85,-5.85,-4.55,-4.78,-5.12,-10.67,-8.17,-6.16,-5.46,-5.42,-5.6,-10.58,-8.1,-6.48,-6.1,-6.03,-6,-10.23,-7.97,-6.66,-6.37,-6.25,-6.08,-9.77,-7.84,-6.74,-6.36,-6.11,-5.85,-9.13,-7.85,-6.81,-6.23,-5.76,-5.32,-6.66,-5.18,-4.59,-4.49,-4.32,-4.14,-6.72,-5.13,-4.08,-3.98,-3.97,-3.89,-6.96,-5.68,-4.19,-3.59,-3.71,-3.69,-7.76,-6.59,-5.24,-3.92,-3.87,-3.91,-8.56,-6.77,-5.23,-4.51,-4.36,-4.38,-8.5,-6.66,-5.39,-4.99,-4.8,-4.66,-8.6,-6.81,-5.67,-5.28,-5.01,-4.74,-8.9,-7.2,-6.02,-5.47,-5.04,-4.61,-9.52,-7.96,-6.56,-5.7,-4.95,-4.22,-6,-4.67,-4.01,-3.81,-3.57,-3.28,-6.19,-4.57,-3.63,-3.47,-3.31,-3.09,-6.27,-4.73,-3.6,-3.29,-3.13,-2.93,-6.46,-5.07,-3.78,-3.34,-3.25,-3.11,-6.45,-5.13,-3.94,-3.58,-3.44,-3.34,-6.36,-5.33,-4.4,-4.01,-3.69,-3.48,-6.92,-5.81,-4.84,-4.37,-3.94,-3.55,-8.13,-6.73,-5.49,-4.77,-4.15,-3.53,-9.99,-8.18,-6.51,-5.39,-4.37,-3.35,-4.99,-3.94,-3.29,-3,-2.76,-2.51,-5.2,-3.85,-3.13,-2.9,-2.72,-2.5,-5.29,-3.82,-3.06,-2.92,-2.72,-2.48,-5.3,-3.88,-2.98,-2.86,-2.7,-2.55,-4.87,-3.92,-3.11,-2.89,-2.62,-2.49,-4.44,-4.33,-3.63,-3.27,-2.75,-2.5,-5.17,-5.14,-4.23,-3.72,-3.08,-2.59,-7.58,-6.56,-5.21,-4.32,-3.51,-2.7,-10.53,-8.41,-6.74,-5.48,-4.22,-2.9,-3.71,-2.96,-2.42,-2.15,-1.95,-1.77,-3.83,-2.91,-2.39,-2.19,-2.04,-1.88,-3.85,-2.85,-2.38,-2.27,-2.14,-1.95,-3.71,-2.82,-2.43,-2.35,-2.17,-1.96,-3.31,-2.98,-2.69,-2.54,-2.18,-1.85,-3.09,-3.6,-3.24,-2.89,-2.24,-1.78,-3.93,-4.96,-4.07,-3.31,-2.55,-1.87,-7.22,-6.67,-5.33,-4.2,-3.19,-2.15,-11.04,-8.49,-7.2,-6.14,-4.71,-3.15,-2.23,-1.78,-1.43,-1.26,-1.16,-1.07,-2.24,-1.77,-1.49,-1.37,-1.29,-1.21,-2.2,-1.75,-1.56,-1.49,-1.41,-1.3,-2.1,-1.81,-1.74,-1.68,-1.54,-1.32,-2.01,-2.14,-2.15,-2.01,-1.69,-1.27,-2.21,-2.96,-2.89,-2.46,-1.89,-1.25,-3.15,-4.44,-3.94,-3.18,-2.36,-1.33,-6.38,-6.14,-5.22,-4.83,-3.47,-1.98,-11.49,-8.46,-7.54,-7.4,-6.01,-4.42,-0.61,-0.48,-0.38,-0.36,-0.37,-0.4,-0.54,-0.51,-0.5,-0.51,-0.51,-0.52,-0.51,-0.57,-0.64,-0.65,-0.62,-0.56,-0.59,-0.78,-0.91,-0.89,-0.76,-0.56,-0.93,-1.29,-1.41,-1.26,-0.97,-0.54,-1.75,-2.3,-2.24,-1.81,-1.3,-0.67,-3.28,-3.94,-3.53,-2.86,-2.06,-1.26,-6.28,-6.1,-5.14,-5.11,-4.49,-2.97,-12.25,-9.59,-8,-8.56,-8.41,-6.97,1.08,0.88,0.69,0.55,0.41,0.26,1.2,0.79,0.51,0.38,0.28,0.2,1.17,0.64,0.31,0.21,0.19,0.2,0.85,0.28,-0.04,-0.06,0.07,0.27,0.04,-0.42,-0.6,-0.47,-0.14,0.31,-1.43,-1.62,-1.47,-1.07,-0.52,-0.01,-3.66,-3.49,-2.72,-1.88,-1.41,-1.43,-6.9,-6.27,-4.5,-3.35,-4.37,-4.74,-13.11,-10.92,-8.04,-8.88,-10.72,-10.33],B:[0.33,-0.13,0],CV:[1.4,1.8,2.1,2.4,2.7,3],CY:[-3,-1,0,1,2.5],CX:[0.85,1.15,1.45,1.8,2.2],C:[0,0.14,-0.94,-3.48,-7.23,0,-0.63,-1.73,-3.7,-6.72,0,-0.66,-1.87,-3.82,-6.29,0,-0.95,-2.11,-3.78,-5.95,0,-0.99,-2.15,-3.76,-5.81,0,0.34,-1.16,-3.99,-7.37,0,0.39,-1.31,-3.89,-6.94,0,-0.34,-1.6,-3.72,-6.34,0,-0.73,-1.81,-3.58,-5.94,0,-0.89,-2,-3.65,-5.79,0,-0.38,-1.74,-4.13,-7.01,0,-0.03,-1.7,-4.22,-6.86,0,-0.05,-1.1,-3.27,-6.27,0,-0.43,-1.12,-3.08,-5.87,0,-0.79,-1.86,-3.54,-5.79,0,-0.72,-1.9,-3.85,-6.38,0,-0.49,-1.68,-3.72,-6.28,0,-0.05,-1.11,-3.25,-6.01,0,-0.31,-1.03,-2.93,-5.76,0,-0.64,-2.03,-3.79,-5.91,0,-0.85,-1.98,-3.73,-6.02,0,-0.69,-1.78,-3.58,-5.98,0,-0.28,-1.29,-3.19,-5.93,0,0.55,-0.45,-2.36,-5.98,0,-0.01,-1.76,-4,-6.45,0,-0.91,-2.04,-3.71,-5.88,0,-0.81,-1.91,-3.63,-5.91,0,-0.63,-1.67,-3.54,-6.05,0,-0.4,-1.38,-3.53,-6.35,0,-1.09,-2.19,-4.3,-6.71]};/*GSTAB*/
+/* 표의 넷째 값: 우주의 나이 ÷ 떨어지는 시간. 헤일로가 자라는 동안에는 약 6.5로 거의 일정하고, 암흑 에너지가 성장을 멈춘 뒤에는 계속 커짐
+   → 새 가스가 오지 않는 헤일로가 남은 가스를 다 식혀 쓰고 별 형성이 잦아드는 과정. 표의 끝(약 160배) 너머는 끝의 기울기(대략 시간의 −2~−3제곱)로 이어 줄어듦 */
+const gsQ=(A,x)=>{const n=A.length;let i=0;while(i<n-2&&A[i+1]<=x)i++;return[i,clamp((x-A[i])/(A[i+1]-A[i]),0,1)];};
+function gasAge(lv,y,lx){if(!(lx>GS.CX[0]))return 0;const C=GS.C,nY=GS.CY.length,nX=GS.CX.length,[a,f]=gsQ(GS.CV,lv),[b,g]=gsQ(GS.CY,y),c=gsQ(GS.CX,lx)[0],h=(lx-GS.CX[c])/(GS.CX[c+1]-GS.CX[c]),at=(i,j)=>{const k=(i*nY+j)*nX+c;return C[k]*(1-h)+C[k+1]*h;};return(at(a,b)*(1-g)+at(a,b+1)*g)*(1-f)+(at(a+1,b)*(1-g)+at(a+1,b+1)*g)*f;}
+/* 별 형성률 (M☉/Gyr). M: 헤일로 질량, dM: 성장률 (M☉/Gyr), post: 재이온화 뒤, fbk: 별 질량당 초신성 에너지의 배율, vr.x: log₁₀(나이/떨어지는 시간) */
+function gasSF(M,dM,vr,fb,al,me,post,fbk){const V=vr.kV*Math.cbrt(M),q=gsQ;
   const lv=Math.log10(Math.max(V,1)),nY=GS.Y.length,nG=GS.G.length,[a,f]=q(GS.V,lv),[b,g]=q(GS.Y,GS.y=Math.log10(Math.max(coolR(V,vr,fb,al,me),1e-9))),[c,h]=q(GS.G,Math.log10(Math.max(dM/M*vr.td,1e-9)));
-  const A=GS.A,at=(i,j)=>{const k=(i*nY+j)*nG+c;return A[k]*(1-h)+A[k+1]*h;};let l=(at(a,b)*(1-g)+at(a,b+1)*g)*(1-f)+(at(a+1,b)*(1-g)+at(a+1,b+1)*g)*f;
-  l+=gasTail(Math.log10(Math.max(dM/M*vr.td,1e-9)));if(post){const[i,p]=q(GS.P,lv);l+=GS.B[i]*(1-p)+GS.B[i+1]*p;}
-  if(fbk!=null&&fbk!==1)l-=GS_FB*Math.log(clamp(fbk,0.02,50));return Math.min(Math.exp(l),dM/M*vr.td+0.05)*fb*M/vr.td;} /* 떨어지는 가스 + 이미 식고 있는 헤일로 가스보다 많이 생길 수는 없음 */
+  const A=GS.A,at=(i,j)=>{const k=(i*nY+j)*nG+c;return A[k]*(1-h)+A[k+1]*h;};let l=(at(a,b)*(1-g)+at(a,b+1)*g)*(1-f)+(at(a+1,b)*(1-g)+at(a+1,b+1)*g)*f+gasAge(lv,GS.y,vr.x);
+  if(post){const[i,p]=q(GS.P,lv);l+=GS.B[i]*(1-p)+GS.B[i+1]*p;}
+  if(fbk!=null&&fbk!==1)l-=GS_FB*Math.log(clamp(fbk,0.02,50));return Math.min(Math.exp(l),Math.max(dM/M*vr.td,0)+0.05)*fb*M/vr.td;} /* 떨어지는 가스 + 이미 식고 있는 헤일로 가스보다 많이 생길 수는 없음 */
 /* 한 시각의 은하 수천 개를 한꺼번에: 그때의 표를 헤일로 질량(0.1 dex 간격)만의 함수로 미리 줄여 둠 (gasSF와 같은 값) */
 function gasRow(vr,fb,al,me){const n=111,nG=GS.G.length,nY=GS.Y.length,A=new Float64Array(n*nG),Y=new Float64Array(n);let a=0,b=0;
-  for(let i=0;i<n;i++){const V=vr.kV*Math.exp((5+i*0.1)*Math.LN10/3),lv=Math.log10(Math.max(V,1)),y=Y[i]=Math.log10(Math.max(coolR(V,vr,fb,al,me),1e-9));while(a<GS.V.length-2&&GS.V[a+1]<=lv)a++;b=0;while(b<nY-2&&GS.Y[b+1]<=y)b++;
-    const f=clamp((lv-GS.V[a])/(GS.V[a+1]-GS.V[a]),0,1),g=clamp((y-GS.Y[b])/(GS.Y[b+1]-GS.Y[b]),0,1),p=(a*nY+b)*nG,q=p+nY*nG;for(let c=0;c<nG;c++)A[i*nG+c]=(GS.A[p+c]*(1-g)+GS.A[p+nG+c]*g)*(1-f)+(GS.A[q+c]*(1-g)+GS.A[q+nG+c]*g)*f;}
+  for(let i=0;i<n;i++){const V=vr.kV*Math.exp((5+i*0.1)*Math.LN10/3),lv=Math.log10(Math.max(V,1)),y=Y[i]=Math.log10(Math.max(coolR(V,vr,fb,al,me),1e-9)),ag=gasAge(lv,y,vr.x);while(a<GS.V.length-2&&GS.V[a+1]<=lv)a++;b=0;while(b<nY-2&&GS.Y[b+1]<=y)b++;
+    const f=clamp((lv-GS.V[a])/(GS.V[a+1]-GS.V[a]),0,1),g=clamp((y-GS.Y[b])/(GS.Y[b+1]-GS.Y[b]),0,1),p=(a*nY+b)*nG,q=p+nY*nG;for(let c=0;c<nG;c++)A[i*nG+c]=(GS.A[p+c]*(1-g)+GS.A[p+nG+c]*g)*(1-f)+(GS.A[q+c]*(1-g)+GS.A[q+nG+c]*g)*f+ag;}
   return{A,Y,vr,fb,y:0};}
 function gasAt(R,M,dM,post,fbk){const nG=GS.G.length,vr=R.vr,lm=Math.log(M)*0.4342944819,x=clamp((lm-5)*10,0,109.999),i=Math.floor(x),f=x-i,gd=dM/M*vr.td,lg=Math.log(Math.max(gd,1e-9))*0.4342944819;let c=0;while(c<nG-2&&GS.G[c+1]<=lg)c++;const h=clamp((lg-GS.G[c])/(GS.G[c+1]-GS.G[c]),0,1),k=i*nG+c,A=R.A;
   R.y=R.Y[i]*(1-f)+R.Y[i+1]*f;let l=(A[k]*(1-h)+A[k+1]*h)*(1-f)+(A[k+nG]*(1-h)+A[k+nG+1]*h)*f;
-  l+=gasTail(lg);if(post){const lv=Math.log10(vr.kV)+lm/3,n=GS.P.length;if(lv<GS.P[n-1]){let j=0;while(j<n-2&&GS.P[j+1]<=lv)j++;const p=clamp((lv-GS.P[j])/(GS.P[j+1]-GS.P[j]),0,1);l+=GS.B[j]*(1-p)+GS.B[j+1]*p;}}
-  if(fbk!==1)l-=GS_FB*Math.log(clamp(fbk,0.02,50));return Math.min(Math.exp(l),gd+0.05)*R.fb*M/vr.td;}
-const GS_FB=0.45; /* 초신성 에너지를 0.63배, 1.6배로 바꾼 유체 계산에서 별의 양 ∝ 에너지^−0.45 */
+  if(post){const lv=Math.log10(vr.kV)+lm/3,n=GS.P.length;if(lv<GS.P[n-1]){let j=0;while(j<n-2&&GS.P[j+1]<=lv)j++;const p=clamp((lv-GS.P[j])/(GS.P[j+1]-GS.P[j]),0,1);l+=GS.B[j]*(1-p)+GS.B[j+1]*p;}}
+  if(fbk!==1)l-=GS_FB*Math.log(clamp(fbk,0.02,50));return Math.min(Math.exp(l),Math.max(gd,0)+0.05)*R.fb*M/vr.td;}
+const GS_FB=0.85; /* 초신성의 에너지와 운동량을 함께 0.63배, 1.6배로 바꾼 유체 계산에서 별의 양 ∝ 세기^−0.85 (작은 헤일로 −0.4~−1.1, 큰 헤일로 −0.9~−1.5) */
 /* 원반의 가스가 별이 되는 속도 (Krumholz, McKee & Tumlinson 2009): 먼지가 자외선을 막는 곳에서만 수소 분자 구름이 생기고, 구름은 자유 낙하 시간마다 약 1%씩 별이 됨.
    지수 원반의 고리마다 더한 1/t_dep [1/Gyr]. S0: 중심 면밀도 (M☉/pc²), Zp: 금속량 (Z☉), to: 원반이 도는 시간/0.1 (Gyr) */
-function sfRate(S0,Zp,to,G){Zp=Math.max(Zp,0.01);const ch=0.77*(1+3.1*Math.pow(Zp,0.365)),l=Math.log(1+0.6*ch);let s=0;for(let k=0;k<16;k++){const y=(k+0.5)*0.4,S=S0*Math.exp(-y),sc=l/(0.2*S*Zp),dl=0.0712*Math.pow(0.1/sc+0.675,-2.8),fh=Math.max(1-Math.pow(1+Math.pow(0.75*sc/(1+dl),-5),-0.2),0.02),a=S/85;s+=y*Math.exp(-y)*0.4*fh*Math.max((a<1?Math.pow(a,-0.33):Math.pow(a,0.33))/2.6*Math.sqrt(G),1/to);}return s;}
+const PSN=3000*1.0227;
+/* 원반 고리들을 더해 한꺼번에: out[0] = ln(1/t_dep) [1/Gyr], out[1] = d ln(1/t_dep)/d ln Σ, out[2] = 차가운 바람의 η, out[3] = 원반에서 헤일로 반지름 5%까지 오르는 에너지의 평균 (km/s)²
+   별 형성은 고리마다 두 법칙 가운데 빠른 쪽:
+     ① 분자 구름이 자유 낙하 시간마다 약 1%씩 별이 됨 (KMT09)
+     ② 난류가 원반의 무게를 받치도록 초신성이 계속 밀어 줘야 함: Σ_SFR = 2πGΣ²/p (Ostriker & Shetty 2011). 별 1 M☉이 생길 때마다 초신성이 주는 운동량 p = 3000 km/s. 따뜻한 기체의 압력(12 km/s)이 받치는 몫은 뺌
+   바람 (Hayward & Hopkins 2017): 난류 때문에 가스의 면밀도는 자리마다 다름(로그 정규 분포, 폭은 마하 수로 정해짐: Thompson & Krumholz 2016). 원반이 한 번 도는 동안 초신성이 준 운동량이 그 자리의 가스를 탈출 속도까지 밀 수 있을 만큼 성긴 곳의 가스만 나감
+   Mg, Ms: 가스와 별 (M☉), Zp: 금속량 (Z☉), Rd, R: 원반과 헤일로의 반지름 (kpc), Vh: 헤일로의 V_c (km/s), c: 집중도, to: 도는 시간/0.1 (Gyr), cq: 기체 온도 눈금 α²mₑ */
+const DRY=[],DRE=[],DRU=[],DRD=[];for(let k=0;k<8;k++){const y=(k+0.5)*0.7;DRY.push(y);DRE.push(Math.exp(-y));DRU.push(Math.exp(-0.33*y));DRD.push(Math.exp(0.33*y));}
+const erf1=x=>{const t=1/(1+0.3275911*Math.abs(x)),v=x*x>30?1:1-t*(0.254829592+t*(-0.284496736+t*(1.421413741+t*(-1.453152027+t*1.061405429))))*Math.exp(-x*x);return x<0?-v:v;};
+const DSO=new Float64Array(4);
+/* 수소 분자의 비율 (KMT09): 가스 기둥과 금속으로 정해지는 s의 함수 → ln s = −8~4에서 0.05 간격의 표 */
+let FHT=null;const fhTab=()=>{const T=new Float64Array(242);for(let i=0;i<242;i++){const sc=Math.exp(i*0.05-8),z=0.75*sc/(1+0.0712*Math.pow(0.1/sc+0.675,-2.8));T[i]=Math.max(1-Math.pow(1+Math.pow(z,-5),-0.2),0.02);}return FHT=T;};
+function discSF(Mg,Ms,Zp,Rd,R,Vh,c,to,G,cq){const out=DSO,F=FHT||fhTab();Zp=Math.max(Zp,0.01);const l=Math.log(1+0.462*(1+3.1*Math.exp(0.365*Math.log(Zp)))),sq=Math.sqrt(G),S0=Mg/(6.2831853*Rd*Rd),V2=Vh*Vh*1.0459,mc=1/(Math.log(1+c)-c/(1+c)),gk=GK*G,Md=Mg+Ms,cw=150.6*cq,cc=0.818*Math.sqrt(cq),i1=1/to;
+  const u0=Math.log(S0*1e-6/85),q0=(Math.log(l/(17*Zp))-u0+8)*20,Eu=Math.exp(0.33*u0)/2.6*sq,Ed=sq*sq/(6.76*Eu),gt=6.2831853*gk*S0/PSN,gz=4.9348*gk*gk*S0*S0;
+  /* 퍼텐셜(부호를 바꾼 값): NFW V²·ln(1+cx)/(x·m(c)) + 원반 GM/√(r²+R_d²) */
+  const pot=(x,L,r)=>V2*mc*L/x+gk*Md/Math.sqrt(r*r+Rd*Rd),pb=pot(0.05,Math.log(1+c*0.05),0.05*R);let s=0,s2=0,w=0,e=0,T2=0;
+  for(let k=0;k<8;k++){const y=DRY[k],ey=DRE[k],u=u0-y,m=y*ey,q=y*Rd,X=q/R,L1=Math.log(1+c*X),v2=V2*mc*(L1-c*X/(1+c*X))/X+gk*Md*(1-(1+y)*ey)/q,h=q*q/v2,tz=gz*ey*ey*h;let r=0;
+    for(let n=1;n>=0;n--){ /* n = 1: 가스가 1.2배일 때 (기울기를 재려고), 0: 지금 */
+      const x=clamp(q0+20*y-3.64643*n,0,240.999),i=Math.floor(x),fh=F[i]+(F[i+1]-F[i])*(x-i),t2=tz*(n?1.44:1),ft=Math.max(0,1-cw*(1-fh)/t2),f=n?1.06201:1;
+      r=Math.max(fh*Math.max(u+0.182322*n>0?Eu*DRU[k]*f:Ed*DRD[k]/f,i1),gt*ey*(n?1.2:1)*ft);T2=t2*ft;if(n)s2+=m*r;}
+    s+=m*r;const dp=Math.max(0,pot(X,L1,q)-pb),Om=1/Math.sqrt(h);e+=m*r*dp;
+    const M=Math.sqrt(T2)/cc,x=Math.log(PSN*r/(Om*Math.sqrt(2*Math.max(dp,v2)))),Q=Math.log(1+(M>1.02?M*0.125:0.125*M*M)),d=0.35355339/Math.sqrt(Math.max(Q,1e-9));if((Q-2*x)*d>4.2)continue;const fo=0.5*(1-erf1((Q-2*x)*d));
+    if(fo>1e-9){const vm=PSN*r*0.5*(1+erf1((Q+2*x)*d))/(fo*Om);if(vm*vm>2*dp)w+=m*fo*Om;}}
+  out[0]=Math.log(s*0.7/0.9955);out[1]=Math.log(s2/s)*5.4848;out[2]=w/s;out[3]=e/s/1.0459;return out;}
 /* 우주 전체의 별 형성률 밀도와 재이온화
    별 형성률 = 헤일로 질량 함수 × 유체 계산에서 얻은 별 형성률. dM/dt: 확장 프레스-셰흐터 평균 성장률 (growthTab)
    전리 비율 Q: dQ/dt = ṅ_ion/n_H − Q/t_rec (Madau, Haardt & Rees 1999) · C_HII = 3에서 시작해, 전리가 퍼질수록 짙은 가스 덩어리까지 빛이 닿아 광자를 훨씬 많이 먹음 (z ≈ 6에서 전리 광자가 가는 거리가 매우 짧다는 측정: Becker 외 2021; Davies 외 2021) */
@@ -309,7 +336,7 @@ const ndtr=x=>{const t=1/(1+0.2316419*Math.abs(x)),p=0.3989423*Math.exp(-x*x/2)*
 function cosmicSF(o){const {sg,rhoM,rows,fb,nH,lmMin,eff,A3,G,al,me,fbk}=o,LM=[],n=56,l0=lmMin,dl=(15.5-l0)/n;for(let i=0;i<n;i++)LM.push(l0+(i+0.5)*dl);
   const gr=growthTab(sg),fM=LM.map(gr.F);
   const out=[];let Q=0,tau=0;for(let i=0;i<rows.length;i++){const r=rows[i],h=hmf(sg,rhoM,r.D),dd=i>0?-1.686*(1/r.D-1/rows[i-1].D)/(r.t-rows[i-1].t):0; /* −dω/dt [1/Gyr] */
-    let s=0;if(dd>0){const vr=virial(rhoM*1e-9*Math.pow(1+r.z,3),r.H,G);for(let j=0;j<n;j++){const M=Math.pow(10,LM[j]);s+=h(LM[j])*dl*gasSF(M,M*fM[j]*dd,vr,fb,al,me,Q>0.5,fbk)*1e-9;}}
+    let s=0;if(dd>=0){const vr=virial(rhoM*1e-9*Math.pow(1+r.z,3),r.H,G,r.t);for(let j=0;j<n;j++){const M=Math.pow(10,LM[j]);s+=h(LM[j])*dl*gasSF(M,M*fM[j]*dd,vr,fb,al,me,Q>0.5,fbk)*1e-9;}}
     s*=(eff||1); /* M☉/년/Mpc³ (공동 부피) */
     if(i>0){const dt=(r.t-rows[i-1].t),nd=s*A3*3.15576e16/2.93800e67/nH, /* 1/Gyr, nH: 현재 수소 밀도 m⁻³ */ tr=1/(3*nH*1.08*2.6e-19*Math.pow(1+r.z,3)*3.15576e16);
       Q=clamp((Q+nd*dt)/(1+dt/tr*(1+8*Q*Q*Q*Q*Q)),0,1);tau+=(Math.min(Q,1)*1.08+(r.z<3.5?0.08:0))*nH*Math.pow(1+r.z,3)*6.6524587e-29*2.99792458e8*dt*3.15576e16;}
@@ -322,5 +349,5 @@ function webRun(o){let s=o.seed|0;const rand=()=>{s=s+0x6D2B79F5|0;let t=Math.im
   const [l0,dl,lp]=o.tab,m=lp.length-1,P=k=>{const x=(Math.log(k)-l0)/dl,i=Math.min(m-1,Math.max(0,Math.floor(x)));return Math.exp(lp[i]+(lp[i+1]-lp[i])*(x-i));};
   const NC=131072,pick=new Uint32Array(NC);for(let i=0;i<NC;i++)pick[i]=i*4+Math.floor(rand()*4);
   const w=web({P,rand,box:500,nx:256,nz:8,Dout:o.Dout,pick,rhoAt:o.Dout[o.iref],k0:o.k0});if(o.k0)return w;return{Ds:o.Dout,x:w.snaps.map(q=>q.x),y:w.snaps.map(q=>q.y),rho:w.rhoP,iref:o.iref};}
-return{H100,C_KMS,interp,gStar,G0,tempOfA,radBoost,densities,recomb,soundHorizon,bbn,transfer,linearPower,sigmaTable,hmf,haloBias,growthTab,mahCap,L_G0,AS0,track,trackAt,fftPlan,fftMany,SG,pop3,ifmr,wdR,peters,bhMerge,planetR,hzFlux,web,webGen,webRun,cosmicSF,virial,coolR,gasSF,gasRow,gasAt,sfRate,GS,GK};})();
+return{H100,C_KMS,interp,gStar,G0,tempOfA,radBoost,densities,recomb,soundHorizon,bbn,transfer,linearPower,sigmaTable,hmf,haloBias,growthTab,mahCap,L_G0,AS0,track,trackAt,fftPlan,fftMany,SG,pop3,ifmr,wdR,peters,bhMerge,planetR,hzFlux,web,webGen,webRun,cosmicSF,virial,coolR,gasSF,gasRow,gasAt,discSF,GS,GK};})();
 if(typeof module!=='undefined'&&typeof window==='undefined')module.exports=PHYS;

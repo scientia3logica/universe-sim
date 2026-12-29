@@ -617,7 +617,7 @@ function spawnNebula(g,type,r,th,t,life,src,name){
 /* 수천 개를 매 순간 훑으므로, 나중에 쓰는 값까지 처음부터 같은 차례로 다 만들어 둠 (자바스크립트 엔진은 속성 구성이 같은 물체들을 훨씬 빠르게 읽음). sfrV는 아직 없음을 음수로 나타냄.
    hA = 모아 둔 시간, hf = 은하마다 다른 주기(모든 은하가 같은 순간에 몰려 계산되지 않게) */
 class Gal{constructor(x,y,Mh){this.id=++S.oid;this.kind='gal';this.x=x;this.y=y;this.vx=0;this.vy=0;this.Mh=Mh;this.Mfin=Mh;this.Mf0=Mh;this.lF=0;this.us=1;this.u0=null;this.dead=false;this.formed=false;this.script=null;this.merging=null;this.mrg=null;this.px=null;this.py=null;this.hA=0;this.hf=0.7+0.6*((this.id*0.618034)%1);
-  this.Ms=0;this.Mg=0;this.Z=0;this.Mbh=0;this.sfr=0;this.sfrV=-1;this.td=0;this.tMean=0;this.formedAcc=0;this.cumFormed=0;this.wt=0;this.quenched=false;this.enriched=false;this.tInf=null;this.qDel=0;this.nQ=0;this.tDsk=0;this.vth=rlog(0.27,1.1);this.rS=0;this.cn=6;this.cT=0;this.cE=0;this.eta=1;this.la=0;this.tForm=null;this.morph='irr';this.bt=0;this.bar=false;this.burstUntil=-1;this.qsoUntil=-1;this.qsoStart=-1;this.lastMajor=-9;
+  this.Ms=0;this.Mg=0;this.Z=0;this.Mbh=0;this.sfr=0;this.sfrV=-1;this.td=0;this.tMean=0;this.formedAcc=0;this.cumFormed=0;this.wt=0;this.quenched=false;this.enriched=false;this.tInf=null;this.qDel=0;this.nQ=0;this.tDsk=0;this.vth=rlog(0.27,1.1);this.rS=0;this.cn=6;this.cT=0;this.cE=0;this.eta=1;this.sM=0;this.sL=0;this.sN=0;this.hw=1;this.la=0;this.tForm=null;this.morph='irr';this.bt=0;this.bar=false;this.burstUntil=-1;this.qsoUntil=-1;this.qsoStart=-1;this.lastMajor=-9;
   this.Vc=50;this.Rd=0.5;this.Re=0.5;this.Rvis=2;this.pat=rr(0,TAU);this.inc=rr(0.1,1);this.pa=rr(0,TAU);this.spin=rnd()<0.5?1:-1;this.pitch=rr(0.22,0.45);this.arms=rnd()<0.6?2:(rnd()<0.6?3:4);this.qE=1-0.6*Math.pow(rnd(),1.3);this.vseed=Math.floor(rnd()*1e9);this.visVer=0;this._fi=-1;this.om=0;this.stars=new Set();this.nebs=new Set();this.bhBin=null;this.bhPh=0;this.evapSched=false;this.iv=null;this.clus=null;this.loc=0;this.mah=false;
   this.name=_t[229];this.cat='';this.alpha=0.8;this.clumps=[];this.hist=[];this.sats=[];this.nMerge=0;this.nMajor=0;this.bhName=null;this.gcN=0;this.solTh=0;this.mergeTitle='';this.mergedInto=null;this.deathT=null;this.MhAdd=0;this.MsAdd=0;this.civOwner=null;this.csWake=false;this.whSched=false;this.godWait=false;}}
 function newGal(x,y,Mh,o){const g=new Gal(x,y,Mh);if(o)for(const k in o)g[k]=o[k];return g;}
@@ -766,41 +766,40 @@ function galStep(g,t,h){
   galRadii(g,z);morphStep(g,t,z,h);
 }
 const RET=0.41; /* 만들어진 별 가운데 항성풍과 초신성으로 곧 되돌아오는 질량의 비율 (샤브리에 IMF) */
-/* 원반 가스의 1/t_dep (PHYS.sfRate)을 미리 만든 표에서 읽음: 중심 면밀도 10⁻¹~10⁵ M☉/pc², 금속량 0.01~3 Z☉, 원반이 도는 시간 */
-let _sfT=null;
-function sfTab(S0,Zp,to){const A=_sfT&&_sfT.G===LAW.G?_sfT.A:(()=>{const A=new Float32Array(25*6*7);let p=0;for(let i=0;i<25;i++)for(let j=0;j<6;j++)for(let k=0;k<7;k++)A[p++]=Math.log(PHYS.sfRate(Math.pow(10,-1+i*0.25),Math.pow(10,-2+j*0.5),Math.pow(10,-2+k*0.6),LAW.G));_sfT={G:LAW.G,A};return A;})();
-  const x=clamp((Math.log10(S0)+1)*4,0,23.999),y=clamp((Math.log10(Zp)+2)*2,0,4.999),z=clamp((Math.log10(to)+2)/0.6,0,5.999),i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),f=x-i,g=y-j,h=z-k,q=(i*6+j)*7+k;
-  const a=A[q]*(1-h)+A[q+1]*h,b=A[q+7]*(1-h)+A[q+8]*h,c=A[q+42]*(1-h)+A[q+43]*h,d=A[q+49]*(1-h)+A[q+50]*h,u=a*(1-g)+b*g,v=c*(1-g)+d*g;_sfN=(v-u)*1.737;return u*(1-f)+v*f;}
-let _sfN=0; /* 바로 앞에 읽은 자리에서 d ln(1/t_dep)/d ln Σ */
 /* 은하의 별·가스·금속.
-   별 형성률: 헤일로 가스의 유체 계산에서 얻은 표 (PHYS.gasSF) → 헤일로의 깊이, 가스가 식는 시간, 자라는 빠르기로 정해짐.
-   가스: 원반의 별 형성 법칙(Krumholz 외 2009)으로 그만큼의 별을 만드는 데 필요한 양이 모임. 바람: 은하 원반 조각 계산(TIGRESS, Kim 외 2020)의 뜨거운 바람과, 헤일로를 벗어날 만큼 빠른 차가운 바람 */
+   별 형성률: 헤일로 가스의 유체 계산에서 얻은 표 (PHYS.gasSF) → 헤일로의 깊이, 가스가 식는 시간, 자라는 빠르기, 우주의 나이 ÷ 떨어지는 시간으로 정해짐.
+   가스: 원반의 별 형성 법칙(PHYS.discSF: 분자 구름과, 난류를 받치는 초신성)으로 그만큼의 별을 만드는 데 필요한 양이 모임. 바람: 은하 원반 조각 계산(TIGRESS, Kim 외 2020)의 뜨거운 바람과, 초신성의 운동량이 원반의 성긴 곳에서 밀어내는 차가운 바람(Hayward & Hopkins 2017). 유체 계산과 같은 식 */
 function baryons(g,t,h,dM,cut,z){
   const iv=g.iv,fI=imfR(),fbk=fI*(iv?iv.fb:1),lt=Math.log(Math.max(t,1e-3));
-  const vr=S.vr,Mh=Math.max(g.Mh,1e5),Rd=Math.max(g.Rd,0.02),ar=TAU*Rd*Rd;
+  const vr=S.vr,Mh=Math.max(g.Mh,1e5),Rh=vr.kR*Math.cbrt(Mh),Rg=Math.max(g.la*0.70711*Rh,g.Rd,0.02),ar=TAU*Rg*Rg; /* 가스 원반: 지금 떨어지는 가스의 각운동량 그대로 λR/√2 (유체 계산과 같음). 별은 헤일로가 작던 때부터 쌓여 더 안쪽에 있음 */
   const GR=S.gR&&S.gR.vr===vr?S.gR:(S.gR=PHYS.gasRow(vr,S.fb,LAW.alpha,LAW.me||1));let sf=cut?0:PHYS.gasAt(GR,Mh,dM,S.xHI<0.5,fbk)*SK.fGas; /* 목표 별 형성률 (M☉/Gyr) */if(SK.fSF<1)sf*=SK.fSF;if(iv)sf*=iv.sf*Math.min(iv.cool,1);
-  /* 은하마다, 때마다 오르내림: 유체 계산에서 같은 조건의 헤일로들이 평균에서 벗어난 정도 (자연로그 폭 1.1, 가스가 천천히 식는 큰 헤일로에서는 1.9 → 대부분은 별 형성이 멈춰 있고 가끔 되살아남). 평균은 1로 유지 */
-  if(sf>0){const q=clamp(GR.y,0,1),s=1.1+0.8*q,f=g.vseed;sf*=Math.exp(s*(Math.sin(1.7*lt+f%6283*1e-3)+0.8*Math.sin(4.3*lt+f%6271*1e-3)+0.6*Math.sin(11*lt+f%6257*1e-3))-(0.5733+q*(0.8081+q*0.1862)));}
-  /* 바람이 가져가는 가스: 별 1만큼마다 η */
-  if(t>g.cE){g.cE=t*1.06;const Sg=Math.max(g.sfr/ar,1e-6),l=Math.log(Sg),c=g.cn,v0=25*Math.exp(0.23*l)+3,ve=vr.kV*Math.cbrt(Mh)*Math.sqrt(2*Math.max((20*Math.log(1+c*0.05)-Math.log(1+c))/(Math.log(1+c)-c/(1+c)),0.5)),qv=ve/v0;g.eta=0.256*Math.exp(-0.08*l)+0.85*Math.exp(-0.45*l)*(1+qv)*Math.exp(-qv);}
+  /* 은하마다, 때마다 오르내림: 유체 계산에서 같은 조건의 헤일로들이 평균에서 벗어난 정도 (자연로그 폭 0.65, 가스가 천천히 식는 큰 헤일로에서는 1.8 → 대부분은 별 형성이 멈춰 있고 가끔 되살아남). 평균은 1로 유지 */
+  if(sf>0){const q=clamp(GR.y,0,1.75),s=0.62+0.64*q,f=g.vseed;sf*=Math.exp(s*(Math.sin(1.7*lt+f%6283*1e-3)+0.8*Math.sin(4.3*lt+f%6271*1e-3)+0.6*Math.sin(11*lt+f%6257*1e-3))-(0.1848+q*(0.4118+q*0.1433)));}
+  /* 원반의 별 형성 속도와 바람 η (별 1만큼마다 나가는 가스): 시간이 10% 지나거나 가스가 크게 달라질 때 다시 풀고, 그 사이는 기울기로 */
+  const Mg0=Math.max(g.Mg,1e-4*S.fb*Mh);let lx=Math.log(Mg0);
+  if(t>g.cE||Math.abs(lx-g.sM)>0.4){const o=PHYS.discSF(Mg0,g.Ms,g.Z/0.0142,Rg,Rh,vr.kV*Math.cbrt(Mh),g.cn,1.5708*vr.td,LAW.G,LAW.alpha*LAW.alpha*(LAW.me||1)),l=Math.log(Math.max(g.sfr/ar,1e-7)),es=390*Math.exp(0.2*l); /* 뜨거운 바람의 비에너지, 10³ (km/s)² */
+    g.cE=t*1.1;g.sM=lx;g.sL=o[0];g.sN=Math.max(o[1],0);g.hw=es>1.05e-3*o[3]?1:0;g.eta=0.256*Math.exp(-0.08*l)*g.hw+o[2];} /* 뜨거운 바람이 원반의 중력을 못 벗어나면(o[3]: 오르는 데 드는 에너지) 바람도, 바람에 실려 나가는 금속도 없음 */
   const eta=Math.min(g.eta*fbk,60),ko=1-RET+eta;
   /* 그만큼의 별을 만드는 데 필요한 가스 */
-  const Mg0=Math.max(g.Mg,1e-4*S.fb*Mh),to=15.708*vr.td*0.1,lr=sfTab(Mg0/ar*1e-6,Math.max(g.Z,1e-6)/0.0142,to);let td=Math.exp(-lr),Mt=0;const cap=0.45*S.fb*Mh;
-  if(sf>0)Mt=Math.min(cap,Mg0*Math.exp(clamp(Math.log(sf*td/Mg0)/(1+Math.max(_sfN,0)),-3,3)));
-  const I=sf>0?clamp(ko*sf+(Mt-g.Mg)/Math.max(0.1*t,h),0,Math.max(0,S.fb*Mh-g.Ms-g.Mg)/Math.max(0.2*t,h)):0;
-if(sf>0&&GR.y>0.5&&g.Mg>Mt)g.Mg-=(g.Mg-Mt)*(1-Math.exp(-4*h/vr.td)); /* 뜨거운 헤일로 속의 남는 찬 가스는 데워져 헤일로로 돌아감 (유체 계산에서 별 형성이 유입을 바로 따라감) */
+  const lr=g.sL+g.sN*(lx-g.sM);let td=Math.exp(-lr),Mt=0;const cap=0.45*S.fb*Mh;
+  if(sf>0)Mt=Math.min(cap,Mg0*Math.exp(clamp(Math.log(sf*td/Mg0)/(1+g.sN),-3,3)));
+  /* 필요한 가스는 헤일로 안쪽(반지름의 10%)에서 떨어지는 시간 약 0.2 t_dyn 안에 채워짐 (유체 계산과 같음). 뒤의 한계는 바리온이 모자라지 않게 하는 안전장치일 뿐이고, 가스가 모자라 별이 덜 생기는 정도는 이미 표에 들어 있음 */
+  const I=sf>0?clamp(ko*sf+(Mt-g.Mg)/Math.max(0.2*vr.td,h),0,Math.max(0,S.fb*Mh-g.Ms-g.Mg)/Math.max(0.5*vr.td,h)):0;
+  if(sf>0&&GR.y>0.5&&g.Mg>Mt)g.Mg-=(g.Mg-Mt)*(1-Math.exp(-4*h/vr.td)); /* 뜨거운 헤일로 속의 남는 찬 가스는 데워져 헤일로로 돌아감 (유체 계산에서 별 형성이 유입을 바로 따라감) */
   if(g.burstUntil>t)td/=3;if(iv)td/=Math.max(iv.sf,1e-3);if(SK.fSF<1)td/=Math.max(SK.fSF,0.02);g.td=td;
   /* 블랙홀: 에딩턴 한계로 자라다가, 밀어내는 힘이 가스의 무게를 이기는 질량에서 멈춤 (King 2003: f_g·κ·σ⁴/πG²) */
   if(g.qsoUntil>t&&g.Mbh>0){const d=Math.min(g.Mbh*(Math.exp(Math.min(h/0.045,30))-1),0.08*g.Mg,Math.max(0,kingM(g.Vc/1.4142)-g.Mbh));g.Mbh+=d;g.Mg-=d*4;if(g.Mg<0)g.Mg=0;}
   const k=ko/td,ek=Math.exp(-k*h),Mg1=g.Mg*ek+I/k*(1-ek),formed=Math.max(0,(g.Mg-Mg1+I*h)/ko);
-  const y=SK.nofus?0:YZ*fI*(1-0.95*SK.pf)*(0.4+0.6*SK.fCO); /* 탄소·산소가 금속의 약 60% */
-  let Mz1=g.Z*g.Mg+y*formed-g.Z*ko*formed+g.Z*0.05*I*h;
+  const y=SK.nofus?0:YZ*(1-0.5*g.hw)*fI*(1-0.95*SK.pf)*(0.4+0.6*SK.fCO); /* 탄소·산소가 금속의 약 60% */
+  /* 은하로 떨어지는 가스에 섞인 금속 (은하의 몇 배인지): 유체 계산에서 잰 값. 바람에 실려 나간 금속이 되돌아와 약 절반이고, 가스가 뜨거운 큰 헤일로에서는 가운데에 갇혀 식은 금속이 많아 더 높음 */
+  const zin=0.48+0.22*clamp(GR.y-0.5,0,1.5);
+  let Mz1=g.Z*g.Mg+y*formed-g.Z*ko*formed+zin*g.Z*I*h;
   if(!g.enriched){if(t-g.tForm>0.008)g.enriched=true;else Mz1=0;}
   g.Mg=Math.max(Mg1,0);g.Z=g.Mg>0?clamp(Mz1/g.Mg,g.Z>0?Math.min(g.Z,1e-6):0,0.04*(1-0.95*SK.pf)):g.Z;
   const m0=Math.max(g.Ms,0),dm=(1-RET)*formed;if(dm>0)g.tMean=((g.tMean||t)*m0+t*dm)/(m0+dm);g.Ms+=dm;g.cumFormed+=formed;g.formedAcc+=formed;g.sfr=formed/h/1e9;{const kk=1-Math.exp(-h/Math.max(0.05,0.15*t));g.sfrV=g.sfrV<0?g.sfr:g.sfrV+(g.sfr-g.sfrV)*kk;}
 }
 const kingM=sg=>1.99e9*S.fb*Math.pow(sg/200,4)/(LAW.G*LAW.G); /* f_g·κσ⁴/(πG²), κ = 0.346 cm²/g (전자 산란). 우리 우주에서 σ = 200 km/s이면 3.1×10⁸ M☉ */
-const YZ=0.02*0.5; /* 별 1 M☉이 생길 때 초신성이 내놓는 금속 0.02 M☉ 가운데 절반은 뜨거운 바람에 실려 나감 */
+const YZ=0.02; /* 별 1 M☉이 생길 때 초신성이 내놓는 금속 (M☉). 뜨거운 바람이 부는 은하에서는 그 절반이 바람에 실려 나감 */
 function igniteQSO(g,t,why){
   g.qsoStart=t;{const u=rr(0.04,0.15);g.qsoUntil=t+Math.max(u,Math.min(0.35,0.045*Math.log(Math.max(kingM(g.Vc/1.4142)/Math.max(g.Mbh,1),1)))*(0.7+4*(u-0.04)));} /* 에딩턴 한계로 자라 스스로 가스를 밀어낼 때까지 */
   hist(g,t,_t[289]+why+_t[290]+fmtMass(g.Mbh)+_t[291]);
@@ -848,6 +847,10 @@ function mergeStep(sat,t){
   sat.x=host.x+r*Math.cos(ang);sat.y=host.y+r*Math.sin(ang);
   if(m.ratio<4&&p>0.55&&!m.burst){m.burst=true;if(sat.formed&&host.formed){host.burstUntil=Math.max(host.burstUntil,t+0.15);sat.burstUntil=t+0.15;}}
 }
+/* 끌려온 은하의 별 가운데 큰 은하에 남는 몫. 나선을 그리며 가라앉는 동안 큰 은하의 조석력이 조석 반지름 r_t = r·σ_s/(√2·σ_h) (등온 구, 원궤도) 바깥의 별을 뜯어냄.
+   큰 은하의 별이 있는 범위(반광 반지름의 5배)에 닿기 전에 뜯긴 별은 은하 사이에 흩어져 은하단 내부광이 됨. 별의 분포: 원반은 지수, 타원은하는 Hernquist */
+function keepStars(h,s){const vr=S.vr,Vh=Math.max(h.Vc,vr?vr.kV*Math.cbrt(h.Mh):0,1),Eh=h.morph==='E'||h.morph==='dE',Es=s.morph==='E'||s.morph==='dE',rt=5*(Eh?h.Re:1.678*h.Rd)*Math.min(s.Vc/Vh,1)*0.7071;
+  if(Es){const a=Math.max(s.Re,0.02)/1.8153;return Math.pow(rt/(rt+a),2);}const x=rt/Math.max(s.Rd,0.02);return 1-(1+x)*Math.exp(-x);}
 function completeMerge(host,sat,t){
   if(godFrozenGal(host)||godFrozenGal(sat)){if(!sat.godWait){sat.godWait=true;sched(t+0.05,()=>{sat.godWait=false;if(!sat.dead&&!host.dead)completeMerge(host,sat,Math.max(S.t,t+0.05));});}return;} // 신의 가호를 받는 은하는 병합되지 않음 (가호가 끝나면 다시 진행)
   const ratio=Math.max(host.Mh,1)/Math.max(sat.Mh,1),major=ratio<4,z=S.z;
@@ -857,7 +860,7 @@ function completeMerge(host,sat,t){
   if(!host.formed)formGalaxy(host,t);
   S.stats.gmerge++;host.nMerge++;const rS0=host.script?0:mergeSize(host,sat);
   if(host.script){host.MhAdd=(host.MhAdd||0)+sat.Mh;host.MsAdd=(host.MsAdd||0)+sat.Ms;host.Ms+=sat.Ms;}
-  else{if(sat.Ms>0){const a=host.tMean||t,b=sat.tMean||t;host.tMean=(a*Math.max(host.Ms,0)+b*sat.Ms)/(Math.max(host.Ms,0)+sat.Ms);}if(grow){host.Mh+=sat.Mh;host.Mfin+=sat.Mfin;}host.Ms+=sat.Ms*lerp(1,0.45,clamp((Math.log10(host.Mh)-12.8)/0.7,0,1)); /* 큰 은하군·은하단에서는 끌려온 별의 일부가 은하 사이로 흩어짐 (은하단 내부광) */host.Mg+=sat.Mg*(host.quenched?0.3:1);host.Z=(host.Z*host.Mg+sat.Z*sat.Mg)/Math.max(host.Mg+sat.Mg,1);}
+  else{if(sat.Ms>0){const a=host.tMean||t,b=sat.tMean||t;host.tMean=(a*Math.max(host.Ms,0)+b*sat.Ms)/(Math.max(host.Ms,0)+sat.Ms);}if(grow){host.Mh+=sat.Mh;host.Mfin+=sat.Mfin;}host.Ms+=sat.Ms*keepStars(host,sat);host.Mg+=sat.Mg*(host.quenched?0.3:1);host.Z=(host.Z*host.Mg+sat.Z*sat.Mg)/Math.max(host.Mg+sat.Mg,1);}
   const typ=major?_t[305]:_t[306];
   if(!host.script&&rS0>0)host.rS=rS0;
   if(sat.Mbh>0){if(host.Mbh>0){const m2=sat.Mbh,nm2=sat.bhName||sat.name+_t[165];
@@ -2058,7 +2061,7 @@ function exoStep(t0,t1){
    ===================================================================== */
 function updateCosmo(t){
   S.lna=COS.lnaOfT(t);S.a=Math.exp(Math.min(S.lna,700));S.z=Math.abs(S.lna)<1e-12?0:1/S.a-1;S.H=COS.HofT(t);S.D=COS.DofT(t);
-  S.zeff=COS.Dstd/(LAW.Q*Math.max(S.D,1e-30))-1;{const o=1.686/Math.max(LAW.Q*S.D,1e-30),e=1e-3*t,o2=1.686/Math.max(LAW.Q*COS.DofT(t+e),1e-30);S.om=o;S.dom=e>0?(o-o2)/e:0;S.vr=PHYS.virial(277.536627*H100P*H100P*COS.Om*Math.exp(-3*S.lna),S.H,LAW.G);} /* −dω/dt [1/Gyr] */S.Tc=photonT(S.lna,LAW.me);
+  S.zeff=COS.Dstd/(LAW.Q*Math.max(S.D,1e-30))-1;{const o=1.686/Math.max(LAW.Q*S.D,1e-30),e=1e-3*t,o2=1.686/Math.max(LAW.Q*COS.DofT(t+e),1e-30);S.om=o;S.dom=e>0?(o-o2)/e:0;S.vr=PHYS.virial(277.536627*H100P*H100P*COS.Om*Math.exp(-3*S.lna),S.H,LAW.G,t);} /* −dω/dt [1/Gyr] */S.Tc=photonT(S.lna,LAW.me);
   S.contracting=COS.turn!=null&&t>COS.turn;
 }
 // 격자 이웃 탐색 (닫힌 상자 · 근거리 중력)
