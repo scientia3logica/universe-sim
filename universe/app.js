@@ -220,12 +220,13 @@ let COS=buildCosmo(LAW_DEF);
 const DSTD=COS.DofT(COS.T0);COS.Dstd=DSTD;const COS0=COS;
 let T0=COS.T0,T_END=COS.tFinal;
 /* 우주 전체의 별 형성률 밀도와 재이온화의 역사 (PHYS.cosmicSF): 헤일로 질량 함수 × 헤일로 성장률 × 별 형성 효율 → 전리 광자 → 전리된 부피 비율 */
+const ION=1.39e28*Math.pow(10,25.5)*0.026; /* 별 1 M☉/년이 은하 밖으로 내보내는 전리 광자 (1/초): 자외선 밝기(Madau & Dickinson 2014) × 광자 생산 효율 log ξ = 25.5 × 탈출률 2.6% (둘 다 6 < z < 9 은하의 JWST 측정: Papovich 외 2025). 재이온화의 시기나 광학적 깊이에는 맞추지 않음 */
 function reionOf(C){if(C.reion)return C.reion;const L=C.law,K=starK(L),rows=[],ts=[];
   const t0=C.tOfA(1/36),t1=C.T0||Math.min(C.tFinal,1e4);
-  if(t0!=null&&t0<t1){const l0=Math.log(t0),n=150;for(let i=0;i<=n;i++){const t=Math.exp(l0+(Math.log(t1)-l0)*i/n);if(C.turn!=null&&t>C.turn)break;ts.push(t);rows.push({t,z:Math.max(Math.exp(-C.lnaOfT(t))-1,-0.9),D:Math.max(C.DofT(t)*L.Q,1e-9)});}}
+  if(t0!=null&&t0<t1){const l0=Math.log(t0),n=150;for(let i=0;i<=n;i++){const t=Math.exp(l0+(Math.log(t1)-l0)*i/n);if(C.turn!=null&&t>C.turn)break;ts.push(t);rows.push({t,z:Math.max(Math.exp(-C.lnaOfT(t))-1,-0.9),D:Math.max(C.DofT(t)*L.Q,1e-9),H:C.HofT(t)});}}
   const sg=sigC(C,L),lm=clamp(7.7+Math.log10(Math.pow(L.G,-1.5)*Math.pow(L.alpha,3)*Math.pow(L.me||1,1.5)*Math.pow(L.mp||1,-1.5)),5.5,14),nH=11.2238*Math.max(C.Ob,1e-7)*H100P*H100P*Math.max(1-C.Yp,1e-3);
   const eff=K.nofus?0:clamp(K.fSF,0,1)*K.fGas;let o={rows:rows.map(r=>({t:r.t,z:r.z,sfr:0,Q:0})),tau:0};
-  if(eff>0&&rows.length>2)try{o=PHYS.cosmicSF({sg,rhoM:sg.lp.rhoM,rows,fb:C.Ob/Math.max(C.Om,1e-9),nH,Yp:C.Yp,lmMin:lm,eff,A3:0.8*imfR(L)});}catch(e){}
+  if(eff>0&&rows.length>2)try{o=PHYS.cosmicSF({sg,rhoM:sg.lp.rhoM,rows,fb:C.Ob/Math.max(C.Om,1e-9),nH,Yp:C.Yp,lmMin:lm,eff,A3:ION*imfR(L),G:L.G,al:L.alpha,me:L.me||1,fbk:imfR(L)});}catch(e){}
   const Q=o.rows.map(r=>r.Q),S1=o.rows.map(r=>r.sfr);let pk=1e-30;for(const v of S1)if(v>pk)pk=v;
   const at=(A,t)=>{const n=ts.length;if(!n||t<=ts[0])return 0;if(t>=ts[n-1])return A[n-1];return PHYS.interp(ts,A,t);};
   return C.reion={tau:o.tau,peak:pk,t1:ts.length?ts[ts.length-1]:0,xHI:t=>Math.max(0,1-at(Q,t)),sfr:t=>at(S1,t)};}
@@ -616,7 +617,7 @@ function spawnNebula(g,type,r,th,t,life,src,name){
 /* 수천 개를 매 순간 훑으므로, 나중에 쓰는 값까지 처음부터 같은 차례로 다 만들어 둠 (자바스크립트 엔진은 속성 구성이 같은 물체들을 훨씬 빠르게 읽음). sfrV는 아직 없음을 음수로 나타냄.
    hA = 모아 둔 시간, hf = 은하마다 다른 주기(모든 은하가 같은 순간에 몰려 계산되지 않게) */
 class Gal{constructor(x,y,Mh){this.id=++S.oid;this.kind='gal';this.x=x;this.y=y;this.vx=0;this.vy=0;this.Mh=Mh;this.Mfin=Mh;this.Mf0=Mh;this.lF=0;this.us=1;this.u0=null;this.dead=false;this.formed=false;this.script=null;this.merging=null;this.mrg=null;this.px=null;this.py=null;this.hA=0;this.hf=0.7+0.6*((this.id*0.618034)%1);
-  this.Ms=0;this.Mg=0;this.Z=0;this.Mbh=0;this.sfr=0;this.sfrV=-1;this.td=0;this.tMean=0;this.formedAcc=0;this.cumFormed=0;this.wt=0;this.quenched=false;this.enriched=false;this.tInf=null;this.qDel=0;this.nQ=0;this.tDsk=0;this.vth=rlog(0.27,1.1);this.tForm=null;this.morph='irr';this.bt=0;this.bar=false;this.burstUntil=-1;this.qsoUntil=-1;this.qsoStart=-1;this.lastMajor=-9;
+  this.Ms=0;this.Mg=0;this.Z=0;this.Mbh=0;this.sfr=0;this.sfrV=-1;this.td=0;this.tMean=0;this.formedAcc=0;this.cumFormed=0;this.wt=0;this.quenched=false;this.enriched=false;this.tInf=null;this.qDel=0;this.nQ=0;this.tDsk=0;this.vth=rlog(0.27,1.1);this.rS=0;this.cn=6;this.cT=0;this.cE=0;this.eta=1;this.la=0;this.tForm=null;this.morph='irr';this.bt=0;this.bar=false;this.burstUntil=-1;this.qsoUntil=-1;this.qsoStart=-1;this.lastMajor=-9;
   this.Vc=50;this.Rd=0.5;this.Re=0.5;this.Rvis=2;this.pat=rr(0,TAU);this.inc=rr(0.1,1);this.pa=rr(0,TAU);this.spin=rnd()<0.5?1:-1;this.pitch=rr(0.22,0.45);this.arms=rnd()<0.6?2:(rnd()<0.6?3:4);this.qE=1-0.6*Math.pow(rnd(),1.3);this.vseed=Math.floor(rnd()*1e9);this.visVer=0;this._fi=-1;this.om=0;this.stars=new Set();this.nebs=new Set();this.bhBin=null;this.bhPh=0;this.evapSched=false;this.iv=null;this.clus=null;this.loc=0;this.mah=false;
   this.name=_t[229];this.cat='';this.alpha=0.8;this.clumps=[];this.hist=[];this.sats=[];this.nMerge=0;this.nMajor=0;this.bhName=null;this.gcN=0;this.solTh=0;this.mergeTitle='';this.mergedInto=null;this.deathT=null;this.MhAdd=0;this.MsAdd=0;this.civOwner=null;this.csWake=false;this.whSched=false;this.godWait=false;}}
 function newGal(x,y,Mh,o){const g=new Gal(x,y,Mh);if(o)for(const k in o)g[k]=o[k];return g;}
@@ -648,16 +649,31 @@ function galTypeStr(g,t){
   const st=[];if(g.qsoUntil>t)st.push(_t[240]);else if(g.burstUntil>t)st.push(_t[241]);else if(g.quenched)st.push(_t[242]);
   return _t[243]+n+' ('+hubbleType(g)+')'+(st.length?' · '+st.join(', '):'');
 }
-/* 은하의 크기: 원반은 van der Wel 외 2014와 Shen 외 2003의 질량-크기 관계 (지수 원반의 눈금 길이 = 반광 반지름/1.68), 타원은하는 1.2 kpc 부근에서 바닥이 생기는 거듭제곱 관계 */
+/* 은하의 크기와 회전 속도: 헤일로에서 바로 나옴 (관측된 질량-크기, 툴리-피셔 관계에 맞추지 않음).
+   원반: 가스가 헤일로의 회전(스핀 λ, N체 계산에서 중앙값 0.035·폭 0.5의 로그 정규 분포, Bullock 외 2001)을 지닌 채 식어 가라앉는 크기 (Mo, Mao & White 1998, 중력에 끌려온 암흑물질의 수축 포함)
+   타원은하: 병합 때마다 중력 에너지 보존으로 새 크기가 정해짐 (Cole 외 2000) → completeMerge
+   회전 속도: 별과 가스의 지수 원반 + NFW 헤일로. 헤일로의 농도는 질량의 4%가 모인 때로 정해짐 (Zhao 외 2009) */
+function haloC(g){if(g.u0==null)return 6;const om=(g.u0-S.gr.U(Math.log10(Math.max(g.Mh*g.Mf0/g.Mfin,1e6))-1.398))/g.us;if(!(om>0))return 4;const x=S.t/Math.max(tOfGrowth(1.686/om/LAW.Q),1e-6);return Math.min(Math.pow(65536+Math.pow(x,8.4),0.125),40);}
 function galRadii(g,z){
-  const z1=1+Math.max(z,0),Ms=Math.max(g.Ms,1e6),gk=1/Math.pow(LAW.G,0.5),sc=g.script;
-  g.Rd=Math.max(0.2,4.6*Math.pow(Ms/5e10,0.25)*Math.pow(z1,-0.75)*(sc&&sc.rk||1)*(g.morph==='S0'?0.8:1)*gk);
-  {const a=4.2*Math.pow(Ms/5e10,0.65)*Math.pow(z1,-1.2),b=Math.pow(Ms/1e9,0.1)*Math.pow(z1,-0.6);g.Re=Math.max(0.2,Math.sqrt(a*a+b*b)*gk);}
-  g.Rvis=(g.morph==='E'||g.morph==='dE')?3.2*g.Re:g.morph==='S0'?3.6*g.Rd:sc&&sc.rk<0.6?5.4*g.Rd:4.2*g.Rd;
+  const Ms=Math.max(g.Ms,1e6),sc=g.script;
+  if(sc){const z1=1+Math.max(z,0),gk=1/Math.pow(LAW.G,0.5); /* 실제로 있는 우리은하 무리는 관측된 크기와 속도를 그대로 씀 */
+    g.Rd=Math.max(0.2,4.6*Math.pow(Ms/5e10,0.25)*Math.pow(z1,-0.75)*(sc.rk||1)*(g.morph==='S0'?0.8:1)*gk);
+    {const a=4.2*Math.pow(Ms/5e10,0.65)*Math.pow(z1,-1.2),b=Math.pow(Ms/1e9,0.1)*Math.pow(z1,-0.6);g.Re=Math.max(0.2,Math.sqrt(a*a+b*b)*gk);}
+    g.Vc=clamp(220*Math.pow(Ms/6e10,0.26)*Math.pow(z1,0.15)*(sc.vk||1)*Math.sqrt(LAW.G),12,900);}
+  else{const v=S.vr,Rh=v.kR*Math.cbrt(g.Mh),Vh=v.kV*Math.cbrt(g.Mh),c=S.t>g.cT?(g.cT=S.t*1.12,g.cn=haloC(g)):g.cn,mc=Math.log(1+c)-c/(1+c);
+    if(!(g.la>0))g.la=0.035*Math.exp(0.5*Math.sqrt(-2*Math.log(((g.vseed%983)+0.5)/983))*Math.cos(TAU*((g.vseed%977)+0.5)/977));const la=g.la,md=clamp((g.Ms+g.Mg)/g.Mh,0,0.15),fc=0.6667+Math.pow(c/21.5,0.7),fR=Math.pow(la/0.1,-0.06+2.71*md+0.0047/la)*(1-3*md+5.2*md*md)*(1-0.019*c+0.00025*c*c+0.52/c);
+    if(!g.quenched||!(g.Rd>0.02))g.Rd=Math.max(0.02,la*0.70711/Math.sqrt(fc)*fR*Rh*Math.pow(v.rv/v.rc/200,0.4)); /* 200배 임계 밀도 안쪽 반지름으로 바꿈. 별 형성이 멈춘 은하는 새 가스가 각운동량을 보태지 않아 크기가 그대로 */
+    const ell=g.morph==='E'||g.morph==='dE';g.Re=ell&&g.rS>0?g.rS:Math.max(0.02,1.678*g.Rd);
+    const r=ell?g.Re:2.2*g.Rd,x=clamp(r/Rh,1e-4,1),b=GKc*LAW.G*(g.Ms+(ell?0:g.Mg))*(ell?0.5/g.Re:0.387/g.Rd);g.Vc=clamp(Math.sqrt(Vh*Vh*(Math.log(1+c*x)-c*x/(1+c*x))/(x*mc)+b),5,3000);
+  }
+  g.Rvis=Math.max(0.8,(g.morph==='E'||g.morph==='dE')?3.2*g.Re:g.morph==='S0'?3.6*g.Rd:sc&&sc.rk<0.6?5.4*g.Rd:4.2*g.Rd);
   if(S.flags.ripGal)g.Rvis*=1+Math.max(0,1-(COS.rip-S.t)/((COS.rip-S.flags.ripGal)||1))*20;
-  g.Vc=clamp(220*Math.pow(Ms/6e10,0.26)*Math.pow(z1,0.15)*(sc&&sc.vk||1)*Math.sqrt(LAW.G),12,900); /* 툴리-피셔 관계 */
   g.om=g.spin*0.5*Omega(g,2*g.Rd); /* 나선 무늬가 도는 빠르기 */
 }
+const GKc=PHYS.GK/(1.0227*1.0227); /* G, kpc·(km/s)²/M☉ */
+/* 병합 뒤의 크기 (Cole 외 2000): 두 은하의 중력 에너지 + 궤도 에너지 = 새 은하의 중력 에너지. 가스의 절반쯤은 폭발적으로 별이 되며 더 안쪽으로 가라앉음 (Hopkins 외 2009) */
+function mergeSize(a,b){const e=g=>g.morph==='E'||g.morph==='dE'?g.Re:1.678*g.Rd,m1=Math.max(a.Ms+a.Mg,1),m2=Math.max(b.Ms+b.Mg,1),r1=Math.max(e(a),0.02),r2=Math.max(e(b),0.02),fg=(a.Mg+b.Mg)/(m1+m2);
+  return(m1+m2)*(m1+m2)/(m1*m1/r1+m2*m2/r2+2*m1*m2/(r1+r2))/(1+0.5*fg/0.25);}
 function formGalaxy(g,t){
   if(SK.fSF<=0)return;
   g.formed=true;g.tForm=t;g.tMean=t;
@@ -737,47 +753,63 @@ function galStep(g,t,h){
     if(SK.fSF<=0){if(!S.flags.qRep&&t>0.3&&g.Mh>=mCool(z,g.vth)){S.flags.qRep=t;emit('cosmo',XL('전기 반발이 중력을 이김','Electric repulsion beats gravity'),XL('원자마다 남은 알짜 전하의 반발이 중력의 '+sci(SK.qdR,2)+'배라서 가스가 뭉치지 못합니다. 별도 은하도 생기지 않습니다.','The repulsion of the net charge left on every atom is '+sci(SK.qdR,2)+'× gravity, so gas cannot clump. No stars or galaxies form.'),t,g,5);}return;} /* 양성자·전자 전하 불균형: 같은 물질끼리 밀어내는 힘이 중력보다 크면 별이 생기지 않음 */
     if(g.Mh>=mCool(z,g.vth)&&(g.u0==null||g.Mh>4.2e5)&&S.Tc<1500*LAW.alpha*LAW.alpha*(LAW.me||1))formGalaxy(g,t);return;} /* 재결합 뒤 가스가 배경 복사에서 풀려나야 뭉칠 수 있음 */
   if(!S.flags.firstGal&&g.Mh>=mCool(z,1)){S.flags.firstGal=true;emit('cosmo',_t[247],g.name+' · '+fmtMass(g.Mh)+_t[248],t,g,5);}
-  /* 가스 냉각: 재이온화 뒤 뜨거워진 은하간 가스는 작은 헤일로에 붙잡히지 않음 (Okamoto, Gao & Theuns 2008) */
-  let fcool=S.xHI<0.5?PHYS.SF_COOL(g.Mh,z):1;if(sat||g.merging)fcool=0;if(g.iv)fcool=Math.min(1,fcool*g.iv.cool);
-  const inflow=S.fb*dMdt*fcool*SK.fGas; /* 전하 불균형: 가스가 헤일로로 떨어지는 힘 = 중력 − 전기 반발 */
-  baryons(g,t,h,inflow,z);
+  baryons(g,t,h,dMdt,sat||g.merging,z);const hot=!sat&&!g.merging&&S.gR.y>-0.5; /* 가스가 천천히 식는 큰 헤일로 */
   if(g.Mbh<=0&&g.Ms>1e9){g.Mbh=1e5;g.bhName=g.name+_t[165];hist(g,t,_t[283]);}
-  if(g.Mbh>1e5&&g.qsoUntil<t&&z>1.2&&h<1&&g.Mg/(g.Mg+g.Ms+1)>0.3&&rnd()<0.25*h)igniteQSO(g,t,_t[284]);
-  if(!g.quenched){const big=Math.log10(g.Mh)>Math.max(PHYS.SF_LQ(z)+PHYS.SF_SQ(z)*g.nQ,11.1),st=sat&&t>g.tInf+g.qDel;
-    if(big||st){g.quenched=true;g.Mg*=0.2;
-    hist(g,t,st?XL('은하단의 뜨거운 가스 속을 지나며 가스를 잃어 별 형성이 멈춤','Lost its gas while moving through the hot gas of its cluster; star formation stopped'):g.Mbh>1e7?_t[285]:_t[286]);
-    emit('evo',_t[287],g.name+_t[288],t,g,2,true);}}
+  /* 가스가 많은 원반은 스스로 뭉쳐 흔들리며 가스를 가운데로 흘려보냄 (바이얼런트 디스크 불안정: Dekel 외 2009, Bournaud 외 2011) → 헤일로가 한 번 무너지는 시간의 두 배마다 한 번꼴로 블랙홀이 자람 */
+  if(g.Mbh>1e4&&g.qsoUntil<t&&h<1&&g.Mg/(g.Mg+g.Ms+1)>0.3&&g.Mbh<0.5*kingM(g.Vc/1.4142)&&rnd()<0.5*h/S.vr.td)igniteQSO(g,t,_t[284]);
+  /* 별 형성이 멈춘 은하: 별 질량당 별 형성률이 0.2/우주 나이보다 작음 (Pacifici 외 2016 등의 구분). 유체 계산에서는 무거운 헤일로의 가스가 충격파로 뜨거워지고 블랙홀이 식는 것을 막아 저절로 일어남 */
+  {const q=g.sfr*1e9*t/Math.max(g.Ms,1),st=sat&&t>g.tInf+g.qDel;
+    if(!g.quenched){if(g.Ms>1e8&&t>1&&(hot&&q<0.2||st)){g.quenched=true;if(st)g.Mg*=0.2;
+      hist(g,t,st?XL('은하단의 뜨거운 가스 속을 지나며 가스를 잃어 별 형성이 멈춤','Lost its gas while moving through the hot gas of its cluster; star formation stopped'):g.Mbh>1e7?_t[285]:_t[286]);
+      if(g.Ms>1e9)emit('evo',_t[287],g.name+_t[288],t,g,2,true);}}
+    else if(q>0.6&&!sat){g.quenched=false;hist(g,t,XL('식은 가스가 다시 모여 별 형성이 되살아남','Cooled gas gathered again and star formation revived'));}}
   galRadii(g,z);morphStep(g,t,z,h);
 }
 const RET=0.41; /* 만들어진 별 가운데 항성풍과 초신성으로 곧 되돌아오는 질량의 비율 (샤브리에 IMF) */
-/* 차가운 가스(수소 원자 + 분자 + 헬륨)를 별로 바꾸는 데 걸리는 시간 (Gyr). 오늘날의 값은 xGASS(Catinella 외 2018)와 왜소은하의 가스 비율, 과거로 갈수록 짧아지는 정도는 Tacconi 외 2020에 맞춤 */
-const tDep=(Ms,z)=>Math.min(4.6*Math.pow(Math.max(Ms,1e6)/1e10,-0.3),40)/(Math.pow(1+Math.max(z,0),1.2)*Math.sqrt(LAW.G));
-/* 은하의 가스 저장고 모형 (Lilly 외 2013): dM_gas/dt = 유입 − (1 − R + η)·SFR, SFR = M_gas/t_dep.
-   유입은 별 형성률이 ε(M, z)·f_b·dM_h/dt 를 따라가고 저장고가 관측된 가스 비율이 되도록 정해지는데, 헤일로에 떨어지는 가스의 양을 넘을 수 없음 */
-function baryons(g,t,h,inflow,z){
-  const iv=g.iv,fI=imfR(),lt=Math.log(Math.max(t,1e-3)),fl=Math.pow(10,0.2*(Math.sin(9*lt+g.vseed%6283*1e-3)+Math.sin(31*lt+g.vseed%6271*1e-3))-0.046); /* 은하마다 별 형성률이 주계열 위아래로 오르내림 (폭 약 0.2 dex) */
-  let ep=PHYS.SF_EFF(Math.log10(Math.max(g.Mh,1e5)),z);{const k=fI*(iv?iv.fb:1);if(k!==1)ep=ep/(ep+(1-ep)*k);if(iv)ep=Math.min(1,ep*iv.sf);}if(SK.fSF<1)ep*=SK.fSF;if(g.quenched)ep*=0.02;
-  const eta=Math.min(ETA0*Math.pow(Math.max(g.Ms,1e6)/1e10,-ETAS)*fI*(iv?iv.fb:1),30),ko=1-RET+eta; /* 초신성과 별빛이 밀어내는 바람: 작은 은하일수록 셈. 세기와 금속 산출량은 관측된 질량-금속 관계(Curti 외 2020; Sanders 외 2021)에 맞춤 */
-  const sf=ep*inflow; /* 목표 별 형성률 (M☉/Gyr) */let td=tDep(g.Ms,z)*(g.quenched?4:1),Mt=sf*td;const cap=0.45*S.fb*g.Mh;if(sf>0){if(Mt>cap){Mt=cap;td=Mt/sf;}g.td=td;}else if(g.td)td=Math.min(td,g.td);
-  let I=0;if(inflow>0)I=clamp(ko*sf+(Mt-g.Mg)/Math.max(0.1*t,h),0,inflow);
-  td/=fl*(g.burstUntil>t?3:1);if(iv)td/=iv.sf;if(SK.fSF<1)td/=Math.max(SK.fSF,0.02);
-  if(g.qsoUntil>t&&g.Mbh>0){const d=Math.min(g.Mbh*(Math.exp(Math.min(h/0.045,30))-1),0.08*g.Mg,Math.max(0,(0.0035+0.0025*((g.vseed%89)/89))*Math.pow(Math.max(g.Ms,1)/1e11,0.15)*g.Ms-g.Mbh)); /* 에딩턴 한계로 자라다가, 되먹임으로 은하 질량의 약 0.5%에서 멈춤 */g.Mbh+=d;g.Mg-=d*4;if(g.Mg<0)g.Mg=0;}
+/* 원반 가스의 1/t_dep (PHYS.sfRate)을 미리 만든 표에서 읽음: 중심 면밀도 10⁻¹~10⁵ M☉/pc², 금속량 0.01~3 Z☉, 원반이 도는 시간 */
+let _sfT=null;
+function sfTab(S0,Zp,to){const A=_sfT&&_sfT.G===LAW.G?_sfT.A:(()=>{const A=new Float32Array(25*6*7);let p=0;for(let i=0;i<25;i++)for(let j=0;j<6;j++)for(let k=0;k<7;k++)A[p++]=Math.log(PHYS.sfRate(Math.pow(10,-1+i*0.25),Math.pow(10,-2+j*0.5),Math.pow(10,-2+k*0.6),LAW.G));_sfT={G:LAW.G,A};return A;})();
+  const x=clamp((Math.log10(S0)+1)*4,0,23.999),y=clamp((Math.log10(Zp)+2)*2,0,4.999),z=clamp((Math.log10(to)+2)/0.6,0,5.999),i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),f=x-i,g=y-j,h=z-k,q=(i*6+j)*7+k;
+  const a=A[q]*(1-h)+A[q+1]*h,b=A[q+7]*(1-h)+A[q+8]*h,c=A[q+42]*(1-h)+A[q+43]*h,d=A[q+49]*(1-h)+A[q+50]*h,u=a*(1-g)+b*g,v=c*(1-g)+d*g;_sfN=(v-u)*1.737;return u*(1-f)+v*f;}
+let _sfN=0; /* 바로 앞에 읽은 자리에서 d ln(1/t_dep)/d ln Σ */
+/* 은하의 별·가스·금속.
+   별 형성률: 헤일로 가스의 유체 계산에서 얻은 표 (PHYS.gasSF) → 헤일로의 깊이, 가스가 식는 시간, 자라는 빠르기로 정해짐.
+   가스: 원반의 별 형성 법칙(Krumholz 외 2009)으로 그만큼의 별을 만드는 데 필요한 양이 모임. 바람: 은하 원반 조각 계산(TIGRESS, Kim 외 2020)의 뜨거운 바람과, 헤일로를 벗어날 만큼 빠른 차가운 바람 */
+function baryons(g,t,h,dM,cut,z){
+  const iv=g.iv,fI=imfR(),fbk=fI*(iv?iv.fb:1),lt=Math.log(Math.max(t,1e-3));
+  const vr=S.vr,Mh=Math.max(g.Mh,1e5),Rd=Math.max(g.Rd,0.02),ar=TAU*Rd*Rd;
+  const GR=S.gR&&S.gR.vr===vr?S.gR:(S.gR=PHYS.gasRow(vr,S.fb,LAW.alpha,LAW.me||1));let sf=cut?0:PHYS.gasAt(GR,Mh,dM,S.xHI<0.5,fbk)*SK.fGas; /* 목표 별 형성률 (M☉/Gyr) */if(SK.fSF<1)sf*=SK.fSF;if(iv)sf*=iv.sf*Math.min(iv.cool,1);
+  /* 은하마다, 때마다 오르내림: 유체 계산에서 같은 조건의 헤일로들이 평균에서 벗어난 정도 (자연로그 폭 1.1, 가스가 천천히 식는 큰 헤일로에서는 1.9 → 대부분은 별 형성이 멈춰 있고 가끔 되살아남). 평균은 1로 유지 */
+  if(sf>0){const q=clamp(GR.y,0,1),s=1.1+0.8*q,f=g.vseed;sf*=Math.exp(s*(Math.sin(1.7*lt+f%6283*1e-3)+0.8*Math.sin(4.3*lt+f%6271*1e-3)+0.6*Math.sin(11*lt+f%6257*1e-3))-(0.5733+q*(0.8081+q*0.1862)));}
+  /* 바람이 가져가는 가스: 별 1만큼마다 η */
+  if(t>g.cE){g.cE=t*1.06;const Sg=Math.max(g.sfr/ar,1e-6),l=Math.log(Sg),c=g.cn,v0=25*Math.exp(0.23*l)+3,ve=vr.kV*Math.cbrt(Mh)*Math.sqrt(2*Math.max((20*Math.log(1+c*0.05)-Math.log(1+c))/(Math.log(1+c)-c/(1+c)),0.5)),qv=ve/v0;g.eta=0.256*Math.exp(-0.08*l)+0.85*Math.exp(-0.45*l)*(1+qv)*Math.exp(-qv);}
+  const eta=Math.min(g.eta*fbk,60),ko=1-RET+eta;
+  /* 그만큼의 별을 만드는 데 필요한 가스 */
+  const Mg0=Math.max(g.Mg,1e-4*S.fb*Mh),to=15.708*vr.td*0.1,lr=sfTab(Mg0/ar*1e-6,Math.max(g.Z,1e-6)/0.0142,to);let td=Math.exp(-lr),Mt=0;const cap=0.45*S.fb*Mh;
+  if(sf>0)Mt=Math.min(cap,Mg0*Math.exp(clamp(Math.log(sf*td/Mg0)/(1+Math.max(_sfN,0)),-3,3)));
+  const I=sf>0?clamp(ko*sf+(Mt-g.Mg)/Math.max(0.1*t,h),0,Math.max(0,S.fb*Mh-g.Ms-g.Mg)/Math.max(0.2*t,h)):0;
+if(sf>0&&GR.y>0.5&&g.Mg>Mt)g.Mg-=(g.Mg-Mt)*(1-Math.exp(-4*h/vr.td)); /* 뜨거운 헤일로 속의 남는 찬 가스는 데워져 헤일로로 돌아감 (유체 계산에서 별 형성이 유입을 바로 따라감) */
+  if(g.burstUntil>t)td/=3;if(iv)td/=Math.max(iv.sf,1e-3);if(SK.fSF<1)td/=Math.max(SK.fSF,0.02);g.td=td;
+  /* 블랙홀: 에딩턴 한계로 자라다가, 밀어내는 힘이 가스의 무게를 이기는 질량에서 멈춤 (King 2003: f_g·κ·σ⁴/πG²) */
+  if(g.qsoUntil>t&&g.Mbh>0){const d=Math.min(g.Mbh*(Math.exp(Math.min(h/0.045,30))-1),0.08*g.Mg,Math.max(0,kingM(g.Vc/1.4142)-g.Mbh));g.Mbh+=d;g.Mg-=d*4;if(g.Mg<0)g.Mg=0;}
   const k=ko/td,ek=Math.exp(-k*h),Mg1=g.Mg*ek+I/k*(1-ek),formed=Math.max(0,(g.Mg-Mg1+I*h)/ko);
   const y=SK.nofus?0:YZ*fI*(1-0.95*SK.pf)*(0.4+0.6*SK.fCO); /* 탄소·산소가 금속의 약 60% */
   let Mz1=g.Z*g.Mg+y*formed-g.Z*ko*formed+g.Z*0.05*I*h;
   if(!g.enriched){if(t-g.tForm>0.008)g.enriched=true;else Mz1=0;}
   g.Mg=Math.max(Mg1,0);g.Z=g.Mg>0?clamp(Mz1/g.Mg,g.Z>0?Math.min(g.Z,1e-6):0,0.04*(1-0.95*SK.pf)):g.Z;
   const m0=Math.max(g.Ms,0),dm=(1-RET)*formed;if(dm>0)g.tMean=((g.tMean||t)*m0+t*dm)/(m0+dm);g.Ms+=dm;g.cumFormed+=formed;g.formedAcc+=formed;g.sfr=formed/h/1e9;{const kk=1-Math.exp(-h/Math.max(0.05,0.15*t));g.sfrV=g.sfrV<0?g.sfr:g.sfrV+(g.sfr-g.sfrV)*kk;}
-  if(g.Mbh>0)g.Mbh+=0.0009*Math.min(1.5,Math.pow(Math.max(g.Ms,1)/5e10,0.6))*formed; /* 중심 블랙홀과 은하 질량의 관계 (Kormendy & Ho 2013; Reines & Volonteri 2015) */
 }
-const ETA0=1.3,ETAS=0.26,YZ=0.022;
+const kingM=sg=>1.99e9*S.fb*Math.pow(sg/200,4)/(LAW.G*LAW.G); /* f_g·κσ⁴/(πG²), κ = 0.346 cm²/g (전자 산란). 우리 우주에서 σ = 200 km/s이면 3.1×10⁸ M☉ */
+const YZ=0.02*0.5; /* 별 1 M☉이 생길 때 초신성이 내놓는 금속 0.02 M☉ 가운데 절반은 뜨거운 바람에 실려 나감 */
 function igniteQSO(g,t,why){
-  g.qsoStart=t;g.qsoUntil=t+rr(0.04,0.15);
+  g.qsoStart=t;{const u=rr(0.04,0.15);g.qsoUntil=t+Math.max(u,Math.min(0.35,0.045*Math.log(Math.max(kingM(g.Vc/1.4142)/Math.max(g.Mbh,1),1)))*(0.7+4*(u-0.04)));} /* 에딩턴 한계로 자라 스스로 가스를 밀어낼 때까지 */
   hist(g,t,_t[289]+why+_t[290]+fmtMass(g.Mbh)+_t[291]);
+  if(g.Mbh<1e6&&S.flags.firstQSO)return qsoEnd(g);
   if(!S.flags.firstQSO){S.flags.firstQSO=true;emit('cosmo',_t[292],(g.bhName||g.name)+_t[293],t,g,5);}
   else emit('bh',_t[294],(g.bhName||g.name+_t[165])+' · '+fmtMass(g.Mbh)+' · '+why,t,g,3);
-  sched(g.qsoUntil,()=>{if(!g.dead)hist(g,g.qsoUntil,_t[295]+fmtMass(g.Mbh));});
+  qsoEnd(g);
 }
+function qsoEnd(g){const t=g.qsoUntil;sched(t,()=>{if(!g.dead)hist(g,t,_t[295]+fmtMass(g.Mbh));});}
 function morphStep(g,t,z,h){
   /* 원반이 자리 잡는 때: 은하마다 다름. 100억 년 전보다 이른 때에도 원반이 흔했음 (JWST: Ferreira 외 2023; Kartaltepe 외 2023) */
   const u=(g.vseed%997)/997,mD=1e9*Math.pow(10,0.8*u-0.1),tD=g.tDsk||2.3;
@@ -823,10 +855,11 @@ function completeMerge(host,sat,t){
   const grow=!host.mah||S.contracting; /* 성장사(mah)에는 병합으로 얻는 질량이 이미 들어 있음 */
   if(!sat.formed){if(grow){host.Mh+=sat.Mh;host.Mfin+=sat.Mfin;}if(host.script)host.MhAdd=(host.MhAdd||0)+sat.Mh;sat.dead=true;sat.mergedInto=host;sat.deathT=t;return;}
   if(!host.formed)formGalaxy(host,t);
-  S.stats.gmerge++;host.nMerge++;
+  S.stats.gmerge++;host.nMerge++;const rS0=host.script?0:mergeSize(host,sat);
   if(host.script){host.MhAdd=(host.MhAdd||0)+sat.Mh;host.MsAdd=(host.MsAdd||0)+sat.Ms;host.Ms+=sat.Ms;}
   else{if(sat.Ms>0){const a=host.tMean||t,b=sat.tMean||t;host.tMean=(a*Math.max(host.Ms,0)+b*sat.Ms)/(Math.max(host.Ms,0)+sat.Ms);}if(grow){host.Mh+=sat.Mh;host.Mfin+=sat.Mfin;}host.Ms+=sat.Ms*lerp(1,0.45,clamp((Math.log10(host.Mh)-12.8)/0.7,0,1)); /* 큰 은하군·은하단에서는 끌려온 별의 일부가 은하 사이로 흩어짐 (은하단 내부광) */host.Mg+=sat.Mg*(host.quenched?0.3:1);host.Z=(host.Z*host.Mg+sat.Z*sat.Mg)/Math.max(host.Mg+sat.Mg,1);}
   const typ=major?_t[305]:_t[306];
+  if(!host.script&&rS0>0)host.rS=rS0;
   if(sat.Mbh>0){if(host.Mbh>0){const m2=sat.Mbh,nm2=sat.bhName||sat.name+_t[165];
       if(LAW.gw){const d=rr(0.1,1.0);hist(host,t,_t[307]);host.bhBin={m:m2,name:nm2,t:t+d};sched(t+d,()=>smbhMerge(host,m2,nm2,t+d));}
       else{hist(host,t,_t[308]);host.bhBin={m:m2,name:nm2,t:Infinity};}}
@@ -1644,7 +1677,7 @@ function updateRels(t0,t1){const dt=t1-t0;if(!S.rels.length||dt<=0)return;
    ===================================================================== */
 /* ── 우주 거미줄과 은하 목록 ──
    ① 이 우주의 파워 스펙트럼에서 뽑은 초기 요동을 52만 입자의 중력 계산(PHYS.webRun)으로 키움 → 암흑물질의 실제 흐름
-   ② 헤일로 질량은 Tinker 질량 함수에서 뽑아, 무거운 것은 밀도 봉우리에, 가벼운 것은 편향(bias)에 맞는 자리의 입자에 붙임
+   ② 헤일로 질량은 질량 함수(Despali 2016)에서 뽑아, 무거운 것은 밀도 봉우리에, 가벼운 것은 편향(bias)에 맞는 자리의 입자에 붙임
    ③ 은하는 그 입자를 따라 움직이고, 질량은 확장 프레스-셰흐터 평균 성장(PHYS.growthTab)에 헤일로마다 다른 빠르기(us)를 곱해 자람.
       어느 시대에도 무거운 헤일로가 질량 함수보다 많아지지 않게 다듬고(PHYS.mahCap), 병합은 관측·시뮬레이션 병합률(Fakhouri 외 2010)로 일어남 */
 let WEBW=null;
@@ -1742,6 +1775,10 @@ function* popGen(PO){const W=PO.W,GL=PO.L,C=COS,L=LAW,sg=sigC(C,L),Dr=S.Dref,ir=
         const g=add(p,Math.log10(m),{wt:H.wt||0});if(!g)continue;g.u0=gr.U(Math.log10(m))+g.us*om;g.lF=Math.max(gr.inv(g.u0-g.us*om0),Math.log10(m));g.Mfin=g.Mf0=Math.pow(10,g.lF);const an=rr(0,TAU),r0=rr(0.18,0.34);g.mrg={host:H,ts:t,dt:Math.max(1.2,0.45*t),ox:Math.cos(an)*r0,oy:Math.sin(an)*r0};np++;}}
     /* ⑤ 화면에 그릴 암흑물질: 판 전체(주기 경계)의 입자 경로를 그대로 씀. ox, oy = 단계마다 화면 한가운데에 올 자리 */
     PO.out={n:NC,xs:W.x,ys:W.y,ox:cx,oy:cy,Ds:W.Ds};}
+/* 목록에는 오늘까지 남은 은하의 '주된 조상'만 있음. 옛날에는 나중에 큰 은하에 합쳐질 헤일로가 훨씬 많았으므로(적색편이 2에서 약 3배), 우주 전체의 평균을 목록으로 낼 때는 질량 칸마다 이론의 헤일로 수(PHYS.hmf)에 맞춰 무게를 다시 줌.
+   두 방법(적분, 목록)은 같은 헤일로 안의 별 형성률은 같고, 이 빠진 조상의 수만큼 달랐음 */
+function catMean(f){const sg=sigC(COS,LAW),h=PHYS.hmf(sg,sg.lp.rhoM,LAW.Q*S.D),B=new Map();let s=0;for(const g of S.galaxies){if(g.dead||g.script||g.mrg||g.merging||!(g.wt>0)||!(g.Mh>1e6))continue;const k=Math.floor(4*Math.log10(g.Mh)),b=B.get(k)||[0,0];b[0]+=g.wt;b[1]+=g.wt*(g.formed?f(g):0);B.set(k,b);}
+  for(const [k,b] of B){let n=0;for(let i=0;i<5;i++)n+=h((k+0.1+0.2*i)/4)*0.05;s+=n*b[1]/b[0];}return s;}
 const TH_CAT=3.9; /* 10¹³ M☉ 아래 헤일로를 담는 층의 두께 (Mpc) */
 function tOfGrowth(D){const C=COS;let lo=0,hi=C.N-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C.DD[m]<D)lo=m;else hi=m;}return C.T[lo];}
 /* 성장 인자 → 저장된 경로의 구간과 비율 (첫 구간 앞은 젤도비치 직선 운동) */
@@ -2021,7 +2058,7 @@ function exoStep(t0,t1){
    ===================================================================== */
 function updateCosmo(t){
   S.lna=COS.lnaOfT(t);S.a=Math.exp(Math.min(S.lna,700));S.z=Math.abs(S.lna)<1e-12?0:1/S.a-1;S.H=COS.HofT(t);S.D=COS.DofT(t);
-  S.zeff=COS.Dstd/(LAW.Q*Math.max(S.D,1e-30))-1;{const o=1.686/Math.max(LAW.Q*S.D,1e-30),e=1e-3*t,o2=1.686/Math.max(LAW.Q*COS.DofT(t+e),1e-30);S.om=o;S.dom=e>0?(o-o2)/e:0;} /* −dω/dt [1/Gyr] */S.Tc=photonT(S.lna,LAW.me);
+  S.zeff=COS.Dstd/(LAW.Q*Math.max(S.D,1e-30))-1;{const o=1.686/Math.max(LAW.Q*S.D,1e-30),e=1e-3*t,o2=1.686/Math.max(LAW.Q*COS.DofT(t+e),1e-30);S.om=o;S.dom=e>0?(o-o2)/e:0;S.vr=PHYS.virial(277.536627*H100P*H100P*COS.Om*Math.exp(-3*S.lna),S.H,LAW.G);} /* −dω/dt [1/Gyr] */S.Tc=photonT(S.lna,LAW.me);
   S.contracting=COS.turn!=null&&t>COS.turn;
 }
 // 격자 이웃 탐색 (닫힌 상자 · 근거리 중력)
@@ -2315,7 +2352,7 @@ function clampZoom(){if(!isFinite(V.scale)||V.scale<=0)V.scale=minScale();if(!is
 function toS(x,y){const k=K();return[W/2+V.ox+wrap(x-V.cx)*k,H/2+V.oy+wrap(y-V.cy)*k];}
 const gR=(F,i)=>F.gf[i*GF+2]*1e-3/F.a*K();
 function goff(F,i,r,th){const o=i*GF,inc=F.gf[o+6],pa=F.gf[o+7];const c=Math.cos(th)*r,s=Math.sin(th)*r*inc,cp=Math.cos(pa),sp=Math.sin(pa),k=1e-3/F.a;return[F.gf[o]+(c*cp-s*sp)*k,F.gf[o+1]+(c*sp+s*cp)*k];}
-function viewOff(){const el=!info.hidden?info:!panel.hidden?panel:null;if(!el)return[0,0];if(W<=700){const top=H-110-el.offsetHeight;return[0,Math.max(top,140)/2-H/2+20];}return[-(el.offsetWidth+12)/2,0];}
+function viewOff(){const el=!momEl.hidden?momEl:!info.hidden?info:!panel.hidden?panel:null;if(!el)return[0,0];if(W<=700){const top=H-148-el.offsetHeight;return[0,Math.max(top,140)/2-H/2+20];}return[-(el.offsetWidth+12)/2,0];}
 function stepOff(){const [tx,ty]=viewOff();V.ox+=(tx-V.ox)*0.18;V.oy+=(ty-V.oy)*0.18;}
 
 function resize(){
@@ -4218,7 +4255,7 @@ G:{v:[0.01,0.1,10,100],m:['fate','gal','galThr','sunT','sunL','chand','bhEvap','
  XL('블랙홀: 슈바르츠실트 반지름 = 2.95 km × M × G, 호킹 증발 시간 = 1.16×10⁶⁷년 × M³ × G², 화이트홀 반등 시간 ∝ M²·G^1.5. 그래서 G가 크면 블랙홀이 크고 빨리 증발합니다.','Black holes: Schwarzschild radius = 2.95 km × M × G, Hawking evaporation = 1.16×10⁶⁷ yr × M³ × G², white-hole bounce ∝ M²·G^1.5. Larger G gives bigger, faster-evaporating black holes.')]},
 dm:{v:[{dmOn:false,lab:XL('끔','off')},0.1,0.3,3,10],m:['fate','gal','galThr','rstar'],p:[
  XL('양: Ω_dm = 0.2621 × 레버. 끄면 0이 되고, 총 물질 Ω_m = Ω_b + Ω_dm 이 줄어 팽창 감속이 약해집니다.','Amount: Ω_dm = 0.2621 × lever; switching it off sets it to 0, lowering total Ω_m = Ω_b + Ω_dm and weakening deceleration.'),
- XL('구조 성장: 엔진은 아이젠슈타인–후 공식으로 요동 스펙트럼을, 프리드만 식으로 성장 인자 D(t)를 구한 뒤, 헤일로 수(팅커 2008)와 입자 52만 개의 중력 계산(우주 거미줄)에 넣습니다. 암흑물질이 적으면 작은 요동이 빛에 지워져 은하가 늦고 드물며, 없으면 거의 생기지 않습니다. 은하 속 가스 비율은 Ω_b/Ω_m 이라 암흑물질이 많을수록 헤일로당 가스가 적습니다.','Structure: the engine takes the fluctuation spectrum from the Eisenstein–Hu formula and D(t) from the Friedmann equation, then feeds the halo counts (Tinker 2008) and a 524,000-particle gravity run (the cosmic web). With less dark matter, light erases small fluctuations and galaxies are late and rare; with none almost no galaxies form. The gas fraction of halos is Ω_b/Ω_m, so more dark matter means less gas per halo.'),
+ XL('구조 성장: 엔진은 아이젠슈타인–후 공식으로 요동 스펙트럼을, 프리드만 식으로 성장 인자 D(t)를 구한 뒤, 헤일로 수(데스팔리 2016)와 입자 52만 개의 중력 계산(우주 거미줄)에 넣습니다. 암흑물질이 적으면 작은 요동이 빛에 지워져 은하가 늦고 드물며, 없으면 거의 생기지 않습니다. 은하 속 가스 비율은 Ω_b/Ω_m 이라 암흑물질이 많을수록 헤일로당 가스가 적습니다.','Structure: the engine takes the fluctuation spectrum from the Eisenstein–Hu formula and D(t) from the Friedmann equation, then feeds the halo counts (Despali 2016) and a 524,000-particle gravity run (the cosmic web). With less dark matter, light erases small fluctuations and galaxies are late and rare; with none almost no galaxies form. The gas fraction of halos is Ω_b/Ω_m, so more dark matter means less gas per halo.'),
  XL('연결: 따뜻한 암흑물질 질량, 원시 블랙홀은 암흑물질이 있을 때만 작동합니다. 별 형성률 R*는 Ω_dm^0.3에 비례(끄면 ×0.25)하고, 드레이크 식의 R*로 들어갑니다.','Links: warm-dark-matter mass and primordial black holes only act when dark matter exists. R* scales as Ω_dm^0.3 (×0.25 when off) and feeds the Drake equation.')]},
 bary:{v:[0.01,0.1,10,100],m:['Yp','gal','rstar','fate'],p:[
  XL('양: Ω_b = 0.049 × 레버, 바리온–광자 비 η = 6.1×10⁻¹⁰ × 레버. 총 물질 밀도에 더해져 팽창과 구조 성장에 들어갑니다.','Amount: Ω_b = 0.049 × lever, baryon-to-photon ratio η = 6.1×10⁻¹⁰ × lever; it adds to total matter in the expansion and growth equations.'),
@@ -4430,6 +4467,7 @@ window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.ty
   if(e.code==='Space'){e.preventDefault();V.playing=!V.playing;syncPlay();}
   if(e.key==='+'||e.key==='='){V.sv=clamp(V.sv+SV_STEP,0,1);syncSpeed();}if(e.key==='-'){V.sv=clamp(V.sv-SV_STEP,0,1);syncSpeed();}
   if(e.key==='ArrowLeft'){seekTo(Math.max(0,VT()-Math.max(VT()*0.05,1e-3)),true);}if(e.key==='ArrowRight'&&V.replay){seekTo(VT()+Math.max(VT()*0.05,1e-3),true);}
+  if(e.key==='Escape'&&!momEl.hidden){V.playing=true;syncPlay();return;}
   if(e.key==='Escape'){if(V.placing){V.placing=false;toast(_t[2206]);}else if(V.panel)closePanel();else hideInfo();}});
 
 /* ---------- 컨트롤 ---------- */
@@ -4441,7 +4479,27 @@ function syncSpeed(){sp.value=V.sv*SV_RES;$('speedTxt').textContent=speedText();
 sp.addEventListener('input',()=>{V.sv=sp.value/SV_RES;V.ff=null;V.tDebt=0;V.realRate=null;setAuto(false);$('speedTxt').textContent=speedText();});
 $('slower').onclick=()=>{setAuto(false);V.sv=clamp(V.sv-SV_STEP,0,1);V.ff=null;syncSpeed();};
 $('faster').onclick=()=>{setAuto(false);V.sv=clamp(V.sv+SV_STEP,0,1);V.ff=null;syncSpeed();};
-function syncPlay(){const b=$('play');b.innerHTML=V.playing?_t[2212]:_t[2213];}
+function syncPlay(){const b=$('play');b.innerHTML=V.playing?_t[2212]:_t[2213];if(V.playing&&!momEl.hidden)momHide();}
+/* ---------- 중요한 순간: 큰 사건에서 멈추고 설명. 켜고 끄는 단추는 시간 바에 있음 (글은 moment.js, 우주를 시작한 뒤에 받음) ---------- */
+const momEl=$('mom'),MOM={on:true,q:[],gap:0,seen:{},e:null};try{MOM.on=localStorage.getItem('uni-autopause')!=='0';}catch(e){}
+const momLoad=()=>{if(typeof MOMENT!=='undefined'||MOM.ld)return;MOM.ld=1;const s=document.createElement('script');s.src='moment.js?v='+(window.UNI_VER||'');s.onerror=()=>{s.remove();MOM.ld=0;};document.head.appendChild(s);};
+function momSet(v,quiet){MOM.on=v;MOM.q.length=0;$('momBtn').setAttribute('aria-checked',v);try{localStorage.setItem('uni-autopause',v?'1':'0');}catch(e){}if(v&&V.started)momLoad();if(!quiet)toast(v?XL('중요한 순간에 멈추고 설명합니다','Pauses to explain important moments'):XL('중요한 순간에도 멈추지 않습니다','No longer pauses at important moments'));}
+function momReset(){MOM.q.length=0;MOM.gap=0;MOM.seen={};momEl.hidden=true;if(MOM.on)momLoad();}
+function momHide(){momEl.hidden=true;MOM.gap=4;}
+function momCheck(ev,dt){const ff=MOM.ff;MOM.ff=!!V.ff; /* 빨리 감는 동안과 막 도착한 순간의 사건은 건너뜀 */
+  if(!MOM.on||V.ff||ff||V.ended||!V.started||S.t>=T_END||window.__GVIEW||typeof MOMENT==='undefined'||document.body.classList.contains('gLocked')||!$('lawDoc').hidden||walkOn()||(typeof ANIM!=='undefined'&&ANIM.live)||(typeof HOME!=='undefined'&&HOME.touring)){MOM.q.length=0;return;}
+  for(const e of ev){const k=MOMENT.of(e);if(k&&!MOM.seen[k]){MOM.seen[k]=1;if(MOM.q.length<3)MOM.q.push([k,e]);}} /* 같은 종류는 우주마다 한 번만 */
+  if(!V.playing||tlDrag)return;MOM.gap-=dt; /* 다시 재생하고 4초는 이어서 보여 준 뒤에 다음 설명 */
+  if(MOM.q.length&&MOM.gap<=0)momShow(...MOM.q.shift());}
+function momShow(k,e){const X=MOMENT.row(k,EN),L=COS.lnaOfT(e.t),z=Math.exp(-L)-1,T=photonT(L,LAW.me);MOM.e=e;V.playing=false;syncPlay();
+  const go=e.ref&&e.wx!=null;
+  momEl.innerHTML='<div class="momTag">'+XL('중요한 순간','Important moment')+'</div><h2 class="ih" id="momT">'+esc(e.title)+'</h2><div class="ity">'+XL('우주 나이 ','Age ')+fmtGyr(e.t)+(z>0.05&&z<3000?' · z '+(z<10?z.toFixed(1):z.toFixed(0)):'')+(T>1e-3&&T<1e30?' · '+XL('우주의 온도 ','cosmic temperature ')+(T>=1e5?sci(T,2):T>=100?Math.round(T).toLocaleString():T.toPrecision(3))+' K':'')+'</div>'+
+    '<p>'+X[0]+'</p>'+(e.detail?'<p class="momD">'+esc(e.detail)+'</p>':'')+'<h3>'+XL('왜 중요할까','Why it matters')+'</h3><p>'+X[1]+'</p>'+(X[2]?'<h3>'+XL('해볼 것','Try this')+'</h3><p>'+X[2]+'</p>':'')+
+    '<div class="momB"><button class="primary" id="momGo">'+XL('계속 보기','Continue')+'</button>'+(go?'<button class="act" id="momAt">'+XL('그 자리로 가기','Go there')+'</button>':'')+'<label class="momC"><input type="checkbox" id="momOff"> '+XL('이런 순간에 멈추지 않기','Do not pause at such moments')+'</label></div>';
+  momEl.hidden=false;momEl.scrollTop=0;$('momGo').focus({preventScroll:true});}
+$('momBtn').onclick=()=>momSet(!MOM.on);$('momBtn').setAttribute('aria-checked',MOM.on);
+momEl.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const off=$('momOff').checked,E1=MOM.e;let o=E1&&E1.ref;momHide();if(o&&o.kind==='gal'&&o.dead&&o.mergedInto)o=o.mergedInto;if(off)momSet(false,true);
+  if(b.id==='momAt'&&o){showInfo(o);if(selPos(o))flyTo(o);else{V.follow=null;V.anim={t0:performance.now(),dur:900,cx0:V.cx,cy0:V.cy,s0:V.scale,s1:V.scale,fixed:[E1.wx,E1.wy],o:null};}toast(XL('멈춘 상태입니다. 재생을 누르면 이어집니다.','Paused. Press play to carry on.'));}else{V.playing=true;syncPlay();}});
 $('play').onclick=()=>{if(!V.replay&&S.t>=T_END){toast(_t[2214]);return;}V.playing=!V.playing;syncPlay();};
 let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800);}
 
@@ -5136,7 +5194,7 @@ $('tbIv')&&$('tbIv').addEventListener('click',()=>{if(!MODE.iv){$('ivWarn').hidd
 $('ivWarn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b&&e.target!==$('ivWarn'))return;if(b&&b.id==='ivWarnOk'){MODE.iv=true;syncModes();if(V.started){renderInfo(true);toast(_t[2661]);}}$('ivWarn').hidden=true;});
 function startUniverse(L,newSeed){
   if(newSeed)seed=(Math.random()*1e9)|0;GXC.clear();pops.length=0;cosmicQ.length=0;cosmicCur=null;SNAP=[];lastRec=-1e9;
-  document.body.classList.add('simOn');initUniverse(seed,L);webStart();EV_NORM=0.2;V.favs.clear();V.autoFav={};favQ.length=0;V.ended=false;V.qa=[];$('tbQa').hidden=true;if(V.panel==='qa')closePanel();$('ending').hidden=true;V.sel=null;V.follow=null;V.ff=null;V.replay=null;V.playing=true;V.started=true;V.mode='comoving';V.cx=BOX/2;V.cy=BOX/2;info.hidden=true;
+  document.body.classList.add('simOn');initUniverse(seed,L);webStart();EV_NORM=0.2;V.favs.clear();V.autoFav={};favQ.length=0;V.ended=false;V.qa=[];$('tbQa').hidden=true;if(V.panel==='qa')closePanel();$('ending').hidden=true;V.sel=null;V.follow=null;V.ff=null;V.replay=null;V.playing=true;V.started=true;V.mode='comoving';V.cx=BOX/2;V.cy=BOX/2;info.hidden=true;momReset();
   FR=viewFrame();V.scale=minScale();syncSpeed();syncPlay();syncLiveBtn();fxStart('bang',performance.now());toast(lawDefault(L)?_t[2662]:_t[2663]+lawSummary(L));
 }
 
@@ -5239,7 +5297,7 @@ function frame(now){
   }
   if(V.started&&!V.replay)record(now,false);
   godUpdate(dt,now);
-  const fresh=window.__GVIEW?window.__GVIEW.fresh():(window.__GREC&&window.__GREC.t(),takeFresh());if(!V.replay){autoFav();countEvents(fresh);for(const e of fresh)addPopup(e,popNow);}
+  const fresh=window.__GVIEW?window.__GVIEW.fresh():(window.__GREC&&window.__GREC.t(),takeFresh());if(!V.replay){autoFav();countEvents(fresh);for(const e of fresh)addPopup(e,popNow);momCheck(fresh,dt);}
   FR=viewFrame();
   if(V.replay&&tlDrag)lastVT=VT();
   if(fresh.length&&V.panel==='log'&&!holdUI&&now-panelT>500){panelT=now;renderLog();}
@@ -6658,7 +6716,7 @@ const HOME=(()=>{
    /* ── 4부 · 시뮬레이션 화면 ── */
    {sel:null,pos:'bottom',title:_t[880],html:_t[2869],enter(){lawsEl2.hidden=true;modesEl.hidden=true;$('xtScr').hidden=true;seed=20261113;V.auto=true;startUniverse(Object.assign({},LAW_DEF,DRAKE_DEF),false);const a=$('autoBtn');if(a)a.setAttribute('aria-checked','true');}},
    {sel:'#hud',pos:'bottom',title:_t[2870],html:_t[2871]},
-   {sel:ALL('#play','#slower','#speed','#faster','#speedTxt'),pos:'top',title:_t[2872],html:_t[2873]},
+   {sel:ALL('#play','#slower','#speed','#faster','#speedTxt','#momBtn'),pos:'top',title:_t[2872],html:_t[2873]},
    {sel:ALL('#autoBtn','#autoMode'),pos:'top',title:_t[2874],html:_t[2875]},
    {sel:'#tl',pos:'top',title:_t[2876],html:_t[2877]},
    {sel:null,pos:'bottom',title:_t[2878],html:_t[2879],enter(){V.playing=true;syncPlay();V.ff={target:0.6};},ready:()=>!V.ff&&S.t>=0.59,wait:_t[2880]},

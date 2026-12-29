@@ -106,7 +106,7 @@ h4{font-size:11.5px;color:var(--muted);font-weight:500;letter-spacing:.05em;marg
 #zoom{position:fixed;right:max(10px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;z-index:2}
 #zoom button{width:52px;height:36px;border-radius:9px;background:var(--panel);border:1px solid var(--line);font-size:19px;line-height:1;backdrop-filter:blur(8px)}
 #zoom button.small{font-size:10.5px;letter-spacing:-.02em}
-body:has(#info:not([hidden])) #zoom,body:has(#panel:not([hidden])) #zoom{right:calc(380px + max(10px,env(safe-area-inset-right)))}
+body:has(#info:not([hidden])) #zoom,body:has(#panel:not([hidden])) #zoom,body:has(#mom:not([hidden])) #zoom{right:calc(380px + max(10px,env(safe-area-inset-right)))}
 .autoSw{flex:none;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:5px 10px 5px 5px;font-size:12px;color:var(--muted)}
 .autoSw i{width:26px;height:16px;border-radius:99px;background:#2a3044;position:relative;transition:background .15s}
 .autoSw i::after{content:'';position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#aab3c7;transition:transform .15s}
@@ -114,6 +114,8 @@ body:has(#info:not([hidden])) #zoom,body:has(#panel:not([hidden])) #zoom{right:c
 .autoSw[aria-checked="true"] i{background:var(--accent)}
 .autoSw[aria-checked="true"] i::after{transform:translateX(10px);background:#1d1406}
 body.auto-speed #speed{opacity:.35}
+#mom{z-index:12;padding-bottom:0;border-color:rgba(255,191,94,.55)}#mom p{margin:8px 0 0;font-size:13.5px;line-height:1.65}#mom h3{margin:14px 0 0;font-size:12px;color:var(--accent);font-weight:600}#mom .momD{font-size:12px;color:var(--muted);line-height:1.55}
+.momTag{font-size:11.5px;color:var(--accent);font-weight:600;margin-bottom:3px}.momB{position:sticky;bottom:0;margin:14px -16px 0;padding:10px 16px 12px;background:#0a0e19;border-top:1px solid var(--line);display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center}.momB button{padding:9px 16px;font-size:13px;border-radius:8px}.momC{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);cursor:pointer}
 #autoMode{display:none;flex:none;background:var(--panel);color:var(--accent);border:1px solid var(--line);border-radius:99px;padding:5px 8px;font:inherit;font-size:12px;max-width:118px}body.auto-speed #autoMode{display:block}
 #favBar{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 52px);transform:translateX(-50%);display:flex;flex-direction:column;gap:5px;z-index:9;pointer-events:none;width:min(440px,calc(100vw - 24px))}
 .favItem{display:flex;gap:8px;align-items:flex-start;background:rgba(18,14,4,.92);border:1px solid #ffd166;border-left:3px solid var(--c);border-radius:9px;padding:7px 11px;box-shadow:0 6px 20px rgba(0,0,0,.5);animation:favIn .18s ease-out}
@@ -241,7 +243,7 @@ body.auto-speed #speed{opacity:.35}
 .preview .k{color:var(--muted);white-space:nowrap}
 @media (max-width:700px){
   #favBar{top:calc(max(10px,env(safe-area-inset-top)) + 172px)}
-  .sheet{left:8px;right:8px;width:auto;top:auto;bottom:110px;max-height:44vh}
+  .sheet{left:8px;right:8px;width:auto;top:auto;bottom:148px;max-height:44vh}#toast{bottom:164px}
   #hud{max-width:56vw}
   #age{font-size:21px}
   #cosmo{font-size:9.5px}
@@ -251,10 +253,10 @@ body.auto-speed #speed{opacity:.35}
   #speedTxt{min-width:0;font-size:11px}
   #play span{display:none}
   .autoSw{padding:4px 8px 4px 4px}
-  .ctrl{gap:6px}
+  .ctrl{gap:6px;flex-wrap:wrap}.ctrl::after{content:'';flex-basis:100%;order:1}#autoBtn,#autoMode,#momBtn,#liveBtn{order:2}#autoBtn,#momBtn{height:30px}#speedTxt{max-width:34vw;overflow:hidden;text-overflow:ellipsis}
   #play{padding:9px 11px}
-  #zoom{top:auto;bottom:150px;transform:none}
-  body:has(#info:not([hidden])) #zoom,body:has(#panel:not([hidden])) #zoom{display:none}
+  #zoom{top:auto;bottom:186px;transform:none}
+  body:has(#info:not([hidden])) #zoom,body:has(#panel:not([hidden])) #zoom,body:has(#mom:not([hidden])) #zoom{display:none}
   .lv span{min-width:96px;font-size:11px}
   #laws,#ending{padding:8px}body.simOn #laws,body.simOn #modes,body.simOn #xtScr{background:rgba(2,3,8,.92)}
   #laws .card{padding:16px 14px}
@@ -263,6 +265,7 @@ body.auto-speed #speed{opacity:.35}
 body.bright #hud{text-shadow:none;color:#2b1405}
 body.bright #hud .lbl,body.bright #cosmo,body.bright #stats,body.bright #epoch,body.bright .sep{color:#5a3415}
 body.bright #era{color:#8a3d00}
+@media (max-width:700px) and (max-height:700px){#zoom{gap:4px}#zoom button{height:30px}}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 #zoom button{display:flex;align-items:center;justify-content:center}
 .sl{display:flex;align-items:center;gap:10px;padding:8px 12px}
@@ -510,6 +513,7 @@ body.bright #era{color:#8a3d00}
   <ol id="iHist" class="hist"></ol>
 </aside>
 <aside id="panel" class="sheet" hidden></aside>
+<aside id="mom" class="sheet" role="dialog" aria-labelledby="momT" hidden></aside>
 <div id="bottom">
   <canvas id="tl" aria-label="우주 시간 막대: 누르면 그 시점까지 빠르게 진행"></canvas>
   <div class="ctrl">
@@ -519,6 +523,7 @@ body.bright #era{color:#8a3d00}
     <button id="autoBtn" class="autoSw" role="switch" aria-checked="false" aria-label="자동 속도"><i></i><span>자동</span></button>
     <select id="autoMode" aria-label="자동 속도 방식"><option value="0">이벤트에 집중</option><option value="1" selected>기본</option><option value="2">가벼운 확인</option></select>
     <button id="faster" class="sb" aria-label="빠르게">+</button>
+    <button id="momBtn" class="autoSw" role="switch" aria-checked="true" aria-label="중요한 순간에 멈추고 설명"><i></i><span>중요한 순간</span></button>
     <div id="speedTxt"></div>
     <button id="liveBtn" class="live" hidden>최신 시점 ▸▸</button>
   </div>
@@ -529,7 +534,7 @@ body.bright #era{color:#8a3d00}
 (function(){
   const el=document.getElementById('home'),body=document.getElementById('homeBody');let lang=/[?&]lang=en\b/.test(location.search)?'en':'ko',busy=false;
   /* 본문은 시작 화면을 먼저 띄운 뒤 뒤에서 받음. 한 파일로 묶은 오프라인판에는 이미 들어 있어 받을 것이 없음. 파일을 고치면 VER를 바꿈 */
-  const VER='20261229a',got={};window.UNI_VER=VER; /* walk.js(1인칭 화면)와 vol.js(결말의 입체 거미줄)도 이 번호로 받음 */
+  const VER='20261230a',got={};window.UNI_VER=VER; /* walk.js(1인칭 화면)와 vol.js(결말의 입체 거미줄)도 이 번호로 받음 */
   const load=(f,id)=>got[f]||(got[f]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=f+'?v='+VER;if(id)s.id=id;
     s.onload=()=>{ok();if(id)fetch(s.src,{cache:'force-cache'}).then(r=>r.text()).then(t=>{s.srcText=t;},()=>{});};s.onerror=()=>{got[f]=null;s.remove();no(f);};document.head.appendChild(s);}));
   const str=l=>(l==='en'?typeof _EN:typeof _KO)==='undefined'?load('str.'+l+'.js'):0;
