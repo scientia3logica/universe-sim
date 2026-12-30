@@ -43,7 +43,10 @@ Settings → Pages → Source: **Deploy from a branch**, Branch: **main** / **(r
   - `orb.js` 별과 행성의 표면 지도와 공 그리기(`ORBGL`, WebGL2). `gx.js`의 `surfFn`·`orb`와 같은 식을 셰이더로 옮긴 것이라 같은 씨앗이면 같은 행성이 나옵니다(둘 중 하나를 고치면 다른 쪽도 고칩니다). 512×256 지도를 바로 만들어 쓰고, 1024~2048칸 지도는 가로줄 몇 개씩 여러 프레임에 나눠 만듭니다. 한 번에 계산할 줄 수는 그래픽 칩이 앞의 일을 끝낸 때를 보고 정합니다. WebGL2가 없거나 소프트웨어로 흉내 내는 기기에서는 `gx.js`(작업자 + CPU)로 그립니다.
   - `vol.js` 결말 3D의 입체 우주 거미줄(`VOL`). 엔딩 하이라이트를 처음 열 때만 받습니다. 계산(`core`)은 작업자에서 돌고 `phys.js`의 원문(`wsrc('physSrc')`)을 함께 넣어 씁니다. 그리기(`view`)는 WebGL2입니다.
   - `moment.js` '중요한 순간' 카드의 글(`MOMENT`, 38가지, 한국어와 영어). 우주를 시작한 뒤에 받습니다. 사건 제목으로 짝을 짓기 때문에 `app.js`의 사건 제목을 바꾸면 여기도 함께 고칩니다. 멈추고 보여 주는 부분은 `app.js`의 `momCheck`·`momShow`이고, 켜고 끈 상태는 `localStorage`의 `uni-autopause`에 남습니다. `advance`는 처음 보는 사건이 나온 계산 단계에서 곧바로 멈추므로(`momStop`) 빠르게 돌려도 카드가 사건이 일어난 때에 뜹니다.
-  - `app.js`·`phys.js`·`gx.js`·`orb.js`·`str.*.js`·`walk.js`·`vol.js`·`moment.js` 가운데 하나라도 고치면 `index.html` 맨 아래 스크립트의 `VER`를 바꿉니다(브라우저가 옛 파일을 쓰지 않게).
+  - `report.js` 시작 화면의 '보고서' 버튼으로 여는 논문 보기(`UNI_REPORT`). 버튼을 처음 누를 때만 받고, PDF는 `report/pdfjs/`(pdf.js 5.7.284, Apache-2.0)로 그립니다. 주소 `universe/?report=1`(영어는 `&lang=en`)로 바로 열립니다.
+    - 논문을 새로 올릴 때는 `report/`에 `universe-paper-<판>-ko.pdf`, `universe-paper-<판>-en.pdf`를 넣고 `report/papers.json`의 `papers`에 `{"edition":3,"date":"2026-12-30","ko":{"file":"…","pages":29},"en":{"file":"…","pages":35}}` 한 덩어리를 더합니다. 화면 코드는 고치지 않습니다. 판이 가장 큰 것을 먼저 보여 주고, 판이 여럿이면 고를 수 있으며, 한 언어만 있어도 됩니다.
+    - 오프라인판에는 논문이 들어 있지 않고, 버튼을 누르면 사이트의 같은 화면을 새 창으로 엽니다.
+  - `app.js`·`phys.js`·`gx.js`·`orb.js`·`str.*.js`·`walk.js`·`vol.js`·`moment.js`·`report.js` 가운데 하나라도 고치면 `index.html` 맨 아래 스크립트의 `VER`를 바꿉니다(브라우저가 옛 파일을 쓰지 않게).
   - 오프라인판과 아티팩트처럼 한 파일로 묶을 때는 `phys.js`를 `<script id="physSrc">`에, `gx.js`를 `<script id="gxSrc">`에 넣고 글과 본문을 이어 넣으면 됩니다. 이미 들어 있으면 내려받지 않습니다.
 - `life/` — 생명 진화 시뮬레이션 (아티팩트 https://claude.ai/artifact/KvXDboG7UQFqAT2RmxA9Gq 에서 출발했고, 지금은 이 저장소가 원본)
   - 언어마다 따로인 파일: `engine.js` 계산 / `draw.js` 예전 그림(WebGL이 없을 때 쓰는 2D 지도)과 표 / `ui.js` 화면, 영어는 `*.en.js`. 두 벌은 줄이 서로 맞아야 하고, 엔진은 같은 시드에서 숫자까지 똑같아야 합니다.

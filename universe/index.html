@@ -328,7 +328,8 @@ body.bright #era{color:#8a3d00}
 .htag{font-style:normal;font-size:10px;border-radius:20px;padding:0 6px;margin-left:4px;text-decoration:none;display:inline-block}
 .htag.r{border:1px solid rgba(255,255,255,.4);color:#c9cfdd}.htag.a{border:1px solid rgba(199,162,255,.7);color:#d9c2ff}
 .hist li.alt{border-left-color:#b48cff}
-.hmLang{display:inline-flex;gap:2px;margin:0 auto 22px;padding:3px;border:1px solid rgba(255,255,255,.16);border-radius:99px;background:rgba(255,255,255,.04)}.hmLang button{background:none;border:0;color:#aab3c8;font:inherit;font-size:13px;padding:6px 16px;border-radius:99px;cursor:pointer}.hmLang button.on{background:#ffb84a;color:#1d1406;font-weight:600}.hmLang button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hmLgR{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:22px}.hmRp{background:none;border:1px solid rgba(255,255,255,.18);border-radius:99px;color:#c3cbe0;font-size:12.5px;padding:8px 14px;white-space:nowrap}.hmRp:hover{border-color:rgba(255,255,255,.5);color:#fff}
+.hmLang{display:inline-flex;gap:2px;padding:3px;border:1px solid rgba(255,255,255,.16);border-radius:99px;background:rgba(255,255,255,.04)}.hmLang button{background:none;border:0;color:#aab3c8;font:inherit;font-size:13px;padding:6px 16px;border-radius:99px;cursor:pointer}.hmLang button.on{background:#ffb84a;color:#1d1406;font-weight:600}.hmLang button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #aPrep{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;text-align:center;color:#cfd8ea;font-size:14px;letter-spacing:.04em}#aPrep[hidden]{display:none}#aPrep div{width:240px;height:3px;background:rgba(255,255,255,.14);border-radius:3px;margin-top:14px;overflow:hidden}#aPrep i{display:block;height:100%;width:0;background:#ffb84a}
 #ivWarn,#ivp{position:fixed;inset:0;background:rgba(2,3,8,.78);backdrop-filter:blur(6px);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}#ivWarn[hidden],#ivp[hidden]{display:none}#ivp{z-index:15}
 #ivWarn .card{width:min(460px,100%);background:#0d1120;border:1px solid #5b8cff;border-radius:14px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.6)}#ivWarn h2{margin:0 0 10px;font-size:19px;color:#9db8ff}#ivWarn p{margin:0 0 16px;line-height:1.6;color:#d7dcea}
@@ -534,23 +535,27 @@ body.bright #era{color:#8a3d00}
 (function(){
   const el=document.getElementById('home'),body=document.getElementById('homeBody');let lang=/[?&]lang=en\b/.test(location.search)?'en':'ko',busy=false;
   /* 본문은 시작 화면을 먼저 띄운 뒤 뒤에서 받음. 한 파일로 묶은 오프라인판에는 이미 들어 있어 받을 것이 없음. 파일을 고치면 VER를 바꿈 */
-  const VER='20261230d',got={};window.UNI_VER=VER; /* walk.js(1인칭 화면)와 vol.js(결말의 입체 거미줄)도 이 번호로 받음 */
+  const VER='20261230e',got={};window.UNI_VER=VER; /* walk.js(1인칭 화면), vol.js(결말의 입체 거미줄), report.js(논문 보기)도 이 번호로 받음 */
   const load=(f,id)=>got[f]||(got[f]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=f+'?v='+VER;if(id)s.id=id;
     s.onload=()=>{ok();if(id)fetch(s.src,{cache:'force-cache'}).then(r=>r.text()).then(t=>{s.srcText=t;},()=>{});};s.onerror=()=>{got[f]=null;s.remove();no(f);};document.head.appendChild(s);}));
   const str=l=>(l==='en'?typeof _EN:typeof _KO)==='undefined'?load('str.'+l+'.js'):0;
   const core=()=>typeof APP==='undefined'||typeof PHYS==='undefined'||typeof GX==='undefined'?Promise.all([load('phys.js','physSrc'),load('gx.js','gxSrc'),load('orb.js').catch(()=>{}),load('app.js')]):0;
   const ready=()=>{const a=core(),b=str(lang);return a||b?Promise.all([a,b]):0;},quiet=p=>{if(p)p.catch(()=>{});};
-  const TX={ko:{title:'평행우주 시뮬레이션',sub:'물리 법칙을 직접 정하고, 빅뱅부터 우주의 끝까지 한 우주의 일생을 지켜보세요.',q:'튜토리얼을 보시겠습니까?',yes:'예, 예시 우주로 배울게요',no:'아니오, 바로 시작',note:'예시 우주를 하나 만들어 약 50단계로 함께 살펴봅니다. 언제든 끝낼 수 있습니다.',wait:'불러오는 중…',err:'내려받지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'},
-    en:{title:'Parallel Universe Simulation',sub:'Set the laws of physics yourself and watch the whole life of a universe, from the Big Bang to its end.',q:'Would you like a tutorial?',yes:'Yes, teach me with an example universe',no:'No, start right away',note:'An example universe is created and explored together in about 50 steps. You can stop at any time.',wait:'Loading…',err:'Download failed. Check your connection and try again.'}};
+  const TX={ko:{title:'평행우주 시뮬레이션',sub:'물리 법칙을 직접 정하고, 빅뱅부터 우주의 끝까지 한 우주의 일생을 지켜보세요.',q:'튜토리얼을 보시겠습니까?',yes:'예, 예시 우주로 배울게요',no:'아니오, 바로 시작',note:'예시 우주를 하나 만들어 약 50단계로 함께 살펴봅니다. 언제든 끝낼 수 있습니다.',rp:'보고서',rpT:'이 시뮬레이션의 물리와 결과를 정리한 논문 보기 (한국어·영어)',wait:'불러오는 중…',err:'내려받지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'},
+    en:{title:'Parallel Universe Simulation',sub:'Set the laws of physics yourself and watch the whole life of a universe, from the Big Bang to its end.',q:'Would you like a tutorial?',yes:'Yes, teach me with an example universe',no:'No, start right away',note:'An example universe is created and explored together in about 50 steps. You can stop at any time.',rp:'Report',rpT:'Read the paper on the physics and results of this simulation (Korean and English)',wait:'Loading…',err:'Download failed. Check your connection and try again.'}};
   function render(){const t=TX[lang];
-    body.innerHTML='<div class="hmLang" role="group" aria-label="Language / 언어"><button data-lang="ko" class="'+(lang==='ko'?'on':'')+'" aria-pressed="'+(lang==='ko')+'">한국어</button><button data-lang="en" class="'+(lang==='en'?'on':'')+'" aria-pressed="'+(lang==='en')+'">English</button></div>'+
+    body.innerHTML='<div class="hmLgR"><div class="hmLang" role="group" aria-label="Language / 언어"><button data-lang="ko" class="'+(lang==='ko'?'on':'')+'" aria-pressed="'+(lang==='ko')+'">한국어</button><button data-lang="en" class="'+(lang==='en'?'on':'')+'" aria-pressed="'+(lang==='en')+'">English</button></div><button class="hmRp" data-rp title="'+t.rpT+'">📄 '+t.rp+'</button></div>'+
       '<div class="hmKick">PARALLEL UNIVERSE SIMULATION</div><h1 id="homeTitle">'+t.title+'</h1><p class="hmSub">'+t.sub+'</p><div class="hmQ">'+t.q+'</div><div class="hmBtns"><button class="primary" data-b="yes">'+t.yes+'</button><button class="act" data-b="no">'+t.no+'</button></div><p class="hmNote">'+t.note+'</p>';}
   function trDOM(){ // 미리 적혀 있던 화면 글자를 영어로
     const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode())ns.push(w.currentNode);
     for(const n of ns){const p=n.parentNode;if(!p||p.nodeName==='SCRIPT'||p.nodeName==='STYLE')continue;const v=n.nodeValue,k=v.trim();if(k&&_SH[k]!=null)n.nodeValue=v.replace(k,_SH[k]);}
     for(const e of document.body.querySelectorAll('[aria-label],[title],[placeholder]'))for(const a of['aria-label','title','placeholder']){const v=e.getAttribute(a);if(v&&_SH['@'+v]!=null)e.setAttribute(a,_SH['@'+v]);}}
+  /* 보고서(논문 보기, report.js)는 누를 때만 받음. 한 파일로 묶은 오프라인판에는 논문이 없어 사이트의 같은 화면을 새 창으로 엶 */
+  function report(b){const e=document.getElementById('physSrc');if(e&&!e.src){window.open('https://scientia3logica.github.io/universe-sim/universe/?report=1&lang='+lang,'_blank','noopener');return;}
+    const n=()=>body.querySelector('.hmNote');if(b)b.setAttribute('aria-busy','true');load('report.js').then(()=>UNI_REPORT.open(lang),()=>{const q=n();if(q)q.textContent=TX[lang].err;}).then(()=>{if(b)b.removeAttribute('aria-busy');});}
   function onClick(e){const b=e.target.closest('button');if(!b)return;
     if(busy)return;
+    if('rp' in b.dataset){report(b);return;}
     if(b.dataset.lang){lang=b.dataset.lang;render();quiet(ready());const nb=body.querySelector('[data-lang="'+lang+'"]');if(nb)nb.focus();return;}
     if(!b.dataset.b)return;const tour=b.dataset.b==='yes';
     const go=()=>{el.removeEventListener('click',onClick);el.hidden=true;
@@ -560,10 +565,11 @@ body.bright #era{color:#8a3d00}
     busy=true;b.textContent=TX[lang].wait;b.setAttribute('aria-busy','true');
     p.then(go,()=>{busy=false;render();const n=body.querySelector('.hmNote');if(n)n.textContent=TX[lang].err;});}
   el.addEventListener('click',onClick);el.hidden=false;render();quiet(ready());
+  if(/[?&]report=1\b/.test(location.search))report(); /* 주소로 바로 열기: universe/?report=1&lang=en */
 })();
 </script>
 <script src="../home/art.js?v=20261223a"></script>
-<script src="site-overrides.js?v=20261223b"></script>
+<script src="site-overrides.js?v=20261230a"></script>
 <script src="../acct/config.js?v=20261228a"></script>
 <script src="../acct/acct.js?v=20261228a"></script>
 <script src="group.js?v=20261228a"></script>
