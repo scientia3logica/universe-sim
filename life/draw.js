@@ -117,7 +117,9 @@ D.air=function(s){const P=Math.max(0,s.P),A=s.atm,Ts=s.clim.Ts,lin=c=>c.map(v=>M
  let c=[0.17,0.40,0.98];const pale=[0.50,0.62,0.80],w=clamp(co*0.35+thick*0.5,0,0.85);c=c.map((v,i)=>v+(pale[i]-v)*w);if(dry&&P<0.2)c=[0.72,0.44,0.26];if(venus)c=[0.86,0.72,0.42];if(steam)c=[0.72,0.78,0.86];
  const r=A.CO2>0?A.CH4/A.CO2:0,hz=A.O2<1e-3?clamp((r-0.1)/0.4,0,1)*clamp(Math.log10(Math.max(A.CH4,1e-9)/2e-4)/0.7,0,1):0;
  const wet=clamp(s.oceanFrac/0.15,0,1),cover=venus?1.75:steam?1.45:clamp((s.live.cloud==null?0.6:s.live.cloud)*(0.12+0.88*wet)*clamp(P/0.15,0,1),0,1.3);
- return {d:clamp(Math.pow(P,0.45),0,2.4),c,hz,hc:[0.90,0.60,0.30],sun,cc:venus?[0.96,0.88,0.68]:[0.965,0.975,0.99],cover,amb:0.045,city:s.civs&&s.civs.length?1:0};};
+ /* 3D 행성의 공기: 빨강·초록·파랑 빛이 곧은 공기 기둥에서 흩어지는 정도(지금 지구 1 bar에서 0.046, 0.105, 0.255). 공기의 무게(기압 ÷ 중력)에 비례하고, CO₂는 같은 무게에서 1.46배 흩뜨린다. H: 공기가 1/2.7로 옅어지는 높이 ÷ 행성 반지름 */
+ const pb=s.pb||{g:1,R:1},m=P/Math.max(0.05,pb.g),mu=0.028+0.016*co,PH=window.EVO_PHYS,oz=PH&&PH.ozone?PH.ozone(A.O2):0,dust=dry&&P<0.2&&P>1e-3,tR=[0.046,0.105,0.255].map(v=>Math.min(30,v*m*(1+0.46*co))),tO=[0.022,0.036,0.004].map(v=>v*oz),tM=venus?1.5:dust?0.35:0.045*Math.min(1,Math.sqrt(m)),mC=venus?[0.95,0.86,0.62]:dust?[0.80,0.52,0.32]:[0.95,0.94,0.92],H=8.314*clamp(Ts,60,900)/(mu*9.81*Math.max(0.05,pb.g))/(6.371e6*pb.R);
+ return {tR,tO,tM,mC,H,d:clamp(Math.pow(P,0.45),0,2.4),c,hz,hc:[0.90,0.60,0.30],sun,cc:venus?[0.96,0.88,0.68]:[0.965,0.975,0.99],cover,amb:0.045,city:s.civs&&s.civs.length?1:0};};
 D.texture=function(s,layer,cv){
  const P=prepTex(s);const {W:HW,H:HH}=s.hi;const W=s.W,H=s.H,N=W*H,C=s.cell;
  if(cv.width!==HW||cv.height!==HH){cv.width=HW;cv.height=HH;}

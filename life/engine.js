@@ -840,7 +840,7 @@ let QK=1,MT=1,b0=null,occC=null,noEuk=true,noOxy=false;
 /* 미생물의 자리바꿈: 점 하나는 셀 수 없이 많은 세포와 수많은 계통이 섞인 군집입니다. 물이 갑자기 데워지거나 식으면 그때까지 드물던, 새 온도에 맞는 계통이 몇 년에서 몇백 년 안에 다수가 됩니다
  (‘모든 것은 어디에나 있고, 환경이 고른다’: Baas Becking 1934. 극지방의 찬 바닥에도 뜨거운 물을 좋아하는 세균의 홀씨가 해마다 1 m²에 1억 개씩 쌓입니다: Hubert 외 2009). 그래서 단세포 생물의 최적 온도는 한 단계에 진핵생물 8°C, 세균 15°C까지 둘레의 온도를 따라갑니다.
  효소와 막이 견디지 못하는 온도(진핵생물 60°C, 광합성 73°C, 생명 전체 122°C)는 넘지 못합니다 */
-function nicheT(s,a,Q){const C=s.cell,c=a.c,oc=C.ocean[c]===1;if(oc&&C.chem[c]>0.3&&Q[1]>0.4)return;const T=oc?Math.max(271.3+s.dF,lerp(C.T[c],C.Tdeep[c],Q[1])):C.T[c],hi=Q[6]===1?326:Q[29]>0.5?338:385,g=clamp(T,262,hi)-Q[2];if(Math.abs(g)<0.6*Q[3])return;const m=Q[6]===1?8:15;a.g[GI.topt]=toNorm(GI.topt,toReal(GI.topt,a.g[GI.topt])+clamp(g,-m,m));a.ph=pheno(a.g,s,a.ph);a.via=stressAt(a.ph,s,c,null);}
+function nicheT(s,a,Q){const C=s.cell,c=a.c,oc=C.ocean[c]===1;if(oc&&C.chem[c]>0.3&&Q[1]>0.4)return;const T=oc?Math.max(271.3+s.dF,lerp(C.T[c],C.Tdeep[c],Q[1])):C.T[c],hi=Q[7]>=0.42?318:Q[6]===1?326:Q[29]>0.5?338:385,g=clamp(T,262,hi)-Q[2];if(Math.abs(g)<0.6*Q[3])return;const m=Q[7]>=0.42?s.dt/1e6:Q[6]===1?8:15;/* 여러 세포로 된 몸은 한 세대가 길어 백만 년에 1 °C 안팎까지만 따라갑니다(Quintero & Wiens 2013) */a.g[GI.topt]=toNorm(GI.topt,toReal(GI.topt,a.g[GI.topt])+clamp(g,-m,m));a.ph=pheno(a.g,s,a.ph);a.via=stressAt(a.ph,s,c,null);}
 function passLife(s,A,n,tk,pulse,out,born,dead){const r=s.rng,D=s.cell.D,Sp=s.species,cap=s.cfg.cap;
  const capF=n>cap*0.8?Math.max(0.45,Math.pow(Math.max(0,(cap-n)/(cap*0.2)),2)):1;
  noEuk=true;for(let i=0;i<n&&noEuk;i++)if(A[i].ph.q[6]===1)noEuk=false;noOxy=!!s.ms.oxy;for(let i=0;i<n&&noOxy;i++)if(A[i].ph.V.oxygenic_i)noOxy=false;/* 진핵생물이나 산소 광합성 세균이 하나도 없는가. 점 하나가 넓은 지역의 집단이라 온천이나 얼음 틈에 숨은 적은 무리는 점으로 보이지 않습니다. 점이 우연히 모두 사라졌다면, 준비를 마친 세균에서 다시 나올 수 있습니다 */
@@ -849,7 +849,7 @@ function passLife(s,A,n,tk,pulse,out,born,dead){const r=s.rng,D=s.cell.D,Sp=s.sp
  let jcD=0,enH=0,enP=0;
  for(let i=0;i<n;i++){const a=A[i],p=a.ph,Q=p.q;
   if(QK<1){const now=a.civ||a.via<0.25||occC&&occC[a.c];if(!now&&r()>=QK){a.B=b0[i];out.push(a);continue;}MT=now?tk:Math.min(1,tk/QK);}else MT=tk;
-  if(Q[7]<0.42&&a.via<0.6&&!a.civ&&a.via>0)nicheT(s,a,Q);
+  if(a.via<0.6&&!a.civ&&a.via>0)nicheT(s,a,Q);
   const ref=a.via>0.15&&kL[hK[i]]<=8?Q[7]<0.42?0.01/* 단세포 생물은 홀씨와 낭포로 버티고, 지하수와 온천, 얼음 속 소금물에서도 삽니다. 바다가 모두 끓지 않는 한 미생물까지 없애기는 거의 불가능합니다(Sloan 외 2017) */:0.1:1;/* 피난처: 온천, 얼음 틈, 얼음 위에 녹은 물웅덩이 같은 좁은 곳에서는 몇 안 남은 무리가 오래 버팁니다. 진핵생물은 두 번의 눈덩이 지구를 그렇게 견뎠습니다(Hoffman 외 2017). 점 하나가 넓은 지역의 집단이라 그런 좁은 곳이 따로 보이지 않으므로, 마지막 남은 무리는 굶어 죽을 확률을 10분의 1로 봅니다 */if(Q[6]===1)Q[29]>0.5?enP+=itk[i]:enH+=itk[i];let die=a.B<0.08&&(ref===1||r()<ref);
   if(!die&&r()<(1-a.via)*(0.22+pulse)*(1-0.6*Q[42])*(ref<0.05?ref:1))die=true;
   if(!die&&a.B<1){const d=1-itk[i]/(Q[41]+0.02);if(d>0&&r()<0.2*Math.min(1,d)*(1-0.6*Q[42])*ref)die=true;} // 굶주림: 먹이가 끊긴 집단은 몇 주에서 몇 년이면 무너집니다. 백만 년짜리 한 단계에서는 집단의 수가 먹이의 양을 거의 바로 따라갑니다
