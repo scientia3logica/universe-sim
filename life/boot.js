@@ -2,17 +2,22 @@
 (function(){
  const SHELL_EN=/*__SHELL_EN__*/{"생명 진화 시뮬레이션": "Evolution of Life Simulation", "도우미": "Helper", "튜토리얼": "Tutorial", "모항성과 행성을 직접 고르고, 최초 생명체의 유전체 44개 형질을 써 넣은 다음, 수십억 년의 진화를 관측합니다.": "Choose a host star and planet, write 44 traits into the genome of the first organism, then watch billions of years of evolution.", "설정 단계": "Setup steps", "이전": "Back", "다음": "Next", "생명 탄생": "Create life", "0년": "0 yr", "설정으로": "To setup", "다시 시작": "Restart", "용어 사전": "Glossary", "중요 순간 멈춤": "Pause at key moments", "행성 지도. 점 하나가 같은 유전형의 개체군": "Planet map. Each dot is a population of one genotype", "▶ 재생": "▶ Play", "한 단계 진행": "Advance one step", "속도": "Speed", "대산화·대멸종·티핑포인트 같은 순간에 멈추고 설명합니다": "Pauses and explains at moments like the Great Oxidation, mass extinctions and tipping points", "중요한 순간": "Key moments", "멈춤": "Pause", "진화 도우미": "Evolution helper", "🔊 소리": "🔊 Sound", "소리 설정": "Sound settings"};
  const home=document.getElementById('home');let lang='ko';try{lang=localStorage.getItem('evo-lang')==='en'?'en':'ko';}catch(e){}
- const TX={ko:{title:'생명 진화 시뮬레이션',sub:'별과 행성을 직접 고르고, 첫 생명의 유전체를 한 글자씩 써 넣은 뒤, 수십억 년에 걸친 진화를 지켜보세요.',q:'튜토리얼을 보시겠습니까?',yes:'예, 예시 행성으로 배울게요',no:'아니오, 바로 시작',note:'예시 행성을 하나 만들어 설정부터 관측·종 조작까지 함께 살펴봅니다. 언제든 끝낼 수 있습니다.',tag:'항성 · 행성 · 유전체 · 생태계 · 문명',lang:'언어는 시작할 때만 고를 수 있습니다.',load:'불러오는 중…'},
-  en:{title:'Evolution of Life Simulation',sub:'Choose a star and a planet, write the genome of the first life letter by letter, and watch evolution unfold over billions of years.',q:'Would you like a tutorial?',yes:'Yes, teach me with an example planet',no:'No, start right away',note:'An example planet is created and we walk through setup, observation and species editing together. You can stop at any time.',tag:'Star · Planet · Genome · Ecosystem · Civilization',lang:'The language can only be chosen at the start.',load:'Loading…'}};
+ const TX={ko:{title:'생명 진화 시뮬레이션',sub:'별과 행성을 직접 고르고, 첫 생명의 유전체를 한 글자씩 써 넣은 뒤, 수십억 년에 걸친 진화를 지켜보세요.',q:'튜토리얼을 보시겠습니까?',yes:'예, 예시 행성으로 배울게요',no:'아니오, 바로 시작',note:'예시 행성을 하나 만들어 설정부터 관측·종 조작까지 함께 살펴봅니다. 언제든 끝낼 수 있습니다.',tag:'항성 · 행성 · 유전체 · 생태계 · 문명',lang:'언어는 시작할 때만 고를 수 있습니다.',load:'불러오는 중…',rp:'보고서',rpT:'이 시뮬레이션의 과학과 결과를 정리한 논문 보기',rpE:'보고서 화면을 내려받지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'},
+  en:{title:'Evolution of Life Simulation',sub:'Choose a star and a planet, write the genome of the first life letter by letter, and watch evolution unfold over billions of years.',q:'Would you like a tutorial?',yes:'Yes, teach me with an example planet',no:'No, start right away',note:'An example planet is created and we walk through setup, observation and species editing together. You can stop at any time.',tag:'Star · Planet · Genome · Ecosystem · Civilization',lang:'The language can only be chosen at the start.',load:'Loading…',rp:'Report',rpT:'Read the paper on the science and results of this simulation',rpE:'The report screen could not be downloaded. Check your connection and try again.'}};
  function render(){const t=TX[lang];
   home.innerHTML=`<div class="hmIn"><canvas id="hmCv" aria-hidden="true"></canvas>${window.SND?`<button type="button" class="hmSnd" id="hmSnd" aria-label="${lang==='en'?'Sound':'소리'}" aria-pressed="${SND.pref.on}">${SND.pref.on?'🔊':'🔇'}</button>`:''}<div class="hmCard">
-  <div class="hmLang" role="group" aria-label="Language / 언어"><button type="button" data-lang="ko" class="${lang==='ko'?'on':''}" aria-pressed="${lang==='ko'}">한국어</button><button type="button" data-lang="en" class="${lang==='en'?'on':''}" aria-pressed="${lang==='en'}">English</button></div>
+  <div class="hmLgR"><div class="hmLang" role="group" aria-label="Language / 언어"><button type="button" data-lang="ko" class="${lang==='ko'?'on':''}" aria-pressed="${lang==='ko'}">한국어</button><button type="button" data-lang="en" class="${lang==='en'?'on':''}" aria-pressed="${lang==='en'}">English</button></div><button type="button" class="hmRp" id="hmRp" title="${t.rpT}">📄 ${t.rp}</button></div>
   <div class="hmTag">${t.tag}</div><h1>${t.title}</h1><p class="hmSub">${t.sub}</p>
   <div class="hmQ">${t.q}</div><div class="hmBtns"><button type="button" class="btn pri" id="hmYes">${t.yes}</button><button type="button" class="btn" id="hmNo">${t.no}</button></div>
   <p class="hmNote">${t.note}<br><span>${t.lang}</span></p></div></div>`;
   home.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;try{localStorage.setItem('evo-lang',lang);}catch(e){}render();});
-  const sb=document.getElementById('hmSnd');if(sb)sb.onclick=()=>{SND.set('on',!SND.pref.on);sb.textContent=SND.pref.on?'🔊':'🔇';sb.setAttribute('aria-pressed',SND.pref.on);};document.getElementById('hmYes').onclick=()=>start(true);document.getElementById('hmNo').onclick=()=>start(false);
+  const sb=document.getElementById('hmSnd');if(sb)sb.onclick=()=>{SND.set('on',!SND.pref.on);sb.textContent=SND.pref.on?'🔊':'🔇';sb.setAttribute('aria-pressed',SND.pref.on);};document.getElementById('hmRp').onclick=()=>report(lang);document.getElementById('hmYes').onclick=()=>start(true);document.getElementById('hmNo').onclick=()=>start(false);
   document.documentElement.lang=lang;document.title=t.title;drawBg();if(document.readyState==='complete')early();else window.addEventListener('load',early,{once:true});}
+ /* 보고서(논문 보기, report.js)는 누를 때만 받는다. 한 파일로 묶은 오프라인판에는 논문이 없어 사이트의 같은 화면을 새 창으로 연다 */
+ let rpJob=null;function report(l){if(document.getElementById('src-engine.js')){window.open('https://scientia3logica.github.io/universe-sim/life/?report=1&lang='+l,'_blank','noopener');return;}
+  const b=document.getElementById('hmRp');if(b)b.setAttribute('aria-busy','true');
+  rpJob=rpJob||new Promise((ok,no)=>{const s=document.createElement('script');s.src='report.js?v='+VER;s.onload=ok;s.onerror=()=>{rpJob=null;s.remove();no();};document.head.appendChild(s);});
+  rpJob.then(()=>EVO_REPORT.open(l),()=>{const n=home.querySelector('.hmNote');if(n)n.textContent=TX[lang].rpE;}).then(()=>{const c=document.getElementById('hmRp');if(c)c.removeAttribute('aria-busy');});}
  // 배경: 별빛 아래 자라는 세포들(장식)
  // 사이트에서는 슈퍼 홈의 자라나는 계통수(../home/art.js)를 크게 그린다. 글이 놓이는 가운데는 어둡게 눌러 준다
  let artT=0,artSize=null;function drawTree(cv){const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -23,7 +28,7 @@
   const draw=()=>{g.draw(still?99:artT);shade();};
   artSize=()=>{if(!cv.isConnected||home.hidden)return;g.size();draw();};window.addEventListener('resize',artSize);artSize();
   cancelAnimationFrame(raf);let last=0;
-  const frame=n=>{if(window.SND)SND.tick();if(!still&&n-last>=30){artT+=Math.min(0.1,(n-last)/1000);last=n;draw();}raf=requestAnimationFrame(frame);};raf=requestAnimationFrame(frame);}
+  const frame=n=>{if(window.SND)SND.tick();if(!still&&!home.dataset.cover&&n-last>=30){artT+=Math.min(0.1,(n-last)/1000);last=n;draw();}raf=requestAnimationFrame(frame);};raf=requestAnimationFrame(frame);}
  let raf=0;function drawBg(){const cv=document.getElementById('hmCv');if(!cv)return;if(window.HOME_ART){drawTree(cv);return;}const ctx=cv.getContext('2d');const d=Math.min(2,window.devicePixelRatio||1);
   const fit=()=>{cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;};fit();window.addEventListener('resize',fit);
   let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
@@ -51,4 +56,5 @@
   const next=()=>{if(i>=files.length){cancelAnimationFrame(raf);home.classList.add('out');setTimeout(()=>{home.hidden=true;load(late[0],()=>load(late[1],()=>{}));},350);return;}load(files[i++],next);};
   const go=()=>setTimeout(next,30);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go,{once:true});else go();} // 뒤로 미룬 파일(group.js, timelapse.js)이 다 실행된 뒤에 앱을 불러온다
  render();
+ {const p=new URLSearchParams(location.search);if(p.get('report')==='1')report(/^(ko|en)$/.test(p.get('lang'))?p.get('lang'):lang);} // 주소로 바로 열기: life/?report=1&lang=en
 })();

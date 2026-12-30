@@ -50,6 +50,9 @@ Settings → Pages → Source: **Deploy from a branch**, Branch: **main** / **(r
   - 오프라인판과 아티팩트처럼 한 파일로 묶을 때는 `phys.js`를 `<script id="physSrc">`에, `gx.js`를 `<script id="gxSrc">`에 넣고 글과 본문을 이어 넣으면 됩니다. 이미 들어 있으면 내려받지 않습니다.
 - `life/` — 생명 진화 시뮬레이션 (아티팩트 https://claude.ai/artifact/KvXDboG7UQFqAT2RmxA9Gq 에서 출발했고, 지금은 이 저장소가 원본)
   - 언어마다 따로인 파일: `engine.js` 계산 / `draw.js` 예전 그림(WebGL이 없을 때 쓰는 2D 지도)과 표 / `ui.js` 화면, 영어는 `*.en.js`. 두 벌은 줄이 서로 맞아야 하고, 엔진은 같은 시드에서 숫자까지 똑같아야 합니다.
+  - `report.js` 시작 화면의 '보고서' 버튼으로 여는 논문 보기(`EVO_REPORT`). 우주 시뮬의 `universe/report.js`와 같은 화면이고 색만 다릅니다(동작을 고치면 두 쪽을 함께 고칩니다). 버튼을 처음 누를 때만 받고, pdf.js는 `universe/report/pdfjs/`의 것을 함께 씁니다. 주소 `life/?report=1`(영어는 `&lang=en`)로 바로 열립니다.
+    - 논문을 새로 올릴 때는 `life/report/`에 `life-paper-<판>-ko.pdf`, `life-paper-<판>-en.pdf`를 넣고 `life/report/papers.json`의 `papers`에 한 덩어리를 더합니다(형식은 `report.js` 맨 위). `note`를 넣으면 논문 위에 한 줄 안내가 나옵니다. 화면 코드는 고치지 않습니다.
+    - 오프라인판에는 논문이 들어 있지 않고, 버튼을 누르면 사이트의 같은 화면을 새 창으로 엽니다.
   - 두 언어가 함께 쓰는 파일: `phys.js` 물리 / `civ.js` 문명 / `gl.js` 행성 그림(WebGL2) / `creature.js` 생물의 작은 그림 / `creature3d.js` 생물의 3D 그림(WebGL2 작업자. 못 쓰는 기기에서는 `creature.js`의 그림을 씀) / `sea.js` 바다의 층 화면 / `info.js` 설명·논문·검증 표 / `feedback.js` 되먹임 탭 / `timelapse.js` 타임랩스 / `group.js` 단체 실행 / `tailor.js`·`favs.js`·`sound.js`·`site-*.js`
   - 이 파일 가운데 하나라도 고치면 `boot.js`의 `VER`와 `index.html`의 `boot.js?v=`를 함께 바꿉니다(브라우저가 옛 파일을 쓰지 않게).
 
