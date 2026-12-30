@@ -145,13 +145,13 @@
   var still = matchMedia('(prefers-reduced-motion:reduce)'), t = 0, last = 0, raf = 0;
   function size() { if (home.hidden) return; g.size(); g.draw(t); }
   function loop(n) {
-    if (home.hidden) { raf = 0; return; }
+    if (home.hidden || home.dataset.cover) { raf = 0; return; } // cover: 보고서 화면이 덮고 있음
     raf = requestAnimationFrame(loop);
     if (still.matches || n - last < 30) return;
     t += Math.min(.1, (n - last) / 1000); last = n; g.draw(t);
   }
-  function wake() { if (!home.hidden && !raf) { size(); raf = requestAnimationFrame(loop); } }
+  function wake() { if (!home.hidden && !home.dataset.cover && !raf) { size(); raf = requestAnimationFrame(loop); } }
   addEventListener('resize', size);
-  new MutationObserver(wake).observe(home, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(wake).observe(home, { attributes: true, attributeFilter: ['hidden', 'data-cover'] });
   wake();
 })();
