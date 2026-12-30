@@ -292,7 +292,7 @@ function pace(s){ // 시간 흐름: 앞선 문명에 맞춰 촘촘하게. 모두
 function civTick(s){
  s.ch4C=0;civs(s);if(s.cfg.civ>0.5)guide(s);
  if(!s.civs.length){if(!s.civWin&&s.t%5===0){const q=civCandidate(s);if(q&&reqOK(q.V,q.sp.n))civForm(s,q.sp);}return;}
- const tk=s.cfg.tick;
+ const tk=s.dt||s.cfg.tick;
  // 문명에 속하지 않은 다른 종도 조건을 갖추면 스스로 문명을 세울 수 있습니다
  if(!s.civWin&&s.t%5===0&&s.civs.length<E.CIV_MAX&&s.rng()<1-Math.exp(-5*tk/2.5e4/(1+s.civs.length))){const n={};for(const a of s.agents)if(!a.civ)n[a.sp]=(n[a.sp]||0)+1;let b=-1;for(const k in n)if(n[k]>=E.CIV_REQ.n&&(b<0||n[k]>n[b])&&reqOK(decode(s.species[k].ref),n[k]))b=+k;if(b>=0)civForm(s,s.species[b]);}
  const G={};for(const c of s.civs)G[c.id]=[];let total=0;for(const a of s.agents)if(a.civ){if(G[a.civ]){G[a.civ].push(a);total++;}else a.civ=0;}

@@ -197,7 +197,7 @@ PH.insol=function(tiltDeg,ecc,lock){const key=tiltDeg.toFixed(2)+'|'+ecc.toFixed
   for(let i=0;i<NB;i++)mu[i]=q[i]>0?mu[i]/q[i]:0.02;}
  const ks=Object.keys(_ins);if(ks.length>40)delete _ins[ks[0]];
  return _ins[key]={q,mu,c1,s1,mxq,mnq};};
-PH.K={nir:0.054,cs:1,rh:0.4,cl0:-0.078,cl1:0.535,clw:49,D0:0.6,land:0.185,desert:0.33,ice:0.6,snow:0.7,w:18,dT:27,rhHot:0.76,Dmax:9,acS:0.815,s0:0,s1:12.5,rhL:0.6,F0:2,Fn:3,r0:2.5,r1:2.5,cM:0.96,mb:0.8,Dl:1.6,acL:0.625,nu:7,cS:0.25,cO:0.4};
+PH.K={nir:0.054,cs:1,rh:0.4,cl0:-0.078,cl1:0.535,clw:49,D0:0.6,land:0.185,desert:0.33,ice:0.6,snow:0.7,w:18,dT:27,rhHot:0.76,Dmax:9,acS:0.815,s0:0,s1:12.5,rhL:0.6,F0:2,Fn:3,r0:2.5,r1:2.5,cM:0.96,mb:0.8,Dl:1.6,acL:0.625,cH:0.85,aH:0.52,lH:60,nu:7,cS:0.25,cO:0.4};
 /* o: S,P,pCO2,pCH4,pH2O,cloud,oc[NB](바다 비율) 또는 ocean, ecc,tilt,lock,rot(h),g,R,Tstar,Porb(h),dust,evap, T(이전 상태; 없으면 따뜻한 쪽에서 시작) */
 let _rk=null,_rw=null;
 PH.climate=function(o){
@@ -225,9 +225,11 @@ PH.climate=function(o){
  const cB=slow>0?cf.slice():null,aB=slow>0?Ac.slice():null,wtg=lock||slow>0,qk=1548.8/P*28.8/mw*K.mb,ms=t=>{const e=611*Math.exp(5423*(1/273.15-1/t));return mn(qk*mn(e/1e5,1)*5423/(t*t),14);},m0=1+ms(288),wm=lock?1:mn(1,3*slow);const kB=wtg?kD.slice():null,mq=slow>0?new Float64Array(NB):null;
  for(;it<160;it++){let ch=0;if(wtg){for(let i=1;i<NB;i++)kD[i]=kB[i]*(1+wm*((1+ms(clamp((T[i-1]+T[i])/2,150,380)))/m0-1));if(slow>0)for(let i=0;i<NB;i++){const x=clamp((T[i]-248)/25,0,1),m=mq[i]+=(x-mq[i])*(it?it<20?0.6:0.25:1);cf[i]=cB[i]+cX[i]*m;Ac[i]=aB[i]+aX[i]*m;}}
   for(let i=0;i<NB;i++){const t=T[i],fo=oc[i]*clamp((272+dF-t)/K.w,0,1),fl=(1-oc[i])*wet*clamp((273-t)/K.w,0,1),fl0=1-oc[i]-fl;
-   const As=(oc[i]-fo)*ao[i]+fo*aIce+fl0*aL+fl*aSnow,A2=Ac[i]+(1-Ac[i])*(1-Ac[i])*As/(1-Ac[i]*As);
-   alb[i]=(1-cf[i])*palb(Rw[i],t,As)+cf[i]*palb(Rw[i],mn(t-K.dT,265),A2);if(sulf>0&&t>400)alb[i]+=(mx(alb[i],0.76)-alb[i])*sulf*mn(1,(t-400)/150);
-   const o0=olrAt(tab,t),o1=olrAt(tab,t+1),f0=o0-clw*cf[i]*mn(1.15,o0/240),f1=o1-clw*cf[i]*mn(1.15,o1/240);olr[i]=f0;const bb=mx(0.3,f1-f0);Bp[i]=f1-f0;
+   /* 폭주 온실 근처의 구름: 겉이 45°C를 넘어 바다가 본격적으로 증발하면 두꺼운 구름이 높이 쌓입니다. 햇빛을 더 되돌려 보내지만(3차원 모형의 반사율 0.2 → 0.45: Chaverot 외 2023) 땅이 내보내는 열도 더 가두므로, 식히는 힘은 그 차이만큼입니다 */
+   const hc=t>318?mn(1,(t-318)/80)*wet:0,ci=cf[i],cl=hc>0?ci+(mx(ci,K.cH)-ci)*hc:ci,ac=hc>0?Ac[i]+(mx(Ac[i],K.aH)-Ac[i])*hc:Ac[i],lh=K.lH*hc;
+   const As=(oc[i]-fo)*ao[i]+fo*aIce+fl0*aL+fl*aSnow,A2=ac+(1-ac)*(1-ac)*As/(1-ac*As);
+   alb[i]=(1-cl)*palb(Rw[i],t,As)+cl*palb(Rw[i],mn(t-K.dT,265),A2);if(sulf>0&&t>400)alb[i]+=(mx(alb[i],0.76)-alb[i])*sulf*mn(1,(t-400)/150);
+   const o0=olrAt(tab,t),o1=olrAt(tab,t+1),f0=o0-clw*cf[i]*mn(1.15,o0/240)-lh,f1=o1-clw*cf[i]*mn(1.15,o1/240)-(t>317&&t<398?K.lH*wet*clamp((t-317)/80,0,1):lh);olr[i]=f0;const bb=mx(0.3,f1-f0);Bp[i]=f1-f0;
    const ab=S*I.q[i]*(1-alb[i]);
    a[i]=i?-kD[i]/(2*WB[i]):0;c[i]=i<NB-1?-kD[i+1]/(2*WB[i]):0;b[i]=kt+bb-a[i]-c[i];r[i]=kt*t+bb*t+ab-f0;}
   for(let i=1;i<NB;i++){const m=a[i]/b[i-1];b[i]-=m*c[i-1];r[i]-=m*r[i-1];}
@@ -262,9 +264,14 @@ const OZX=[-7,-5,-3,-2.301,-2,-1.301,-1,0,0.5],OZY=[0,0.0015,0.065,0.161,0.237,0
 PH.ozone=function(pO2){const x=lg(mx(pO2/0.21,1e-8)),[i,f]=brk(OZX,x);return OZY[i]+(OZY[i+1]-OZY[i])*f;};
 /* 지열(판의 활동 세기): 방사성 열과 원시 열이 줄어드는 정도, 45.7억 년 = 1 */
 PH.heat=function(age){return clamp(pw(mx(0.3,age)/4.57,-0.7),0.5,5);};
+PH.hadley=day=>clamp(30*pw(day/24,0.5),12,90);
+/* 바람이 끌어올리는 물(m/년, 음수는 가라앉음). 해들리 순환 안쪽은 동풍, 그 바깥 같은 폭은 편서풍, 그 너머는 약한 극동풍입니다. 겉물은 자전 때문에 바람의 직각 방향으로 밀려가고(에크만 수송 V = −τ/ρf), 물이 갈라지는 적도와 아한대에서는 깊은 물이 솟고 모이는 아열대에서는 가라앉습니다.
+   적도에서는 f가 0이 되므로 적도 로스비 반지름(약 230 km)만큼의 마찰을 둡니다 */
+PH.ekman=function(lat,dl,day){const h=PH.hadley(day),D=Math.PI/180,Om=2*Math.PI/(day*3600),V=l=>{const p=Math.abs(l),s=l<0?-1:1;if(p>=89.9)return 0;const t=(p<h?-0.06*Math.sin(Math.PI*p/h):p<2*h?0.1*Math.sin(Math.PI*(p-h)/h):-0.03*Math.sin(Math.PI*mn(1,(p-2*h)/h)))*Math.cos(p*D)/mx(0.3,Math.cos(p*D)),f=2*Om*Math.sin(p*D),r=2*Om/6.371e6*2.3e5;return -s*t*f/(1025*(f*f+r*r));};
+ const a=V(lat+dl/2),b=V(lat-dl/2);return (a-b)/(dl*D*6.371e6)*3.156e7;};
 /* 위도별 강수(mm/년): 해들리 순환 폭은 자전이 느릴수록 넓다 */
 PH.precip=function(latDeg,rot,Ts,T,dist,ocean,lock,cz){const w=mn(1,Math.sqrt(ocean/0.5));let f;
- if(lock)f=0.15+2.6*pw(mx(0,cz),1.5);else{const h=clamp(30*pw(rot/24,0.5),12,90),p=Math.abs(latDeg);f=0.45+1.6*Math.exp(-pw(p/(0.35*h),2))+0.7*Math.exp(-pw((p-1.6*h)/(0.6*h),2));}
+ if(lock)f=0.15+2.6*pw(mx(0,cz),1.5);else{const h=PH.hadley(rot),p=Math.abs(latDeg);f=0.45+1.6*Math.exp(-pw(p/(0.35*h),2))+0.7*Math.exp(-pw((p-1.6*h)/(0.6*h),2));}
  return 1000*w*f*clamp(1+0.025*(Ts-288),0.05,2.2)*Math.exp(0.05*mn(0,T-288))*Math.exp(-mx(0,dist-1)/9);};
 /* 얼음 고원이 표면 기온을 낮추는 정도(°C) = 고도 몫 + 역전층 몫.
    높이: 얼음은 약 0.5기압의 힘을 받으면 무너져 흐르므로, 가장자리에서 d km 떨어진 곳의 두께는 √d에 비례한다(Nye 1952 완전 소성 근사). 얼음 무게로 땅이 약 28% 가라앉는 몫을 뺀다.
@@ -274,5 +281,42 @@ PH.iceSheet=function(d,g,P,lat){const h=PH.iceH(d,g),s=Math.sin((lat==null?90:la
 PH.pet=T=>1100*Math.exp(0.05*(clamp(T,230,330)-288));
 /* 마이애미 모형(Lieth 1975): 기온과 강수량 중 더 모자란 쪽이 육지 순생산을 정한다(g/m²/년) */
 PH.npp=(T,p)=>mn(3000/(1+Math.exp(1.315-0.119*(T-273.15))),3000*(1-Math.exp(-0.000664*p)));
+/* ---------- ④ 바다의 화학: 인·질소·산소·황·철 ----------
+   바다를 대륙붕, 햇빛이 닿는 겉층, 중간 물(수백 m), 깊은 물로 나누고, 물에 녹은 인·질산염·황산염과 퇴적암에 묻힌 유기 탄소·황철석의 양을 따라갑니다.
+   모든 흐름은 지금 지구에서 잰 값(조 몰/년)이고, 식의 꼴은 COPSE(Bergman 외 2004; Lenton 외 2018)와 Alcott 외(2019)를 따릅니다. 산소의 역사에 맞춰 고른 숫자는 없습니다.
+   지금 지구의 산소 수지(조 몰 O₂/년). 버는 쪽: 유기 탄소 매장 바다 5 + 뭍 5, 황철석 매장 1. 쓰는 쪽: 옛 유기물의 풍화 6.9(잰 값 7±2.5), 황철석의 풍화 0.56, 묻힌 유기물이 구워져 새는 기체 1.6(이상 Claire 외 2006; Lenton 외 2018),
+   화산 기체 0.40, 고온 열수 0.52, 차가운 해양 지각의 산화 0.67, 화성암의 풍화 0.23. 섭입하는 지각은 유기 탄소 1.2(조 몰/년)와 황을 맨틀로 데려갑니다 */
+const K4=PH.SEA={B:0.005676/* 조 몰/년 → bar/백만 년(0.21 bar = 3.7×10¹⁹ 몰) */,Cm:5,Cl:5,Py:0.53,wC:6.9,wY:0.30,met:1.6,volc:0.40,hot:0.52,cold:0.67,ign:0.23,subC:1.2,dY:0.23,gW:1.5,gB:2.0,dZ:0.5,subP:0.075/* 깊은 물에 산소가 없을 때 해저 현무암이 내놓는 인: 거두는 CO₂(지금 0.45~1조 몰/년: Krissansen-Totton 외 2018) 1밀리몰마다 인 4마이크로몰(Syverson 외 2021) */,rY:0.2,rZ:0.45,mS:0.1,Z0:200,G0:1250,Y0:180,S0:40/* 퇴적암의 유기 탄소·황철석, 바다의 황산염(10¹⁸ 몰) */,
+ org:18/39,feP:6/39,caP:15/39/* 인이 묻히는 길 셋 */,tP:0.08,tN:0.0045/* 인·질소가 바다에 머무는 시간(백만 년) */,cpB:250,cpL:1000,cpA:1100/* 묻히는 유기물의 탄소:인. 동물이 파헤친 바닥, 산소가 있으나 파헤치지 않은 바닥, 산소가 없는 바닥 */,
+ sc:0.4,sc0:24.7,ex:1.5,kn:12,ku:0.5,shO:0.03,up:8,peS:0.14,peL:0.74,kT:0.032,fL0:0.55,T0:291};
+/* 떠다니는 조류가 만든 것 가운데 덩어리로 가라앉는 몫은 작은 세포 14%, 큰 세포 74%(0°C)이고, 따뜻할수록 물속에서 빨리 썩습니다(Dunne 외 2005).
+   대륙붕의 물은 1년쯤 머물며 그동안 영양분이 여덟 번쯤 돌므로, 붕에 남는 몫은 8pe/(1+8pe)입니다. 큰 조류가 작은 세균보다 두 배쯤 많이 묻는다는 결과가 여기서 나옵니다 */
+PH.pe=(fL,T)=>Math.exp(-K4.kT*clamp(T-273.15,0,45))*(K4.peS*(1-fL)+K4.peL*fL);
+const _f8=x=>x*K4.up/(1+x*K4.up),PE0=_f8(PH.pe(K4.fL0,K4.T0));
+PH.pump=(fL,T)=>_f8(PH.pe(fL,T))/PE0;
+/* q: 상태 {p,n,s: 인·질산염·황산염, G,Y: 퇴적암의 유기 탄소·황철석}, 모두 지금 바다=1
+   e: 조건 {o: 산소, T: 겉물의 평균 온도, util: 생산자가 영양분을 다 쓰는 정도, fL: 큰 조류의 몫, dz: 질소 고정, fb: 바닥을 파헤치는 동물, Pin: 뭍에서 오는 인, h: 내부열, fe: 녹은 철}, 지금=1 */
+PH.seaRates=function(q,e){const K=K4,ox=e.o*Math.exp(-0.018*clamp(e.T-K.T0,-15,60)),nw=e.util*mn(q.p,q.n);/* 따뜻한 물에는 산소가 덜 녹습니다 */
+ const fM=1/(1+Math.exp(-K.kn*(K.ku*nw-ox))),fD=1/(1+Math.exp(-K.kn*(0.42*nw-ox))),fS=1/(1+pw(mx(ox,1e-9)/(K.shO*mx(nw,0.1)),1.5)),fA=0.4*fS+0.6*fM;/* 산소가 바닥난 몫: 중간 물, 깊은 물, 대륙붕, 퇴적물 전체 */
+ const Fe=e.fe*(0.3+0.7*e.h)*1.2,HS=2.9*nw*q.s/(q.s+0.035)*fM,eux=fD*clamp(1-Fe/mx(1e-6,HS),0,1),fer=fD-eux;/* 황화수소가 녹은 철보다 많으면 황화 바다, 적으면 철의 바다 */
+ const fb=e.fb*(1-fS),icp=(1-fA)*(fb/K.cpB+(1-fb)/K.cpL)+fA/K.cpA,nx=pw(mx(nw,1e-6),K.ex),C=nx*PH.pump(e.fL,e.T)*(1.2-0.2*fb)*(1+0.5*fA);
+ const Fp=K.org*C*icp*K.cpB+K.caP*nx*(1-0.25*fA)+K.feP*q.p*(1-fA),sc=mn(K.sc0,K.sc*Fe)*q.p*fer;
+ return {nw,ox,fM,fD,fS,fA,eux,fer,Fe,HS,fb,icp,C,Fp,sc,py:C*q.s/(q.s+0.05)*1.05*(1+6*fA)*(2-fb)/1.015};};
+/* 질소: 산소가 모자란 물에서 질산염이 질소 기체로 빠져나가고(탈질), 남세균이 모자란 만큼 채웁니다. 황화수소가 찬 바다에서는 질소 고정에 드는 몰리브덴이 모자랍니다(Reinhard 외 2013) */
+PH.seaN=function(q,e,r){const x=r.fM/0.0025,ls=1.0*(1-r.fS)+1.1*x*(1-r.fD)/(1+x/10)+1.5*r.fD*e.o/(e.o+0.02)+0.07,k=2.02*e.dz/(1+3*r.eux);
+ let lo=0,hi=mx(1.14*q.p,0.05)+0.05;const f=n=>{const d=(2.2*q.p-1.93*n)/0.27;return (d>0?k*d*d:0)+0.05-ls*n;};for(let i=0;i<16;i++){const m=(lo+hi)/2;if(f(m)>0)lo=m;else hi=m;}return (lo+hi)/2;};
+PH.seaStep=function(q,e,dt){const K=K4,n=Math.ceil(clamp(dt/K.tP*3,1,30)),h=dt/n;let r=PH.seaRates(q,e);
+ for(let i=0;i<n;i++){const N=PH.seaN(q,e,r);q.n+=(N-q.n)*mn(0.7,1-Math.exp(-h/K.tN));r=PH.seaRates(q,e);
+  const k=(r.Fp+r.sc)/mx(1e-9,q.p)/K.tP;q.p=mn(4,(q.p+h*e.Pin/K.tP)/(1+h*k));r=PH.seaRates(q,e);}
+ return r;};
+/* 산소의 흐름(조 몰 O₂/년). a: {o, V: 화산(지금=1), h: 내부열, L: 드러난 뭍(지금=1), Lb: 뭍의 유기 탄소 매장, ox: 산소 광합성의 몫, A: 바다의 넓이(지금=1)}. w 에 √산소를 곱한 것이 풍화가 쓰는 몫입니다(Daines 외 2017).
+   해양 지각은 내부열의 1~2제곱에 비례해 만들어지므로 화산과 열수의 몫은 1.5제곱을 씁니다. 깊은 바다에 산소가 없으면 차가운 지각은 산소를 쓰지 않습니다 */
+PH.seaO2=function(q,r,a){const K=K4,H=a.V*pw(a.h,1.5),m=r?a.A*a.ox:0;return {src:(m?K.Cm*r.C+1.875*K.Py*r.py:0)*m+a.Lb,sink:(K.volc+K.hot)*H+K.met*q.G*a.h*a.V+(r?K.cold*(1-r.fD)*H:0),w:(K.wC*q.G+1.875*K.wY*q.Y+K.ign)*a.L};};
+/* 퇴적암의 유기 탄소(G)·황철석(Y)·석고(Z)와 바다의 황산염(s). 지금은 석고의 풍화 1.5, 황철석의 풍화 0.3, 화산 0.75(조 몰 황/년)가 석고의 매장 2.0과 황철석의 매장 0.53으로 돌아갑니다(Lenton 외 2018의 두 묶음 사이).
+   화산의 황은 대부분 섭입한 퇴적암에서 되돌아온 것이라, 아직 묻힌 황이 적은 젊은 행성에서는 적습니다 */
+PH.seaRock=function(q,r,a,dt){const K=K4,s=Math.sqrt(mx(0,a.o)),H=a.V*pw(a.h,1.5),A=a.A,step=(x,i,k,R)=>{k/=R;const e=Math.exp(-k*dt);return k*dt<1e-6?x+i/R*dt:x*e+i/(k*R)*(1-e);};
+ q.G=mx(1e-3,step(q.G,(r?K.Cm*r.C*A:0)+a.Lb,K.wC*a.L*s+K.met*a.h*a.V+K.subC*H,K.G0));if(!r)return;
+ const py=K.Py*r.py*A,src=K.wY*a.L*s*q.Y+K.gW*q.Z*a.L+((K.rY*q.Y+K.rZ*q.Z)*H+K.mS*H)*(a.o>5e-5?1:0.15)/* 산소 없는 공기에서는 화산의 황이 황산염으로 거의 남지 못합니다 */;
+ q.Y=mx(1e-3,step(q.Y,py,K.wY*a.L*s+K.dY*H,K.Y0));const s0=q.s;q.s=mx(5e-4,step(q.s,src,py/mx(5e-4,q.s)+K.gB*A,K.S0*A));q.Z=mx(0,step(q.Z,K.gB*A*(s0+q.s)/2,K.gW*a.L+K.dZ*H,K.Z0));};
 window.EVO_PHYS=PH;
 })();
