@@ -297,7 +297,7 @@ PH.pump=(fL,T)=>_f8(PH.pe(fL,T))/PE0;
 /* q: 상태 {p,n,s: 인·질산염·황산염, G,Y: 퇴적암의 유기 탄소·황철석}, 모두 지금 바다=1
    e: 조건 {o: 산소, T: 겉물의 평균 온도, util: 생산자가 영양분을 다 쓰는 정도, fL: 큰 조류의 몫, dz: 질소 고정, fb: 바닥을 파헤치는 동물, Pin: 뭍에서 오는 인, h: 내부열, fe: 녹은 철}, 지금=1 */
 PH.seaRates=function(q,e){const K=K4,ox=e.o*Math.exp(-0.018*clamp(e.T-K.T0,-15,60)),nw=e.util*mn(q.p,q.n);/* 따뜻한 물에는 산소가 덜 녹습니다 */
- const fM=1/(1+Math.exp(-K.kn*(K.ku*nw-ox))),fD=1/(1+Math.exp(-K.kn*(0.42*nw-ox))),fS=1/(1+pw(mx(ox,1e-9)/(K.shO*mx(nw,0.1)),1.5)),fA=0.4*fS+0.6*fM;/* 산소가 바닥난 몫: 중간 물, 깊은 물, 대륙붕, 퇴적물 전체 */
+ const dry=k=>{const x=ox/(k*mx(nw,0.05));return 1/(1+x*x*x*x);}/* 공기에 산소가 거의 없으면 깊은 물에 들어가는 산소도 없으므로, 쓰는 양이 적어도 산소가 바닥납니다 */,un=(a,b)=>1-(1-a)*(1-b),fM=un(1/(1+Math.exp(-K.kn*(K.ku*nw-ox))),dry(0.12)),fD=un(1/(1+Math.exp(-K.kn*(0.42*nw-ox))),dry(0.1)),fS=1/(1+pw(mx(ox,1e-9)/(K.shO*mx(nw,0.1)),1.5)),fA=0.4*fS+0.6*fM;/* 산소가 바닥난 몫: 중간 물, 깊은 물, 대륙붕, 퇴적물 전체 */
  const Fe=e.fe*(0.3+0.7*e.h)*1.2,HS=2.9*nw*q.s/(q.s+0.035)*fM,eux=fD*clamp(1-Fe/mx(1e-6,HS),0,1),fer=fD-eux;/* 황화수소가 녹은 철보다 많으면 황화 바다, 적으면 철의 바다 */
  const fb=e.fb*(1-fS),icp=(1-fA)*(fb/K.cpB+(1-fb)/K.cpL)+fA/K.cpA,nx=pw(mx(nw,1e-6),K.ex),C=nx*PH.pump(e.fL,e.T)*(1.2-0.2*fb)*(1+0.5*fA);
  const Fp=K.org*C*icp*K.cpB+K.caP*nx*(1-0.25*fA)+K.feP*q.p*(1-fA),sc=mn(K.sc0,K.sc*Fe)*q.p*fer;
@@ -311,7 +311,8 @@ PH.seaStep=function(q,e,dt){const K=K4,n=Math.ceil(clamp(dt/K.tP*3,1,30)),h=dt/n
  return r;};
 /* 산소의 흐름(조 몰 O₂/년). a: {o, V: 화산(지금=1), h: 내부열, L: 드러난 뭍(지금=1), Lb: 뭍의 유기 탄소 매장, ox: 산소 광합성의 몫, A: 바다의 넓이(지금=1)}. w 에 √산소를 곱한 것이 풍화가 쓰는 몫입니다(Daines 외 2017).
    해양 지각은 내부열의 1~2제곱에 비례해 만들어지므로 화산과 열수의 몫은 1.5제곱을 씁니다. 깊은 바다에 산소가 없으면 차가운 지각은 산소를 쓰지 않습니다 */
-PH.seaO2=function(q,r,a){const K=K4,H=a.V*pw(a.h,1.5),m=r?a.A*a.ox:0;return {src:(m?K.Cm*r.C+1.875*K.Py*r.py:0)*m+a.Lb,sink:(K.volc+K.hot)*H+K.met*q.G*a.h*a.V+(r?K.cold*(1-r.fD)*H:0),w:(K.wC*q.G+1.875*K.wY*q.Y+K.ign)*a.L};};
+/* ic: 바다가 얼음으로 덮인 정도. 얼음이 바다를 봉하면 열수구가 내놓은 철과 황화수소는 공기의 산소를 쓰지 못하고 물속에 쌓였다가(hid), 얼음이 녹을 때 한꺼번에 산소를 씁니다. 크라이오제니아기 빙하층에 다시 나타난 철광층이 그 흔적입니다(Hoffman 외 2017) */
+PH.seaO2=function(q,r,a){const K=K4,H=a.V*pw(a.h,1.5),m=r?a.A*a.ox:0,hy=K.hot*H+(r?K.cold*(1-r.fD)*H:0),ic=a.ic||0;return {src:(m?K.Cm*r.C+1.875*K.Py*r.py:0)*m+a.Lb,sink:K.volc*H+K.met*q.G*a.h*a.V+hy*(1-ic),hid:hy*ic,w:(K.wC*q.G+1.875*K.wY*q.Y+K.ign)*a.L};};
 /* 퇴적암의 유기 탄소(G)·황철석(Y)·석고(Z)와 바다의 황산염(s). 지금은 석고의 풍화 1.5, 황철석의 풍화 0.3, 화산 0.75(조 몰 황/년)가 석고의 매장 2.0과 황철석의 매장 0.53으로 돌아갑니다(Lenton 외 2018의 두 묶음 사이).
    화산의 황은 대부분 섭입한 퇴적암에서 되돌아온 것이라, 아직 묻힌 황이 적은 젊은 행성에서는 적습니다 */
 PH.seaRock=function(q,r,a,dt){const K=K4,s=Math.sqrt(mx(0,a.o)),H=a.V*pw(a.h,1.5),A=a.A,step=(x,i,k,R)=>{k/=R;const e=Math.exp(-k*dt);return k*dt<1e-6?x+i/R*dt:x*e+i/(k*R)*(1-e);};
