@@ -970,13 +970,13 @@ E.step=function(s){
  // CO₂: 화산 + 옛 유기물 산화 − 규산염 풍화 − 유기물 매장. 완화 시간이 한 단계보다 짧아 음적으로 풉니다
  s.bas=(s.bas||0)*Math.exp(-tk/15);s.tecW=Math.exp(tecto(s))*(1+s.bas);
  {const F=degas(s)+Math.min(s.b.wC,1.2*s.b.bC)-s.b.bC;/* 유기 탄소의 산화와 매장. 기체의 압력은 분자 수를 따르므로 산소 1 bar는 CO₂ 1 bar와 맞바뀝니다 */const c0=Math.max(1e-7,at.CO2);const cl=1.2+0.2*Math.min(10,tk);let lo=Math.log(c0)-cl,hi=Math.log(c0)+cl;
-  const g=(x,T)=>{const c=Math.exp(x);return (c-c0)*carbBuf(s,Math.sqrt(c*c0))-tk*(Math.max(0.05*degas(s),F)-weathF(s,c,T));};const lo0=lo,hi0=hi;
+  const g=(x,T)=>{const c=Math.exp(x);return (c-c0)*carbBuf(s,Math.sqrt(c*c0))-tk*(Math.max(0.05*degas(s),F)-weathF(s,c,T));};const lo0=lo,hi0=hi;let Tw=null;
   if(g(lo)>0)hi=lo;else if(g(hi)<0)lo=hi;else for(let i=0;i<26;i++){const m=(lo+hi)/2;if(g(m)>0)hi=m;else lo=m;}
   // 수증기 되먹임이 센 뜨거운 행성은 CO₂가 조금만 변해도 기온이 크게 뜁니다. 그때는 풍화와 기후를 함께 풀어, 한 단계마다 기온이 위아래로 튀는 계산 오차를 막습니다
   if(!s.evap&&(ch4Mv(s)>0.05||Math.abs((lo+hi)/2-Math.log(Math.max(1e-7,s.climC||c0)))>0.02)){const Tc=x=>E.globalClimate(climIn(s,Math.exp(x),1)).Ts,x1=(lo+hi)/2,T1=Tc(x1);
    if(Math.abs(T1-s.clim.TsBase-LAM*(x1-Math.log(Math.max(1e-7,s.climC||c0))))>1){lo=lo0;hi=hi0;if(g(x1,T1)>0)hi=x1;else lo=x1;
-    for(let i=0;i<9;i++){const m=(lo+hi)/2;if(g(m,Tc(m))>0)hi=m;else lo=m;}}}
-  at.CO2=Math.max(1e-7,Math.min(Math.exp((lo+hi)/2),s.evap?1e9:dryIce(s.ebmT)));s.b.F=Math.max(0.05*degas(s),F);s.b.W=weathF(s,at.CO2);}
+    for(let i=0;i<9;i++){const m=(lo+hi)/2;if(g(m,Tc(m))>0)hi=m;else lo=m;}Tw=Tc((lo+hi)/2);}}
+  at.CO2=Math.max(1e-7,Math.min(Math.exp((lo+hi)/2),s.evap?1e9:dryIce(s.ebmT)));s.b.F=Math.max(0.05*degas(s),F);s.b.W=weathF(s,at.CO2,Tw);}
  /* 문명이 내뿜은 CO₂: 공기에 남은 몫의 절반쯤은 수백 년 안에 바다에 녹고, 3분의 1은 바다 밑 석회암이 녹으며 약 7천 년에 걸쳐 사라집니다. 나머지는 규산염 풍화가 수십만 년 동안 거둡니다(Archer 외 2009; Joos 외 2013) */
  if(s.fos){const y=s.dt,f=s.fos,a=f[0]*(1-Math.exp(-y/300)),b=f[1]*(1-Math.exp(-y/7000));f[0]-=a;f[1]-=b;at.CO2=Math.max(1e-7,at.CO2-Math.min(a+b,at.CO2*0.5));if(f[0]+f[1]<1e-7)s.fos=null;}
  // 바다의 열 관성: CO₂가 갑자기 늘면 온난화의 60%쯤은 곧바로, 나머지는 깊은 바다가 데워지는 수백 년에 걸쳐 나타납니다(Geoffroy 외 2013)
@@ -1127,7 +1127,7 @@ const EV={
   run(s,man){const L=(1-s.oceanFrac)/0.29,lp=man?1:L/(L+s.oceanFrac/0.71+1e-9);let vc=0;const on=s.rng()<lp;for(let i=0;i<60;i++){vc=Math.min(s.H-1,Math.floor(Math.acos(1-2*s.rng())/Math.PI*s.H))*s.W+Math.floor(s.rng()*s.W);if(!s.cell.ocean[vc]===on)break;}
    const dry=!s.cell.ocean[vc],la=Math.abs(s.cell.lat[vc]),z=man?1:0.35+0.65*Math.pow(s.rng(),1.5),v=0.97/(1+Math.exp(-(z-0.74)*14)),k=strike(s,v*(dry?1:0.25),a=>s.cell.ocean[a.c]?1:0.85);/* 지난 3억 년 동안 뭍에서 터진 열두 번쯤 가운데 네 번이 대멸종과 겹쳤습니다. 양과 속도가 문턱을 넘어야 바다가 산성화되고 산소를 잃습니다. 바다 밑에서 터진 온통자바 대지는 무산소 사건은 일으켰지만 대멸종은 일으키지 않았습니다(Courtillot & Renne 2003) */const wet=dry&&la<30;s.anim.push({k:'volc',c:vc});if(wet)s.bas=(s.bas||0)+0.2*z;/* 현무암은 뭍에서 가장 잘 풍화되는 바위로, 규산염 풍화가 빨아들이는 CO₂의 약 3분의 1을 맡습니다. 덥고 비가 많은 땅에 쏟아지면 그 뒤 수천만 년 동안 CO₂를 빨아들입니다(Dessert 외 2003; Cox 외 2016) */
    const hz=dry?(s.sea&&s.sea.s>0.05&&s.rng()<0.25?0.05+0.05*s.rng():0.01)*z*clamp((60-la)/30,0,1):0,veil=hz>0&&!s.evap&&s.clim.ice<0.8?E.globalClimate(Object.assign(climIn(s,s.atm.CO2,1),{dust:1-hz})):null;if(veil&&veil.ice>0.9)s.ebmT=veil.T;/* 뭍에서 터진 분화는 이산화황을 성층권까지 올려 황산 안개로 햇빛을 가립니다. 보통의 대분화는 한 해에 용암 몇 km³꼴이라 수십만 년 평균으로는 햇빛의 1%도 못 가립니다. 그러나 대륙의 4분의 1에는 바닷물이 마르며 남긴 황산염 바위가 깔려 있어, 마그마가 그 층을 녹이면 황이 열 배에서 백 배까지 늘어 햇빛을 5~10%까지 가립니다(이산화황 5억 톤이 1 m²마다 약 12 W, 곧 5%를 줄이고, 양이 늘면 그 절반의 거듭제곱쯤으로 커집니다). 이미 추운 행성은 이 충격으로 얼음이 적도까지 번질 수 있습니다(스터티안 눈덩이와 프랭클린 현무암: Macdonald & Wordsworth 2017). 안개는 열대에서 터져야 두 반구를 다 덮고, 극지방에서는 눈과 얼음이 이미 햇빛을 돌려보내고 있어 거의 소용이 없습니다. 바다 밑에서 터지면 이산화황이 물에 녹아 안개가 생기지 않습니다 */
-   s.atm.CO2+=(veil&&veil.ice>0.9?0:1)*(man?0.004:Math.min(0.0018,1.5*s.atm.CO2))*z;s.fx.acid=Math.min(1,s.fx.acid+(dry?0.8:0.4)*v);s.fx.anox=Math.min(1,s.fx.anox+(s.atm.O2>0.002&&!s.evap?0.5*v:0));s.fx.dust=Math.min(1,s.fx.dust+(dry?0.15*v:0));s.fx.heat=Math.min(1,s.fx.heat+0.4*v);return !man&&k<0.08&&z<0.7?'':'범람 현무암 분출 — 이산화탄소가 쏟아지고 바다가 산성화됩니다(개체군 '+pct(k)+' 소멸)';}},
+   s.atm.CO2+=(veil&&veil.ice>0.9?0:1)*(man?0.004:Math.min(0.0018,1.5*s.atm.CO2))*z;s.fx.acid=Math.min(1,s.fx.acid+(dry?0.8:0.4)*v);s.fx.anox=Math.min(1,s.fx.anox+(s.atm.O2>0.002&&!s.evap?0.5*v:0));s.fx.dust=Math.min(1,s.fx.dust+(dry?0.15*v:0));s.fx.heat=Math.min(1,s.fx.heat+0.4*v);return !man&&(k<0.05||k<0.08&&z<0.7)?'':'범람 현무암 분출 — 이산화탄소가 쏟아지고 바다가 산성화됩니다(개체군 '+pct(k)+' 소멸)';}},
  methane:{n:'메탄 하이드레이트 분출',d:'해저 얼음 속 메탄이 한꺼번에 풀려 급격한 온난화',kind:'bad',rate:s=>s.oceanFrac>0.1&&!s.evap?0.06:0,
   run(s,man){const ox=s.atm.O2>1e-4;s.atm.CH4+=(man?0.002:0.0005)*s.P*(ox?0.02:1);s.atm.CO2+=(man?0.0015:Math.min(0.0006,s.atm.CO2))*(ox?1:0.3);/* 산소가 있는 대기에서 메탄은 10년 안팎이면 CO₂로 바뀝니다. 오래가는 온난화는 그 CO₂가 만듭니다(팔레오세–에오세 최고온기, 약 5°C) */s.fx.heat=Math.min(1,s.fx.heat+0.4);return '메탄 하이드레이트 분출 — 강력한 온실기체 메탄이 대기로 솟구쳤습니다';}},
  grb:{n:'감마선 폭발',d:'수천 광년 거리의 감마선 폭발이 오존층을 파괴',kind:'bad',rate:()=>0.1,
