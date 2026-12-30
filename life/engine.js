@@ -583,7 +583,8 @@ function updateClimate(s){s.dF=dFz(s.p.salinity);
  const run=()=>E.globalClimate(climIn(s,s.lagC==null?s.atm.CO2:Math.exp(0.6*Math.log(s.atm.CO2)+0.4*s.lagC)));
  let gc=run();s.ebmT=gc.T; // 앞 단계의 온도에서 이어 풀기 때문에 눈덩이 상태에는 이력(되돌리기 어려움)이 생깁니다
  const Tb=E.boilT(P);
- if(!s.evap&&s.oceanFrac>0.02&&(gc.runaway||gc.Ts>Tb-5||s.moist>=1)){const dry=s.moist>=1;s.evap=true;s.atm.H2O+=(dry?1:260)*s.oceanFrac*Math.pow(p.mass,0.5);s.P=P+s.atm.H2O;for(let c=0;c<N;c++)C.ocean[c]=0;logEv(s,'tip',dry?'티핑포인트: 촉촉한 온실 — 뜨거운 성층권으로 올라간 수증기가 자외선에 쪼개져 바다가 우주로 모두 사라졌습니다':'티핑포인트: 폭주 온실 — 수증기가 열을 가두고 그 열이 물을 더 증발시키는 고리가 멈추지 않아 바다가 모두 끓어 증발했습니다','tip_hot');s.ebmT=null;gc=run();s.ebmT=gc.T;}
+ /* 바다는 물이 끓는 온도에 가까워져도 한꺼번에 끓어 없어지지 않습니다. 증발한 수증기가 공기의 무게에 더해져 끓는점도 함께 올라가기 때문입니다. 바다가 사라지는 길은 둘뿐입니다: 받는 햇빛이 내보낼 수 있는 적외선의 한계를 넘거나(폭주), 수증기가 우주로 새거나(촉촉한 온실) */
+ if(!s.evap&&s.oceanFrac>0.02&&(gc.runaway||s.moist>=1)){const dry=s.moist>=1;s.evap=true;s.atm.H2O+=(dry?1:260)*s.oceanFrac*Math.pow(p.mass,0.5);s.P=P+s.atm.H2O;for(let c=0;c<N;c++)C.ocean[c]=0;logEv(s,'tip',dry?'티핑포인트: 촉촉한 온실 — 뜨거운 성층권으로 올라간 수증기가 자외선에 쪼개져 바다가 우주로 모두 사라졌습니다':'티핑포인트: 폭주 온실 — 수증기가 열을 가두고 그 열이 물을 더 증발시키는 고리가 멈추지 않아 바다가 모두 끓어 증발했습니다','tip_hot');s.ebmT=null;gc=run();s.ebmT=gc.T;}
  // 짧은 사건의 온도 변화: 바다는 열용량이 커서 육지보다 덜 변합니다(K–Pg 먼지 겨울 약 −26°C: Brugger 외 2017)
  const off=(1-0.7*(fx.mild||0)),tL=-26*fx.dust-6*fx.cold*off+5*fx.heat*off,tO=-9*fx.dust-5*fx.cold*off+4*fx.heat*off;
  s.clim={Ts:gc.Ts+tO*s.oceanFrac+tL*(1-s.oceanFrac),A:gc.A,tau:gc.tau,ice:gc.ice,Teq:gc.Teq,Tb,TsBase:gc.Ts,T:gc.T,runaway:gc.runaway};
@@ -746,7 +747,7 @@ function findMate(s,A,a,p,V,r){const W=s.W,H=s.H,fm=(p.herm?1:0.6)/Math.max(1,CN
 const toLs=g=>(GA[GI.size]+g[GI.size]*GB[GI.size])/Math.LN10;
 function clone(g,s,sig,r,evo){const o=newG();o.set(g);mutate(o,sig,r,evo);return o;}
 // 새끼의 유전체(짝이 없어 못 낳으면 null)
-function breed(s,A,a,p,r){const V=p.V,evo=s.cfg.evo*(1+2*s.fx.evo)*MT/CN,k2=(1+2*s.fx.evo)*Math.sqrt(MT/CN);
+function breed(s,A,a,p,r){const V=p.V,evo=s.cfg.evo*(1+2*s.fx.evo)*MT/CN,k2=(1+2*s.fx.evo)*Math.sqrt((s.zm&&p.multi<0.42?Math.max(MT,0.1)/* 하루에도 갈라지는 미생물은 천 년이면 수십만 세대라, 형질이 백만 년에 걸쳐 헤매는 폭의 상당 부분을 이미 지나갑니다(Uyeda 외 2011) */:MT)/CN);
  if(p.sexUse>0&&r()<p.sexUse){
   if(!(p.ext&&!p.int&&!(s.cell.ocean[a.c]||s.cell.coast[a.c]||p.wP<0.5&&V.motility<0.2/* 균류는 균사끼리 맞닿아 합칩니다 */||!s.evap&&r()<0.5*(1-s.cell.arid[a.c])/* 개구리와 이끼, 고사리는 비가 고인 때에만 짝짓기를 할 수 있습니다 */))){const mate=findMate(s,A,a,p,V,r);
    if(mate){const g=newG(),x=a.g,y=mate.g;for(let k=0;k<NG;k++)g[k]=r()<0.5?x[k]:y[k];mutate(g,p.sigma*0.8*k2,r,evo);return g;}
@@ -760,7 +761,7 @@ function findCyano(s,A,a){const C=s.cell,W=s.W,N=W*s.H,x0=a.c%W,y0=a.c-x0;let m=
 // 낳기: 유전체를 만들고, 드문 공생(미토콘드리아·엽록체)과 수평 전달을 거쳐, 살아남으면 퍼집니다
 const NST=20,NSD=23,NSP=20,NSL=25,NSW=28,NOX=15,CXS=0.0167,CXW=10;E.INNOV={oxy:NOX,body:NST,plant:NSP,seed:NSD,land:NSL,warm:NSW,weed:CXW,euk:8}; // 드문 혁신이 몇 번 쌓여야 하는지(NST)와, 지구만 한 생물권에서 한 단계가 이루어질 확률(백만 년). 이 평균 시간은 이론만으로는 알 수 없어 지구에서 걸린 시간을 씁니다
 /* 혁신의 빠르기는 행성마다 다릅니다. 새 돌연변이와 새 종은 생물이 쓰는 에너지에 비례해 생기므로(Allen 외 2006), 진핵생물에게 흐르는 에너지가 많을수록 빨리 쌓입니다. 다만 좋은 돌연변이가 한꺼번에 너무 많아지면 서로 자리를 다퉈, 유전자를 섞는 빠르기가 한계가 됩니다(Weissman & Barton 2012). 그래서 기름진 바다에서는 동물이 일찍, 메마른 바다에서는 늦게 나오거나 끝내 나오지 않습니다(Mills 외 2025) */
-const pace=(s,k)=>{const e=s.en;if(!e)return 1;const x=(k===2?(s.gl&&s.gl.an||0)/75:e[k]/(k?60:250))/CN;return 3*x/(x+2);};/* k: 0 먹는 진핵생물, 1 빛을 쓰는 진핵생물, 2 산소를 내지 않는 광합성 세균 */
+const pace=(s,k)=>{const e=s.en;if(!e)return 1;const x=(k===2?(s.gl&&s.gl.an||0)/75:e[k]/(k?60:80))/CN;return 3*x/(x+2);};/* k: 0 먹는 진핵생물, 1 빛을 쓰는 진핵생물, 2 산소를 내지 않는 광합성 세균 */
 /* 세포가 뭉친 단순한 덩어리는 쉽게 생기지만, 세포마다 다른 일을 맡겨 조직과 기관을 짓는 몸은 지구에서 여섯 갈래(동물, 육상 식물, 홍조류, 갈조류, 두 균류)뿐이고 진핵세포가 나온 뒤로도 약 10억 년이 걸렸습니다(Knoll 2011).
  세포끼리 붙고, 신호를 주고받고, 유전자를 때맞춰 켜고 끄는 혁신이 차례로 NST번 쌓여야 열린다고 보고, 먹는 쪽(0)과 광합성하는 쪽(1)을 따로 셉니다 */
 /* 동물은 몸의 설계도(NST) 뒤에도 혁신이 더 쌓여야 합니다. 공기로 숨 쉬는 기관과 마르지 않는 살갗, 몸무게를 받치는 다리가 갖춰져야 물가를 떠나고(NSL), 털이나 깃털과 네 칸 심장, 콧속의 열 교환 구조까지 갖춰져야 온혈이 됩니다(NSW).
@@ -790,7 +791,7 @@ function breedS(s,A,a,p,r){let g=breed(s,A,a,p,r);const n=kL[kind(p.q,s.cell.oce
  for(let K=Math.round(3*(1-n/SUB));K>0;K--){const h=breed(s,A,a,p,r);if(!h)continue;const e=fit(h);if(e>f){GP.push(g);g=h;f=e;}else GP.push(h);}return g;}
 function birth(s,A,a,p,r,tk,pEuk,born){const g=breedS(s,A,a,p,r);if(!g){a.B*=1-1*p.offFrac;return;}/* 수정에 실패해도 홀씨와 정자를 만드는 데 든 양분은 사라집니다 */const V=p.V,W=s.W,H=s.H;let pc=-1;
  /* 물을 쪼개는 광합성에는 서로 다른 두 광계와 망간 촉매가 모두 있어야 합니다. 비산소 광합성 세균에서 드문 혁신이 차례로 NOX번 쌓여야 나타나고(지구에서는 약 10억 년), 그 뒤로는 자손과 유전자 전달로만 퍼집니다(Fischer 외 2016) */
- if(!V.oxygenic_i){if(p.wP>0.4&&!s.ms.oxy){if(s._oxt!==winT(s,tk)&&(s.oxp||0)<NOX){s._oxt=winT(s,tk);if(r()<CXS*Math.max(1,tk)*s.cfg.evo*pace(s,2))s.oxp=(s.oxp||0)+1;}if(s.oxp>=NOX&&r()<0.1*MT/CN)g[GI.oxygenic]=1;else if(!(s.oxp>=NOX))g[GI.oxygenic]=0;}else if(!(s.oxp>=NOX))g[GI.oxygenic]=0;}
+ if(!V.oxygenic_i){if(p.wP>0.4&&(!s.ms.oxy||noOxy)){if(s._oxt!==winT(s,tk)&&(s.oxp||0)<NOX){s._oxt=winT(s,tk);if(r()<CXS*Math.max(1,tk)*s.cfg.evo*pace(s,2))s.oxp=(s.oxp||0)+1;}if(s.oxp>=NOX&&r()<0.1*MT/CN)g[GI.oxygenic]=1;else if(!(s.oxp>=NOX))g[GI.oxygenic]=0;}else if(!(s.oxp>=NOX))g[GI.oxygenic]=0;}
  if(p.hgtP>0.02&&r()<0.06*MT*p.hgtP){let j=head[a.c];while(j>=0){const b=A[j];if(b.sp!==a.sp){const k=Math.floor(r()*NG);if(!GENES[k].share&&k!==GI.cell&&(k!==GI.oxygenic||b.ph.V.oxygenic_i))g[k]=b.g[k];break;}j=nxt[j];}} // 수평 유전자 전달: 같은 곳 다른 종의 유전자 하나를 받습니다
  if(p.multi<0.5&&r()<0.004*MT/CN*s.cfg.evo){const k=p.euk?2:Math.floor(r()*3);for(let i=0;i<3;i++)g[SHARE[i]]=i===k?1:0;} // 대사 전환: 광합성 같은 능력은 유전자 묶음째로 단번에 잃거나, 세균끼리는 묶음째로 건네받습니다(Zeng 외 2014)
  if(p.euk&&p.multi<0.42&&r()<(p.wP>0.5&&V.oxygenic_i&&!s.cell.ocean[a.c]&&s.cx&&s.cx[1]>=NSP?0.1:0.006)*MT/CN*s.cfg.evo){g[GI.multicell]=Math.max(g[GI.multicell],0.45+0.2*r());g[GI.size]=clamp(g[GI.size]+0.07+0.07*r(),0,1);const m=toReal(GI.repro,g[GI.repro])|2;g[GI.repro]=m/255;} // 다세포의 시작: 분열한 세포가 떨어지지 않는 돌연변이 하나면 덩어리가 됩니다. 효모는 실험실에서 60일 만에 그렇게 됐고(Ratcliff 외 2012), 자연에서는 25번 넘게 따로 일어났습니다. 퍼질지는 자연선택이 정합니다
@@ -835,19 +836,24 @@ function wander(s,a,p,r){const W=s.W,H=s.H,see=p.V.sensing>0.25,tries=see?3:1;le
 function deathCause(s,a,p,dead){if(a.via<(a.B<0.08?0.3:0.6)){const parts={};stressAt(p,s,a.c,parts);let best='',bv=0;for(const k in parts)if(parts[k]>bv){bv=parts[k];best=k;}dead[best]=(dead[best]||0)+1;}else dead.energy=(dead.energy||0)+1;}
 // ④ 사망·번식·이동. AC[10]: 얀젠–코넬 효과로 죽은 수
 /* QK: 이번 단계의 삶을 겪는 집단의 비율. MT: 이번에 낳는 집단에게 흐른 시간(백만 년). 변이의 분산과 드문 돌연변이의 확률은 이 시간에 비례합니다(중립 진화: Lande 1976). 그래서 한 단계가 10년인 문명 시대에는 진화가 거의 멈춥니다 */
-let QK=1,MT=1,b0=null,occC=null,noEuk=true;
+let QK=1,MT=1,b0=null,occC=null,noEuk=true,noOxy=false;
+/* 미생물의 자리바꿈: 점 하나는 셀 수 없이 많은 세포와 수많은 계통이 섞인 군집입니다. 물이 갑자기 데워지거나 식으면 그때까지 드물던, 새 온도에 맞는 계통이 몇 년에서 몇백 년 안에 다수가 됩니다
+ (‘모든 것은 어디에나 있고, 환경이 고른다’: Baas Becking 1934. 극지방의 찬 바닥에도 뜨거운 물을 좋아하는 세균의 홀씨가 해마다 1 m²에 1억 개씩 쌓입니다: Hubert 외 2009). 그래서 단세포 생물의 최적 온도는 한 단계에 진핵생물 8°C, 세균 15°C까지 둘레의 온도를 따라갑니다.
+ 효소와 막이 견디지 못하는 온도(진핵생물 60°C, 광합성 73°C, 생명 전체 122°C)는 넘지 못합니다 */
+function nicheT(s,a,Q){const C=s.cell,c=a.c,oc=C.ocean[c]===1;if(oc&&C.chem[c]>0.3&&Q[1]>0.4)return;const T=oc?Math.max(271.3+s.dF,lerp(C.T[c],C.Tdeep[c],Q[1])):C.T[c],hi=Q[6]===1?326:Q[29]>0.5?338:385,g=clamp(T,262,hi)-Q[2];if(Math.abs(g)<0.6*Q[3])return;const m=Q[6]===1?8:15;a.g[GI.topt]=toNorm(GI.topt,toReal(GI.topt,a.g[GI.topt])+clamp(g,-m,m));a.ph=pheno(a.g,s,a.ph);a.via=stressAt(a.ph,s,c,null);}
 function passLife(s,A,n,tk,pulse,out,born,dead){const r=s.rng,D=s.cell.D,Sp=s.species,cap=s.cfg.cap;
  const capF=n>cap*0.8?Math.max(0.45,Math.pow(Math.max(0,(cap-n)/(cap*0.2)),2)):1;
- noEuk=true;for(let i=0;i<n&&noEuk;i++)if(A[i].ph.q[6]===1)noEuk=false;/* 진핵생물이 하나도 없는가. 처음 생긴 무리가 우연히 사라졌다면, 준비를 마친 세균에서 다시 나올 수 있습니다 */
+ noEuk=true;for(let i=0;i<n&&noEuk;i++)if(A[i].ph.q[6]===1)noEuk=false;noOxy=!!s.ms.oxy;for(let i=0;i<n&&noOxy;i++)if(A[i].ph.V.oxygenic_i)noOxy=false;/* 진핵생물이나 산소 광합성 세균이 하나도 없는가. 점 하나가 넓은 지역의 집단이라 온천이나 얼음 틈에 숨은 적은 무리는 점으로 보이지 않습니다. 점이 우연히 모두 사라졌다면, 준비를 마친 세균에서 다시 나올 수 있습니다 */
  const oW=oxW(s),pEuk=Math.min(1,EUK*Math.max(1,tk)*(0.03+oW/(oW+0.0015)));
  kL.fill(0);for(let i=0;i<n;i++)kL[hK[i]=kind(A[i].ph.q,s.cell.ocean[hC[i]]===1)]++;const jcK=0.04*Math.min(1,(s.alive.length-1)/4); // 균형 ② 흔한 종일수록 전용 병원체·천적이 따라붙습니다(얀젠–코넬 효과)
  let jcD=0,enH=0,enP=0;
  for(let i=0;i<n;i++){const a=A[i],p=a.ph,Q=p.q;
   if(QK<1){const now=a.civ||a.via<0.25||occC&&occC[a.c];if(!now&&r()>=QK){a.B=b0[i];out.push(a);continue;}MT=now?tk:Math.min(1,tk/QK);}else MT=tk;
-  const ref=a.via>0.15&&kL[hK[i]]<=8?0.1:1;/* 피난처: 온천, 얼음 틈, 얼음 위에 녹은 물웅덩이 같은 좁은 곳에서는 몇 안 남은 무리가 오래 버팁니다. 진핵생물은 두 번의 눈덩이 지구를 그렇게 견뎠습니다(Hoffman 외 2017). 점 하나가 넓은 지역의 집단이라 그런 좁은 곳이 따로 보이지 않으므로, 마지막 남은 무리는 굶어 죽을 확률을 10분의 1로 봅니다 */if(Q[6]===1)Q[29]>0.5?enP+=itk[i]:enH+=itk[i];let die=a.B<0.08&&(ref===1||r()<ref);
-  if(!die&&r()<(1-a.via)*(0.22+pulse)*(1-0.6*Q[42]))die=true;
+  if(Q[7]<0.42&&a.via<0.6&&!a.civ&&a.via>0)nicheT(s,a,Q);
+  const ref=a.via>0.15&&kL[hK[i]]<=8?Q[7]<0.42?0.01/* 단세포 생물은 홀씨와 낭포로 버티고, 지하수와 온천, 얼음 속 소금물에서도 삽니다. 바다가 모두 끓지 않는 한 미생물까지 없애기는 거의 불가능합니다(Sloan 외 2017) */:0.1:1;/* 피난처: 온천, 얼음 틈, 얼음 위에 녹은 물웅덩이 같은 좁은 곳에서는 몇 안 남은 무리가 오래 버팁니다. 진핵생물은 두 번의 눈덩이 지구를 그렇게 견뎠습니다(Hoffman 외 2017). 점 하나가 넓은 지역의 집단이라 그런 좁은 곳이 따로 보이지 않으므로, 마지막 남은 무리는 굶어 죽을 확률을 10분의 1로 봅니다 */if(Q[6]===1)Q[29]>0.5?enP+=itk[i]:enH+=itk[i];let die=a.B<0.08&&(ref===1||r()<ref);
+  if(!die&&r()<(1-a.via)*(0.22+pulse)*(1-0.6*Q[42])*(ref<0.05?ref:1))die=true;
   if(!die&&a.B<1){const d=1-itk[i]/(Q[41]+0.02);if(d>0&&r()<0.2*Math.min(1,d)*(1-0.6*Q[42])*ref)die=true;} // 굶주림: 먹이가 끊긴 집단은 몇 주에서 몇 년이면 무너집니다. 백만 년짜리 한 단계에서는 집단의 수가 먹이의 양을 거의 바로 따라갑니다
-  if(!die&&r()<0.002)die=true;
+  if(!die&&r()<0.002*(ref<0.05?ref:1))die=true;
   if(!die&&jcK>0){const sh=Sp[a.sp].n/n;if(sh>0.15&&r()<jcK*(sh-0.15)*(a.civ?0.3:1)){D[a.c]+=Math.max(0,a.B)*0.6;jcD++;gone.push(a);continue;}}
   if(die){D[a.c]+=Math.max(0,a.B)*0.6;deathCause(s,a,p,dead);gone.push(a);continue;}
   let same=0;{let j=head[a.c],k=0;const sp=a.sp;while(j>=0&&k<8*CN){if(hS[j]===sp)same++;j=nxt[j];k++;}}
@@ -902,7 +908,7 @@ E.step=function(s){
  const fwM=s.eco?s.eco.sp:{};
  /* 한 단계가 백만 년보다 짧을 때: 집단이 태어나고 스러지는 속도는 흐른 시간에 비례해야 합니다. 그래서 그 비율(QK)만큼의 집단만 이번 단계의 삶을 겪고 나머지는 그대로 둡니다.
   문명의 구성원, 문명이 차지한 땅의 생물, 갑자기 살 수 없게 된 곳의 생물, 먼지 겨울 같은 재난은 몇 년이면 결과가 나타나므로 늦추지 않습니다 */
- QK=tk<1&&s.fx.dust+s.fx.uv<=0.05?Math.max(0.005,tk):1;
+ QK=tk<1&&!s.zm/* 재앙을 촘촘히 볼 때에도 살아남은 무리는 빈자리를 몇 년에서 수백 년이면 채웁니다. 느려지는 것은 진화(MT)뿐입니다 */&&s.fx.dust+s.fx.uv<=0.05?Math.max(0.005,tk):1;
  if(QK<1){if(!b0||b0.length<n)b0=new Float64Array(Math.max(2*n,1024));for(let i=0;i<n;i++)b0[i]=A[i].B;occC=null;if(s.civs.length){occC=new Uint8Array(N);for(const a of A){const v=a.civ&&s.civM[a.civ];if(v&&v.stage>=1)occC[a.c]=1;}}}
  passNeed(s,A,n,o2a);poolD(s);passFeed(s,A,n,o2a,nN2,selM);passHunt(s,A,N,o2a,fwM);
  const cap=s.cfg.cap,out=[],born=[],dead={};
@@ -944,7 +950,7 @@ E.step=function(s){
    if(!s.deepO&&r0.fD<0.2&&at.O2>E.TIP.goe){s.deepO=true;if(s.o20<0.003)logEv(s,'ms','깊은 바다까지 산소가 퍼졌습니다 — 바닥을 기고 파헤치는 동물이 깊은 물에서도 살 수 있게 되었습니다. 산소가 다시 줄면 되돌아갈 수 있습니다','deepo2');}else if(s.deepO&&r0.fD>0.8)s.deepO=false;}}
  if(!s.tip.goe.done&&at.O2>E.TIP.goe){s.tip.goe.done=true;s.tip.goe.y=s.years;logEv(s,'tip','티핑포인트: 대산화 사건 — 산소가 환원성 기체를 이기자 오존층이 생기고 산소가 스스로 불어나기 시작했습니다. 메탄이 사라져 행성이 식습니다(되돌릴 수 없음)','tip_goe');}
  // CH₄: 메탄 생성균의 방출과 대기 수명의 균형. 산소가 생기면 수명이 수만 년에서 약 10년으로 줄어듭니다 / 메탄은 CO₂보다 빨리 균형에 이르므로 먼저 풉니다. 순서가 바뀌면 한 단계가 길 때 기온이 위아래로 튑니다
- {const fO=x=>1/(1+Math.pow(x/1e-4,0.9)),m=(s.ch40*Math.min(1,fO(at.O2)/fO(s.o20||0))+1.2e-3*Math.min(1.5,gCan/capN/G.can)*fO(at.O2)*(0.4+0.6/(1+s.sea.s/0.02))/* 황산염이 있으면 황산염 환원균이 메탄 생성균의 먹이를 먼저 먹어 치웁니다. 바다에만 해당하고 늪과 호수의 메탄은 남습니다(Olson 외 2016) */)*Math.min(1,s.oceanFrac*3+0.1)+(s.ch4C||0)/* 문명의 논밭·가축·화석 연료 */;at.CH4+=(m-at.CH4)*(1-Math.exp(-Math.max(tk*3,Math.min(3,s.dt/(at.O2>1e-5?10:1e4)))))*Math.min(1,Math.sqrt(3/tk));}
+ {const fO=x=>1/(1+Math.pow(x/1e-4,0.9)),m=(s.ch40*Math.min(1,Math.pow(hr/PH.heat(s.st.age0),1.5))/* 물과 바위가 만나 생기는 메탄은 행성 속이 식을수록 줄어듭니다 */*Math.min(1,fO(at.O2)/fO(s.o20||0))+1.2e-3*Math.min(1.5,gCan/capN/G.can)*fO(at.O2)*(0.4+0.6/(1+s.sea.s/0.02))/* 황산염이 있으면 황산염 환원균이 메탄 생성균의 먹이를 먼저 먹어 치웁니다. 바다에만 해당하고 늪과 호수의 메탄은 남습니다(Olson 외 2016) */)*Math.min(1,s.oceanFrac*3+0.1)+(s.ch4C||0)/* 문명의 논밭·가축·화석 연료 */;at.CH4+=(m-at.CH4)*(1-Math.exp(-Math.max(tk*3,Math.min(3,s.dt/(at.O2>1e-5?10:1e4)))))*Math.min(1,Math.sqrt(3/tk));}
  // CO₂: 화산 + 옛 유기물 산화 − 규산염 풍화 − 유기물 매장. 완화 시간이 한 단계보다 짧아 음적으로 풉니다
  s.bas=(s.bas||0)*Math.exp(-tk/15);s.tecW=Math.exp(tecto(s))*(1+s.bas);
  {const F=degas(s)+Math.min(s.b.wC,1.2*s.b.bC)-s.b.bC;/* 유기 탄소의 산화와 매장. 기체의 압력은 분자 수를 따르므로 산소 1 bar는 CO₂ 1 bar와 맞바뀝니다 */const c0=Math.max(1e-7,at.CO2);const cl=1.2+0.2*Math.min(10,tk);let lo=Math.log(c0)-cl,hi=Math.log(c0)+cl;
@@ -966,8 +972,9 @@ E.step=function(s){
   if(at.H2O>0){at.H2O=Math.max(0,at.H2O-0.6*Math.min(el*9,3)*tk);} // 폭주 온실: 물이 쪼개져 수소가 달아납니다
   else{at.N2*=f;at.CO2=Math.max(1e-7,at.CO2*f);at.O2*=f;at.CH4*=f;}
   if(!s.evap&&s.oceanFrac>0.02){const T=Math.min(s.clim.TsBase,s.Tprev||1e9);s.Tprev=s.clim.TsBase;/* 한 단계짜리 화산 충격은 빼고 셉니다 */
-   if(T>338)s.moist+=tk/800*Math.min(1,(T-338)/14)*Math.min(3,Math.sqrt(X));
-   if(T>340&&!s.leakW){s.leakW=1;logEv(s,'bad','바다가 새기 시작했습니다 — 평균 기온이 약 65°C를 넘어 수증기가 성층권까지 올라가고, 우주로 달아납니다. 행성을 식히지 않으면 바다가 사라집니다','leak');}else if(T<333&&s.leakW===1)s.leakW=0;
+   const Tm=E.boilT(0.27*Math.max(1e-4,s.P-at.H2O))-1.6;/* 수증기의 압력이 나머지 공기의 27%에 이르는 온도: 이보다 더우면 성층권이 젖습니다. 1 bar에서는 338 K이고, 물이 아닌 공기가 옅을수록 낮아집니다(Wordsworth & Pierrehumbert 2014) */
+   if(T>Tm)s.moist+=tk/800*Math.min(1,(T-Tm)/14)*Math.min(3,Math.sqrt(X));
+   if(T>Tm+2&&!s.leakW){s.leakW=1;logEv(s,'bad','바다가 새기 시작했습니다 — 평균 기온이 약 '+Math.round(Tm-273)+'°C를 넘어 수증기가 성층권까지 올라가고, 우주로 달아납니다. 행성을 식히지 않으면 바다가 사라집니다','leak');}else if(T<Tm-5&&s.leakW===1)s.leakW=0;
    if(s.moist>0.6&&s.leakW!==2){s.leakW=2;logEv(s,'bad','바다가 곧 사라집니다 — 우주로 달아난 물이 이미 60%를 넘었습니다','leak');}} // 촉촉한 온실: 성층권이 젖는 약 340 K부터 바다를 잃습니다(Kasting 외 1993)
  }
  // 시간·항성
