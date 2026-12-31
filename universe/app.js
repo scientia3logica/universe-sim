@@ -2734,7 +2734,7 @@ function farMap(F,k,al){const tr=S.web,o=S.webIn;if(!tr||!o)return;const X=WX.fa
 /* ---------- 바깥 은하 (outer.js): 가운데 500 Mpc 밖, 지름 10,000 Mpc까지의 은하를 하나씩 ----------
    멀리서는 작업자가 은하마다의 빛을 더해 그림으로, 가까이서는 목록으로 받아 가운데 은하와 똑같이 점으로 그리고 누를 수 있게 함. 모양이 보일 만큼 다가가면 본 계산의 은하 물체로 만들어(outMake) 같은 식으로 키움 */
 const OX={O:null,key:'',ld:null,bad:false,st:[],im:null,nx:null,near:null,live:new Map(),rows:[],nd:[],id:0,rq:null,L:[],kt:0,md:'',rt:0};
-const outLoad=()=>OX.ld||(OX.ld=new Promise((ok,no)=>{const s=document.createElement('script');s.src='outer.js?v='+(window.UNI_VER||'');s.onload=()=>ok();s.onerror=()=>{s.remove();OX.ld=null;OX.bad=true;};document.head.appendChild(s);}));
+const outLoad=()=>typeof OUTR!=='undefined'?Promise.resolve():OX.ld||(OX.ld=new Promise((ok,no)=>{const s=document.createElement('script');s.src='outer.js?v='+(window.UNI_VER||'');s.onload=()=>ok();s.onerror=()=>{s.remove();OX.ld=null;OX.bad=true;};document.head.appendChild(s);}));
 function outOff(){if(OX.O)OX.O.end();for(const X of [OX.im,OX.nx,OX.im&&OX.im.old])if(X)X.L.forEach(outFree);OX.O=OX.im=OX.nx=OX.near=OX.rq=null;OX.st=[];OX.L=[];OX.rows=[];OX.re=null;OX.nd=[];OX.live.clear();OX.dn=0;S.outN=S.outAll=0;}
 /* 화면 한가운데 은하가 처음 자리에서 움직인 거리: 바깥 거미줄의 좌표 → 화면의 좌표 */
 const outSh=D=>{const tr=S.web,[wi,wf]=webAt(tr.Ds,D),dw=v=>v-BOX*Math.round(v/BOX),of=a=>a[wi]+dw(a[wi+1]-a[wi])*wf;return[dw(of(tr.ox)-tr.q0[0]),dw(of(tr.oy)-tr.q0[1])];};
