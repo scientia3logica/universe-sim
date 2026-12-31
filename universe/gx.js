@@ -90,7 +90,7 @@ const GX=(()=>{
   const make=(o,N,cu,cv,hw,ex,iq,rot)=>{const J=job(o,N,cu,cv,hw,ex,iq,rot);rows(J,0);return finish(J);};
   /* 우주 거미줄: 입자 자리 → 밀도에 따라 폭을 바꿔 매끈하게 편 밀도 지도 (빽빽한 곳은 또렷하게, 빈 곳은 넓게).
      창: 왼쪽 위 (x0,y0), 한 변 win. win = box 이면 양 끝이 이어짐(주기 경계) */
-  function web(X,Y,N,win,x0,y0,box){const n=X.length,s=N/win,per=win>=box,A=new Float32Array(N*N),mu=n/(box*box)/(s*s);
+  function web(X,Y,N,win,x0,y0,box,A0,m0,lgw){const n=A0?0:X.length,s=N/win,per=win>=box,A=A0||new Float32Array(N*N),mu=A0?m0:n/(box*box)/(s*s); /* A0, m0: 이미 만든 밀도 지도와 한 점의 평균. lgw: 색 범위를 맞출 화면 너비 */
     for(let p=0;p<n;p++){let x=X[p]-x0,y=Y[p]-y0;x-=box*Math.floor(x/box);y-=box*Math.floor(y/box);x=x*s-0.5;y=y*s-0.5;const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;
       if(per){const i0=(i+N)%N,i1=(i+1)%N,j0=(j+N)%N*N,j1=(j+1)%N*N;A[j0+i0]+=(1-a)*(1-b);A[j0+i1]+=a*(1-b);A[j1+i0]+=(1-a)*b;A[j1+i1]+=a*b;}
       else if(i>=0&&j>=0&&i<N-1&&j<N-1){const q=j*N+i;A[q]+=(1-a)*(1-b);A[q+1]+=a*(1-b);A[q+N]+=(1-a)*b;A[q+N+1]+=a*b;}}
@@ -99,7 +99,7 @@ const GX=(()=>{
       for(let j=0;j<N;j++){let u=0;const o=j*N;for(let i=-r;i<=r;i++)u+=S[o+ix(i)];for(let i=0;i<N;i++){T[o+i]=u*w;u+=S[o+ia[i]]-S[o+ib[i]];}}
       v.fill(0);for(let j=-r;j<=r;j++){const o=ix(j)*N;for(let i=0;i<N;i++)v[i]+=T[o+i];}for(let j=0;j<N;j++){const o=j*N,p=ia[j]*N,q=ib[j]*N;for(let i=0;i<N;i++){D[o+i]=v[i]*w;v[i]+=T[p+i]-T[q+i];}}};
     const L=[A],nn=[0];let S=A;for(let r=1;r<=64&&r<N/8;r*=2){const E=new Float32Array(N*N),D=new Float32Array(N*N);blur(S,E,r);blur(E,D,r);L.push(D);S=D;const c=(2*r+1)**2*r/(r+1);nn.push(c);if(r>=8&&c*mu>60)break;}
-    const im=new Uint8ClampedArray(N*N*4),K=L.length-1,lg=1/Math.log(1+90*Math.max(1,Math.pow(box/win,1.25)));nn[0]=2; /* 가까이 볼수록 밀도 차이가 크므로 색 범위를 넓힘 */
+    const im=new Uint8ClampedArray(N*N*4),K=L.length-1,lg=1/Math.log(1+90*Math.max(1,Math.pow(box/(lgw||win),A0?0.8:1.25)));nn[0]=2; /* 가까이 볼수록 밀도 차이가 크므로 색 범위를 넓힘 */
     for(let q=0,o=0;q<N*N;q++,o+=4){let e=L[K][q],w=1;for(let k=K-1;k>=0&&w>0.02;k--){w*=clamp((L[k||1][q]*nn[k]-3)/6,0,1);e+=(L[k][q]-e)*w;}
       const z=clamp(Math.log(1+e/mu*2.2)*lg,0,1.1),z2=z*z,z5=z2*z2*z; /* 색: 어두운 남색 → 보라 → 살구 → 흰색 (밀도의 로그) */
       im[o]=255*(0.10*z+0.62*z2+0.75*z5);im[o+1]=255*(0.09*z+0.22*z2+0.85*z5);im[o+2]=255*(0.42*z+0.52*z2);im[o+3]=255;}
