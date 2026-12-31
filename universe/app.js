@@ -2915,7 +2915,7 @@ function outDots(F,k,ovK,al){const X=OX.near;if(!X||!X.P||!OX.O||OX.md!=='list'&
     if(hot)hits.push({x:sx,y:sy,r:12,p:1,get o(){return outGal(X,i);}});}}
 /* 바깥 은하 계산의 진행을 작게 알림. 다 되면 아주 멀리서 볼 때만 개수를 적음 */
 function drawOutTxt(F){if(!OX.O||V.replay||V.clean||!V.started||!(VT()>outT0()))return;const k=K(),r=Math.hypot(V.cx-CX,V.cy-CY)+Math.hypot(W,H)/2/k;if(r<BOX/2)return;let d=0,a=0,n=0;for(const q of OX.st)if(q){d+=q.d;a+=q.a;n+=q.n;}const full=OX.st.filter(q=>q).length<OX.O.nw,p=a&&!full?d/a:0,c=Math.round(n).toLocaleString('en-US');if(p>=1&&k>0.35)return;if(p>=1)OX.dn=1;if(OX.dn&&k>0.35)return;
-  const T=OX.dn?XL('은하 '+c+'개를 하나씩 계산함','Every one of '+c+' galaxies computed'):XL('바깥 은하를 하나씩 계산하는 중 '+Math.floor(p*100)+'% · '+c+'개','Computing the outer galaxies one by one '+Math.floor(p*100)+'% · '+c);ctx.font=CAP_F;const w=ctx.measureText(T).width+16,x=W/2+V.ox-w/2,y=H-176;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(6,8,16,0.62)';rrect(x,y,w,22,6);ctx.fill();ctx.fillStyle='rgba(205,214,236,0.95)';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText(T,x+8,y+11);}
+  const T=OX.dn?XL('은하 '+c+'개를 하나씩 계산함','Every one of '+c+' galaxies computed'):XL('바깥 은하를 하나씩 계산하는 중 '+Math.floor(p*100)+'% · '+c+'개','Computing the outer galaxies one by one '+Math.floor(p*100)+'% · '+c);ctx.font=CAP_F;const w=ctx.measureText(T).width+16,x=W/2+V.ox-w/2,y=W<700&&scY?scY-54:H-176;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(6,8,16,0.62)';rrect(x,y,w,22,6);ctx.fill();ctx.fillStyle='rgba(205,214,236,0.95)';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText(T,x+8,y+11);}
 /* 보고 있는 곳을 한 칸 0.09 Mpc로 다시 풂. 화면과 시간이 멈춰 있을 때 가운데부터 한 조각(한 변 약 47 Mpc)씩 시작하고, 끝나는 대로 그 자리에 겹쳐 화면을 채움 */
 const zIn=(z,x,y)=>{const b=z.bb;if(x<b[0]||x>b[1]||y<b[2]||y>b[3])return false;const E=z.E,n=E.length;let w=0;for(let i=0,j=n-2;i<n;j=i,i+=2){const y0=E[j+1],y1=E[i+1];if((y0<=y)===(y1<=y))continue;const c=(E[i]-E[j])*(y-y0)-(x-E[j])*(y1-y0);if(y1>y0){if(c>0)w++;}else if(c<0)w--;}return w!==0;};
 function zoomWeb(F,k,D,px,py,vh,idle,now){const tr=S.web;if(WX.zl.length&&WX.zl[0].tr!==tr)WX.zl=[];const ok=WX.zl.filter(z=>Math.abs(z.D-D)<0.012);WX.zn=null;
@@ -3628,7 +3628,7 @@ const LS=(()=>{
     if(e.E){e.dE=gxMo(F,i)==='dE';f=ser(e.dE?1.4:4,1);}else f=ser(2.4,0.22+1.1*bt);
     for(let k=0;k<400;k++){const a=RX*(k/400)**2,b=RX*((k+1)/400)**2,r=(a+b)/2;sB+=f(r)*TAU*r*(b-a);}
     if(e.E){e.W=(x,y,r)=>r<RX?f(r)/sB:0;e.prof=r=>f(Math.max(r,1e-4))/sB;return;}
-    const n=96,M=T.wm,W=new Float32Array(n*n*2),dA=(2*RX/n)**2;let so=0,sy=0;for(let q=0;q<n*n;q++){so+=M[2*q];sy+=M[2*q+1];}so*=dA;sy*=dA;for(let q=0;q<n*n;q++){W[2*q]=M[2*q]/Math.max(so,1e-30)*(1-bt);W[2*q+1]=sy>0?M[2*q+1]/sy:0;}
+    const n=96,M=T.wm,W=new Float32Array(n*n*2),dA=(2*RX/n)**2;let so=0,sy=0;for(let q=0;q<n*n;q++){so+=M[2*q];sy+=M[2*q+1];}so*=dA;sy*=dA;for(let q=0;q<n*n;q++){W[2*q]=M[2*q]/Math.max(so,1e-30)*(1-bt);W[2*q+1]=M[2*q+(sy>0?1:0)]/Math.max(sy>0?sy:so,1e-30);} /* 렌즈형은하처럼 그림에 젊은 별의 무늬가 없으면 젊은 별도 원반을 따라 놓음 */
     const bil=(x,y,c)=>{const u=(x/RX+1)*n/2-0.5,v=(y/RX+1)*n/2-0.5,a=Math.floor(u),b=Math.floor(v);if(a<0||b<0||a>=n-1||b>=n-1)return 0;const p=u-a,q=v-b,k=(b*n+a)*2+c;return(W[k]*(1-p)+W[k+2]*p)*(1-q)+(W[k+2*n]*(1-p)+W[k+2*n+2]*p)*q;};
     const av=new Float64Array(65);for(let k=0;k<=64;k++){const r=RX*k/64;let s=0;for(let j=0;j<24;j++)s+=bil(r*Math.cos(j*TAU/24),r*Math.sin(j*TAU/24),0);av[k]=s/24;}
     e.W=(x,y,r)=>r<RX?bil(x,y,0)+bt*f(r)/sB:0;e.WY=(x,y)=>bil(x,y,1);e.prof=r=>{const u=clamp(r/RX*64,0,63.999),k=u|0;return av[k]+(av[k+1]-av[k])*(u-k)+bt*f(r)/sB;};
@@ -3651,7 +3651,7 @@ const LS=(()=>{
     if(!(MO>0))return;const cnt=l=>MO*above(e.O,e.c,l)+MY*above(e.Y,e.y,l),all=MO*e.nO+MY*e.nY;let lm=-9,lref;
     if(all>cap){let a=-9,b=7;for(let j=0;j<24;j++){const m=(a+b)/2;if(cnt(m)>cap)a=m;else b=m;}lm=b;}
     {let a=-9,b=7;for(let j=0;j<18;j++){const m=(a+b)/2;if(cnt(m)>0.6*all)a=m;else b=m;}lref=all>cap?Math.max(lm,b):b-0.6*Math.log10(cap/Math.max(all,1));}
-    const nO=above(e.O,e.c,lm),nY=above(e.Y,e.y,lm),full=all<=cap,slot=D.length,n0=N,mg=6;D.push({F,i,e,g,G,sx,sy,lref,rs,all,shown:0,full,lm});e.lref=lref;e.res=1-Math.sqrt(1-clamp(e.lc[Math.max(0,cut(e.O.L,e.O.n,lm)-1)]/Math.max(e.lc[e.O.n-1],1e-30),0,1));
+    const nO=above(e.O,e.c,lm),nY=above(e.Y,e.y,lm),full=all<=cap,slot=D.length,n0=N,mg=6;D.push({F,i,e,g,G,sx,sy,lref,rs,all,shown:0,full,lm,cap});e.lref=lref;e.res=1-Math.sqrt(1-clamp(e.lc[Math.max(0,cut(e.O.L,e.O.n,lm)-1)]/Math.max(e.lc[e.O.n-1],1e-30),0,1));
     const put=(x,y,T,Q,v,r,th,id)=>{if(N>=MAXN)return;const a=x*s,b=y*s*q,X=sx+a*cp-b*sp,Y=sy+a*sp+b*cp;if(X<-mg||Y<-mg||X>W+mg||Y>H+mg)return;PX[N]=X;PY[N]=Y;PV[N]=T.L[Q]+v-lref;PQ[N]=T===e.O?Q:-1-Q;PR[N]=r;PA[N]=th;PI[N]=id;PG[N++]=slot;};
     /* 보이는 범위를 은하 원반 위의 원으로 */
     const [vx,vy]=inv(W/2,H/2),r0=Math.hypot(vx,vy),th0=Math.atan2(vy,vx);let rho=0;for(const p of[[0,0],[W,0],[0,H],[W,H]]){const c=inv(p[0],p[1]);rho=Math.max(rho,Math.hypot(c[0]-vx,c[1]-vy));}
