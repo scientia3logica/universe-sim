@@ -619,7 +619,7 @@ function spawnNebula(g,type,r,th,t,life,src,name){if(QUIET||MUTE&&t+life<S.t)ret
 /* 수천 개를 매 순간 훑으므로, 나중에 쓰는 값까지 처음부터 같은 차례로 다 만들어 둠 (자바스크립트 엔진은 속성 구성이 같은 물체들을 훨씬 빠르게 읽음). sfrV는 아직 없음을 음수로 나타냄.
    hA = 모아 둔 시간, hf = 은하마다 다른 주기(모든 은하가 같은 순간에 몰려 계산되지 않게) */
 class Gal{constructor(x,y,Mh){this.id=++S.oid;this.kind='gal';this.x=x;this.y=y;this.vx=0;this.vy=0;this.Mh=Mh;this.Mfin=Mh;this.Mf0=Mh;this.lF=0;this.us=1;this.u0=null;this.ge=-1;this.dead=false;this.formed=false;this.script=null;this.merging=null;this.mrg=null;this.px=null;this.py=null;this.hA=0;this.hf=0.7+0.6*((this.id*0.618034)%1);
-  this.Ms=0;this.Mg=0;this.Z=0;this.Mbh=0;this.sfr=0;this.sfrV=-1;this.td=0;this.tMean=0;this.Vp=50;this.dM=0;this.uIn=0;this.mini=null;this.formedAcc=0;this.cumFormed=0;this.wt=0;this.quenched=false;this.enriched=false;this.tInf=null;this.qDel=0;this.nQ=0;this.tDsk=0;this.vth=rlog(0.27,1.1);this.rS=0;this.tS=0;this.cn=6;this.cT=0;this.cE=0;this.eta=1;this.sM=0;this.sL=0;this.sN=0;this.hw=1;this.la=0;this.tForm=null;this.morph='irr';this.bt=0;this.bar=false;this.burstUntil=-1;this.qsoUntil=-1;this.qsoStart=-1;this.lastMajor=-9;
+  this.Ms=0;this.Mg=0;this.Z=0;this.Mbh=0;this.sfr=0;this.sfrV=-1;this.td=0;this.tMean=0;this.Vp=50;this.dM=0;this.uIn=0;this.mini=null;this.formedAcc=0;this.cumFormed=0;this.wt=0;this.quenched=false;this.enriched=false;this.tInf=null;this.qDel=0;this.nQ=0;this.zL=-1;this.eN=0;this.eT=0;this.eK=0;this.eQ=null;this.qT=-1;this.mB=0;this.cB=0;this.tB=0;this.vth=rlog(0.27,1.1);this.rS=0;this.tS=0;this.cn=6;this.cT=0;this.cE=0;this.eta=1;this.sM=0;this.sL=0;this.sN=0;this.hw=1;this.la=0;this.tForm=null;this.morph='irr';this.bt=0;this.bar=false;this.burstUntil=-1;this.qsoUntil=-1;this.qsoStart=-1;this.lastMajor=-9;
   this.Vc=50;this.Rd=0.5;this.Re=0.5;this.Rvis=2;this.pat=rr(0,TAU);this.inc=rr(0.1,1);this.pa=rr(0,TAU);this.spin=rnd()<0.5?1:-1;this.pitch=rr(0.22,0.45);this.arms=rnd()<0.6?2:(rnd()<0.6?3:4);this.qE=1-0.6*Math.pow(rnd(),1.3);this.vseed=Math.floor(rnd()*1e9);this.visVer=0;this._fi=-1;this.om=0;this.stars=new Set();this.nebs=new Set();this.bhBin=null;this.bhPh=0;this.evapSched=false;this.iv=null;this.clus=null;this.loc=0;this.mah=false;
   this.name=_t[229];this.cat='';this.alpha=0.8;this.clumps=[];this.hist=[];this.sats=[];this.nMerge=0;this.nMajor=0;this.bhName=null;this.gcN=0;this.solTh=0;this.mergeTitle='';this.mergedInto=null;this.deathT=null;this.MhAdd=0;this.MsAdd=0;this.civOwner=null;this.csWake=false;this.whSched=false;this.godWait=false;this.out=null;this.w2=!!S.w2;}}
 function newGal(x,y,Mh,o){const g=new Gal(x,y,Mh);if(o)for(const k in o)g[k]=o[k];return g;}
@@ -835,15 +835,45 @@ function igniteQSO(g,t,why){
   qsoEnd(g);
 }
 function qsoEnd(g){const t=g.qsoUntil;sched(t,()=>{if(!g.dead)hist(g,t,_t[295]+fmtMass(g.Mbh));});}
+/* 원반이 한 바퀴 도는 시간 (10억 년): 차가운 가스의 85%를 담는 반지름(지수 원반 눈금의 3.372배, 눈금 = λR/√2)에서 헤일로의 속도로. 헤일로 질량과 무관 */
+const discT=g=>TAU*3.372*0.70711*(g.la>0?g.la:0.035)*S.vr.kR/S.vr.kV/1.0227;
+/* 원반이 살아남는가: 회전축을 뒤집을 만한 병합 사이의 시간 ÷ 원반이 한 바퀴 도는 시간 (Dekel 외 2020, 식 1~16). 1보다 크면 다음 병합 전에 원반이 자리 잡음 → 어느 때에나 헤일로가 약 (1~2)×10¹¹ M☉을 넘으면 원반.
+   은하마다 다른 것: 자라는 빠르기(M/Ṁ, 성장사가 없으면 평균인 식 4)와 스핀 λ, 둘 다 이 은하의 값. 은하에 모인 보통 물질의 몫은 그 논문의 식 10, 12 (유체 계산에서 가스가 별보다 많은 정도는 (1+z)에 비례, 들어온 양을 넘지 못함). 은하 모양의 관측에 맞춘 수는 없음 */
+function discQ(g,z){const m=g.Mh/1e11,f=Math.max(S.fb,1e-3);return Math.min(3.162e-3*m*Math.max(1,1.76*(1+z)*Math.pow(m,-0.28)),f)/f*(g.dM>0?g.Mh/g.dM:30*Math.pow(1+z,-2.5)*Math.pow(m,-0.1))/discT(g);}
+/* 큰 병합의 질량비 ξ (0.3~1)의 누적 분포와, 적색편이 1마다의 횟수 (Fakhouri, Ma & Boylan-Kolchin 2010: 적색편이 0~15의 N체 계산) */
+let _mrC=null;const mergeCdf=()=>{if(!_mrC){const X=[],N=[];let n=0;for(let i=0;i<=40;i++){const x=0.3*Math.pow(1/0.3,i/40);if(i)n+=0.0104*Math.pow(x,-1.995)*Math.exp(Math.pow(x/9.72e-3,0.263))*x*Math.log(1/0.3)/40;X.push(x);N.push(n);}_mrC={X,N,n};}return _mrC;};
+/* 따로 그리지 않는 큰 병합: 적색편이 3보다 이른 때(목록의 짝은 3부터)와 오늘날 10¹¹·⁵ M☉ 이하인 은하. 같은 병합률로 은하마다 때를 정하고, 역학적 마찰로 가라앉는 시간(Boylan-Kolchin 외 2008) 뒤에 합쳐짐. 모양만 바꿈: 별 형성률의 표는 헤일로로 들어온 보통 물질 전부가 이 은하로 오는 것으로 셈하므로, 짝이 가져온 별을 더하면 같은 물질을 두 번 셈. 난수는 은하의 번호(vseed)에서만 나와 다른 계산의 난수를 바꾸지 않음 */
+const eRnd=(g,k)=>{let x=Math.imul((g.vseed|0)^Math.imul(k+1,0x9E3779B1),0x5F356495);x=Math.imul(x^(x>>>15),0x2C1B3C6D);x=Math.imul(x^(x>>>12),0x297A2D39);return(((x^(x>>>15))>>>0)+0.5)/4294967296;};
+let _zG={D:-1,z:0};const zGrow=()=>{if(_zG.D!==S.D)_zG={D:S.D,z:zsOf(LAW.Q*S.D/Math.max(S.Dref,1e-30))};return _zG.z;};
+function earlyMerge(g,t){
+  const z=zGrow(),z0=g.zL;g.zL=z;
+  if(g.eQ&&t>=g.eQ[0][0]){const [,x]=g.eQ.shift();if(!g.eQ.length)g.eQ=null;
+    g.nMerge++;g.nMajor++;g.lastMajor=t;g.bar=false;
+    g.morph=g.Mg>0.25*g.Ms?'pec':x>1/2.2||g.morph==='E'?'E':g.quenched?'S0':'disk';if(g.morph==='E'&&g.Ms<3e9)g.morph='dE';if(g.morph==='E'||g.morph==='dE'){g.rS=mergeSize(g,{Ms:g.Ms*x,Mg:g.Mg*x,Rd:g.Rd*Math.cbrt(x),Re:0,morph:'disk'});g.tS=t;}else if(g.morph!=='pec')g.bt=Math.min(0.7,g.bt+0.25);
+    g.visVer++;hist(g,t,_t[305]+': '+XL('비슷한 은하','a similar galaxy')+_t[313]+(1/x).toFixed(1)+') → '+MORPH_KO[g.morph]);}
+  if(!(z0>z)||!(z>3||g.lF<=11.5))return;
+  const C=mergeCdf();if(!g.eK)g.eT=-Math.log(eRnd(g,g.eK++));
+  g.eN+=C.n*Math.pow(g.Mh/1e12,0.133)*Math.pow(1+z,0.0993)*(z0-z);
+  while(g.eN>=g.eT){const x=PHYS.interp(C.N,C.X,eRnd(g,g.eK++)*C.n),m=1/x;(g.eQ||(g.eQ=[])).push([t+0.0216*Math.pow(m,1.3)/Math.log(1+m)*2.6/Math.max(S.H,1e-3),x]);g.eT-=Math.log(eRnd(g,g.eK++));if(g.eQ.length>1)g.eQ.sort((a,b)=>a[0]-b[0]);}
+}
 function morphStep(g,t,z,h){
-  /* 원반이 자리 잡는 때: 은하마다 다름. 100억 년 전보다 이른 때에도 원반이 흔했음 (JWST: Ferreira 외 2023; Kartaltepe 외 2023) */
-  const u=(g.vseed%997)/997,mD=1e9*Math.pow(10,0.8*u-0.1),tD=g.tDsk||2.3;
-  if((g.morph==='irr'||g.morph==='dIrr')&&!g.quenched&&t-g.lastMajor>1.2&&t>tD&&g.Ms>mD){g.morph='disk';g.bt=Math.max(g.bt,0.05);g.visVer++;hist(g,t,_t[296]);}
-  else if(g.morph==='irr'&&g.Ms<1e9&&t>1.5){g.morph='dIrr';g.visVer++;}
+  const u=(g.vseed%997)/997,live=!g.merging&&!(g.tInf!=null&&t>g.tInf); /* 큰 은하나 은하단에 끌려 들어간 뒤에는 모양을 그대로 둠 */
+  if(live)earlyMerge(g,t);
+  const ir=g.morph==='irr'||g.morph==='dIrr',tD=discT(g),q=live&&!g.quenched?discQ(g,z):-1;
+  /* 원반이 자리 잡거나 흩어지는 데는 한 바퀴 도는 시간이 걸림: 조건이 그동안 이어져야 모양이 바뀜 */
+  if(q>=0&&(ir&&q>1||g.morph==='disk'&&q<1)){if(g.qT<0)g.qT=t;else if(t-Math.max(g.qT,g.lastMajor)>tD){g.qT=-1;g.visVer++;if(ir){g.morph='disk';g.bt=Math.max(g.bt,0.05);hist(g,t,_t[296]);}else{g.morph='irr';g.bar=false;hist(g,t,XL('병합이 잦아 원반이 자리 잡지 못하고 흩어짐','Frequent mergers scattered the disk before it could settle'));}}}
+  else g.qT=-1;
+  if(g.morph==='irr'&&g.Ms<1e9&&t>1.5){g.morph='dIrr';g.visVer++;}
+  else if(g.morph==='dIrr'&&g.Ms>1.2e9){g.morph='irr';g.visVer++;}
+  /* 타원은하도 가스를 계속 받으면 새 별이 원반을 이룸: 마지막 큰 병합 뒤에 태어난 별이 그때까지의 별(팽대부)보다 많아지면 다시 원반은하 */
+  if(g.morph==='E'||g.morph==='dE'){if(!(g.mB>0)||g.tB!==g.lastMajor){g.mB=g.Ms;g.cB=g.cumFormed;g.tB=g.lastMajor;}
+    else{const d=(1-RET)*(g.cumFormed-g.cB);if(d>g.mB&&q>1&&t-g.lastMajor>tD){g.morph='disk';g.bt=clamp(1-d/g.Ms,0.05,0.5);g.mB=0;g.visVer++;hist(g,t,_t[300]);}}}
+  else g.mB=0;
   if(g.morph==='disk'){const b=0.05+0.2*u*clamp(Math.log10(Math.max(g.Ms,1)/5e9),0,1.5)+0.06*clamp(Math.log10(Math.max(g.Ms,1)/1e10),0,1.5);if(b>g.bt)g.bt=b; /* 무거운 원반은하일수록 중심 팽대부의 비중이 큼 */
     if(!g.bar&&t>1.5&&t-g.lastMajor>1&&h<1&&rnd()<(t<3.4?0.1:t<6?0.08:0.1)*h){g.bar=true;g.visVer++;hist(g,t,_t[297]);} /* 막대 비율: 적색편이 3~4에서 약 7%, 2~3에서 8%, 1~2에서 16% (Le Conte 외 2024, 2025), 오늘날 절반 안팎 */
     if(g.quenched&&g.Mg<0.03*g.Ms){g.morph='S0';g.visVer++;hist(g,t,_t[298]);}}
-  if(g.morph==='pec'&&t-g.lastMajor>1.0){g.morph=g.Mg>0.25*g.Ms&&!g.quenched?'disk':'E';if(g.morph==='disk')g.bt=Math.max(g.bt,0.2);g.visVer++;hist(g,t,g.morph==='E'?_t[299]:_t[300]);}
+  /* 병합으로 흐트러진 모양은 원반이 한 바퀴 도는 동안 남음 */
+  if(g.morph==='pec'&&t-g.lastMajor>tD){const gas=g.Mg>0.25*g.Ms&&!g.quenched;g.morph=gas?(!live||q>1?'disk':'irr'):g.Ms>3e9?'E':'dE';if(g.morph==='disk')g.bt=Math.max(g.bt,0.2);g.visVer++;if(g.morph!=='irr')hist(g,t,gas?_t[300]:_t[299]);}
   if((g.morph==='dIrr'||g.morph==='irr')&&g.quenched){g.morph=g.Ms>3e9?(u<0.5?'S0':'E'):'dE';g.visVer++;}
   // 구상성단 (초기 은하에서 형성)
   const want=clamp(Math.floor((Math.log10(Math.max(g.Ms,1))-8.3)*1.6),0,6);
@@ -1804,7 +1834,7 @@ function* popGen(PO){const W=PO.W,GL=PO.L,C=COS,L=LAW,sg=sigC(C,L),Dr=S.Dref,ir=
     const cx=W.x.map(a=>a[ctr]),cy=W.y.map(a=>a[ctr]),fx=p=>dw(X[p]-cx[ir]),fy=p=>dw(Y[p]-cy[ir]);
     const WP={xs:W.x,ys:W.y,ox:cx,oy:cy,ir},path=p=>webPath(WP,p),inside=webIn;
     const add=(p,lm,o)=>{const q=path(p);if(!inside(q))return null;const us=Math.exp(0.35*gauss()),m0=Math.pow(10,lm);
-      const g=newGal(q[0][0],q[1][0],1,Object.assign({Mfin:m0,Mf0:m0,lF:lm,us,u0:gr.U(lm)+us*om0,mah:true,px:q[0],py:q[1],wp:p,vth:rlog(0.27,1.1),nQ:0.6*Math.log(us)/0.35+0.8*gauss(),tDsk:2.3*Math.exp(0.6*gauss())},o||{}));g.Mh=Math.pow(10,PHYS.L_G0);GL.push(g);used[p]=1;return g;};
+      const g=newGal(q[0][0],q[1][0],1,Object.assign({Mfin:m0,Mf0:m0,lF:lm,us,u0:gr.U(lm)+us*om0,mah:true,px:q[0],py:q[1],wp:p,vth:rlog(0.27,1.1),nQ:0.6*Math.log(us)/0.35+0.8*gauss()+0*gauss()},o||{}));g.Mh=Math.pow(10,PHYS.L_G0);GL.push(g);used[p]=1;return g;};
     const hosts=[],WC=1/(Math.PI*247*247*15.625); /* wt: 목록의 은하 하나가 대표하는 실제 공간 밀도 (Mpc⁻³) → 우주 평균값을 낼 때 씀 */
     let nc=0;for(const o of cl){if(nc++%24===23)yield;const g=o.g=add(o.p,o.lm,{wt:WC});if(!g)continue;hosts.push(g);
       g.r2=o.r2;}
@@ -1836,7 +1866,7 @@ function* popGen(PO){const W=PO.W,GL=PO.L,C=COS,L=LAW,sg=sigC(C,L),Dr=S.Dref,ir=
       S.nSat=ns_;S.nMini=nm_;}
 
     /* ④ 앞으로 합쳐질 짝: 병합률 dN/dξ/dz (Fakhouri, Ma & Boylan-Kolchin 2010), 질량비 1:3.3 이상 */
-    zsOf(1);const FX=[],FN=[];let sm=0;for(let i=0;i<=40;i++){const xi=0.3*Math.pow(1/0.3,i/40);if(i)sm+=0.0104*Math.pow(xi,-1.995)*Math.exp(Math.pow(xi/9.72e-3,0.263))*xi*Math.log(1/0.3)/40;FX.push(xi);FN.push(sm);}
+    zsOf(1);const {X:FX,N:FN,n:sm}=mergeCdf();
     let np=0;for(const H of hosts){if(np>3500)break;if(!(H.lF>11.5))continue;if(nc++%12===11)yield;const k=pois(sm*Math.pow(H.Mfin/1e12,0.133)*3.4);
       for(let i=0;i<k;i++){const z=rr(-0.4,3),t=tOfZs(z);if(t==null||!(t<C.tFinal))continue;const om=omOf(t),xi=PHYS.interp(FN,FX,rnd()*sm),m=xi*mahOf(H,om);if(!(m>1e9))continue;
         const p=cand(H,H.px[ir]-CX+cx[ir],H.py[ir]-CY+cy[ir]);if(p<0)continue;
@@ -1863,7 +1893,7 @@ const OUTK=['t','lna','a','z','H','D','zeff','om','dom','vr','Tc','contracting',
 const outNames=new Set(); /* 바깥 은하의 이름은 따로: 가운데 은하의 이름 짓기가 달라지지 않고, 같은 은하는 다시 만들어도 같은 이름 */
 function outRun(f,rand,t,flags){const sv=OUTK.map(k=>S[k]),R0=R,u0=usedNames;R=rand;usedNames=outNames;outNames.clear();QUIET=true;if(flags){S.flags=Object.assign({},S.flags,{firstGal:true,firstQSO:true,firstFail:1,qRep:1,firstStar:S.flags.firstStar||1});S.stats=Object.assign({},S.stats);}try{return f();}finally{QUIET=false;R=R0;usedNames=u0;OUTK.forEach((k,i)=>S[k]=sv[i]);}}
 function outMake(q,E,id){const rand=mulberry32((q.sd^0x3C6EF372)>>>0);return outRun(()=>{S.oid=id-1;const lF=q.lF,mi=[],ma=[];for(const e of E)(e[2]<0?ma:mi).push(e);
-    const g=newGal(q.x,q.y,1,{Mfin:Math.pow(10,lF),Mf0:Math.pow(10,lF),lF,us:q.us,u0:q.u0,mah:true,vth:rlog(0.27,1.1),nQ:0.6*Math.log(q.us)/0.35+0.8*gauss(),tDsk:2.3*Math.exp(0.6*gauss())});g.vseed=q.sd;g.Mh=Math.pow(10,PHYS.L_G0);if(q.tI<1e29){g.tInf=q.tI;g.qDel=rr(1,3);}
+    const g=newGal(q.x,q.y,1,{Mfin:Math.pow(10,lF),Mf0:Math.pow(10,lF),lF,us:q.us,u0:q.u0,mah:true,vth:rlog(0.27,1.1),nQ:0.6*Math.log(q.us)/0.35+0.8*gauss()+0*gauss()});g.vseed=q.sd;g.Mh=Math.pow(10,PHYS.L_G0);if(q.tI<1e29){g.tInf=q.tI;g.qDel=rr(1,3);}
     g.out={R:rand,t:Math.min(S.tGal,outT0()),ma}; /* 가운데 은하와 같은 때부터 */if(mi.length)g.mini=mi.map(e=>[0,e[0],e[2],e[1]]);return g;},rand,0,true);}
 function outGrow(g,t,rows){const o=g.out;if(!(t>o.t*(1+1e-9)))return;outRun(()=>{let u=o.t,k=0;while(u<t*(1-1e-9)&&k++<4000){const h=Math.min(t-u,(u<0.15?0.05:0.025)*u);S.t=u;updateCosmo(u);const w=rows(u);w.vr=S.vr;S.gR=w;galStep(g,u,h);
       while(o.ma.length&&o.ma[0][0]<u+h){const e=o.ma.shift(),m=Math.pow(10,-e[2]),Rh=S.vr.kR*Math.cbrt(m),b=newGal(g.x,g.y,m,{formed:true,Ms:e[1],Mg:e[1]*0.3,Z:g.Z,tMean:0.6*u,Rd:0.02*Rh,Re:0.034*Rh,Vc:S.vr.kV*Math.cbrt(m),morph:'disk',Mfin:m});if(g.formed){completeMerge(g,b,u+h);if(g.bhBin){g.Mbh+=g.bhBin.m;g.bhBin=null;}}}
