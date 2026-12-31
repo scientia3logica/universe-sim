@@ -1097,7 +1097,7 @@
     LOGGED.forEach(function (n) {
       var f = g.fn[n]; if (!f) return;
       g.setFn(n, function () {
-        if (REC.on && !REC.inStep && !REC.inCall) {
+        if (REC.on && !REC.inStep && !REC.inCall && !(g.isW2 && g.isW2(n, arguments))) { // 가운데 500 Mpc 밖의 천체는 기록에 담지 않음
           recSync();
           var p = n === 'ivApply' ? { f: n, a: [!!arguments[0]], o: encRef(g.IVD.o), p: encArg(g.IVD.p) } : { f: n, a: Array.prototype.map.call(arguments, encArg) };
           recX(3, p); REC.inCall++;

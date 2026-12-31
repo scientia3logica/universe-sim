@@ -61,12 +61,12 @@ function core(PHYS,W64){
     Object.assign(U,{tiers,x0,dx,NL});const nb=N/NB;U.nb=nb;U.L=[];for(let i=0;i<nb;i++)for(let j=0;j<nb;j++){if((i+2*j)%m.nw!==m.wk)continue;const x=(f.ia+(i+0.5)*NB)*f.d,y=(f.ja+(j+0.5)*NB)*f.d,r=Math.hypot(x,y);if(r-NB*f.d*0.71>m.R)continue;U.L.push({i,j,x,y,b:null});}U.cnt=0;}
   /* 네모 하나의 은하를 놓음 (tr: 0 = 어디서나, 1 = 확대한 곳에서만 보태는 작은 은하) */
   function place(bi,bj,tr){const {m,f,gr}=U,{N,d,ia,ja}=f,T=U.tiers[tr],K=T.K,Q=[],EV=[],th=l=>l<13.25-1e-9?m.th:4*m.th,tR=m.tR,lo=T.lo,hi=T.hi,om0=m.om0;
-    const sats=(H,l0,uH,sH,cen)=>{const m0=U.tiers[tr].lo,n=Math.floor((l0-0.02-m0)*10);if(n<6)return;let tot=0;const cq=[];for(let i=5;i<n;i++){const lm=l0-(i+0.5)*0.1;if(lm>=hi)continue;const pp=l0>14.2&&lm>12?1:Math.min(1,th(lm)/th(l0)),q=FB[i]*pp*T.c;tot+=q;cq.push([tot,lm]);}if(!cq.length)return;
-      const nS=pois(tot);for(let i=0;i<nS;i++){const u=rnd()*tot;let j=0;while(j<cq.length-1&&cq[j][0]<u)j++;const lm=cq[j][1]+0.1*(rnd()-0.5),q=rnd()*Fi((lm-l0)*LM10),lp=PHYS.interp(FL,LX,q),s=Math.exp(0.35*gauss()),sd=rnd()*1e9,an=TAU*rnd(),r1=0.45+0.55*rnd();if(!(lp<-1.204)||!(lp>-11.9))continue;const lM=lm-lp/LM10,om=(uH-gr.U(lM))/sH,ti=om>0?tOfOm(om):Infinity;if(!(ti>0.05&&ti<tR))continue;
+    const sats=(H,l0,uH,sH,cen)=>{const m0=U.tiers[tr].lo,n=Math.floor((l0-0.02-m0)*10);let tot=0;const cq=[];for(let i=5;i<n;i++){const lm=l0-(i+0.5)*0.1;if(lm>=hi)continue;const pp=l0>14.2&&lm>12?1:Math.min(1,th(lm)/th(l0)),q=FB[i]*pp*T.c;tot+=q;cq.push([tot,lm]);}
+      const nS=cq.length?pois(tot):0;for(let i=0;i<nS;i++){const u=rnd()*tot;let j=0;while(j<cq.length-1&&cq[j][0]<u)j++;const lm=cq[j][1]+0.1*(rnd()-0.5),q=rnd()*Fi((lm-l0)*LM10),lp=PHYS.interp(FL,LX,q),s=Math.exp(0.35*gauss()),sd=rnd()*1e9,an=TAU*rnd(),r1=0.45+0.55*rnd();if(!(lp<-1.204)||!(lp>-11.9))continue;const lM=lm-lp/LM10,om=(uH-gr.U(lM))/sH,ti=om>0?tOfOm(om):Infinity;if(!(ti>0.05&&ti<tR))continue;
         if(ti+fric(Math.exp(-lp),ti)<tR)continue;const u0=gr.U(lm)+s*om,lF=Math.max(gr.inv(u0-s*om0),lm),r0=r1*Math.max(Math.cbrt(3*Math.pow(10,lM)/(4*Math.PI*200*m.rhoM)),0.12);Q.push([Q[H][0],Q[H][1],Q[H][2],Q[H][3],lF,u0,s,sd,ti,H,Math.cos(an)*r0,Math.sin(an)*r0,cen]);}
       if(tr)return;
       const k1=pois(FS[30]);for(let i=0;i<k1;i++){const x=PHYS.interp(FS,LX,rnd()*FS[30])*0.8-1.204,lm=l0+x/LM10,lp=PHYS.interp(FL,LX,rnd()*Fi(x));if(!(lp<-1.204))continue;const om=(uH-gr.U(lm-lp/LM10))/sH,ti=om>0?tOfOm(om):Infinity;if(!(ti>0.05&&ti<tR))continue;const T1=ti+fric(Math.exp(-lp),ti);if(T1<tR)EV.push([T1,H,starOf(ti,lm),lm]);}
-      if(l0>11.5){const k2=pois(SM*Math.pow(10,(l0-12)*0.133)*3.4);for(let i=0;i<k2;i++){const z=-0.4+3.4*rnd(),v=rnd()*SM,t=tZ(z);if(!(t<1e9))continue;const i1=ndAt(t),l1=mass({u0:[uH],us:[sH],lF:[l0]},0,tab(i1)),lm=l1+Math.log10(PHYS.interp(FN,FX,v));if(lm>9)EV.push([t+Math.max(1.2,0.45*t),H,starOf(t,lm),-lm]);}}};
+      if(l0>11.5){const k2=pois(SM*Math.pow(10,(l0-12)*0.133)*3.4);for(let i=0;i<k2;i++){const z=-0.4+3.4*rnd(),v=rnd()*SM,t=tZ(z);if(!(t<1e9))continue;const i1=ndAt(t),l1=mass({u0:[uH],us:[sH],lF:[l0]},0,tab(i1)),xi=PHYS.interp(FN,FX,v),lm=l1+Math.log10(xi);if(lm>9)EV.push([t+Math.max(0.1,fric(1/xi,t)),H,starOf(t,lm),-lm]);}}};
     for(let a=0;a<NB;a++)for(let b=0;b<NB;b++){const i=bi*NB+a,j=bj*NB+b,p=i*N+j,cx=(ia+i+0.5)*d,cy=(ja+j+0.5)*d;if(cx*cx+cy*cy>m.R*m.R)continue;seedAt(ia+i,ja+j,m.seed+tr*7919);const v=clamp((f.dl[p]*f.qd-U.x0)/U.dx|0,0,U.NL-1),n=pois(T.T[v]);
       for(let q=0;q<n;q++){const u=rnd()*T.T[v],o=v*K;let lo_=0,hi_=K-1;while(lo_<hi_){const c=(lo_+hi_)>>1;if(T.C[o+c]<u)lo_=c+1;else hi_=c;}const lm=T.l[lo_]+0.05*rnd(),s=Math.exp(0.35*gauss()),jx=rnd(),jy=rnd(),sd=rnd()*1e9;
         /* 가운데 500 Mpc: 본 계산의 목록에 이미 있는 것(무겁거나 가까운 것)은 빼고 나머지만 */
@@ -100,33 +100,45 @@ function core(PHYS,W64){
       for(let i=0;i<n;i++){const m=Ms[i];if(!(m>1e7)||cen[i]&&!v.cen)continue;const p=(B.bi*NB+a[i])*N+B.bj*NB+b[i],x=((ia+B.bi*NB+a[i]+jx[i]/256)*d+D*f.px[p]*f.qp+ox[i]-v.x0)*q-0.5,y=((ja+B.bj*NB+b[i]+jy[i]/256)*d+D*f.py[p]*f.qp+oy[i]-v.y0)*q-0.5;if(!(x>=0&&y>=0&&x<Q-1.01&&y<Q-1.01))continue;
         nn++;const lm=Math.log(m)*0.4342944819,al=Math.min(1,Math.max(0.16,0.30+0.26*(lm-8.6))),s=Math.min(3.4,Math.max(1,0.95+0.62*(lm-9))),w=al*s*s*LF[Math.min(4096,Math.max(0,(t-tm[i])*10|0))],c=colOf(sf[i],m),I=x|0,J=y|0,e=x-I,g=y-J,o=J*Q+I,w0=w*(1-e)*(1-g),w1=w*e*(1-g),w2=w*(1-e)*g,w3=w*e*g,r=CR[c],k=CG[c],l=CB[c];
         R[o]+=w0*r;R[o+1]+=w1*r;R[o+Q]+=w2*r;R[o+Q+1]+=w3*r;G[o]+=w0*k;G[o+1]+=w1*k;G[o+Q]+=w2*k;G[o+Q+1]+=w3*k;L[o]+=w0*l;L[o+1]+=w1*l;L[o+Q]+=w2*l;L[o+Q+1]+=w3*l;}}
+    /* 가운데 500 Mpc의 은하 (본 계산의 것)도 같은 그림에 같은 방법으로: 한 줄에 자리, 빛, 색. 작업자 하나만 맡음 */
+    const g0=v.cg;if(g0&&!U.m.wk)for(let i=0;i<g0.length;i+=4){const x=(g0[i]-v.x0)*q-0.5,y=(g0[i+1]-v.y0)*q-0.5;if(!(x>=0&&y>=0&&x<Q-1.01&&y<Q-1.01))continue;const w=g0[i+2],c=g0[i+3],I=x|0,J=y|0,e=x-I,g=y-J;for(const [o,u] of[[J*Q+I,(1-e)*(1-g)],[J*Q+I+1,e*(1-g)],[J*Q+I+Q,(1-e)*g],[J*Q+I+Q+1,e*g]]){R[o]+=w*u*CR[c];G[o]+=w*u*CG[c];L[o]+=w*u*CB[c];}}
     /* 한 점에 은하가 여럿 겹치면 평균을 기준으로 밝고 어두운 곳을 가림 */
     const im=new Uint8ClampedArray(Q*Q*4),E=1/Math.max(1,U.tiers[0].nt*1.24*2.2/(q*q)),ga=v.gam;for(let o=0,p=0;o<Q*Q;o++,p+=4){const s=R[o]+G[o]+L[o];if(!(s>0))continue;const y=(1-Math.exp(-Math.pow(s*0.4*E,ga)))*255*1.45*v.gain/s;im[p]=R[o]*y;im[p+1]=G[o]*y;im[p+2]=L[o]*y;im[p+3]=255;}
     return{k:'img',im,N:Q,n:nn};}
   /* 가까이: 화면 안 은하의 목록 */
+  /* 은하 하나의 한 줄: 0 번호, 1~2 처음 요동의 칸, 3~4 자리를 정하는 은하의 난수와 질량, 5~6 큰 은하에서 떨어진 거리, 7 끝 질량, 8~9 성장사, 10 난수, 11 은하단에 들어가는 때, 12~14 별, 별 형성률, 별의 태어난 때, 15 지금 헤일로 질량 */
+  const row=(B,i,bk,mh)=>{const f=U.f,h=B.h[i],g=h>=0?h:i;return[bk*65536+i,f.ia+B.bi*NB+B.a[i],f.ja+B.bj*NB+B.b[i],B.sd[g],B.lF[g],B.ox[i],B.oy[i],B.lF[i],B.u0[i],B.us[i],B.sd[i],Math.min(B.tI[i],1e30),B.Ms[i],B.sf[i],B.tm[i],mh];};
+  /* 전체에서 고르게 뽑은 표본 (난수 번호가 문턱보다 작은 것): 본 계산이 별과 사건까지 따라감 */
+  /* 표본 뽑는 수: 은하의 씨앗을 그대로 견주면 뽑힌 은하들의 씨앗이 서로 비슷해져 별 형성의 오르내림까지 닮으므로 잘 섞은 뒤 견줌 (app.js의 sKey와 같음) */
+  const sKey=x=>{x=Math.imul(x^(x>>>15),0x9E3779B1);x=Math.imul(x^(x>>>13),0x5F356495);return((x^(x>>>16))>>>0)*0.23283064365386963;};
+  function samp(u,out,ev){const B=u.b,T=U.tiers[0],p=U.m.smp/(T.nt*1.24*Math.PI*U.m.R*U.m.R)*1e9,E=B.ev,mp=new Map(),bk=(u.i*U.nb+u.j)*2;for(let i=0;i<B.n;i++){if(sKey(B.sd[i])>=p||B.tI[i]<0)continue;mp.set(i,out.length);out.push(row(B,i,bk,0));}
+    if(E&&mp.size)for(let i=0;i<E.length;i+=4){const j=mp.get(E[i+1]);if(j!=null)ev.push(j,E[i],E[i+2],E[i+3]);}}
+  const pack=(out,ev)=>{const n=out.length,A=new Float64Array(n*16);for(let i=0;i<n;i++)A.set(out[i],i*16);return{A,n,ev:Float64Array.from(ev)};};
   function list(v){const f=U.f,{ia,ja}=f,out=[],ev=[];let id=0;const cut=v.cut,D=v.D;
-    const put=(B,bk)=>{const n=B.n,E=B.ev,mp=E?new Map():null,T=tab(Math.min(B.nd,U.nodes.length-1)),q=NB*f.d;for(let i=0;i<n;i++){if(B.cen[i]||B.tI[i]<0)continue;const h=B.h[i],lm=B.lF[i];if(lm<cut-1e-6)continue;const p=(B.bi*NB+B.a[i])*f.N+B.bj*NB+B.b[i],x=(ia+B.bi*NB+B.a[i]+0.5)*f.d+D*f.px[p]*f.qp,y=(ja+B.bj*NB+B.b[i]+0.5)*f.d+D*f.py[p]*f.qp;if(x<v.x0-12||y<v.y0-12||x>v.x0+v.w+12||y>v.y0+v.h+12)continue;
-        if(mp)mp.set(i,out.length);const g=h>=0?h:i;out.push([bk*65536+i,ia+B.bi*NB+B.a[i],ja+B.bj*NB+B.b[i],B.sd[g],B.lF[g],B.ox[i],B.oy[i],lm,B.u0[i],B.us[i],B.sd[i],Math.min(B.tI[i],1e30),B.Ms[i],B.sf[i],B.tm[i],Math.pow(10,mass(B,i,T,B.tI[i]<v.t?omAt(B.tI[i]):0))]);}
+    const put=(B,bk)=>{const n=B.n,E=B.ev,mp=E?new Map():null,T=tab(Math.min(B.nd,U.nodes.length-1)),q=NB*f.d;for(let i=0;i<n;i++){if(B.tI[i]<0)continue;const lm=B.lF[i];if(lm<cut-1e-6)continue;const p=(B.bi*NB+B.a[i])*f.N+B.bj*NB+B.b[i],x=(ia+B.bi*NB+B.a[i]+0.5)*f.d+D*f.px[p]*f.qp,y=(ja+B.bj*NB+B.b[i]+0.5)*f.d+D*f.py[p]*f.qp;if(x<v.x0-12||y<v.y0-12||x>v.x0+v.w+12||y>v.y0+v.h+12)continue;
+        if(mp)mp.set(i,out.length);out.push(row(B,i,bk,Math.pow(10,mass(B,i,T,B.tI[i]<v.t?omAt(B.tI[i]):0))));}
       if(E)for(let i=0;i<E.length;i+=4){const j=mp.get(E[i+1]);if(j!=null)ev.push(j,E[i],E[i+2],E[i+3]);}};
     for(const u of U.L){if(!inWin(u,v))continue;const k=(u.i*U.nb+u.j)*2;if(u.b&&u.b.nd&&u.b.nd<=v.nt)put(u.b,k);if(u.c&&u.c.nd&&u.c.nd<=v.nt&&v.small)put(u.c,k+1);}
-    const n=out.length,A=new Float64Array(n*16);for(let i=0;i<n;i++)A.set(out[i],i*16);return{k:'list',A,n,cut,nt:v.nt,ev:Float64Array.from(ev)};}
+    return Object.assign({k:'list',cut,nt:v.nt},pack(out,ev));}
   const omAt=t=>U.nodes[ndAt(t)].om;
   /* ---------- 부탁 받기: 보이는 네모부터, 남는 시간에 나머지를 가까운 차례로 ---------- */
-  function serve(send){const ch=new MessageChannel();let on=false,v=null,dirty=false,ls=0,ord=[],f0=null,ix=0;const tick=()=>{if(!on){on=true;ch.port2.postMessage(0);}};ch.port1.onmessage=()=>{on=false;loop();};
-    const sort=()=>{const cx=v.x0+v.w/2,cy=v.y0+v.h/2;for(const q of U.L){q.v=inWin(q,v);const [x,y]=at(q,v.D);q.r=Math.hypot(x-cx,y-cy)+(q.v?0:1e12)+(q.b&&q.b.nd<=v.nt?1e9+q.b.nd*1e5:0);} /* 보이는 곳, 아직 놓지 않은 곳, 오래전까지만 키운 곳부터 */ord=U.L.slice().sort((a,b)=>a.r-b.r);ix=0;
+  function serve(send){const ch=new MessageChannel();let on=false,v=null,dirty=false,ls=0,ord=[],f0=null,ix=0,so=[],se=[],sl=0;const tick=()=>{if(!on){on=true;ch.port2.postMessage(0);}};ch.port1.onmessage=()=>{on=false;loop();};
+    const sort=()=>{const cx=v.x0+v.w/2,cy=v.y0+v.h/2;for(const q of U.L){q.v=inWin(q,v);const [x,y]=at(q,v.D);q.r=(v.nt?Math.hypot(x-cx,y-cy):Math.imul(q.i*8191^q.j*131071,0x9E3779B1)>>>0)+(q.v?0:1e12)+(q.b&&q.b.nd<=v.nt?1e9+q.b.nd*1e5:0);} /* 보이는 곳, 아직 놓지 않은 곳, 오래전까지만 키운 곳부터 */ord=U.L.slice().sort((a,b)=>a.r-b.r);ix=0;
       if(U.L.reduce((s,q)=>s+(q.c?1:0),0)>40)for(const q of U.L)if(q.c&&!q.v)q.c=null;};
     /* 보이는 곳이 모두 지금에서 멀지 않은 때까지 자라 있으면 그려도 됨 (시간이 빨리 흐를 때 그림이 비지 않게) */
     const near=()=>U.L.every(q=>!q.v||q.b&&q.b.nd&&q.b.nd<=v.nt&&q.b.nd>=v.nt-4);
     const need=q=>!q.b||q.b.nd!==v.nt||v.small&&q.v&&(!q.c||q.c.nd!==v.nt);
     function loop(){if(!U||!U.f||!v)return;const t0=performance.now();
-      while(performance.now()-t0<14){while(ix<ord.length&&!need(ord[ix]))ix++;if(ix>=ord.length)break;const q=ord[ix];if(!q.v&&!v.bg)break;blk(q.i,q.j);bring(q.b,v.nt);if(v.small&&q.v){if(!q.c)q.c=place(q.i,q.j,1);bring(q.c,v.nt);}if(q.v)dirty=true;ix++;}
+      while(performance.now()-t0<14){while(ix<ord.length&&!need(ord[ix]))ix++;if(ix>=ord.length)break;const q=ord[ix];if(!q.v&&!v.bg)break;blk(q.i,q.j);if(U.m.smp&&!q.s){q.s=1;samp(q,so,se);}if(q.b.nd!==v.nt){bring(q.b,v.nt);let c=0;const M=q.b.Ms;for(let i=0;i<M.length;i++)if(M[i]>1e6)c++;q.f=c;}if(v.small&&q.v){if(!q.c)q.c=place(q.i,q.j,1);bring(q.c,v.nt);}if(q.v)dirty=true;ix++;}
       const more=ix<ord.length&&(ord[ix].v||v.bg),vis=ix<ord.length&&ord[ix].v,now=performance.now();
-      if(dirty&&(!vis||now-ls>v.gap)){dirty=false;ls=now;const r=v.k==='img'?img(v):list(v);r.id=v.id;r.vis=!vis||near();stat(r);give(r);}else if(!more||now-f1>500){f1=now;const r={k:'prog'};stat(r);send(r,[]);}
+      if(so.length&&(now-sl>250||!more)){sl=now;const r=pack(so,se);so=[];se=[];r.k='smp';send(r,[r.A.buffer,r.ev.buffer]);}
+      /* 그림은 화면 안의 은하를 모두 한 번은 키운 뒤부터 (그 전에는 그리는 데 드는 시간도 키우는 데 씀) */
+      if(dirty&&v.nt&&(!vis||now-ls>v.gap&&(v.k!=='img'||U.L.every(q=>!q.v||q.b&&q.b.nd>0)))){dirty=false;ls=now;const r=v.k==='img'?img(v):list(v);r.id=v.id;r.vis=!vis||near();r.ok=!vis||U.L.every(q=>!q.v||q.b&&q.b.nd>0);stat(r);give(r);}else if(!more||now-f1>500){f1=now;const r={k:'prog'};stat(r);send(r,[]);}
       if(more)tick();}
     const prep=()=>{v.nt=ndAt(v.t);if(v.k==='list'){v.cut=cutFor(v.w*v.h,v.max);v.small=v.cut<U.tiers[0].lo-1e-6;}sort();dirty=true;tick();};
     /* 그림은 작업자에서 비트맵으로 만들어 넘김: 본체는 그대로 그리기만 하면 됨 */
     const give=r=>{const raw=()=>send(r,r.im?[r.im.buffer]:[r.A.buffer,r.ev.buffer]);if(!r.im||typeof createImageBitmap!=='function')return raw();createImageBitmap(new ImageData(r.im,r.N,r.N)).then(b=>{r.im=null;r.bm=b;send(r,[b]);},raw);};
-    let f1=0;const stat=r=>{let d=0,n=0;for(const q of U.L)if(q.b){n+=q.b.n;if(q.b.nd&&q.b.nd<=v.nt&&q.b.nd>=v.nt-2)d++;}r.done=d;r.all=U.L.length;r.cnt=n;};
+    let f1=0;const stat=r=>{let d=0,n=0,f=0;for(const q of U.L)if(q.b){n+=q.b.n;f+=q.f||0;if(q.b.nd&&q.b.nd<=v.nt&&q.b.nd>=v.nt-2)d++;}r.done=d;r.all=U.L.length;r.cnt=n;r.fm=f;};
     return m=>{if(m.k==='init'){init(m.m);fadeTab(m.m.ts);if(m.m.wk===0)send({k:'rows',L:U.nodes.map((q,i)=>tab(i).R)},[]);if(f0){field(f0);f0=null;}}else if(m.k==='field'){if(U)field(m.f);else f0=m.f;if(v&&U)prep();}else if(m.k==='nodes'){for(const q of m.L)if(q.n===U.nodes.length)nodes([q]);}
       else if(m.k==='img'||m.k==='list'){v=m;if(U&&U.f)prep();}};}
   return{init,nodes,field,place,blk,bring,grow,mk,mass,tab,ndAt,img,list,serve,fadeTab,cutFor,get U(){return U;},rMax,SL};}
