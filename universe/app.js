@@ -256,13 +256,14 @@ function resetState(seed){
     eid:0,oid:0,stats:{sn:0,gmerge:0,born:0,gw:0,bhs:0},flags:{},cosmicIdx:0,mw:null,m31:null,lmc:null,gse:null,
     famous:{},selected:null,frameN:0,civs:[],rels:[],lawMods:[],firsts:{},godProt:null,godHold:[],godSaved:0,rec:{gal:{v:0},bh:{v:0},sfr:{v:0},ngal:{v:0},sbh:{v:0},bigStar:{v:0}},xHI:1,tReion:null,web:null,webOn:false,Dref:0,nHii:0,nGc:0,lastSFR:0,fb:0.157,real:true,exo:[],exoN:0,wmPlaced:false});
 }
-function emit(cat,title,detail,t,ref,pri,minor){
+let QUIET=false; /* 바깥 은하의 지난 역사를 한꺼번에 따라갈 때는 사건을 알리지 않음 */
+function emit(cat,title,detail,t,ref,pri,minor){if(QUIET)return{};
   const p=ref?posOf(ref):null;
   const e={id:++S.eid,cat,title,detail,t,ref:ref||null,pri:pri||1,minor:!!minor,wx:p?p[0]:null,wy:p?p[1]:null,gal:ref?(ref.kind==='gal'?ref:ref.g||null):null};
   S.fresh.push(e);if(S.firsts&&S.firsts[title]==null)S.firsts[title]=t;return e;
 }
 function hist(o,t,text){if(!o||!o.hist)return;const h={t,text};if(o.altered)h.alt=true;o.hist.push(h);if(o.hist.length>80)o.hist.splice(6,1);}
-function sched(t,f){S.heap.push(t,{k:'fn',f});}
+function sched(t,f){if(QUIET)return;S.heap.push(t,{k:'fn',f});}
 
 /* =====================================================================
    항성 진화 (질량은 중력 법칙에 맞춘 '등가 질량' mq = M·G^1.5 로 계산)
@@ -359,7 +360,7 @@ function makeStar(g,M,tb,o){
   else s.planets=mq>0.08&&mq<3&&s.pop!=='III'&&Z>0?plPlan(s,o.ba||0):null;
   return s;
 }
-function addStar(s,t,why){
+function addStar(s,t,why){if(QUIET)return;
   const g=s.g;if(s.m0>S.rec.bigStar.v)S.rec.bigStar={v:s.m0,name:s.name,t:s.tb,gal:g.name};g.stars.add(s);s.idx=S.stars.length;S.stars.push(s);S.stats.born++;
   hist(s,s.tb,why||(_t[56]+g.name+(s.nebName?_t[57]+s.nebName:'')));
   if(s.planets&&s.kind==='star')hist(s,s.tb+1e-4,_t[58]+s.planets.n+_t[59]+(s.planets.giants?_t[60]+s.planets.giants+')':'')+(s.planets.hz?_t[61]:''));
@@ -600,7 +601,7 @@ const gcQ=m=>{const N=Math.max(m/0.7/0.547,500);return 1.91e-3*Math.pow(N/Math.l
 const gcMass=u=>0.7*clamp(Math.pow(10,5.62+0.27*Math.log(u/(1-u))),1e4,1e7);
 /* 은하 하나에 딸린 구상성단의 수: 헤일로 질량으로 정해짐 (Harris 외 2017). 먼 미래에는 흩어지지 않고 남은 몫만 */
 function gcNum(g,t){let n=Math.pow(10,-8.56)*Math.pow(Math.max(g.Mh,1),0.89);if(t>T0){let a=0,b=0;for(let i=0;i<9;i++)for(const r of [0.7,1.5,3,6]){const L=1/gcRate(gcQ(gcMass((i+0.5)/9)),r*Math.max(g.Rd,0.6),g.Vc)+1.5;if(L>T0)a++;if(L>t)b++;}n*=a?b/a:0;}return n;}
-function spawnNebula(g,type,r,th,t,life,src,name){
+function spawnNebula(g,type,r,th,t,life,src,name){if(QUIET)return null;
   if(!g||g.dead)return null;
   const n=new Neb(g,type,r,th,t,life,src,name);
   if(type==='hii')hist(n,t,_t[224]);
@@ -1847,6 +1848,23 @@ function catMean(f){const sg=sigC(COS,LAW),h=PHYS.hmf(sg,sg.lp.rhoM,LAW.Q*S.D),B
   const val=g=>{if(!g.formed)return 0;if(!(g.dM>0&&g.sfr>0&&S.gR))return f(g);const s0=g.sfr,a=PHYS.gasAt(S.gR,g.Mh,g.dM,fb,g.uIn);if(a>0)g.sfr*=PHYS.gasAt(S.gR,g.Mh,g.dM*kg(g),fb,g.uIn)/a;const v=f(g);g.sfr=s0;return v;};
   for(const g of S.galaxies){if(g.dead||g.script||g.mrg||g.merging||!(g.wt>0)||!(g.Mh>1e6))continue;const k=Math.floor(4*Math.log10(g.Mh)),b=B.get(k)||[0,0];b[0]+=g.wt;b[1]+=g.wt*val(g);B.set(k,b);}
   for(const [k,b] of B){let n=0;for(let i=0;i<5;i++)n+=h((k+0.1+0.2*i)/4)*0.05;s+=n*b[1]/b[0];}return s;}
+/* 바깥 은하(outer.js)에 넘길 값들: 시각의 마디(간격은 나이의 8%)마다 성장 인자, 헤일로의 크기와 시간, 들어오는 보통 물질의 비율 */
+const outT0=()=>tOfZs(16)||0.2;
+function outNodes(n0,tE,om1){const L=[],K=sigC(COS,LAW).lp.lag,tR=reionOf(COS).tRe,t0=outT0(),T=n=>n<100?t0*Math.exp(0.08*n):t0*Math.exp(8+0.25*(n-100));let om=om1||Infinity;
+  for(let n=n0;n<n0+400;n++){const t=T(n);if(t>=tE&&L.length)break;const h=T(n+1)-t,tm=t+h/2,D=COS.DofT(tm),H=COS.HofT(tm),q=Math.min(om,1.686/Math.max(LAW.Q*D,1e-30)),e=1e-3*tm,q2=1.686/Math.max(LAW.Q*COS.DofT(tm+e),1e-30),ct=COS.turn!=null&&tm>COS.turn;om=q;
+    L.push({t,h,tm,D,H,om:q,dom:ct?0:Math.max(0,(q-q2)/e),vr:PHYS.virial(277.536627*H100P*H100P*COS.Om*Math.exp(-3*COS.lnaOfT(tm)),H,LAW.G,tm),fb:S.fb*PHYS.gasIn(K,D),tp:tR==null?0:tm-tR});}return L;}
+function outMsg(){const sg=sigC(COS,LAW),Dr=S.Dref,tz=[];for(let i=0;i<=68;i++){const t=tOfZs(-0.4+i*0.05);tz.push(t!=null&&t<COS.tFinal?t:1e30);}
+  return{sg:{LM:sg.LM,S:sg.S},rhoM:sg.lp.rhoM,Dr,om0:1.686/Dr,al:LAW.alpha,me:LAW.me||1,fbk:imfR()*1,fGas:SK.fSF<=0?0:SK.fGas*Math.min(SK.fSF,1),tR:tOfGrowth(Dr/LAW.Q),tz,th:TH_CAT,seed:S.seed|0};}
+/* 바깥 은하 하나를 본 계산의 은하 물체로 만들어(눌러 보거나 들어갈 때) 태어날 때부터 시각 t까지 본 계산과 같은 식으로 키움. 우주의 상태와 난수 줄기는 잠시 바꿨다가 그대로 돌려놓으므로 본 계산에는 아무 영향이 없음.
+   q: 작업자가 넘긴 값, E: 가라앉을 위성들 [때, 별, 헤일로 질량(큰 병합은 음수)], rows(t): 그 시각의 별 형성률 표 */
+const OUTK=['t','lna','a','z','H','D','zeff','om','dom','vr','Tc','contracting','gR','smr','flags','stats','oid','frameN'];
+function outRun(f,rand,t,flags){const sv=OUTK.map(k=>S[k]),R0=R;R=rand;QUIET=true;if(flags){S.flags=Object.assign({},S.flags,{firstGal:true,firstQSO:true,firstFail:1,qRep:1,firstStar:S.flags.firstStar||1});S.stats=Object.assign({},S.stats);}try{return f();}finally{QUIET=false;R=R0;OUTK.forEach((k,i)=>S[k]=sv[i]);}}
+function outMake(q,E,id){const rand=mulberry32((q.sd^0x3C6EF372)>>>0);return outRun(()=>{S.oid=id-1;const lF=q.lF,mi=[],ma=[];for(const e of E)(e[2]<0?ma:mi).push(e);
+    const g=newGal(q.x,q.y,1,{Mfin:Math.pow(10,lF),Mf0:Math.pow(10,lF),lF,us:q.us,u0:q.u0,mah:true,vth:rlog(0.27,1.1),nQ:0.6*Math.log(q.us)/0.35+0.8*gauss(),tDsk:2.3*Math.exp(0.6*gauss())});g.vseed=q.sd;g.Mh=Math.pow(10,PHYS.L_G0);if(q.tI<1e29){g.tInf=q.tI;g.qDel=rr(1,3);}
+    g.out={R:rand,t:outT0(),ma};if(mi.length)g.mini=mi.map(e=>[0,e[0],e[2],e[1]]);return g;},rand,0,true);}
+function outGrow(g,t,rows){const o=g.out;if(!(t>o.t*(1+1e-9)))return;outRun(()=>{let u=o.t,k=0;while(u<t*(1-1e-9)&&k++<4000){const h=Math.min(t-u,0.025*u);S.t=u;updateCosmo(u);const w=rows(u);w.vr=S.vr;S.gR=w;galStep(g,u,h);
+      while(o.ma.length&&o.ma[0][0]<u+h){const e=o.ma.shift(),m=Math.pow(10,-e[2]),Rh=S.vr.kR*Math.cbrt(m),b=newGal(g.x,g.y,m,{formed:true,Ms:e[1],Mg:e[1]*0.3,Z:g.Z,tMean:0.6*u,Rd:0.02*Rh,Re:0.034*Rh,Vc:S.vr.kV*Math.cbrt(m),morph:'disk',Mfin:m});if(g.formed){completeMerge(g,b,u+h);if(g.bhBin){g.Mbh+=g.bhBin.m;g.bhBin=null;}}}
+      if(g.merging)g.merging=null;u+=h;}o.t=t;if(o.cat)g.cat=o.cat;updateCosmo(t);S.t=t;if(g.formed)galRadii(g,S.z);},o.R,t,true);g.hA=0;}
 const TH_CAT=3.9; /* 10¹³ M☉ 아래 헤일로를 담는 층의 두께 (Mpc) */
 function tOfGrowth(D){const C=COS;let lo=0,hi=C.N-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C.DD[m]<D)lo=m;else hi=m;}return C.T[lo];}
 /* 성장 인자 → 저장된 경로의 구간과 비율 (첫 구간 앞은 젤도비치 직선 운동) */
@@ -2253,20 +2271,22 @@ let capF=null; /* 마지막으로 찍은 화면: 은하의 _fi 번호가 이 목
 function refMap(F){if(!F._map){const m=new Map();for(let i=0;i<F.ng;i++)m.set(F.gl[i],i);F._map=m;}return F._map;}
 /* 은하의 목록 번호 (없으면 undefined). 방금 찍은 화면이면 은하가 적어 둔 번호로 바로 찾음 */
 function gIdx(F,g){const i=g._fi;return i>=0&&i<F.ng&&F.gl[i]===g?i:F===capF?undefined:refMap(F).get(g);}
-function captureFrame(full,buf){
-  const gl=[];for(const g of S.galaxies)if(!g.dead)gl.push(g);
-  const ng=gl.length,ns=S.stars.length,nn=S.nebulae.length,t=S.t;
-  let F=buf;
-  if(!F||F.gcap<ng||F.scap<ns||F.ncap<nn){const gc=Math.max(ng,F?F.gcap:0)+64,sc=Math.max(ns,F?F.scap:0)+512,nc=Math.max(nn,F?F.ncap:0)+64;
-    F={gcap:gc,scap:sc,ncap:nc,gf:new Float32Array(gc*GF),gi:new Int32Array(gc*4),gl:new Array(gc),sf:new Float32Array(sc*4),sg:new Int16Array(sc),sk:new Uint8Array(sc),sl:new Array(sc),nf:new Float32Array(nc*4),ngi:new Int16Array(nc),nt:new Uint8Array(nc),nl:new Array(nc)};}
-  if(full){F={gcap:ng,scap:ns,ncap:nn,gf:new Float32Array(ng*GF),gi:new Int32Array(ng*4),gl:gl.slice(),sf:new Float32Array(ns*4),sg:new Int16Array(ns),sk:new Uint8Array(ns),sl:S.stars.slice(),nf:new Float32Array(nn*4),ngi:new Int16Array(nn),nt:new Uint8Array(nn),nl:S.nebulae.slice()};}
-  const ix=g=>g&&gl[g._fi]===g?g._fi:-1; /* 은하 → 목록의 번호 */
-  for(let i=0;i<ng;i++){const g=gl[i];g._fi=i;if(!full)F.gl[i]=g;}
-  for(let i=0;i<ng;i++){const g=gl[i],o=i*GF,f=F.gf;
+/* 은하 하나의 지금 모습을 화면 기록의 i번째 줄에 */
+function galRow(F,i,g,t,ix){const o=i*GF,f=F.gf;
     f[o]=g.x;f[o+1]=g.y;f[o+2]=g.Rvis;f[o+3]=g.Rd;f[o+4]=g.Re;f[o+5]=g.pat;f[o+6]=g.inc;f[o+7]=g.pa;f[o+8]=g.qE;f[o+9]=g.Ms;f[o+10]=g.Mbh;f[o+11]=g.sfrV>=0?g.sfrV:g.sfr;f[o+12]=g.Mh;f[o+13]=g.Mg;f[o+14]=g.Z;f[o+15]=g.bt;f[o+16]=g.Vc;
     const m=g.merging;f[o+17]=m?(t-m.t0)/m.T:0;f[o+18]=m?m.r0:0;f[o+19]=m?m.ang0:0;f[o+20]=g.formed?galLight(g,t):1;
     const fl=(g.formed?1:0)|(g.quenched?2:0)|(g.qsoUntil>t?4:0)|(m?8:0)|(g.bar?16:0)|(g.bhBin?32:0)|(g.script?64:0)|(g.burstUntil>t?128:0)|(S.flags.galEvap?256:0)|(m&&m.spin<0?512:0);
     const q=i*4;F.gi[q]=MORPH_CODE[g.morph]||0;F.gi[q+1]=fl;F.gi[q+2]=m?ix(m.host):-1;F.gi[q+3]=g.visVer;}
+function captureFrame(full,buf){
+  const gl=[];for(const g of S.galaxies)if(!g.dead)gl.push(g);
+  const ng=gl.length,ns=S.stars.length,nn=S.nebulae.length,t=S.t;
+  let F=buf;
+  if(!F||F.gcap<ng+(S.outN||0)||F.scap<ns||F.ncap<nn){const gc=Math.max(ng+(S.outN||0),F?F.gcap:0)+64,sc=Math.max(ns,F?F.scap:0)+512,nc=Math.max(nn,F?F.ncap:0)+64;
+    F={gcap:gc,scap:sc,ncap:nc,gf:new Float32Array(gc*GF),gi:new Int32Array(gc*4),gl:new Array(gc),sf:new Float32Array(sc*4),sg:new Int16Array(sc),sk:new Uint8Array(sc),sl:new Array(sc),nf:new Float32Array(nc*4),ngi:new Int16Array(nc),nt:new Uint8Array(nc),nl:new Array(nc)};}
+  if(full){F={gcap:ng,scap:ns,ncap:nn,gf:new Float32Array(ng*GF),gi:new Int32Array(ng*4),gl:gl.slice(),sf:new Float32Array(ns*4),sg:new Int16Array(ns),sk:new Uint8Array(ns),sl:S.stars.slice(),nf:new Float32Array(nn*4),ngi:new Int16Array(nn),nt:new Uint8Array(nn),nl:S.nebulae.slice()};}
+  const ix=g=>g&&gl[g._fi]===g?g._fi:-1; /* 은하 → 목록의 번호 */
+  for(let i=0;i<ng;i++){const g=gl[i];g._fi=i;if(!full)F.gl[i]=g;}
+  for(let i=0;i<ng;i++)galRow(F,i,gl[i],t,ix);
   for(let i=0;i<ns;i++){const s=S.stars[i];if(!full)F.sl[i]=s;const o=i*4;F.sf[o]=s.r;F.sf[o+1]=s.th;
     if(full){const P=starProps(s,t);F.sf[o+2]=P.T;F.sf[o+3]=P.L;}else{F.sf[o+2]=NaN;}
     F.sg[i]=ix(s.g);
@@ -2303,7 +2323,7 @@ function fmtYears(y){
 }
 function fmtGyr(t){const sec=t*3.156e16;if(sec<1e-3)return sci(sec,2)+_t[982];if(sec<60)return(+sec.toPrecision(2))+_t[982];if(sec<3600)return Math.round(sec/60)+_t[983];if(sec<86400*2)return Math.round(sec/3600)+_t[984];return fmtYears(t*1e9);}
 
-if(typeof module!=='undefined')module.exports={godMeet,ivRem,ivNeb,ivSmbh,civEvent,CIV_EVT,ivStar,ivPlanet,ivGal,ivCiv,ivEmit,civEcoSys,IV_ECO,civCoh,civHid,civErased,GOD,godProtect,godCreate,godSmite,godMortalTarget,godBlessed,MODE,XA_ENV,fwUndo,hasFW,starK,bbnYp,nuSupp,XT,civPower,civStats,humanStats,HUMAN_REF,MEGA,hasFTL,hasTM,everX,civV,dkAt,dkDepth,dkScar,updateDecline,DRAKE_DEF,drakeF,HZ_LAM,LIFE_P,relType,planetInfo,genPlanets,civState,orbitInfo,S,get COS(){return COS},get T0(){return T0},get T_END(){return T_END},LAW_DEF,buildCosmo,step,initUniverse,starType,starTypeStr,starProps,galTypeStr,fmtMass,fmtYears,fmtGyr,takeFresh,posOf,captureFrame,previewStar,createCustomStar,hubbleType,stageKey};
+if(typeof module!=='undefined')module.exports={outMake,outGrow,outNodes,outMsg,godMeet,ivRem,ivNeb,ivSmbh,civEvent,CIV_EVT,ivStar,ivPlanet,ivGal,ivCiv,ivEmit,civEcoSys,IV_ECO,civCoh,civHid,civErased,GOD,godProtect,godCreate,godSmite,godMortalTarget,godBlessed,MODE,XA_ENV,fwUndo,hasFW,starK,bbnYp,nuSupp,XT,civPower,civStats,humanStats,HUMAN_REF,MEGA,hasFTL,hasTM,everX,civV,dkAt,dkDepth,dkScar,updateDecline,DRAKE_DEF,drakeF,HZ_LAM,LIFE_P,relType,planetInfo,genPlanets,civState,orbitInfo,S,get COS(){return COS},get T0(){return T0},get T_END(){return T_END},LAW_DEF,buildCosmo,step,initUniverse,starType,starTypeStr,starProps,galTypeStr,fmtMass,fmtYears,fmtGyr,takeFresh,posOf,captureFrame,previewStar,createCustomStar,hubbleType,stageKey};
 
 /* =====================================================================
    렌더링 · 인터랙션 v2 (법칙 설정 · 되감기 재생 · 별 만들기)
@@ -2386,7 +2406,8 @@ function record(now,force){
 }
 function snapIdx(t){let lo=0,hi=SNAP.length-1;if(!SNAP.length||t<SNAP[0].t)return -1;while(hi>lo){const m=(lo+hi+1)>>1;if(SNAP[m].t<=t)lo=m;else hi=m-1;}return lo;}
 let liveBuf=null,interpBuf=null;
-function viewFrame(){
+const viewFrame=()=>outAttach(viewFrame0());
+function viewFrame0(){
   if(!V.replay){liveBuf=captureFrame(false,liveBuf);return liveBuf;}
   if(!SNAP.length){V.replay=null;syncLiveBtn();liveBuf=captureFrame(false,liveBuf);return liveBuf;}
   const t=V.replay.t;let i=snapIdx(t);if(i<0)i=0;const A=SNAP[i];const B=SNAP[i+1];
@@ -2404,7 +2425,7 @@ let FR=null;
 
 /* ---------- 좌표 ---------- */
 const K=()=>V.mode==='proper'?V.scale*FR.a:V.scale;
-/* 공동 좌표의 끝: 지름 10,000 Mpc (닫힌 우주에서는 우주 자체의 크기까지만). 가운데 지름 500 Mpc에서는 은하를 하나하나 계산하고, 그 밖은 암흑물질의 거미줄만 계산함 */
+/* 공동 좌표의 끝: 지름 10,000 Mpc (닫힌 우주에서는 우주 자체의 크기까지만). 가운데 지름 500 Mpc에서는 왜소은하까지 본 계산이 맡고, 그 밖의 무거운 은하는 outer.js가 하나씩 키움 */
 const FAR_R=5000,regR=()=>LAW.k>0&&COS.Rc>0?clamp(1.5*COS.Rc,BOX/2,FAR_R):FAR_R;
 const fitScale=R=>{const m=Math.min(W,H-130)/(2*R)*0.96;return V.mode==='proper'?m/(FR?FR.a:S.a):m;},minScale=()=>fitScale(regR()),homeScale=()=>fitScale(BOX/2);
 const AU_MPC=4.848e-12,V_sub=[0,0]; // 항성계 규모로 확대했을 때 화면 중심의 미세 이동 (AU)
@@ -2420,7 +2441,7 @@ function strH(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCod
 function planetXY(st,p){const pi=planetInfo(st,p,FR.t),w=TAU/(4+6*Math.sqrt(Math.max(pi.per,1e-3))),ph=strH(p.name)*TAU+performance.now()/1000*w;return[Math.cos(ph)*pi.a,Math.sin(ph)*pi.a,pi];}
 function clampCam(){const dx=V.cx-BOX/2,dy=V.cy-BOX/2,r=Math.hypot(dx,dy),R=regR();if(r>R){V.cx=BOX/2+dx/r*R;V.cy=BOX/2+dy/r*R;}}
 const outCore=()=>Math.hypot(V.cx-BOX/2,V.cy-BOX/2)>BOX/2; /* 은하를 계산하는 가운데의 바깥: 거미줄의 한 칸이 1.25 Mpc이므로 그보다 가까이 가지는 않음 */
-function clampZoom(){if(!isFinite(V.scale)||V.scale<=0)V.scale=minScale();if(!isFinite(V.cx)||!isFinite(V.cy)){V.cx=BOX/2;V.cy=BOX/2;V.follow=null;V.anim=null;}if(!V.anim)V.scale=clamp(V.scale,minScale(),outCore()?Math.max(minScale(),Math.min(maxScale(),K()>0?6*V.scale/K():6)):maxScale());if(!sysOn()){V_sub[0]=0;V_sub[1]=0;}}
+function clampZoom(){if(!isFinite(V.scale)||V.scale<=0)V.scale=minScale();if(!isFinite(V.cx)||!isFinite(V.cy)){V.cx=BOX/2;V.cy=BOX/2;V.follow=null;V.anim=null;}if(!V.anim)V.scale=clamp(V.scale,minScale(),outCore()?Math.max(minScale(),Math.min(maxScale(),K()>0?(OX.O?4e5:6)*V.scale/K():6)):maxScale());if(!sysOn()){V_sub[0]=0;V_sub[1]=0;}}
 function toS(x,y){const k=K();return[W/2+V.ox+wrap(x-V.cx)*k,H/2+V.oy+wrap(y-V.cy)*k];}
 const gR=(F,i)=>F.gf[i*GF+2]*1e-3/F.a*K();
 function goff(F,i,r,th){const o=i*GF,inc=F.gf[o+6],pa=F.gf[o+7];const c=Math.cos(th)*r,s=Math.sin(th)*r*inc,cp=Math.cos(pa),sp=Math.sin(pa),k=1e-3/F.a;return[F.gf[o]+(c*cp-s*sp)*k,F.gf[o+1]+(c*sp+s*cp)*k];}
@@ -2653,16 +2674,82 @@ function wxGet(md){if(WX.bad||typeof WebAssembly==='undefined'||typeof Worker===
   if(WX.j)WX.j.end();WX.md=md;try{WX.j=WEBX.start(wsrc('physSrc'),wsrc('gxSrc'),WEBF.core.toString());}catch(e){WX.bad=true;WX.j=null;}return WX.j;}
 const wxKey=()=>S.webIn.seed+'|'+S.webIn.tab[2][200]+'|'+S.webIn.tab[2][100]+'|'+S.webIn.iref;
 function farMap(F,k,al){const tr=S.web,o=S.webIn;if(!tr||!o)return;const X=WX.far;if(X.tr!==tr){X.tr=tr;X.cur=X.old=null;}
-  const px=V.cx-V.ox/k,py=V.cy-V.oy/k,r=Math.hypot(px-CX,py-CY),diag=Math.hypot(W,H)/2/k;if(r+diag<BOX/2-14||k>12)return;
-  const now=performance.now(),D=LAW.Q*F.D,vh=Math.max(W,H)/2/k,C=X.cur,win=Math.min(vh*2.5,2*regR()*1.02),lv=win<2100?2:1,busy=WEBFJ&&!WEBFJ.ready&&!tr.fine; /* 촘촘한 거미줄을 먼저 풂 */
+  const px=V.cx-V.ox/k,py=V.cy-V.oy/k,r=Math.hypot(px-CX,py-CY),diag=Math.hypot(W,H)/2/k;if(r+diag<BOX/2-14||k>80)return;al*=clamp(1.25-0.5*Math.log10(Math.max(k/4,1)),0,1);
+  const now=performance.now(),D=LAW.Q*F.D,vh=Math.max(W,H)/2/k,C=X.cur,win=Math.min(vh*2.5,2*regR()*1.02),lv=win<2100?2:1,busy=WEBFJ&&!WEBFJ.ready&&!tr.fine,hole=k>=(C&&!C.hole?0.36:0.30); /* 촘촘한 거미줄을 먼저 풂. hole: 가운데를 비움 (아주 멀리서는 가운데까지 한 장으로) */
   const cov=C&&(C.win>=2*regR()||Math.max(Math.abs(px-C.cx),Math.abs(py-C.cy))+Math.min(vh,regR())<C.win/2*1.03),fine=C&&C.lv>=lv&&C.win<=win*1.8;
-  if(!busy&&(!C||!cov||!fine||Math.abs(C.D-D)>0.03*Math.max(D,0.05)*(V.playing?1:0.3))&&(!C||now-C.t0>400)&&WB.cur){const j=wxGet('far');if(j&&!j.cur){const N=(navigator.deviceMemory||4)>=8?2048:1024,q=W*DPR>1500&&!(X.ms>1500)?1536:1024,cx=win>2*regR()?CX:px,cy=win>2*regR()?CY:py,[wi,wf]=webAt(tr.Ds,D),dw=v=>v-BOX*Math.round(v/BOX),of=a=>a[wi]+dw(a[wi+1]-a[wi])*wf,q0=tr.q0,c=lv===2?[Math.round((cx-CX)/320)*320,Math.round((cy-CY)/320)*320]:[0,0];
+  if(!busy&&(!C||!cov||!fine||C.hole!==hole||Math.abs(C.D-D)>0.03*Math.max(D,0.05)*(V.playing?1:0.3))&&(!C||now-C.t0>400)&&WB.cur){const j=wxGet('far');if(j&&!j.cur){const N=(navigator.deviceMemory||4)>=8?2048:1024,q=W*DPR>1500&&!(X.ms>1500)?1536:1024,cx=win>2*regR()?CX:px,cy=win>2*regR()?CY:py,[wi,wf]=webAt(tr.Ds,D),dw=v=>v-BOX*Math.round(v/BOX),of=a=>a[wi]+dw(a[wi+1]-a[wi])*wf,q0=tr.q0,c=lv===2?[Math.round((cx-CX)/320)*320,Math.round((cy-CY)/320)*320]:[0,0];
       /* 화면 좌표 = 자리 − 화면 한가운데 은하의 지금 자리. 그 은하는 처음 자리 q0에서 (ox − q0)만큼 움직였음 */
       const sx=dw(of(tr.ox)-q0[0]),sy=dw(of(tr.oy)-q0[1]);
-      j.ask({k:'far',o,key:wxKey(),lv,N,c,q0,D,x0:cx-win/2-CX+sx,y0:cy-win/2-CY+sy,win,px:q,lgw:BOX,pre:!C||C.lv!==lv||!cov},m=>{if(!m){WX.bad=true;return;}if(X.tr!==tr)return;X.ms=m.ms;const c2=gxCv(m.im,m.N);webFade(c2,cx-win/2,cy-win/2,win,BOX/2-16,BOX/2-0.5,true);X.old=X.cur;X.cur={cv:c2,win,cx,cy,D,lv,t0:performance.now()};});}}
+      j.ask({k:'far',o,key:wxKey(),lv,N,c,q0,D,x0:cx-win/2-CX+sx,y0:cy-win/2-CY+sy,win,px:q,lgw:BOX,pre:!C||C.lv!==lv||!cov},m=>{if(!m){WX.bad=true;return;}if(X.tr!==tr)return;X.ms=m.ms;const c2=gxCv(m.im,m.N);if(hole)webFade(c2,cx-win/2,cy-win/2,win,BOX/2-16,BOX/2-0.5,true);X.old=X.cur;X.cur={hole,cv:c2,win,cx,cy,D,lv,c,pm:!m.pre&&!!m.pm,t0:performance.now()};});}}
   if(F.xHI>0.004&&V.showFog&&X.cur){const j=WX.md==='far'?WX.j:null,I=X.ion||(X.ion={});if(I.tr!==tr){I.tr=tr;I.r={};}const l=2*diag<1350?2:1;if(j&&j.alive&&!j.cur&&!I.r[l]){const D7=LAW.Q*COS.DofT(tOfZs(7)||S.t),N=(navigator.deviceMemory||4)>=8?2048:1024;j.ask({k:'ion',o,key:wxKey(),lv:l,N,c:[0,0],q0:tr.q0,D:D7,n:l===2?1312:720,crop:l===2?1400:1e5,sm:Math.max(sigC(COS,LAW).at(8.5)*D7,1e-6)},m=>{if(!m){I.r[l]={bad:1};return;}m.t0=performance.now();I.r[l]=m;});}}
   if(!X.cur)return;const [bx,by]=toS(CX,CY),q=clamp((now-X.cur.t0)/500,0,1),put=(C,a)=>{if(!C||a<=0)return;const [x,y]=toS(C.cx,C.cy),R=C.win/2*k;ctx.globalAlpha=al*a;ctx.save();ctx.translate(x,y);blit(C.cv,-R,-R,2*R,W/2-x,H/2-y,Math.max(W,H)/2);ctx.restore();};
   ctx.save();ctx.beginPath();ctx.arc(bx,by,regR()*k,0,TAU);ctx.clip();ctx.globalCompositeOperation='lighter';ctx.imageSmoothingQuality='high';if(q<1&&X.old)put(X.old,1-q);else X.old=null;put(X.cur,X.old?q:q);ctx.restore();ctx.globalAlpha=1;}
+/* ---------- 바깥 은하 (outer.js): 가운데 500 Mpc 밖, 지름 10,000 Mpc까지의 은하를 하나씩 ----------
+   멀리서는 작업자가 은하마다의 빛을 더해 그림으로, 가까이서는 목록으로 받아 가운데 은하와 똑같이 점으로 그리고 누를 수 있게 함. 모양이 보일 만큼 다가가면 본 계산의 은하 물체로 만들어(outMake) 같은 식으로 키움 */
+const OX={O:null,key:'',ld:null,bad:false,st:[],im:null,nx:null,near:null,live:new Map(),rows:[],nd:[],id:0,rq:null,L:[],kt:0,md:'',rt:0};
+const outLoad=()=>OX.ld||(OX.ld=new Promise((ok,no)=>{const s=document.createElement('script');s.src='outer.js?v='+(window.UNI_VER||'');s.onload=()=>ok();s.onerror=()=>{s.remove();OX.ld=null;OX.bad=true;};document.head.appendChild(s);}));
+function outOff(){if(OX.O)OX.O.end();for(const X of [OX.im,OX.nx,OX.im&&OX.im.old])if(X)X.L.forEach(outFree);OX.O=OX.im=OX.nx=OX.near=OX.rq=null;OX.st=[];OX.L=[];OX.rows=[];OX.nd=[];OX.live.clear();OX.dn=0;S.outN=0;}
+/* 화면 한가운데 은하가 처음 자리에서 움직인 거리: 바깥 거미줄의 좌표 → 화면의 좌표 */
+const outSh=D=>{const tr=S.web,[wi,wf]=webAt(tr.Ds,D),dw=v=>v-BOX*Math.round(v/BOX),of=a=>a[wi]+dw(a[wi+1]-a[wi])*wf;return[dw(of(tr.ox)-tr.q0[0]),dw(of(tr.oy)-tr.q0[1])];};
+const outNi=t=>{const L=OX.nd;let i=L.length-1;while(i>0&&L[i].t>t)i--;return i;};
+const outRow=u=>{const i=outNi(u),q=OX.nd[i];return OX.rows[i]||(OX.rows[i]=(()=>{const tR=reionOf(COS).tRe,R=PHYS.gasRow(q.vr,q.fb,LAW.alpha,LAW.me||1,q.tp),[um,us]=PHYS.gasU(q.vr.x);return{A:R.A,Y:R.Y,L:R.L,fb:q.fb,um,us};})());};
+function outTick(F,k,now){const tr=S.web,o=S.webIn,dm=navigator.deviceMemory||4;if(!tr||!o||!tr.q0||OX.bad||dm<3||typeof Worker==='undefined'||SK.fSF<=0)return;
+  const px=V.cx-V.ox/k,py=V.cy-V.oy/k,r=Math.hypot(px-CX,py-CY),diag=Math.hypot(W,H)/2/k,out=r+diag>BOX/2-14,N=dm>=8?2048:1024,t=F.t!=null?F.t:VT();
+  if(OX.O&&now-OX.kt>500){OX.kt=now;const key=wxKey()+popKey();if(key!==OX.kk){if(key!==OX.k1){OX.k1=key;OX.k2=now;}else if(now-OX.k2>1200)outOff();}else OX.k1='';}
+  if(!OX.O){if(!out||!(t>outT0()))return;if(WEBFJ&&!WEBFJ.ready&&!tr.fine||V.showDM&&!WX.far.cur||now<OX.rt)return;if(typeof OUTR==='undefined'){outLoad();return;}const j=wxGet('far');if(!j||!j.side)return;
+    const m=outMsg(),lo=dm>=8?11.35:11.85,sr=outSh(S.Dref);OX.kk=wxKey()+popKey();OX.nd=outNodes(0,Math.max(m.tR,t)*1.15);OX.nd.forEach((q,i)=>q.n=i);OX.lo=lo;
+    const O=OX.O=OUTR.start(wsrc('physSrc'),clamp((navigator.hardwareConcurrency||4)-2,1,dm>=8?3:2),Object.assign(m,{nodes:OX.nd,R:regR(),sr,ts:Math.max(1e-30,SK.TK*Math.pow(LAW.G,-3.75)),tiers:[[lo,16,dm>=8?4.2e6:1.6e6],[lo-0.85,lo,1e8]]}),(i,q)=>{if(OX.O!==O)return;outGot(i,q);});
+    j.side({k:'field',o,key:wxKey(),N,q0:tr.q0,ports:O.ports},q=>{if((!q||!q.ok)&&OX.O===O){outOff();OX.rt=performance.now()+3000;}},O.ports);return;}
+  const La=OX.nd[OX.nd.length-1];if(t>La.t){const L=outNodes(OX.nd.length,t*1.6,La.om);L.forEach((q,i)=>q.n=OX.nd.length+i);OX.nd.push(...L);OX.O.ask({k:'nodes',L});}
+  if(!out)return;const nt=outNi(t),D=Math.min(LAW.Q*F.D,o.Dout[o.Dout.length-1]),md=k<(OX.md==='list'?0.6:0.66)?'img':'list',R2=2*regR()*1.02,[sx,sy]=outSh(D),Q=OX.rq,ask=m=>{Object.assign(m,{id:++OX.id,t,D,nt,bg:true,gap:OX.im||OX.near?600:300,sh:[sx,sy],t0:now});OX.rq=m;OX.L=[];if(OX.nx&&OX.nx!==OX.im)OX.nx.L.forEach(outFree);OX.nx=md==='img'?{id:m.id,L:[],m}:null;OX.O.ask(m);};OX.md=md;
+  if(md==='img'){const vh=Math.max(W,H)/2/k,win=Math.min(vh*2.5,R2),full=win>=R2,ok=m=>m&&m.k==='img'&&(full&&m.w>=R2*0.999||Math.max(Math.abs(px-m.cx),Math.abs(py-m.cy))+Math.min(vh,regR())<m.w/2*1.03)&&m.w<=win*1.8&&m.nt===nt&&m.cen===(k<0.55);
+    if(!ok(Q)&&(!Q||now-Q.t0>(OX.im?600:250))){const cx=full?CX:px,cy=full?CY:py;ask({k:'img',cx,cy,x0:cx-win/2-CX+sx,y0:cy-win/2-CY+sy,w:win,h:win,px:W*DPR>1500?1536:1024,cen:k<0.55,gain:1,gam:1.25});}}
+  else{const w=W/k*1.35,h=H/k*1.35,ok=m=>m&&m.k==='list'&&Math.abs(px-m.cx)+W/2/k<m.w/2*1.02&&Math.abs(py-m.cy)+H/2/k<m.h/2*1.02&&m.w<=w*1.45&&m.nt===nt;
+    if(!ok(Q)&&(!Q||now-Q.t0>(OX.near?500:250)))ask({k:'list',cx:px,cy:py,x0:px-w/2-CX+sx,y0:py-h/2-CY+sy,w,h,max:7000});
+    const X=OX.near;if(X&&!X.busy&&(X.D0>D*1.0001||X.D1<D*0.9999||!X.pm&&WX.far.cur&&WX.far.cur.pm&&WX.far.cur.t0>X.pt))outPos(X,D);}
+  outLive(F,k,t,D,now);}
+const outFree=c=>{if(c&&c.cv&&c.cv.close)c.cv.close();};
+function outGot(i,r){if(r.k==='err'){OX.bad=true;outOff();return;}if(r.k==='rows'){r.L.forEach((q,n)=>{if(!OX.rows[n])OX.rows[n]=q;});return;}OX.st[i]={d:r.done,a:r.all,n:r.cnt};if(r.k==='prog'||!OX.rq||r.id!==OX.rq.id)return;
+  if(r.k==='img'){const X=OX.nx;if(!X)return;const c0=X.L[i];X.L[i]={cv:r.bm||gxCv(r.im,r.N),vis:r.vis};outFree(c0);let v=0;for(let j=0;j<OX.O.nw;j++)if(X.L[j]&&X.L[j].vis)v++;if(!OX.im||v===OX.O.nw&&OX.im!==X){if(OX.im&&OX.im.old)OX.im.old.L.forEach(outFree);X.old=OX.im;X.t0=performance.now();OX.im=X;}return;}
+  if(!r.vis)return;OX.L[i]=r;for(let j=0;j<OX.O.nw;j++)if(!OX.L[j])return;
+  /* 작업자들의 목록을 하나로 */
+  let n=0;for(const q of OX.L)n+=q.n;const A=new Float64Array(n*16),ev=new Map();let o=0;for(const q of OX.L){A.set(q.A,o*16);for(let e=0;e<q.ev.length;e+=4){const j=o+q.ev[e];if(!ev.has(j))ev.set(j,[]);ev.get(j).push([q.ev[e+1],q.ev[e+2],q.ev[e+3]]);}o+=q.n;}OX.L=[];outPos({A,n,ev,cut:r.cut,m:OX.rq,nt:r.nt,P:null},OX.rq.D);}
+function outPos(X,D){const j=wxGet('far');if(!j||!j.side||!S.web)return;const C=WX.far.cur,n=X.n,B=new Float32Array(n*5),A=X.A,sg=sigC(COS,LAW),bt=[];for(let i=0;i<=60;i++)bt.push(PHYS.haloBias(sg.at(10+i*0.1)*S.Dref)-1);for(let i=0;i<n;i++){const o=i*16;B[i*5]=A[o+1];B[i*5+1]=A[o+2];B[i*5+3]=A[o+4]>13?4:Math.max(1,bt[clamp(Math.round((A[o+4]-10)*10),0,60)]);B[i*5+4]=A[o+4]>12.6?Math.cbrt(3*Math.pow(10,A[o+4])/(4*Math.PI*sg.lp.rhoM)):0;B[i*5+2]=A[o+3]%16777216;}X.busy=true;const O=OX.O;
+  j.side({k:'pos',o:S.webIn,key:wxKey(),N:(navigator.deviceMemory||4)>=8?2048:1024,c:C&&C.lv===2?C.c:null,D,A:B},r=>{X.busy=false;if(OX.O!==O||!r||r.none){X.D0=X.D1=D;X.pt=performance.now();return;}Object.assign(X,{P:r.P,Da:r.Da,Db:r.Db,D0:r.Da*0.99,D1:r.Db*1.05,pm:r.pm,pt:performance.now()});if(OX.near!==X&&(!OX.near||X.m.id>OX.near.m.id)){X.old=OX.near;if(X.old)X.old.old=null;X.t0=performance.now();OX.near=X;X.ix=new Map();for(let i=0;i<n;i++)X.ix.set(A[i*16],i);}},[B.buffer]);}
+/* 목록의 i번째 은하의 지금 자리 (화면의 공동 좌표) */
+const outXY=(X,i,D,t,sh)=>{const p=i*4,o=i*16,A=X.A,P=X.P,f=clamp((D-X.Da)/Math.max(X.Db-X.Da,1e-9),-1,2),e=t<A[o+11]?1+2*(1-t/A[o+11]):1,s=A[o+11]<1e29?e:0;return[P[p]+(P[p+2]-P[p])*f-sh[0]+CX+A[o+5]*s,P[p+1]+(P[p+3]-P[p+1])*f-sh[1]+CY+A[o+6]*s];};
+const outKeep=g=>V.sel===g||V.follow===g||V.favs.has&&V.favs.has(g)||V.sel&&V.sel.g===g||V.follow&&V.follow.g===g||V.anim&&V.anim.o===g;
+const outRad=(M,F,k)=>0.085*S.vr.kR*Math.cbrt(M)*1e-3/F.a*k; /* 은하의 겉보기 반지름 어림 (화면의 점) */
+/* 목록의 은하를 본 계산의 은하 물체로 */
+function outGal(X,i){const A=X.A,o=i*16,id=1e9+A[o];let g=OX.live.get(id);if(g)return g;const t=VT(),D=Math.min(LAW.Q*FR.D,S.webIn.Dout[S.webIn.Dout.length-1]),[x,y]=outXY(X,i,D,t,outSh(D)),q={x,y,lF:A[o+7],u0:A[o+8],us:A[o+9],sd:A[o+10],tI:A[o+11]},E=(X.ev.get(i)||[]).slice().sort((a,b)=>a[0]-b[0]);
+  const mk=()=>{const g=outMake(q,E,id);g.out.cat='X-'+(A[o+1]+1024)+'-'+(A[o+2]+1024)+'-'+(A[o]%65536);return g;};g=mk();g.out.mk=mk;g.out.X=X;g.out.i=i;outGrow(g,t,outRow);g.x=x;g.y=y;OX.live.set(id,g);return g;}
+/* 모양이 보일 만큼 가까운 은하는 물체로 만들고, 시각이 흐르면 키움 */
+function outLive(F,k,t,D,now){const X=OX.near,L=OX.live,sh=outSh(D),t0=performance.now();
+  if(X&&X.P&&OX.md==='list'&&k>12){const c=[];for(let i=0;i<X.n;i++){const o=i*16;if(!(X.A[o+12]>0)||X.A[o+7]<X.cut||L.has(1e9+X.A[o]))continue;const R=outRad(X.A[o+15],F,k);if(R<2)continue;const [x,y]=outXY(X,i,D,t,sh),[sx,sy]=toS(x,y);if(sx<-R-40||sy<-R-40||sx>W+R+40||sy>H+R+40)continue;c.push([Math.hypot(sx-W/2,sy-H/2)-R*3,i]);}
+    c.sort((a,b)=>a[0]-b[0]);for(const q of c){outGal(X,q[1]);if(performance.now()-t0>5)break;}}
+  for(const [id,g] of L){const O=g.out;if(X&&X.P&&O.X!==X){const i=X.ix.get(id-1e9);if(i!=null){O.X=X;O.i=i;}}const keep=outKeep(g);
+    if(!keep&&(O.X!==X||OX.md!=='list'||outRad(g.Mh,F,k)<1.5)){L.delete(id);continue;}
+    const [x,y]=outXY(O.X,O.i,D,t,sh);if(t<O.t*(1-1e-6)){const n=O.mk(),q=n.out;Object.assign(g,n,{id:g.id,_smbh:g._smbh});g.out=Object.assign(q,{mk:O.mk,X:O.X,i:O.i});}
+    if(t>g.out.t+Math.min(0.1,0.02*t)||g.out.t<=outT0()){if(performance.now()-t0<12)outGrow(g,t,outRow);}else if(g.out.pt&&t>g.out.pt){g.pat=(g.pat+g.om*(t-g.out.pt))%TAU;}g.out.pt=t;g.vx=g.vy=0;g.x=x;g.y=y;}
+  S.outN=L.size+8;}
+/* 화면 기록의 끝에 바깥 은하를 덧붙임: 그리기, 누르기, 따라가기가 가운데 은하와 같아짐 */
+function outAttach(F){const L=OX.live;if(!L.size)return F;const gl=[];for(const g of L.values())if(!g.dead)gl.push(g);const n=F.ng,m=gl.length;if(!m)return F;
+  if(F===liveBuf&&F.gcap>=n+m){for(let i=0;i<m;i++)F.gl[n+i]=gl[i];}else{const f=new Float32Array((n+m)*GF),q=new Int32Array((n+m)*4);f.set(F.gf.subarray(0,n*GF));q.set(F.gi.subarray(0,n*4));if(F===liveBuf)F=Object.assign({},F);F.gf=f;F.gi=q;F.gl=F.gl.slice(0,n).concat(gl);}
+  const no=()=>-1;for(let i=0;i<m;i++){gl[i]._fi=n+i;galRow(F,n+i,gl[i],F.t!=null?F.t:S.t,no);}F.ng=n+m;F._map=null;return F;}
+/* 멀리서 본 바깥 은하의 빛 */
+/* 되감았을 때는 그때보다 뒤의 모습을 그리지 않음 */
+const outOk=(X,F)=>{const t=F.t!=null?F.t:VT();return t>=outT0()&&X.m.nt<=outNi(t)+1;};
+function outImg(F,k,now,al){const X=OX.im;if(!X||!OX.O||!outOk(X,F))return;const a=clamp((0.80-k)/0.18,0,1)*al;if(a<=0)return;const [bx,by]=toS(CX,CY),put=(X,q)=>{const m=X.m,[x,y]=toS(m.cx,m.cy),R=m.w/2*k;ctx.globalAlpha=a*q;for(const c of X.L){if(!c)continue;ctx.save();ctx.translate(x,y);blit(c.cv,-R,-R,2*R,W/2-x,H/2-y,Math.max(W,H)/2);ctx.restore();}};
+  ctx.save();ctx.beginPath();ctx.arc(bx,by,regR()*k,0,TAU);ctx.clip();ctx.globalCompositeOperation='lighter';ctx.imageSmoothingQuality='high';const q=X.old?clamp((now-X.t0)/400,0,1):1;if(q<1)put(X.old,1-q);else if(X.old){X.old.L.forEach(outFree);X.old=null;}put(X,q);ctx.restore();ctx.globalAlpha=1;}
+/* 가까이서 본 바깥 은하: 가운데 은하와 같은 점. 화면을 넓게 볼수록 무거운 것만 */
+function outDots(F,k,ovK,al){const X=OX.near;if(!X||!X.P||!OX.O||OX.md!=='list'&&k<0.52||!outOk(X,F))return;const t=F.t!=null?F.t:VT(),D=Math.min(LAW.Q*F.D,S.webIn.Dout[S.webIn.Dout.length-1]),sh=outSh(D),fk=clamp((k-0.54)/0.12,0,1)*al,ox=W/2+V.ox-V.cx*k,oy=H/2+V.oy-V.cy*k,fd=ga=>galLight({tMean:ga},t),hot=k>=0.6;
+  for(let i=0;i<X.n;i++){const o=i*16,A=X.A,Ms=A[o+12];if(!(Ms>1e6))continue;const w=clamp((A[o+7]-X.cut)/0.12,0,1);if(w<=0)continue;const p=outXY(X,i,D,t,sh),sx=p[0]*k+ox,sy=p[1]*k+oy;if(sx<-30||sy<-30||sx>W+30||sy>H+30)continue;if(Math.hypot(p[0]-CX,p[1]-CY)<BOX/2-1||OX.live.size&&OX.live.has(1e9+A[o]))continue;
+    const lm=Math.log10(Ms),d=clamp((0.95+0.62*(lm-9))*ovK,1,3.4),ci=colIdx(Ms,A[o+13]*1e-9,1),a=clamp(0.30+0.26*(lm-8.6),0.16,1)*fd(A[o+14])*w*fk;if(a<0.02)continue;DOTB[ci*DOT_N+dotBk(a)].push(sx,sy,d);
+    if(lm>10.6&&k>2.5){const R=(lm-9.4)*2.6*ovK;ctx.globalAlpha=0.30*a;ctx.drawImage(GSPR[ci],sx-R,sy-R,2*R,2*R);ctx.globalAlpha=1;}
+    if(hot)hits.push({x:sx,y:sy,r:12,p:1,get o(){return outGal(X,i);}});}}
+/* 바깥 은하 계산의 진행을 작게 알림. 다 되면 아주 멀리서 볼 때만 개수를 적음 */
+function drawOutTxt(F){if(!OX.O||V.clean||!V.started)return;const k=K(),r=Math.hypot(V.cx-CX,V.cy-CY)+Math.hypot(W,H)/2/k;if(r<BOX/2)return;let d=0,a=0,n=0;for(const q of OX.st)if(q){d+=q.d;a+=q.a;n+=q.n;}const full=OX.st.filter(q=>q).length<OX.O.nw,p=a&&!full?d/a:0,c=Math.round(n).toLocaleString('en-US');if(p>=1&&k>0.35)return;if(p>=1)OX.dn=1;if(OX.dn&&k>0.35)return;
+  const T=OX.dn?XL('은하 '+c+'개를 하나씩 계산함','Every one of '+c+' galaxies computed'):XL('바깥 은하를 하나씩 계산하는 중 '+Math.floor(p*100)+'% · '+c+'개','Computing the outer galaxies one by one '+Math.floor(p*100)+'% · '+c);ctx.font=CAP_F;const w=ctx.measureText(T).width+16,x=W/2+V.ox-w/2,y=H-176;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(6,8,16,0.62)';rrect(x,y,w,22,6);ctx.fill();ctx.fillStyle='rgba(205,214,236,0.95)';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText(T,x+8,y+11);}
 /* 보고 있는 곳을 한 칸 0.09 Mpc로 다시 풂. 화면과 시간이 멈춰 있을 때 가운데부터 한 조각(한 변 약 47 Mpc)씩 시작하고, 끝나는 대로 그 자리에 겹쳐 화면을 채움 */
 const zIn=(z,x,y)=>{const b=z.bb;if(x<b[0]||x>b[1]||y<b[2]||y>b[3])return false;const E=z.E,n=E.length;let w=0;for(let i=0,j=n-2;i<n;j=i,i+=2){const y0=E[j+1],y1=E[i+1];if((y0<=y)===(y1<=y))continue;const c=(E[i]-E[j])*(y-y0)-(x-E[j])*(y1-y0);if(y1>y0){if(c>0)w++;}else if(c<0)w--;}return w!==0;};
 function zoomWeb(F,k,D,px,py,vh,idle,now){const tr=S.web;if(WX.zl.length&&WX.zl[0].tr!==tr)WX.zl=[];const ok=WX.zl.filter(z=>Math.abs(z.D-D)<0.012);WX.zn=null;
@@ -2906,7 +2993,7 @@ function layCap(F,cx,yb,on){capB=null;if(!on)return;ctx.font=CAP_F;const part=bo
   capB=best;if(best)best.L.forEach((q,i)=>labs.push([best.x,best.y+3+lh*(i+0.5),best.w]));}
 /* 멀리서 볼 때, 은하를 하나하나 계산하는 가운데가 어디인지 알려 줌 */
 let coreT=null;
-function drawCoreT(){if(!coreT)return;const t=XL('은하를 하나하나 계산하는 곳 · 지름 500 Mpc','Galaxies are followed one by one here · 500 Mpc across');ctx.font=CAP_F;const w=ctx.measureText(t).width+14,x=clamp(coreT[0]-w/2,6,Math.max(6,W-w-6)),y=coreT[1]-9;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(6,8,16,0.55)';rrect(x,y,w,20,6);ctx.fill();ctx.fillStyle='rgba(205,214,236,0.9)';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText(t,x+7,y+10);}
+function drawCoreT(){if(!coreT)return;const t=XL(OX.O?'왜소은하까지 계산하는 곳 · 지름 500 Mpc':'은하를 하나하나 계산하는 곳 · 지름 500 Mpc',OX.O?'Dwarf galaxies included · 500 Mpc':'Galaxies are followed one by one here · 500 Mpc across');ctx.font=CAP_F;const w=ctx.measureText(t).width+14,x=clamp(coreT[0]-w/2,6,Math.max(6,W-w-6)),y=coreT[1]-9;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(6,8,16,0.55)';rrect(x,y,w,20,6);ctx.fill();ctx.fillStyle='rgba(205,214,236,0.9)';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText(t,x+7,y+10);}
 function drawCap(){const b=capB;if(!b)return;ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(6,8,16,0.62)';rrect(b.x,b.y,b.w,b.h,6);ctx.fill();
   ctx.font=CAP_F;ctx.fillStyle='rgba(205,214,236,0.95)';ctx.textBaseline='middle';ctx.textAlign='center';b.L.forEach((q,i)=>ctx.fillText(q,b.x+b.w/2,b.y+3+b.lh*(i+0.5)));ctx.textAlign='left';}
 /* 은하의 별빛 세기: 별 형성이 끝나고 적색왜성까지 꺼지면 은하는 어두워짐. (항성 수명 배율 반영)
@@ -2927,9 +3014,11 @@ function render(F,now){
     layCap(F,cx0,near?cy0-Rb-6:cy0-Rf-6,near?Rb<W:true);
   }
   if(V.showDM&&S.web)farMap(F,k,0.4+0.6*starlightF(F.t!=null?F.t:VT()));
+  outTick(F,k,now);
   // 우주 거미줄: 암흑물질 밀도 지도 (가까이 갈수록 옅어지고, 은하마다의 헤일로가 드러남)
   if(V.showDM){const dmK=0.4+0.6*starlightF(F.t!=null?F.t:VT());
-    if(k<900&&S.web)webMap(F,k,dmK*clamp(1.12-0.40*Math.log10(Math.max(k,1)),0.10,1));
+    {const C=WX.far.cur,q=C?clamp((now-C.t0)/500,0,1):0;V.coreA=!C?1:C.hole?(WX.far.old&&!WX.far.old.hole?q:1):(WX.far.old&&WX.far.old.hole||!WX.far.old?1-q:0);}
+    if(k<900&&S.web&&V.coreA>0)webMap(F,k,V.coreA*dmK*clamp(1.12-0.40*Math.log10(Math.max(k,1)),0.10,1));
     if(k>5){ctx.globalCompositeOperation='lighter';const gk=Math.cbrt(LAW.G)*0.22*1.6*k,ox=W/2+V.ox-V.cx*k,oy=H/2+V.oy-V.cy*k,ha=clamp((Math.log10(k)-0.7)/0.9,0,1)*0.24*dmK;
       for(let i=0;i<F.ng;i++){const o=i*GF,R=gk*Math.cbrt(F.gf[o+12]/1e12);if(R<4||R>W*2)continue;const sx=ox+F.gf[o]*k,sy=oy+F.gf[o+1]*k;if(sx<-R||sy<-R||sx>W+R||sy>H+R)continue;
         ctx.globalAlpha=ha*clamp((W*2-R)/W,0,1);ctx.drawImage(SPR_HALO,sx-R,sy-R,2*R,2*R);}
@@ -2937,7 +3026,8 @@ function render(F,now){
   /* 점으로 보이는 은하는 차례가 상관없어 바로 처리하고, 모양이 보이는 은하만 작은 것부터 차례로 그림 */
   const vis=[],lab=[],big=new Uint8Array(F.ng),gf=F.gf,giA=F.gi,ox=W/2+V.ox-V.cx*k,oy=H/2+V.oy-V.cy*k;big.any=false;
   for(const b of DOTB)b.length=0;
-  const cpx=BOX*k,fz=clamp(Math.pow(cpx/330,1.6),0.02,1),tiny=cpx<170; /* 아주 멀리서는 은하가 있는 가운데가 작아지므로 은하의 빛도 그만큼 옅게 하고, 이름과 표시는 숨김 */
+  const cpx=BOX*k,fz=clamp(Math.pow(cpx/330,1.6),0.02,1),tiny=cpx<170,fo=OX.O&&OX.im&&k<0.66?clamp((0.66-k)/0.1,0,1):0,fe=1/Math.max(1,0.082/(k*k)); /* fo: 바깥 은하의 그림과 같은 밝기로 (무거운 헤일로만) */ /* 아주 멀리서는 은하가 있는 가운데가 작아지므로 은하의 빛도 그만큼 옅게 하고, 이름과 표시는 숨김 */
+  outImg(F,k,now,1);
   ctx.globalCompositeOperation='lighter';
   const ovK=clamp(0.5+0.5*(Math.log(Math.max(k,1e-9)/1.5)/Math.log(20)),0.5,1); /* 멀리서 볼 때는 점을 작고 옅게 해 우주 거미줄이 보이게 */
   for(let i=0;i<F.ng;i++){const o=i*GF,fl=giA[i*4+1];if(!(fl&1))continue;const sx=gf[o]*k+ox,sy=gf[o+1]*k+oy,rs=gR(F,i),m=Math.max(rs*1.5,30);if(sx<-m||sy<-m||sx>W+m||sy>H+m)continue;
@@ -2945,10 +3035,11 @@ function render(F,now){
     if(rs>=2.4){vis.push([i,sx,sy,rs]);continue;}
     const g=F.gl[i];if(k<14&&g.loc&&!(fl&4)&&V.sel!==g)continue; /* 우리 은하 둘레에만 있는 왜소은하는 멀리서는 그리지 않음 */
     /* 점으로 보이는 은하: 밝기와 크기는 별 질량에 따라 */
-    const lm=Ms>0?Math.log10(Math.max(Ms,1e5)):5,d=clamp((0.95+0.62*(lm-9))*ovK,1,3.4),ci=colIdx(Ms,gf[o+11],fl),al=clamp(0.30+0.26*(lm-8.6),0.16,1)*gf[o+20]*(fl&256?0.3:1)*fz;DOTB[ci*DOT_N+dotBk(al)].push(sx,sy,d);
+    const lm=Ms>0?Math.log10(Math.max(Ms,1e5)):5,d=clamp((0.95+0.62*(lm-9))*ovK,1,3.4),ci=colIdx(Ms,gf[o+11],fl),al=clamp(0.30+0.26*(lm-8.6),0.16,1)*gf[o+20]*(fl&256?0.3:1)*(fo?lerp(fz,(gf[o+12]>1.6e11?0.55:0.06)*fe,fo):fz);DOTB[ci*DOT_N+dotBk(al)].push(sx,sy,d);
     if(lm>10.6&&k>2.5){const R=(lm-9.4)*2.6*ovK;ctx.globalAlpha=0.30*al;ctx.drawImage(GSPR[ci],sx-R,sy-R,2*R,2*R);ctx.globalAlpha=1;}
     if(tiny)continue;if(fl&4)drawQso(g,sx,sy,rs,gf[o+7],lm);
     hits.push({x:sx,y:sy,r:12,o:g,p:1});}
+  outDots(F,k,ovK,1);
   vis.sort((a,b)=>a[3]-b[3]);
   for(const [i,sx,sy,rs] of vis){
     const o=i*GF,fl=giA[i*4+1],Ms=gf[o+9],lm=Ms>0?Math.log10(Math.max(Ms,1e5)):5,g=F.gl[i];
@@ -2981,7 +3072,7 @@ function render(F,now){
   for(const o of V.favs){const p=selPos(o);if(!p)continue;const [sx,sy]=toS(p[0],p[1]);if(sx<-20||sy<-20||sx>W+20||sy>H+20)continue;ctx.font='700 12px "IBM Plex Sans KR",sans-serif';ctx.fillStyle='#ffd166';ctx.textBaseline='middle';ctx.fillText('★',sx-4,sy-12);}
   drawGod(now);
   if(V.placing){ctx.fillStyle='rgba(255,191,94,0.08)';ctx.fillRect(0,0,W,H);}
-  drawCap();drawCoreT();drawIonPct(F);drawZoomTxt();drawPopups(popNow);
+  drawCap();drawCoreT();drawIonPct(F);drawZoomTxt();drawOutTxt(F);drawPopups(popNow);
   gxTick();
 }
 /* ---------- 신 (모드) : 위치·이동·실제 시간 7초 주기 행동 ---------- */
@@ -5355,7 +5446,7 @@ xtScrEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)re
 /* 게임 중 개입 모드 켜기/끄기 (초월적 능력 버튼 바로 앞) */
 $('tbIv')&&$('tbIv').addEventListener('click',()=>{if(!MODE.iv){$('ivWarn').hidden=false;$('ivWarnOk').focus();return;}MODE.iv=false;syncModes();closeIv();renderInfo(true);toast(_t[2660]);});
 $('ivWarn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b&&e.target!==$('ivWarn'))return;if(b&&b.id==='ivWarnOk'){MODE.iv=true;syncModes();if(V.started){renderInfo(true);toast(_t[2661]);}}$('ivWarn').hidden=true;});
-function startUniverse(L,newSeed){
+function startUniverse(L,newSeed){outOff();
   if(newSeed)seed=(Math.random()*1e9)|0;GXC.clear();pops.length=0;cosmicQ.length=0;cosmicCur=null;SNAP=[];lastRec=-1e9;
   /* 앱이 열릴 때 만들어 둔 우주와 씨앗·법칙이 같으면, 그때부터 뒤에서 해 둔 계산(팽창, 재이온화, 거미줄, 은하 놓기)을 이어받음 */
   const S0=S.t===0&&!S.webOn&&S.webO?{o:webKey(S.webO),res:S.webRes,pop:S.pop,mcap:S.mcap,gr:S.gr,nSat:S.nSat,nMini:S.nMini}:null;COSR=S0?{k:popLaw(),c:COS,law:LAW}:null;const C0=COS;
@@ -5502,7 +5593,7 @@ openLaws();
 requestAnimationFrame(loop);
 window.__V=V;window.__SNAP=()=>SNAP;
 /* 단체 실행(group.js) 연결 고리: 팀원 우주의 기록·재현과 화면 권한 조정에 쓴다 */
-window.__GRPI={S,V,MODE,XT,GOD,GT,IVD,lawsEl,modesEl,get LAW(){return LAW;},get COS(){return COS;},get T_END(){return T_END;},get SNAP(){return SNAP;},get seed(){return seed;},set seed(v){seed=v;},get pendingLaw(){return pendingLaw;},set pendingLaw(v){pendingLaw=v;},get popNow(){return popNow;},LAW_DEF,DRAKE_DEF,LAWS,lawSummary,get ANIM(){return typeof ANIM!=='undefined'?ANIM:null;},get FR(){return FR;},civPower,starProps,startUniverse,webHold,openLaws,renderLaws,openModes,step,takeFresh,countEvents,addPopup,showEnding,syncPlay,syncSpeed,setAuto,goLive,renderInfo,closeIv,toast,closePanel,hideInfo,showInfo,record,fxStart,render,fn:{ivApply,civEvent,createCustomStar,godMeet,godCreate,godSmite,godProtect,reviveCiv,reviveDeadStar,releaseShadow,startUniverse},setFn(n,f){switch(n){case'ivApply':ivApply=f;break;case'civEvent':civEvent=f;break;case'createCustomStar':createCustomStar=f;break;case'godMeet':godMeet=f;break;case'godCreate':godCreate=f;break;case'godSmite':godSmite=f;break;case'godProtect':godProtect=f;break;case'reviveCiv':reviveCiv=f;break;case'reviveDeadStar':reviveDeadStar=f;break;case'releaseShadow':releaseShadow=f;break;case'startUniverse':startUniverse=f;break;}}};
+window.__GRPI={S,V,OX,WX,outGal,outAt:(X,i)=>{const D=Math.min(LAW.Q*FR.D,S.webIn.Dout[S.webIn.Dout.length-1]),p=outXY(X,i,D,VT(),outSh(D));return toS(p[0],p[1]);},MODE,XT,GOD,GT,IVD,lawsEl,modesEl,get LAW(){return LAW;},get COS(){return COS;},get T_END(){return T_END;},get SNAP(){return SNAP;},get seed(){return seed;},set seed(v){seed=v;},get pendingLaw(){return pendingLaw;},set pendingLaw(v){pendingLaw=v;},get popNow(){return popNow;},LAW_DEF,DRAKE_DEF,LAWS,lawSummary,get ANIM(){return typeof ANIM!=='undefined'?ANIM:null;},get FR(){return FR;},civPower,starProps,startUniverse,webHold,openLaws,renderLaws,openModes,step,takeFresh,countEvents,addPopup,showEnding,syncPlay,syncSpeed,setAuto,goLive,renderInfo,closeIv,toast,closePanel,hideInfo,showInfo,record,fxStart,render,fn:{ivApply,civEvent,createCustomStar,godMeet,godCreate,godSmite,godProtect,reviveCiv,reviveDeadStar,releaseShadow,startUniverse},setFn(n,f){switch(n){case'ivApply':ivApply=f;break;case'civEvent':civEvent=f;break;case'createCustomStar':createCustomStar=f;break;case'godMeet':godMeet=f;break;case'godCreate':godCreate=f;break;case'godSmite':godSmite=f;break;case'godProtect':godProtect=f;break;case'reviveCiv':reviveCiv=f;break;case'reviveDeadStar':reviveDeadStar=f;break;case'releaseShadow':releaseShadow=f;break;case'startUniverse':startUniverse=f;break;}}};
 if(window.__GRP_READY)window.__GRP_READY(window.__GRPI);
 /* 사이트 전용(site-overrides.js의 '생명 시뮬로 가져가기')이 읽는 값: 행성 정보 계산과 '지금 생명이 살고 있는지' 판정 (행성 정보 창과 같은 식) */
 window.__UNI={VT,planetInfo,starProps,starTypeStr,civs:()=>S.civs||[],

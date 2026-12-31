@@ -80,6 +80,21 @@ function core(PHYS,GX,SPEC,W64){
   function farIon(m){const G=farInit(m.o,m.key,m.lv,m.N,m.c,m.q0),{N,d,ia,ja}=G,[X,Y]=farPsi(G,m.o,m.D,true),D=m.D;for(let i=0,p=0;i<N;i++)for(let j=0;j<N;j++,p++){X[p]=(ia+i)*d+D*X[p];Y[p]=(ja+j)*d+D*Y[p];}
     const r=GX.run({k:'ion',X,Y,N:m.n,box:G.Lb,x0:ia*d,y0:ja*d,sm:m.sm});const s=m.n/G.Lb,c=Math.min(m.n,Math.round(m.crop*s)),o=(m.n-c)>>1;if(c<m.n)for(const k of['q','g','d']){const A=r[k],B=new A.constructor(c*c);for(let j=0;j<c;j++)B.set(A.subarray((j+o)*m.n+o,(j+o)*m.n+o+c),j*c);r[k]=B;}
     r.N=c;r.box=c/s;r.x0=ia*d+o/s;r.y0=ja*d+o/s;r.lv=m.lv;return r;}
+  /* 바깥 은하(outer.js)를 놓을 자리: 전체(한 칸 5 Mpc)의 처음 요동과 변위. 16비트 정수로 줄여서 넘김 */
+  function farField(m){const G=farInit(m.o,m.key,1,m.N,[0,0],m.q0),{N,d,ia,ja}=G,NN=N*N,[X,Y]=farPsi(G,m.o,1,true),q=A=>{let s=0;for(let i=0;i<NN;i+=5)s+=A[i]*A[i];const u=Math.sqrt(s/(NN/5))*8/32767,B=new Int16Array(NN);for(let i=0;i<NN;i++){const v=A[i]/u;B[i]=v>32767?32767:v<-32767?-32767:Math.round(v);}return[B,u];},[dl,qd]=q(G.dl),[px,qp]=q(X);const py=new Int16Array(NN);for(let i=0;i<NN;i++){const v=Y[i]/qp;py[i]=v>32767?32767:v<-32767?-32767:Math.round(v);}
+    return{N,d,ia,ja,dl,qd,px,py,qp};}
+  /* 바깥 은하의 자리: 한 칸 5 Mpc 안의 촘촘한 칸 16개 가운데, 처음 요동과 편향으로 정해지는 곳(무거울수록 봉우리)의 물질을 따라 움직임.
+     m.A: 은하마다 [칸 i, 칸 j, 난수, 편향, 헤일로로 모인 물질이 처음에 차지하던 반지름 (Mpc)]. 무거운 헤일로의 자리는 그 물질 전체의 가운데. 돌려주는 것: 지금 시각을 끼는 두 때 Da, Db의 자리 (Mpc) */
+  function farPos(m){const g1=FA.a,G=FA.b&&m.c&&FA.b.ck===m.key+'|'+m.N+'|'+m.c.join()?FA.b:g1;if(!G)return{k:'pos',none:1};const {N,d,ia,ja,dl}=G,n=m.A.length/5,P=new Float32Array(n*4),q=Math.round(g1.d/d),D=Math.min(m.D,m.o.Dout[m.o.Dout.length-1]),pm=PMs&&PMs.ck===G.ck&&PMs.i>0&&D>m.o.Dout[0]&&D<PMs.o.Dout[PMs.i]*1.08&&D>PMs.o.Dout[PMs.i-1]*0.92,M=N-1;if(!pm)farPsi(G,m.o,D);
+    const h=(s,k)=>{let x=Math.imul(s|0,374761393)^Math.imul(k+1,668265263);x=Math.imul(x^x>>>15,2246822519);x=Math.imul(x^x>>>13,3266489917);return((x^x>>>16)>>>0)/4294967296;};
+    let xa,ya,x,y,Da=D,Db=D*1.05;if(pm){const NN=N*N,Q=PMs.o.Dout;x=F(PMs.M,PMs.M.f_x(),NN);y=F(PMs.M,PMs.M.f_y(),NN);xa=PMs.x0;ya=PMs.y0;Da=Q[PMs.i-1];Db=Q[PMs.i];}
+    for(let i=0;i<n;i++){const o=i*5,sd=m.A[o+2],be=m.A[o+3]*D,rl=m.A[o+4];let bi=0,bj=0,bs=-1e9;const i0=m.A[o]*q-ia,j0=m.A[o+1]*q-ja;if(i0<0||j0<0||i0+q>N||j0+q>N){P[i*4]=1e9;continue;}for(let a=0;a<q;a++)for(let b=0;b<q;b++){const p=(i0+a)*N+j0+b,s=Math.min(be*dl[p],9)-Math.log(-Math.log(h(sd,a*q+b)*0.999998+1e-6));if(s>bs){bs=s;bi=a;bj=b;}}
+      const p=((i0+bi)&M)*N+((j0+bj)&M),u=(h(sd,31)-0.5)*0.5,v=(h(sd,37)-0.5)*0.5,nr=Math.min(9,Math.round(rl/d*0.8));
+      if(nr>0){const I=i0+bi,J=j0+bj,st=nr>4?2:1,S=[[],[]];for(let a=-nr;a<=nr;a+=st)for(let b=-nr;b<=nr;b+=st){if(a*a+b*b>nr*nr+0.5)continue;const ii=I+a&M,jj=J+b&M,r=ii*N+jj,X0=ia+I+a,Y0=ja+J+b;if(pm){S[0].push([(X0+xa[r]-ii)*d,(Y0+ya[r]-jj)*d]);S[1].push([(X0+x[r]-ii)*d,(Y0+y[r]-jj)*d]);}else{S[0].push([X0*d+Da*G.X[r],Y0*d+Da*G.Y[r]]);S[1].push([X0*d+Db*G.X[r],Y0*d+Db*G.Y[r]]);}}
+        /* 평균을 구한 뒤 가까운 것만으로 두 번 더 좁힘 */
+        for(let e=0;e<2;e++){let mx=0,my=0,n=0;for(const q of S[e]){mx+=q[0];my+=q[1];n++;}mx/=n;my/=n;for(const R of[8,4,2.5]){let a=0,b=0,c=0;for(const q of S[e])if((q[0]-mx)**2+(q[1]-my)**2<R*R){a+=q[0];b+=q[1];c++;}if(c>1){mx=a/c;my=b/c;}}P[i*4+e*2]=mx;P[i*4+e*2+1]=my;}continue;}
+      if(pm){P[i*4]=(ia+xa[p])*d+u;P[i*4+1]=(ja+ya[p])*d+v;P[i*4+2]=(ia+x[p])*d+u;P[i*4+3]=(ja+y[p])*d+v;}else{const X=(ia+i0+bi)*d+u,Y=(ja+j0+bj)*d+v;P[i*4]=X+Da*G.X[p];P[i*4+1]=Y+Da*G.Y[p];P[i*4+2]=X+Db*G.X[p];P[i*4+3]=Y+Db*G.Y[p];}}
+    return{k:'pos',P,Da,Db,pm:!!pm};}
   /* ---------- 부탁 받기 ---------- */
   let job=null;const ch=typeof MessageChannel!=='undefined'?new MessageChannel():null,tick=f=>{if(!ch){setTimeout(f,0);return;}ch.port1.onmessage=f;ch.port2.postMessage(0);};
   function run(send){const m=job;if(!m)return;try{if(m.k==='far'){const out=(pm,pre)=>{const r=farMap(m,pm);r.id=m.id;r.pre=pre;r.pm=pm;send(r,[r.im.buffer]);};
@@ -89,12 +104,13 @@ function core(PHYS,GX,SPEC,W64){
       if(m.k==='ion'){job=null;const r=farIon(m);r.id=m.id;send(r,[r.q.buffer,r.g.buffer,r.d.buffer]);return;}
       if(m.k==='zoom'){if(!Z||Z.key!==m.key||Z.lv!==m.lv||Z.qx!==m.qx||Z.qy!==m.qy||Z.D>m.D+1e-9)zInit(m.o,m.key,m.lv,m.qx,m.qy);
         const go=()=>{if(job!==m)return;try{const nx=Z.st[Z.i];if(nx&&nx[1]<=m.D+0.35*(nx[1]-nx[0])){zStep();send({k:'prog',id:m.id,f:Z.i/Math.max(1,Z.st.findIndex(q=>q[1]>m.D)<0?Z.st.length:Z.st.findIndex(q=>q[1]>m.D))});tick(go);return;}job=null;const r=zMap(m.D,m.lgw);r.id=m.id;send(r,[r.im.buffer,r.edge.buffer]);}catch(e){job=null;send({k:'err',id:m.id,e:''+e});}};go();}}catch(e){job=null;send({k:'err',id:m.id,e:''+e});}}
-  return{pmInit,pmStep,pmOn,farInit,ask(m,send){job=m.k==='stop'?null:m;tick(()=>run(send));},zInit,zStep,zMap,farMap,get Z(){return Z;}};}
+  return{pmInit,pmStep,pmOn,farInit,farField,ask(m,send){/* 바깥 은하의 부탁은 하던 계산을 멈추지 않고 그 사이에 */if(m.k==='field'){try{const f=farField(m);for(const p of m.ports)p.postMessage(f);send({k:'side',id:m.id,ok:1});}catch(e){send({k:'side',id:m.id});}return;}if(m.k==='pos'){let r;try{r=farPos(m);}catch(e){r={none:1};}r.k='side';r.id=m.id;send(r,r.P?[r.P.buffer]:[]);return;}
+    job=m.k==='stop'?null:m;tick(()=>run(send));},zInit,zStep,zMap,farMap,get Z(){return Z;}};}
 /* 본체 쪽: 작업자 하나. 새 부탁이 오면 앞의 부탁은 버림 */
-function start(phys,gx,spec){let w,url,id=0,cur=null;const end=()=>{try{w.terminate();URL.revokeObjectURL(url);}catch(e){}w=null;cur=null;};
+function start(phys,gx,spec){let w,url,id=0,cur=null;const sd=new Map(),end=()=>{for(const f of sd.values())f(null);sd.clear();try{w.terminate();URL.revokeObjectURL(url);}catch(e){}w=null;cur=null;};
   url=URL.createObjectURL(new Blob([phys+'\n'+gx+'\nconst C=('+core.toString()+')(PHYS,GX,('+spec+')(PHYS,GX,"").spec,"'+W64+'");onmessage=e=>C.ask(e.data,(r,t)=>postMessage(r,t||[]));'],{type:'text/javascript'}));w=new Worker(url);
-  w.onmessage=e=>{const r=e.data;if(!cur||r.id!==cur.id)return;const c=cur;if(r.k==='prog'){c.f=r.f;return;}if(r.pre){c.cb(r);return;}cur=null;c.cb(r.k==='err'?null:r);};w.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();const c=cur;end();if(c)c.cb(null);};
-  return{get alive(){return!!w;},get cur(){return cur;},ask(m,cb){m.id=++id;cur={id,cb,f:0,m};w.postMessage(m);},stop(){if(cur){cur=null;w.postMessage({k:'stop'});}},end};}
+  w.onmessage=e=>{const r=e.data;if(r.k==='side'){const f=sd.get(r.id);sd.delete(r.id);if(f)f(r);return;}if(!cur||r.id!==cur.id)return;const c=cur;if(r.k==='prog'){c.f=r.f;return;}if(r.pre){c.cb(r);return;}cur=null;c.cb(r.k==='err'?null:r);};w.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();const c=cur;end();if(c)c.cb(null);};
+  return{side(m,cb,tr){m.id=++id;sd.set(m.id,cb);w.postMessage(m,tr||[]);},get alive(){return!!w;},get cur(){return cur;},ask(m,cb){m.id=++id;cur={id,cb,f:0,m};w.postMessage(m);},stop(){if(cur){cur=null;w.postMessage({k:'stop'});}},end};}
 return{start,core,W64};
 })();
 if(typeof module!=='undefined'&&typeof window==='undefined')module.exports=WEBX;

@@ -392,5 +392,5 @@ function webRun(o){let s=o.seed|0;const rand=()=>{s=s+0x6D2B79F5|0;let t=Math.im
   const NC=131072,pick=new Uint32Array(NC);for(let i=0;i<NC;i++)pick[i]=i*4+Math.floor(rand()*4);
   if(typeof WebAssembly!=='undefined'&&!o.js){const s0=s;try{return webFast({P,rand,box:500,nx:256,Dout:o.Dout,iref:o.iref,pick,k0:o.k0});}catch(e){s=s0;}}
   const w=web({P,rand,box:500,nx:256,nz:8,Dout:o.Dout,pick,rhoAt:o.Dout[o.iref],k0:o.k0});if(o.k0)return w;return{Ds:o.Dout,x:w.snaps.map(q=>q.x),y:w.snaps.map(q=>q.y),rho:w.rhoP,iref:o.iref};}
-return{H100,C_KMS,interp,gStar,G0,tempOfA,radBoost,densities,recomb,soundHorizon,bbn,transfer,linearPower,sigmaTable,hmf,haloBias,growthTab,mahCap,L_G0,AS0,track,trackAt,fftPlan,fftMany,SG,pop3,ifmr,wdR,peters,bhMerge,planetR,hzFlux,web,webGen,webRun,WB64,cosmicSF,virial,coolR,gasSF,gasIn,gasRow,gasAt,gasU,gasBurst,gnBase,discSF,GSN,GK};})();
+return{H100,C_KMS,interp,gStar,G0,tempOfA,radBoost,densities,recomb,soundHorizon,bbn,transfer,linearPower,sigmaTable,hmf,haloBias,growthTab,mahCap,L_G0,AS0,track,trackAt,fftPlan,fftMany,SG,pop3,ifmr,wdR,peters,bhMerge,planetR,hzFlux,web,webGen,webRun,WB64,cosmicSF,virial,coolR,gasSF,gasIn,gasRow,gasAt,gasU,gasBurst,gnBase,discSF,GSN,GK,GS_FB};})();
 if(typeof module!=='undefined'&&typeof window==='undefined')module.exports=PHYS;
