@@ -772,7 +772,7 @@ function galStep(g,t,h){
     if(g.Mh>=mCool(z,g.vth)&&(g.u0==null||g.Mh>4.2e5)&&S.Tc<1500*LAW.alpha*LAW.alpha*(LAW.me||1))formGalaxy(g,t);return;} /* 재결합 뒤 가스가 배경 복사에서 풀려나야 뭉칠 수 있음 */
   if(!S.flags.firstGal&&g.Mh>=mCool(z,1)){S.flags.firstGal=true;emit('cosmo',_t[247],g.name+' · '+fmtMass(g.Mh)+_t[248],t,g,5);}
   baryons(g,t,h,dMdt,sat||g.merging,z);const hot=!sat&&!g.merging&&S.gR.y>-0.5; /* 가스가 천천히 식는 큰 헤일로 */
-  /* 씨앗 블랙홀: 별이 10억 M☉을 넘으면 10만 M☉ (유체 계산과 같음). 첫 별이 남긴 수십 M☉짜리만 있던 은하도 마찬가지 */
+  /* 씨앗 블랙홀: 별이 10억 M☉을 넘으면 10만 M☉ (씨앗의 질량과, 그보다 가벼운 블랙홀만 있어도 씨앗을 두는 조건은 유체 계산과 같음. 유체 계산은 별 100만 M☉부터). 첫 별이 남긴 수십 M☉짜리만 있던 은하도 마찬가지 */
   if(g.Mbh<1e5&&g.Ms>1e9&&t<100){g.Mbh=1e5;g.bhName=g.name+_t[165];hist(g,t,_t[283]);}
   /* 가스가 많은 원반은 스스로 뭉쳐 흔들리며 가스를 가운데로 흘려보냄 (바이얼런트 디스크 불안정: Dekel 외 2009, Bournaud 외 2011) → 헤일로가 한 번 무너지는 시간의 두 배마다 한 번꼴로 블랙홀이 자람 */
   if(g.Mbh>1e4&&g.qsoUntil<t&&h<1&&(g.Mg/(g.Mg+g.Ms+1)>0.3||S.vr.kV*Math.cbrt(g.Mh)>bhV())&&g.Mbh<0.5*kingM(g.Vp/1.4142)&&rnd()<0.5*h/S.vr.td)igniteQSO(g,t,_t[284]);
