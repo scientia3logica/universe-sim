@@ -73,9 +73,9 @@ const GX=(()=>{
       if(wv){const wx=wv[0]+(i-X)*s,wy=wv[1]+(j-Y)*s,n1=ns(wx*2.6+X0,wy*2.6),n2=ns(wx*7.1-wy*3.3,wy*7.1+wx*3.3+X0);v=a*u*clamp((0.6*n1+0.4*n2-0.40)*4.4+u*0.55-0.25,0,1.5);}D[q]+=v*r;D[q+1]+=v*g;D[q+2]+=v*b;}}};
     const deep=s<0.006,px=u=>(u-cu+hw)/s-0.5,py=v=>((v-cv)*iq+hw)/s-0.5;
     if(!el)for(const k of knots(M)){const L=k[2],rad=(0.012+0.0085*Math.pow(L,0.36))/s,X=px(k[0]*co-k[1]*si),Y=py(k[0]*si+k[1]*co),ra=Math.max(0.9,rad),pk=0.055*Math.pow(L,0.55)*Math.min(1,(rad/ra)**2+0.1);if(X<-9*ra||Y<-9*ra||X>N+9*ra||Y>N+9*ra)continue;
-      if(!deep)dot(X,Y,ra,pk,0.70,0.84,1);else{const Q=rng((k[3]*1e9)|0),n=Math.min(70,6+L*2.2);for(let i=0;i<n;i++){const a=Q()*TAU,d=ra*0.75*Math.pow(Q(),1.4),l=Math.pow(Q(),3);dot(X+cos(a)*d,Y+sin(a)*d,0.85+1.5*l,0.10+0.5*l,0.70,0.85,1);}dot(X,Y,ra*0.9,pk*0.25,0.70,0.84,1);} /* 성단: 확대하면 낱별로 갈라짐 */
+      if(!deep||M.o.real)dot(X,Y,ra,deep?pk*0.45:pk,0.70,0.84,1);else{const Q=rng((k[3]*1e9)|0),n=Math.min(70,6+L*2.2);for(let i=0;i<n;i++){const a=Q()*TAU,d=ra*0.75*Math.pow(Q(),1.4),l=Math.pow(Q(),3);dot(X+cos(a)*d,Y+sin(a)*d,0.85+1.5*l,0.10+0.5*l,0.70,0.85,1);}dot(X,Y,ra*0.9,pk*0.25,0.70,0.84,1);} /* 성단: 확대하면 낱별로 갈라짐 */
       if(k[3]<0.4)dot(X,Y,Math.max(1.1,ra*(1.5+k[4])*(deep?1.35:1)),pk*(0.35+0.5*k[4])*(deep?0.62:1),1,0.30,0.48,deep?k:null);} /* 젊은 곳만 분홍빛 수소 구름을 두름 */
-    if(deep){ /* 많이 확대했을 때: 매끈한 빛이 별 하나하나로 갈라져 보임. 별 자리는 은하에 고정된 칸마다 정해져 있음 */
+    if(deep&&!M.o.real){ /* 많이 확대했을 때: 매끈한 빛이 별 하나하나로 갈라져 보임. 별 자리는 은하에 고정된 칸마다 정해져 있음 */
       const cl=Math.pow(2,Math.round(Math.log2(s*6))),i0=Math.floor((cu-hw)/cl),i1=Math.ceil((cu+hw)/cl),j0=Math.floor((cv-hw/iq)/cl),j1=Math.ceil((cv+hw/iq)/cl);
       for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++)for(let k=0;k<3;k++){const u=(i+hs(i,j,k*3+1))*cl,v=(j+hs(i,j,k*3+2))*cl,X=px(u),Y=py(v),q=((Y|0)*N+(X|0))*4;if(X<0||Y<0||X>=N||Y>=N)continue;
         const a=el?2.2*Math.sqrt(F[q]):F[q]+bb*exp(-1.9*Math.hypot(u,v)/rb),b=F[q+1],h=hs(i,j,k*3+3);if(h>Math.sqrt(a+1.4*b)*1.5*Math.max(iq,0.35))continue;const c=hs(j,i,k+9),L=Math.min(0.045/Math.max(hs(j,i,k+5),0.012),3)*(0.4+0.6*Math.sqrt(a+b)),bl=c<1.6*b/(a+1.6*b);
@@ -86,7 +86,10 @@ const GX=(()=>{
       const r=Math.sqrt(r2),a=F[o],b=F[o+1],h=F[o+2],t=F[o+3],w=clamp((RM-0.05-r)/1.6,0,1),m=clamp((r-0.6)/3.2,0,1)*mx,g=GR[(i*73^j*151)+i*j&4095];
       const cr=((a+b*0.56+h)*e(t*0.75)+D[q]*(0.5+0.5*exp(-t*0.4)))*g,cg=((a*(0.84+0.08*m)+b*0.75+h*0.32)*e(t)+D[q+1]*(0.5+0.5*exp(-t*0.5)))*g,cb=((a*(0.66+0.18*m)+b+h*0.50)*e(t*1.32)+D[q+2]*(0.5+0.5*exp(-t*0.66)))*g;
       const L=(cr+cg+cb)/3+1e-9,k=Math.asinh(B*L)/(nb*L)*w*w*(3-2*w)*205;im[o]=cr*k;im[o+1]=cg*k;im[o+2]=cb*k;ds[o]=14;ds[o+1]=8;ds[o+2]=5;ds[o+3]=255*(1-exp(-t*1.1))*w;}}
-    return{im,ds,N};}
+    const O={im,ds,N};if(M.o.real&&!el&&hw===RM){ /* 별빛층(app.js의 LS)이 쓸 지도: 늙은 별과 젊은 별의 표면 밀도 (96×96칸), 성단의 자리와 밝기 */
+      const n=96,W=O.wm=new Float32Array(n*n*2),t=[0,0,0,0],kn=knots(M),K=O.kn=new Float32Array(kn.length*3);for(let j=0,q=0;j<n;j++)for(let i=0;i<n;i++,q+=2){const x=((i+0.5)/n*2-1)*RM,y=((j+0.5)/n*2-1)*RM,r=Math.hypot(x,y);if(r>RM-0.05)continue;at(M,x,y,t);const w=clamp((RM-0.05-r)/1.2,0,1);W[q]=t[0]*w;W[q+1]=t[1]*w;}
+      kn.forEach((k,i)=>{K[i*3]=k[0];K[i*3+1]=k[1];K[i*3+2]=k[2];});}
+    return O;}
   const make=(o,N,cu,cv,hw,ex,iq,rot)=>{const J=job(o,N,cu,cv,hw,ex,iq,rot);rows(J,0);return finish(J);};
   /* 우주 거미줄: 입자 자리 → 밀도에 따라 폭을 바꿔 매끈하게 편 밀도 지도 (빽빽한 곳은 또렷하게, 빈 곳은 넓게).
      창: 왼쪽 위 (x0,y0), 한 변 win. win = box 이면 양 끝이 이어짐(주기 경계) */
