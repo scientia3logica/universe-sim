@@ -126,15 +126,18 @@ function core(PHYS,W64){
     return Object.assign({k:'list',cut,nt:v.nt},pack(out,ev));}
   const omAt=t=>U.nodes[ndAt(t)].om;
   /* ---------- 부탁 받기: 보이는 네모부터, 남는 시간에 나머지를 가까운 차례로 ---------- */
-  function serve(send){const ch=new MessageChannel();let on=false,v=null,dirty=false,ls=0,ord=[],f0=null,ix=0,so=[],se=[],sl=0,vq=null;const tick=()=>{if(!on){on=true;ch.port2.postMessage(0);}};ch.port1.onmessage=()=>{on=false;loop();};
-    const sort=()=>{const cx=v.x0+v.w/2,cy=v.y0+v.h/2;for(const q of U.L){q.v=inWin(q,v);const [x,y]=at(q,v.D);q.r=(v.nt?Math.hypot(x-cx,y-cy):Math.imul(q.i*8191^q.j*131071,0x9E3779B1)>>>0)+(q.v?0:1e12)+(q.b&&q.b.nd<=v.nt?1e9+q.b.nd*1e5:0);} /* 보이는 곳, 아직 놓지 않은 곳, 오래전까지만 키운 곳부터 */ord=U.L.slice().sort((a,b)=>a.r-b.r);ix=0;
+  function serve(send){const ch=new MessageChannel();let on=false,v=null,dirty=false,ls=0,ord=[],f0=null,ix=0,so=[],se=[],sl=0,vq=null,P=false;const raw=q=>!q.b||U.m.smp&&!q.s,seat=q=>{blk(q.i,q.j);if(U.m.smp&&!q.s){q.s=1;samp(q,so,se);}};const tick=()=>{if(!on){on=true;ch.port2.postMessage(0);}};ch.port1.onmessage=()=>{on=false;loop();};
+    const sort=()=>{const cx=v.x0+v.w/2,cy=v.y0+v.h/2;for(const q of U.L){q.v=inWin(q,v);const [x,y]=at(q,v.D);q.r=(v.nt?Math.hypot(x-cx,y-cy):Math.imul(q.i*8191^q.j*131071,0x9E3779B1)>>>0)+(q.v?0:1e12)+(q.b&&q.b.nd<=v.nt?1e9+q.b.nd*1e5:0);} /* 보이는 곳, 아직 놓지 않은 곳, 오래전까지만 키운 곳부터 */ord=U.L.slice().sort((a,b)=>a.r-b.r);ix=0;P=ord.some(q=>q.v&&raw(q));
       if(U.L.reduce((s,q)=>s+(q.c?1:0),0)>40)for(const q of U.L)if(q.c&&!q.v)q.c=null;};
     /* 보이는 곳이 모두 지금에서 멀지 않은 때까지 자라 있으면 그려도 됨 (시간이 빨리 흐를 때 그림이 비지 않게) */
     const near=()=>U.L.every(q=>!q.v||q.b&&q.b.nd&&q.b.nd<=v.nt&&q.b.nd>=v.nt-4);
-    const need=q=>!q.b||q.b.nd!==v.nt||v.small&&q.v&&(!q.c||q.c.nd!==v.nt);
+    const need=q=>raw(q)||q.b.nd!==v.nt||v.small&&q.v&&(!q.c||q.c.nd!==v.nt);
     function loop(){if(!U||!U.f||!v)return;const t0=performance.now();
-      while(performance.now()-t0<14){while(ix<ord.length&&!need(ord[ix]))ix++;if(ix>=ord.length)break;const q=ord[ix];if(!q.v&&!v.bg)break;blk(q.i,q.j);if(U.m.smp&&!q.s){q.s=1;samp(q,so,se);}if(q.b.nd!==v.nt){bring(q.b,v.nt);let c=0;const M=q.b.Ms;for(let i=0;i<M.length;i++)if(M[i]>1e6)c++;q.f=c;}if(v.small&&q.v){if(!q.c)q.c=place(q.i,q.j,1);bring(q.c,v.nt);}if(q.v)dirty=true;ix++;}
-      const more=ix<ord.length&&(ord[ix].v||v.bg),vis=ix<ord.length&&ord[ix].v,now=performance.now();
+      while(performance.now()-t0<14){
+        /* 먼저 화면 안의 은하를 모두 제자리에 놓고(P), 그다음 한꺼번에 같은 때까지 키움 */
+        if(P){while(ix<ord.length&&!(ord[ix].v&&raw(ord[ix])))ix++;if(ix<ord.length)seat(ord[ix++]);else{P=false;ix=0;}continue;}
+        while(ix<ord.length&&!need(ord[ix]))ix++;if(ix>=ord.length)break;const q=ord[ix];if(!q.v&&!v.bg)break;seat(q);if(q.b.nd!==v.nt){bring(q.b,v.nt);let c=0;const M=q.b.Ms;for(let i=0;i<M.length;i++)if(M[i]>1e6)c++;q.f=c;}if(v.small&&q.v){if(!q.c)q.c=place(q.i,q.j,1);bring(q.c,v.nt);}if(q.v)dirty=true;ix++;}
+      const more=P||ix<ord.length&&(ord[ix].v||v.bg),vis=P||ix<ord.length&&ord[ix].v,now=performance.now();
       if(so.length&&(now-sl>250||!more)){sl=now;const r=pack(so,se);so=[];se=[];r.k='smp';r.p=U.m.smp/(U.tiers[0].nt*1.24*Math.PI*U.m.R*U.m.R);send(r,[r.A.buffer,r.ev.buffer]);}
       /* 그림은 화면 안의 은하를 모두 같은 때까지 키운 뒤에만 (네모마다 때가 달라 얼룩져 보이지 않게. 그리는 시간도 키우는 데 씀) */
       if(dirty&&v.nt&&(!vis||now-ls>v.gap&&v.k!=='img')){dirty=false;ls=now;const r=v.k==='img'?img(v):list(v);r.id=v.id;r.vis=!vis||near();r.ok=!vis;stat(r);give(r);}else if(!more||now-f1>500){f1=now;const r={k:'prog'};stat(r);send(r,[]);}
@@ -142,7 +145,7 @@ function core(PHYS,W64){
     const prep=()=>{v.nt=ndAt(v.t);if(v.k==='list'){v.cut=cutFor(v.w*v.h,v.max);v.small=v.cut<U.tiers[0].lo-1e-6;}sort();dirty=true;tick();};
     /* 그림은 작업자에서 비트맵으로 만들어 넘김: 본체는 그대로 그리기만 하면 됨 */
     const give=r=>{const raw=()=>send(r,r.im?[r.im.buffer]:[r.A.buffer,r.ev.buffer]);if(!r.im||typeof createImageBitmap!=='function')return raw();createImageBitmap(new ImageData(r.im,r.N,r.N)).then(b=>{r.im=null;r.bm=b;send(r,[b]);},raw);};
-    let f1=0;const stat=r=>{let d=0,n=0,f=0;for(const q of U.L)if(q.b){n+=q.b.n;f+=q.f||0;if(q.b.nd&&q.b.nd<=v.nt&&q.b.nd>=v.nt-2)d++;}r.done=d;r.all=U.L.length;r.cnt=n;r.fm=f;};
+    let f1=0;const stat=r=>{let d=0,n=0,f=0;for(const q of U.L)if(q.b){n+=q.b.n;f+=q.f||0;if(q.b.nd&&q.b.nd<=v.nt&&q.b.nd>=v.nt-2)d++;}r.done=d;r.all=U.L.length;r.cnt=n;r.fm=f;r.pl=P;};
     return m=>{if(m.k==='init'){init(m.m);fadeTab(m.m.ts);if(m.m.wk===0)send({k:'rows',L:U.nodes.map((q,i)=>tab(i).R)},[]);if(f0){field(f0);f0=null;}}else if(m.k==='field'){if(U)field(m.f);else f0=m.f;if(v&&U)prep();if(vq&&U){const r=vsmp(vq);vq=null;send(r,[r.A.buffer,r.ev.buffer]);}}else if(m.k==='nodes'){for(const q of m.L)if(q.n===U.nodes.length)nodes([q]);}
       else if(m.k==='img'||m.k==='list'){v=m;if(U&&U.f)prep();}
       else if(m.k==='vs'){if(U&&U.f){const r=vsmp(m);send(r,[r.A.buffer,r.ev.buffer]);}else vq=m;}};}
