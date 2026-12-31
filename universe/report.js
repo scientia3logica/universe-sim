@@ -5,9 +5,9 @@
 (function(){
 'use strict';
 const SELF=document.currentScript,BASE=new URL('report/',SELF?SELF.src:location.href).href,LIBV='5.7.284';
-const TX={ko:{ttl:'보고서',lang:'논문의 언어',ed:n=>'제'+n+'판',sel:'판 고르기',page:'쪽',of:n=>'/ '+n,out:'작게',inn:'크게',fit:'폭에 맞추기',save:'PDF 저장',close:'닫기',wait:'논문을 불러오는 중',none:'아직 올라온 보고서가 없습니다.',
+const TX={ko:{ttl:'보고서',lang:'논문의 언어',ed:n=>'제'+n+'판',sel:'판 고르기',page:'쪽',of:n=>'/ '+n,out:'작게',inn:'크게',fit:'폭에 맞추기',close:'닫기',wait:'논문을 불러오는 중',none:'아직 올라온 보고서가 없습니다.',
     miss:'이 판은 아직 한국어판이 없습니다. 위에서 English를 눌러 영어판을 볼 수 있습니다.',err:'논문을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.',re:'다시 불러오기',date:d=>{const m=/^(\d+)-(\d+)-(\d+)$/.exec(d||'');return m?+m[1]+'년 '+ +m[2]+'월 '+ +m[3]+'일':d||'';},doc:(e)=>'우주 시뮬레이션 논문 제'+e+'판'},
-  en:{ttl:'Report',lang:'Paper language',ed:n=>'Edition '+n,sel:'Choose an edition',page:'Page',of:n=>'/ '+n,out:'Zoom out',inn:'Zoom in',fit:'Fit width',save:'Save PDF',close:'Close',wait:'Loading the paper',none:'No report has been uploaded yet.',
+  en:{ttl:'Report',lang:'Paper language',ed:n=>'Edition '+n,sel:'Choose an edition',page:'Page',of:n=>'/ '+n,out:'Zoom out',inn:'Zoom in',fit:'Fit width',close:'Close',wait:'Loading the paper',none:'No report has been uploaded yet.',
     miss:'This edition has no English version yet. Choose 한국어 above to read it in Korean.',err:'The paper could not be loaded. Check your connection and try again.',re:'Try again',date:d=>{const t=new Date((d||'')+'T00:00:00Z');return isNaN(t)?d||'':t.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});},doc:(e)=>'Universe simulation paper, edition '+e}};
 const CSS=`
 #rpt{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:#10131c;color:var(--text,#e8ecf5);font-family:var(--sans,system-ui,sans-serif)}
@@ -32,7 +32,7 @@ const CSS=`
 .rpTxt .markedContent{display:contents}.rpTxt ::selection{background:rgba(40,110,255,.28)}
 .rpMsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,84vw);text-align:center;font-size:14.5px;line-height:1.65;color:#c3cbe0}.rpMsg .rpB{margin-top:14px}
 .rpProg{height:3px;margin:14px auto 0;width:180px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}.rpProg i{display:block;height:100%;width:0;background:#ffb84a;transition:width .2s}
-@media (max-width:820px){.rpBar{flex-wrap:wrap}.rpBar h2{order:0}.rpEd{order:1;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}.rpEd select{max-width:100%}.rpSp{display:none}.rpSave{order:3}.rpX{order:4}.rpBrk{order:5;flex-basis:100%;height:0}.rpSeg{order:6}.rpNum{order:7;margin-left:auto}.rpZ{order:8}.rpBar{gap:8px 10px}}
+@media (max-width:820px){.rpBar{flex-wrap:wrap}.rpBar h2{order:0}.rpEd{order:1;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}.rpEd select{max-width:100%}.rpSp{display:none}.rpX{order:4}.rpBrk{order:5;flex-basis:100%;height:0}.rpSeg{order:6}.rpNum{order:7;margin-left:auto}.rpZ{order:8}.rpBar{gap:8px 10px}}
 @media (min-width:821px){.rpBrk{display:none}}
 @media (max-width:480px){.rpFit{display:none}.rpSeg button{padding:6px 10px}.rpBar{gap:8px 7px}.rpB{padding:0 9px}.rpNum{gap:4px}.rpNum input{width:38px}}`;
 const ic={minus:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg>',plus:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg>',x:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>'};
@@ -65,7 +65,6 @@ function frame(){ /* 위쪽 막대와 빈 보기 칸 */
     '<div class="rpSeg" role="group" aria-label="'+t.lang+'"><button data-l="ko" aria-pressed="'+(V.lang==='ko')+'">한국어</button><button data-l="en" aria-pressed="'+(V.lang==='en')+'">English</button></div>'+
     '<label class="rpNum"'+(f?'':' hidden')+'><input inputmode="numeric" aria-label="'+t.page+'" value="1"><span>'+t.of(f&&f.pages||'–')+'</span></label>'+
     '<div class="rpZ"'+(f?'':' hidden')+'><button class="rpB" data-a="out" aria-label="'+t.out+'" title="'+t.out+'">'+ic.minus+'</button><button class="rpB" data-a="in" aria-label="'+t.inn+'" title="'+t.inn+'">'+ic.plus+'</button><button class="rpB rpFit" data-a="fit">'+t.fit+'</button></div>'+
-    (f?'<a class="rpB rpSave" href="'+esc(url(f))+'" download="'+esc(f.file)+'">'+t.save+'</a>':'')+
     '<button class="rpB rpX" data-a="close" aria-label="'+t.close+'" title="'+t.close+'">'+ic.x+'</button></div><div class="rpView" tabindex="0"><div class="rpPgs"></div></div>';
   const s=root.querySelector('select');if(s)s.addEventListener('change',()=>{keep();V.ed=+s.value;show();});
   const n=root.querySelector('.rpNum input');n.addEventListener('change',()=>{const k=parseInt(n.value,10);if(k>0)go(cl(k,1,V.pg.length)-1);else tick();n.blur();});n.addEventListener('focus',()=>n.select());
