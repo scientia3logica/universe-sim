@@ -2597,7 +2597,7 @@ const gxEx=s=>clamp(Math.pow(s/110,-0.55),0.28,1);
 /* 아주 크게 확대: 보이는 부분만 더 촘촘한 그림으로 (별과 성운이 낱낱이 드러남). 먼저 빠른 그림, 화면이 멈춰 있으면 더 촘촘한 그림.
    s = 1 Rd의 화면 크기, (ux,uy) = 화면 가운데의 자리 (긴지름 방향 기준), vr = 화면 반지름 */
 function gxZoom(c,o,s,iq,rot,ux,uy,vr,al,ex,now){const Z=c.Z,vh=vr/s,px=ux/s,py=uy/s; /* 화면에서 잰 자리 (Rd) */
-  let ok=false;if(Z&&Z.iq===iq){const dr=Math.abs(rot-Z.rot);ok=Math.max(Math.abs(px-Z.px),Math.abs(py-Z.py))+vh*(1+dr/iq*2)<Z.hw*1.02&&Z.hw/vh<4;}
+  const cov=Q=>Q.iq===iq&&Math.max(Math.abs(px-Q.px),Math.abs(py-Q.py))+vh*(1+Math.abs(rot-Q.rot)/iq*2)<Q.hw*1.02,ok=!!Z&&cov(Z)&&Z.hw/vh<4;if(c.Y&&!cov(c.Y))c.Y=null; /* 앞 그림이 화면을 다 덮지 못하면 쓰지 않음 (이어지는 동안 곧은 경계가 보이던 것) */
   if(!(V.playing&&now-(c.zT||0)<900)){const first=!ok||Z.hw/vh>1.9,ms=GW.ms||0,fine=!first&&(!Z.fine||Z.rot!==rot)&&!GW.dead&&!V.playing&&now-Z.t0>350&&ms<1600;
     if(first||fine){const hw=vh*(fine?1.14:1.4),N=GW.dead?192:fine?ms<700?1024:768:512;gxAsk(5e3,{k:'gal',o,N,cu:px,cv:py/iq,hw,ex,iq,rot},r=>{const t=performance.now();if(!fine)GW.ms=r.ms||0;c.Y=c.Z;c.Z={E:gxCv(r.im,r.N),px,py,hw,fine,iq,rot,t0:t};c.zT=t;});}}
   if(!ok)return 0;
@@ -3735,7 +3735,7 @@ const LS=(()=>{
   /* 추적하던 무거운 별의 초신성 */
   function fx(F,now){if(!FX.length)return;const c3=N3.live?N3.C:null;ctx.globalCompositeOperation='lighter';for(let i=FX.length-1;i>=0;i--){const q=FX[i],a=(now-q.w)/1700,gi=gIdx(F,q.e.g);if(a>=1||gi==null||!q.e.b.n){FX.splice(i,1);continue;}
       const G=geo(F,gi,q.e),th=q.d+(q.e.E?0:q.e.pat)+(q.bk?-q.e.ph[q.jr]:q.e.ph[q.jr]),k=K()*G.u;let x,y;if(c3){if(q.e!==(I3&&I3.e))continue;[x,y]=N3.proj(q.r*Math.cos(th)*q.e.U-c3.cx,-q.r*Math.sin(th)*q.e.U-c3.cy,(q.z||0)-c3.pv);}else{const X=q.r*Math.cos(th)*k,Y=q.r*Math.sin(th)*k*G.q,[x0,y0]=toS(G.x,G.y);x=x0+X*G.cp-Y*G.sp;y=y0+X*G.sp+Y*G.cp;}if(x<-30||y<-30||x>W+30||y>H+30)continue;
-      if(q.k){fx2(q,x,y,a);continue;}{const pp=K()/(F.a*1e6),d=F.t-q.t,y3=d*1e6,rp=d>0?(y3<30?5*Math.pow(y3,0.4):19.5*Math.pow(y3/30,0.286))*pp:0;if(rp>7&&rp<W){ctx.globalAlpha=0.5*(1-a);ctx.strokeStyle='#ff9d7a';ctx.lineWidth=Math.min(6,1+rp*0.05);ctx.beginPath();ctx.arc(x,y,rp,0,TAU);ctx.stroke();ctx.globalAlpha=0.25*(1-a);ctx.strokeStyle='#8fd0ff';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,rp*1.05,0,TAU);ctx.stroke();}} /* 초신성 잔해의 실제 크기: 세도프 팽창(E = 10⁵¹ erg, 1 cm⁻³), 3만 년 뒤부터 눈 치우기 단계 */
+      if(q.k){fx2(q,x,y,a);continue;}{const pp=K()/(F.a*1e6),d=F.t-q.t,y3=d*1e6,rp=d>0&&y3<1e3?(y3<30?5*Math.pow(y3,0.4):19.5*Math.pow(y3/30,0.286))*pp:0,ra=(1-a)*(1-y3/1e3);if(rp>7&&rp<W){ctx.globalAlpha=0.5*ra;ctx.strokeStyle='#ff9d7a';ctx.lineWidth=Math.min(6,1+rp*0.05);ctx.beginPath();ctx.arc(x,y,rp,0,TAU);ctx.stroke();ctx.globalAlpha=0.25*ra;ctx.strokeStyle='#8fd0ff';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,rp*1.05,0,TAU);ctx.stroke();}} /* 초신성 잔해의 실제 크기: 세도프 팽창(E = 10⁵¹ erg, 1 cm⁻³), 3만 년 뒤부터 눈 치우기 단계, 100만 년쯤이면 15 km/s로 느려져 둘레의 가스에 섞여 사라짐 */
       const R=(8+12*Math.min(a*8,1))*(1-a*0.45),l=Math.min(a*12,1)*Math.pow(1-a,1.3);ctx.globalAlpha=l;ctx.drawImage(starSpr(a<0.4?12000:6500),x-R,y-R,2*R,2*R);ctx.globalAlpha=0.3*l;ctx.fillStyle='#fff';ctx.fillRect(x-R,y-0.4,2*R,0.8);ctx.fillRect(x-0.4,y-R,0.8,2*R);ctx.globalAlpha=0.28*(1-a);ctx.strokeStyle=CATC.sn;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,3+a*18,0,TAU);ctx.stroke();}
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}
   function one(F,i,sx,sy,rs,cap,now){const g=F.gl[i],o=i*GF,f=F.gf,mo=gxMo(F,i),E=mo==='E'||mo==='dE';let e=GL.get(g.id);if(!e||e.E!==E){if(e)drop(g.id,e);GL.set(g.id,e=mkE(g,E,F.t,E?0:f[o+5]));}e.fr=fr;
@@ -3892,7 +3892,7 @@ precision highp float;uniform sampler2D S;out vec4 o;void main(){vec3 c=texelFet
   /* 모은 일 가운데 드문 것부터 그림(FX)과 알림(pops)으로 */
   function show(F,now){if(!EV.length){evN=0;return;}const L=EV;EV=[];evN=0;if(!V.playing)return;L.sort((a,b)=>EVP[b.v[1]]+Math.random()*3-EVP[a.v[1]]-Math.random()*3);
     for(const q of L){if(FX.length>=14||now-fxW<90)break;fxW=now;FX.push({e:q.e,r:q.r,d:q.th,jr:q.jr,bk:q.d,w:now,t:F.t,k:q.v[1]});}
-    const w=wpc(),maxP=W<=700?3:6;if(w>3e4||V.clean||now-evL<(w>3000?1100:700)||pops.filter(q=>q.ls).length>=maxP)return;const q=L.find(q=>(q.v[1]!==evK||now-evL>2600)&&V.cats[EVC[q.v[1]]]!==0&&V.cats[EVC[q.v[1]]]!==false);if(!q)return;evL=now;evK=q.v[1]; /* 같은 종류만 잇달아 뜨지 않게 */
+    const w=wpc(),maxP=W<=700?3:6;if(w>3e4||V.clean||now-evL<(w>3000?1100:700)||pops.filter(q=>q.ls).length>=maxP)return;const yb=(scY||H-130)-40,q=L.find(q=>(q.v[1]!==evK||now-evL>2600)&&(p=>p[1]>70&&p[1]<yb&&p[0]>20&&p[0]<W-90)(at2(q.e.I,q.r,q.th,q.jr,q.d))&&V.cats[EVC[q.v[1]]]!==0&&V.cats[EVC[q.v[1]]]!==false);if(!q)return;evL=now;evK=q.v[1]; /* 같은 종류만 잇달아 뜨지 않게 */
     const e=q.e,v=q.v,pos=()=>{const i=gIdx(FR,e.g);if(i==null)return[1e9,1e9];const G=geo(FR,i,e),a=q.th+(e.E?0:e.pat)+(q.d?-e.ph[q.jr]:e.ph[q.jr]),X=q.r*Math.cos(a)*G.u,Y=q.r*Math.sin(a)*G.u*G.q;return[G.x+X*G.cp-Y*G.sp,G.y+X*G.sp+Y*G.cp];};
     const o={id:-1,cat:EVC[v[1]],title:v[2],detail:v[3],t:F.t,ref:null,gal:e.g,pri:1,minor:false,get wx(){return pos()[0];},get wy(){return pos()[1];}};pops.push({e:o,t0:popNow,ls:true});SND.ev(o);}
   /* 자동 속도: 은하 속으로 확대하면 그 화면에서 일이 1초에 두세 번 일어날 만큼 늦춤 (이론으로 셈한 횟수). 화면이 은하만 하면 원래 속도 그대로 */
