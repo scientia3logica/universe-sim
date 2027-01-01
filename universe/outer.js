@@ -52,7 +52,9 @@ function core(PHYS,W64){
   const tOfOm=o=>{const N=U.nodes;let lo=0,hi=U.iR;if(o>=N[0].om)return N[0].t*0.9;while(hi-lo>1){const m=(lo+hi)>>1;if(N[m].om>o)lo=m;else hi=m;}const a=N[lo],b=N[hi],f=clamp((a.om-o)/Math.max(a.om-b.om,1e-30),0,1);return a.tm*Math.pow(b.tm/a.tm,f);};
   const mk=n=>({n,lF:new Float32Array(n),u0:new Float32Array(n),us:new Float32Array(n),sd:new Uint32Array(n),tI:new Float32Array(n).fill(Infinity),Ms:new Float32Array(n),sf:new Float32Array(n),tm:new Float32Array(n),nd:0,ev:null,ei:0});
   /* 처음 요동을 받으면: 요동의 크기마다 헤일로의 수와 질량 분포를 표로 */
-  function field(f){U.f=f;const {m,h,sg}=U,N=f.N,NL=48;let s2=0;for(let i=0;i<N*N;i+=7)s2+=f.dl[i]*f.dl[i];const sd=Math.sqrt(s2/(N*N/7))*f.qd,x0=-4*sd,dx=8*sd/NL,H=new Float64Array(NL);for(let i=0;i<N*N;i++)H[clamp((f.dl[i]*f.qd-x0)/dx|0,0,NL-1)]++;for(let i=0;i<NL;i++)H[i]/=N*N;
+  function field(f){U.f=f;const {m,h,sg}=U,N=f.N,NL=48;let s2=0;for(let i=0;i<N*N;i+=7)s2+=f.dl[i]*f.dl[i];const sd=Math.sqrt(s2/(N*N/7))*f.qd,x0=-4*sd,dx=8*sd/NL,H=new Float64Array(NL);
+    /* 칸마다 든 물질의 양: 판의 위아래에서 드나든 몫 (phys.js webSplit) */
+    const MW=U.MW=new Float32Array(255);for(let i=0;i<255;i++)MW[i]=PHYS.webW((i-127)*f.qs,m.Dr,f.sv);for(let i=0;i<N*N;i++)H[clamp((f.dl[i]*f.qd-x0)/dx|0,0,NL-1)]+=MW[f.sw[i]+127];for(let i=0;i<NL;i++)H[i]/=N*N;
     U.iR=ndAt(m.tR);const tiers=[];for(const [lo,hi,nm] of m.tiers){const l=[],r=[];let nt=0;for(let a=lo;a<hi-1e-9;a+=0.05){const v=h(a+0.025)*0.05;l.push(a);r.push(v);nt+=v*(a<13.25?m.th:4*m.th);}const c=Math.min(1,nm/Math.max(nt*Math.PI*m.R*m.R,1)),K=l.length,C=new Float64Array(NL*K),T=new Float64Array(NL);
       for(let b=0;b<K;b++){/* 칸의 처음 요동 δ가 주어졌을 때 그 안의 헤일로 수 (확장 프레스-셰흐터의 조건부 질량 함수, Bond 외 1991): 칸보다 작은 헤일로는 (δc − δ)·exp(−(δc − δ)²/2(S_M − S)),
          칸보다 큰 헤일로는 그 자리가 δc까지 자란 곳(봉우리)에. 전체의 평균은 PHYS.hmf에 맞춤 */
@@ -67,7 +69,7 @@ function core(PHYS,W64){
       if(tr)return;
       const k1=pois(FS[30]);for(let i=0;i<k1;i++){const x=PHYS.interp(FS,LX,rnd()*FS[30])*0.8-1.204,lm=l0+x/LM10,lp=PHYS.interp(FL,LX,rnd()*Fi(x));if(!(lp<-1.204))continue;const om=(uH-gr.U(lm-lp/LM10))/sH,ti=om>0?tOfOm(om):Infinity;if(!(ti>0.05&&ti<tR))continue;const T1=ti+fric(Math.exp(-lp),ti);if(T1<tR)EV.push([T1,H,starOf(ti,lm),lm]);}
       if(l0>11.5){const k2=pois(SM*Math.pow(10,(l0-12)*0.133)*3.4);for(let i=0;i<k2;i++){const z=-0.4+3.4*rnd(),v=rnd()*SM,t=tZ(z);if(!(t<1e9))continue;const i1=ndAt(t),l1=mass({u0:[uH],us:[sH],lF:[l0]},0,tab(i1)),xi=PHYS.interp(FN,FX,v),lm=l1+Math.log10(xi);if(lm>9)EV.push([t+Math.max(0.1,fric(1/xi,t)),H,starOf(t,lm),-lm]);}}};
-    for(let a=0;a<NB;a++)for(let b=0;b<NB;b++){const i=bi*NB+a,j=bj*NB+b,p=i*N+j,cx=(ia+i+0.5)*d,cy=(ja+j+0.5)*d;if(cx*cx+cy*cy>m.R*m.R)continue;seedAt(ia+i,ja+j,m.seed+tr*7919);const v=clamp((f.dl[p]*f.qd-U.x0)/U.dx|0,0,U.NL-1),n=pois(T.T[v]);
+    for(let a=0;a<NB;a++)for(let b=0;b<NB;b++){const i=bi*NB+a,j=bj*NB+b,p=i*N+j,cx=(ia+i+0.5)*d,cy=(ja+j+0.5)*d;if(cx*cx+cy*cy>m.R*m.R)continue;seedAt(ia+i,ja+j,m.seed+tr*7919);const v=clamp((f.dl[p]*f.qd-U.x0)/U.dx|0,0,U.NL-1),n=pois(T.T[v]*U.MW[f.sw[p]+127]);
       for(let q=0;q<n;q++){const u=rnd()*T.T[v],o=v*K;let lo_=0,hi_=K-1;while(lo_<hi_){const c=(lo_+hi_)>>1;if(T.C[o+c]<u)lo_=c+1;else hi_=c;}const lm=T.l[lo_]+0.05*rnd(),s=Math.exp(0.35*gauss()),jx=rnd(),jy=rnd(),sd=rnd()*1e9;
         /* 가운데 500 Mpc: 본 계산의 목록에 이미 있는 것(무겁거나 가까운 것)은 빼고 나머지만 */
         const x=(ia+i+jx)*d+m.Dr*f.px[p]*f.qp-m.sr[0],y=(ja+j+jy)*d+m.Dr*f.py[p]*f.qp-m.sr[1],r=Math.sqrt(x*x+y*y);let cen=0;if(r<249){if(lm>=13.25||r<rMax(lm))continue;cen=1;}

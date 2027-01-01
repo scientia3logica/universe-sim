@@ -604,7 +604,7 @@ const gcMass=u=>0.7*clamp(Math.pow(10,5.62+0.27*Math.log(u/(1-u))),1e4,1e7);
 function gcNum(g,t){let n=Math.pow(10,-8.56)*Math.pow(Math.max(g.Mh,1),0.89);if(t>T0){let a=0,b=0;for(let i=0;i<9;i++)for(const r of [0.7,1.5,3,6]){const L=1/gcRate(gcQ(gcMass((i+0.5)/9)),r*Math.max(g.Rd,0.6),g.Vc)+1.5;if(L>T0)a++;if(L>t)b++;}n*=a?b/a:0;}return n;}
 function spawnNebula(g,type,r,th,t,life,src,name){if(QUIET||MUTE&&t+life<S.t)return null;
   if(!g||g.dead)return null;
-  const n=new Neb(g,type,r,th,t,life,src,name);
+  const n=new Neb(g,type,r,th,t,life,src,name);if(name)n.real=true;
   if(type==='hii')hist(n,t,_t[224]);
   else if(type==='pn')hist(n,t,(src?src.name:'')+_t[225]);
   else if(type==='snr')hist(n,t,(src?src.name:'')+_t[226]);
@@ -793,8 +793,15 @@ const RET=0.41; /* 만들어진 별 가운데 항성풍과 초신성으로 곧 �
 /* 은하의 별·가스·금속.
    별 형성률: 헤일로 가스의 유체 계산에서 얻은 표 (PHYS.gasSF) → 헤일로의 깊이, 가스가 식는 시간, 자라는 빠르기, 우주의 나이 ÷ 떨어지는 시간으로 정해짐.
    가스: 원반의 별 형성 법칙(PHYS.discSF: 초신성과 자외선의 압력이 가스의 무게를 받침)으로 그만큼의 별을 만드는 데 필요한 양이 모임. 바람: 은하 원반 조각 계산(TIGRESS, Kim 외 2020)의 뜨거운 바람과, 초신성의 운동량이 원반의 성긴 곳에서 밀어내는 차가운 바람(Hayward & Hopkins 2017). 유체 계산과 같은 식 */
-/* 별 형성률의 표: 시간이 2% 지날 때마다 새로 만듦 (그 사이의 변화는 1%보다 작음) */
-function gasTab(vr,t){const R=S.gR,al=LAW.alpha,me=LAW.me||1,tR=reionOf(COS).tRe,tp=tR==null?0:t-tR;if(R&&R.vr===vr)return R;if(R&&Math.abs(t/R.t-1)<0.02&&R.f0===S.fb&&R.al===al&&R.me===me&&R.G===LAW.G&&(R.tp>0)===(tp>0))return R;const N=PHYS.gasRow(vr,S.fb*PHYS.gasIn(sigC(COS,LAW).lp.lag,S.D),al,me,tp);N.f0=S.fb;N.t=t;N.G=LAW.G;[N.um,N.us]=PHYS.gasU(vr.x);return S.gR=N;}
+/* 별 형성률의 표: 2% 간격으로 정해 둔 시각마다 하나 (가장 가까운 것을 쓰므로 시각의 차이는 1% 안). 은하마다 걸음의 시작이 달라 (hA) 앞뒤 시각이 번갈아 나오므로 몇 개를 두고 돌려 씀.
+   예전에는 하나만 두어, 차이가 2%를 넘는 은하가 번갈아 나올 때마다 다시 만드느라 계산 시간의 3분의 1이 들었음. 시각이 정해져 있어 바깥의 세계와 함께 써도 가운데의 결과가 달라지지 않음 */
+const GRC={C:null,m:new Map()},gasK=t=>Math.round(Math.log(Math.max(t,1e-9))*50);
+function gasKey(t,tp){const q=gasK(t);if(GRC.C!==COS||GRC.f0!==S.fb||GRC.al!==LAW.alpha||GRC.me!==LAW.me||GRC.G!==LAW.G){GRC.C=COS;GRC.f0=S.fb;GRC.al=LAW.alpha;GRC.me=LAW.me;GRC.G=LAW.G;GRC.m=new Map();}return tp>0?q+1e6:q;}
+function gasTab(vr,t){const R=S.gR;if(R&&R.vr===vr)return R;const tR=reionOf(COS).tRe,k=gasKey(t,tR==null?0:t-tR),q=GRC.m.get(k);if(q)return S.gR=q;const g=gasMake(k);let r;do r=g.next();while(!r.done);return S.gR=r.value;}
+function*gasMake(k){const on=k>5e5,t=Math.exp((on?k-1e6:k)/50),tR=reionOf(COS).tRe,tp=tR==null?0:on?Math.max(t-tR,1e-4):Math.min(t-tR,0),vr=PHYS.virial(277.536627*H100P*H100P*COS.Om*Math.exp(-3*COS.lnaOfT(t)),COS.HofT(t),LAW.G,t),M=GRC.m,
+  N=yield*PHYS.gasRowG(vr,S.fb*PHYS.gasIn(sigC(COS,LAW).lp.lag,COS.DofT(t)),LAW.alpha,LAW.me||1,tp);N.t=t;[N.um,N.us]=PHYS.gasU(vr.x);M.set(k,N);if(M.size>24)M.delete(M.keys().next().value);return N;}
+/* 시각 t까지 가는 걸음에 쓸 표를, 걸음을 시작하기 전에 조금씩 나눠 만들어 둠 */
+function*gasPre(t){if(!S.gR||!(t>0))return;const tR=reionOf(COS).tRe,k=gasKey(t,tR==null?0:t-tR);if(!GRC.m.has(k))yield*gasMake(k);}
 function baryons(g,t,h,dM,cut,z){
   const iv=g.iv,fI=imfR(),fbk=fI*(iv?iv.fb:1),lt=Math.log(Math.max(t,1e-3));
   const vr=S.vr,Mh=Math.max(g.Mh,1e5),Rh=vr.kR*Math.cbrt(Mh),Rg=Math.max(g.la*0.70711*Rh,g.Rd,0.02),ar=TAU*Rg*Rg; /* 가스 원반: 지금 떨어지는 가스의 각운동량 그대로 λR/√2 (유체 계산과 같음). 별은 헤일로가 작던 때부터 쌓여 더 안쪽에 있음 */
@@ -1760,7 +1767,7 @@ function webPrepare(){const C=COS,L=LAW,sg=sigC(C,L),Q=L.Q;
 const webKey=o=>JSON.stringify([o.tab,o.seed,o.Dout,o.iref]);
 function webEnd(J){J.dead=true;try{J.w.terminate();URL.revokeObjectURL(J.url);}catch(e){}}
 function webAhead(){if(WEBW){webEnd(WEBW);WEBW=null;}const J={key:webKey(S.webO),o:S.webO};
-  try{J.url=URL.createObjectURL(new Blob([wsrc('physSrc')+'\nonmessage=e=>{const r=PHYS.webRun(e.data);postMessage(r,r.x.concat(r.y,[r.rho]).map(a=>a.buffer));};'],{type:'text/javascript'}));J.w=new Worker(J.url);
+  try{J.url=URL.createObjectURL(new Blob([wsrc('physSrc')+'\nonmessage=e=>{const r=PHYS.webRun(e.data);postMessage(r,r.x.concat(r.y,[r.rho,r.s]).map(a=>a.buffer));};'],{type:'text/javascript'}));J.w=new Worker(J.url);
     const end=()=>{webEnd(J);if(WEBW===J)WEBW=null;if(S.webO===J.o)S.webW=null;};
     J.w.onmessage=e=>{const on=S.webO===J.o;if(on)S.webRes=e.data;end();if(on)webFineGo();};J.w.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();end();};J.w.postMessage(J.o);S.webW=WEBW=J;}catch(e){S.webW=null;}}
 function webStart(){if(WEBFJ&&WEBFJ.key!==webKey(S.webO))webfEnd();if(S.webRes)return;const J=WEBW;if(J&&!J.dead&&J.key===webKey(S.webO)){J.o=S.webO;S.webW=J;return;}webAhead();}
@@ -1825,6 +1832,8 @@ function* popGen(PO){const W=PO.W,GL=PO.L,C=COS,L=LAW,sg=sigC(C,L),Dr=S.Dref,ir=
     const NG=125,gs=BOX/NG,hd=new Int32Array(NG*NG).fill(-1),nx=new Int32Array(NC);for(let i=0;i<NC;i++){const c=Math.floor(wr(X[i])/gs)%NG+(Math.floor(wr(Y[i])/gs)%NG)*NG;nx[i]=hd[c];hd[c]=i;}yield;
     const near=(x,y,r,f)=>{const a=Math.floor((x-r)/gs),b=Math.floor((x+r)/gs),c=Math.floor((y-r)/gs),d=Math.floor((y+r)/gs);for(let j=c;j<=d;j++)for(let i=a;i<=b;i++)for(let k=hd[((i%NG)+NG)%NG+(((j%NG)+NG)%NG)*NG];k>=0;k=nx[k]){const q=hyp(dw(X[k]-x),dw(Y[k]-y));if(q<r)f(k,q);}};
     const used=new Uint8Array(NC);
+    /* 입자마다 거느린 물질의 양 (판의 위아래에서 드나든 몫, phys.js webSplit): 은하가 생길 확률이 이에 비례함 */
+    const mw=new Float32Array(NC);for(let i=0;i<NC;i++)mw[i]=PHYS.webW(W.s[i],W.Ds[ir],W.sv);
     /* 큰 헤일로 둘레 0.8~7 Mpc의 빈 입자 하나 (후보는 헤일로마다 한 번만 찾음) */
     const cand=(H,x,y)=>{let c=H.cnd;if(!c){c=[];near(x,y,7,(q,dd)=>{if(!used[q]&&dd>0.8)c.push(q);});H.cnd=c;}while(c.length){const i=Math.floor(rnd()*c.length),q=c[i];if(!used[q])return q;c[i]=c[c.length-1];c.pop();}return-1;};
     /* ① 은하단과 은하군 (10¹³·²⁵ M☉ 이상, 판 전체 15.6 Mpc 두께): 무거운 순서대로 밀도 봉우리에 */
@@ -1852,7 +1861,7 @@ function* popGen(PO){const W=PO.W,GL=PO.L,C=COS,L=LAW,sg=sigC(C,L),Dr=S.Dref,ir=
     const K8=cnt(8),KA=cnt(243); /* 우리 은하 둘레 8 Mpc는 빠짐없이, 그 밖은 질량마다 정해진 비율로 솎아 고르게 */
     let nx0=0;for(let l=8.6;l<LC-1e-9;l+=0.05){const Rm=rMaxOf(l+0.025);nx0+=h(l+0.025)*0.05*Math.PI*Rm*Rm*TH_CAT;}const thc=TH_CAT*Math.min(1,4600/Math.max(nx0,1)); /* 헤일로가 훨씬 빽빽한 우주에서는 더 얇은 층만 표본으로 */
     for(let l=8.6;l<LC-1e-9;l+=0.05){const Rm=rMaxOf(l+0.025),n=pois(h(l+0.025)*0.05*Math.PI*Rm*Rm*thc),pL=Rm>8?64/(Rm*Rm):1;if(K8<4||KA<4)continue;const ga=clamp((PHYS.haloBias(sg.at(l)*Dr)-1)*0.9,-0.45,1.5);
-      for(let i=0;i<n;i++){if(nc++%60===59)yield;for(let k=0,K=rnd()<pL?K8:KA;k<40;k++){const p=byR[Math.floor(rnd()*K)],rh=clamp(rho[p],0.15,25),w=ga<0?Math.pow(rh/0.15,ga):Math.pow(rh/25,ga);if(used[p]||rnd()>w)continue;const lm=l+0.05*rnd(),rc=rC[p];
+      for(let i=0;i<n;i++){if(nc++%60===59)yield;for(let k=0,K=rnd()<pL?K8:KA;k<40;k++){let p=byR[Math.floor(rnd()*K)];for(let q=0;q<40&&rnd()*4>mw[p];q++)p=byR[Math.floor(rnd()*K)];const rh=clamp(rho[p],0.15,25),w=ga<0?Math.pow(rh/0.15,ga):Math.pow(rh/25,ga);if(used[p]||rnd()>w)continue;const lm=l+0.05*rnd(),rc=rC[p];
         if(S.real&&(rc<2.6&&lm>9.9||rc<6&&lm>11.7||rc<0.7))continue;if(inCl(p))continue;const g=add(p,lm,{wt:1/(Math.PI*Rm*Rm*thc)});if(g&&K===K8&&lm<11)g.loc=1;if(g&&lm>11.2)hosts.push(g);break;}}}
     /* 자리를 못 찾아 빠진 만큼 무게를 고침: 질량 칸마다 무게의 합 = 이론의 헤일로 수 */
     {const A=new Map();for(const g of GL){const k=Math.floor(4*g.lF),b=A.get(k)||[0,0];b[0]+=g.wt;b[1]++;A.set(k,b);}const q=new Map();for(const [k,b] of A){let n=0;for(let i=0;i<5;i++)n+=k/4+0.05*(i+1)>8.6+1e-9&&k/4+0.05*i<16?h((k+0.1+0.2*i)/4)*0.05:0;q.set(k,b[1]>9?clamp(n/b[0],0.7,1.5):1);}for(const g of GL)g.wt*=q.get(Math.floor(4*g.lF));}
@@ -1879,7 +1888,7 @@ function* popGen(PO){const W=PO.W,GL=PO.L,C=COS,L=LAW,sg=sigC(C,L),Dr=S.Dref,ir=
         const g=add(p,Math.log10(m),{wt:H.wt||0});if(!g)continue;g.u0=gr.U(Math.log10(m))+g.us*om;g.lF=Math.max(gr.inv(g.u0-g.us*om0),Math.log10(m));g.Mfin=g.Mf0=Math.pow(10,g.lF);const an=rr(0,TAU),r0=rr(0.18,0.34);g.mrg={host:H,ts:t,dt:Math.max(1.2,0.45*t),ox:Math.cos(an)*r0,oy:Math.sin(an)*r0};np++;}}
     for(const H of hosts)H.cnd=null;
     /* ⑤ 화면에 그릴 암흑물질: 판 전체(주기 경계)의 입자 경로를 그대로 씀. ox, oy = 단계마다 화면 한가운데에 올 자리 */
-    PO.out={n:NC,xs:W.x,ys:W.y,ox:cx,oy:cy,Ds:W.Ds,ir,ctr,q0:[(ctr>>9)*BOX/256,((ctr>>1)&255)*BOX/256]}; /* q0: 화면 한가운데 은하가 처음에 있던 자리 (입자 번호에서 바로 나옴) */}
+    PO.out={n:NC,s:W.s,sv:W.sv,xs:W.x,ys:W.y,ox:cx,oy:cy,Ds:W.Ds,ir,ctr,q0:[(ctr>>9)*BOX/256,((ctr>>1)&255)*BOX/256]}; /* q0: 화면 한가운데 은하가 처음에 있던 자리 (입자 번호에서 바로 나옴) */}
 /* 목록에는 오늘까지 남은 은하의 '주된 조상'만 있음. 옛날에는 나중에 큰 은하에 합쳐질 헤일로가 훨씬 많았으므로(적색편이 2에서 약 3배), 우주 전체의 평균을 목록으로 낼 때는 질량 칸마다 이론의 헤일로 수(PHYS.hmf)에 맞춰 무게를 다시 줌.
    두 방법(적분, 목록)은 같은 헤일로 안의 별 형성률은 같고, 이 빠진 조상의 수만큼 달랐음 */
 function catMean(f){const sg=sigC(COS,LAW),h=PHYS.hmf(sg,sg.lp.rhoM,LAW.Q*S.D),B=new Map(),kg=growNorm(),fb=imfR();let s=0;
@@ -2244,7 +2253,9 @@ function spawnHii(g,t,h){if(!(g.sfr>0.2)||S.nHii>=2000||!g.formed||g.quenched||g
   const m=40*h*(1-S.nHii/2000)*Math.pow(g.sfr,0.7);let n=Math.min(3,Math.floor(m)+(rnd()<m%1?1:0));
   while(n-->0&&g.nebs.size<14){S.nHii++;const r=g.morph==='disk'?Math.max(0.3,-g.Rd*Math.log(rnd()*rnd()+1e-6)):Math.abs(gauss())*g.Rd;const th=g.pat+(g.morph==='disk'?-g.spin*Math.log(Math.max(r,0.1)/g.Rd)/Math.tan(g.pitch)+Math.floor(rnd()*g.arms)*TAU/g.arms:rr(0,TAU)); /* 나선팔은 회전 방향 뒤로 끌리는 모양 */
     spawnNebula(g,'hii',Math.min(r,g.Rvis*0.9),th,t-rnd()*h,rr(0.01,0.03),null);}}
-function step(dtGyr,realDt){
+/* 한 걸음. 중간중간 쉬어 갈 수 있게 나눠 둠 (yield): 은하 수천 개의 계산을 여러 프레임에 나누면 느린 기기에서도 화면이 멈추지 않음 (flow). 어디서 쉬든 결과는 같음 */
+function step(dtGyr,realDt){const g=stepG(dtGyr,realDt);while(!g.next().done);}
+function*stepG(dtGyr,realDt){
   const t0=S.t;if(t0+dtGyr===t0)dtGyr=Math.max(t0*4e-16,1e-300);let t1=Math.min(t0+dtGyr,T_END);if(t1<=t0)return;
   if(!S.webOn&&t1>=S.tGal&&!S.w2)webPopulate();
   const hmax=Math.min(S.w2?0.04:0.02,0.06/Math.max(Math.abs(S.H),1e-6));const n=clamp(Math.ceil((t1-t0)/hmax),1,S.contracting?14:S.a>8?2:t0>10?6:14),h=(t1-t0)/n; /* 100억 년 뒤로는 변화가 느려 성글게 나눠도 됨 */
@@ -2254,32 +2265,34 @@ function step(dtGyr,realDt){
     const t=t0+k*h;updateCosmo(t);
     /* 은하마다 가스·별 계산은 몇 걸음씩 모아서 함 (적분식이 지수 함수라 큰 걸음도 정확함) */
     const hT=h>0.05?0:Math.min(0.1,0.025*t),frz=S.godProt?S.godProt.gals:null,nst=S.stars.length>0&&h<0.5;
-    for(const g of S.galaxies){if(g.dead||frz&&frz.has(g))continue;
+    let c=0;for(const g of S.galaxies){if(g.dead||frz&&frz.has(g))continue;if((++c&15)===0)yield;
       if(g.script){galStep(g,t,h);if(h<0.5)spawnHii(g,t+h,h);}else{g.hA+=h;if(g.hA>=hT*g.hf){const hg=g.hA;galStep(g,t+h-hg,hg);g.hA=0;if(h<0.5)spawnHii(g,t+h,hg);if(g.out&&g.out.ma.length)outMa(g,t+h);
           if(nst&&g.Mbh>1e5&&g.Mbh<1e8&&g.formed&&!g.dead&&rnd()<0.12*hg)tidalEvent(g,t+h-rnd()*hg);}}
       if(g.merging)mergeStep(g,t+h);
       if(t>1e9&&LAW.hawk&&g.formed&&!g.dead&&g.Mbh>0&&!g.evapSched){g.evapSched=true;const m=g.Mbh,te=t+T_HAWK*m*m*m*LAW.G*LAW.G;if(te<T_END)sched(te,()=>{if(g.dead||g.Mbh<=0)return;emit('bh',m>=1e5?_t[974]:_t[975],(g.bhName||g.name+_t[165])+' · '+fmtMass(m)+_t[976],te,g,4);hist(g,te,_t[977]);g.Mbh=0;});}
     }
     if(W2.q.length){for(const b of W2.q)S.galaxies.push(b);W2.q.length=0;}
-    if(!processHeap(t+h)){t1=Math.max(t0,Math.min(t+h,S.heap.peekT()));break;}
+    yield;if(!processHeap(t+h)){t1=Math.max(t0,Math.min(t+h,S.heap.peekT()));break;}
   }
+  yield;
   {const H=t1-t0,rip=S.flags.ripGal?Math.exp(Math.min(5,H/Math.max(COS.rip-t0,1e-12))):1,evap=S.flags.galEvap?1+Math.min(3,H/3e9):1;
     for(const g of S.galaxies){if(g.dead||!g.formed)continue;let p=g.pat+g.om*H;if(p>TAU||p<-TAU)p%=TAU;g.pat=p;if(g===S.mw)g.solTh=(g.solTh+g.spin*Omega(g,8.2)*H)%TAU;if(g.bhBin)g.bhPh=((g.bhPh||0)+Math.min(H,1)*40)%TAU;}
     for(const s of S.stars){const g=s.g;if(!g)continue;s.th=(s.th+s.dir*Omega(g,s.r)*H)%TAU;if(rip!==1||evap!==1)s.r=Math.min(s.r*rip*evap,600);}
     S.nebAcc=(S.nebAcc||0)+H;}
+  yield;
   updateCosmo(t1);
   let tot=0;for(const g of S.galaxies){if(!g.dead&&g.formed)tot+=g.formedAcc/2e6;}
   const budget=Math.max(1,90*Math.max(realDt,0.004));const scale=tot>budget?budget/tot:1;
   for(const g of S.galaxies){if(g.dead||!g.formed){g.formedAcc=0;continue;}const ex=g.formedAcc/2e6*scale;g.formedAcc=0;let nn=Math.floor(ex);if(rnd()<ex-nn)nn++;if(nn>0)spawnStars(g,Math.min(nn,6),t0,t1);}
   processHeap(t1,20000);
   /* 성운과 성단(약 8천 개)의 회전과 수명은 네 걸음마다 한꺼번에 */
-  if(S.frameN%4===0){const wall=nowMs(),old=S.nebulae,end=[],hh=S.nebAcc;let j=0,nH=0,nG=0;S.nebAcc=0;
+  yield;if(S.frameN%4===0||S.nebAcc>0.01){const wall=nowMs(),old=S.nebulae,end=[],hh=S.nebAcc;let j=0,nH=0,nG=0;S.nebAcc=0;
     for(let i=0;i<old.length;i++){const nb=old[i],g=nb.g;
       if(nb.type==='gc'&&g&&nb.life===Infinity&&(nb.fl+=hh*gcRate(nb.q,nb.r,g.Vc))>=1){nb.fl=1;nb.life=(t1-nb.tb)*0.999;nb.goneWhy=XL('별이 모두 빠져나가 흩어짐','all of its stars have escaped');hist(nb,t1,XL('별이 서로 스치며 하나씩 빠져나가 성단이 모두 흩어짐 · 별들은 은하 헤일로를 떠돎','Its stars slipped away one by one through close encounters until the cluster was gone · they now drift through the galactic halo'));}
       if((t1>nb.tb+nb.life&&wall>nb.wallEnd)||!g||g.dead){nb.dead=true;nb.deathT=t1;if(g)g.nebs.delete(nb);end.push(nb);continue;}
       if(nb.type==='gc')nG++;else nH++;nb.th=(nb.th+nb.dir*Omega(g,nb.r)*hh)%TAU;old[j++]=nb;}old.length=j;S.nHii=nH;S.nGc=nG;
     for(const nb of end)if(nb.type==='hii'&&nb.g&&!nb.g.dead&&!S.flags.pdDone&&t1-nb.tb<1)spawnNebula(nb.g,'oc',nb.r,nb.th,nb.tb+nb.life,rr(0.1,0.6),nb);}
-  updateCivs(t0,t1);updateRels(t0,t1);exoStep(t0,t1);
+  yield;updateCivs(t0,t1);updateRels(t0,t1);exoStep(t0,t1);yield;
   retireStars();
   if(++S.frameN%60===0)S.galaxies=S.galaxies.filter(g=>!g.dead);
   S.t=t1;
@@ -2350,6 +2363,7 @@ function galLight0(g,t){const ts=Math.max(1e-30,SK.TK*Math.pow(LAW.G,-3.75)),A=M
   if(A>1e4)b*=Math.max(0,1-0.9*Math.log10(A/1e4)); /* 가장 가벼운 적색왜성(0.08 M☉, 수명 약 10¹³년)까지 꺼지면 별빛은 사라짐 */
   /* 남은 빛은 식어 가는 백색왜성뿐: 메스텔 냉각(L ∝ t^-7/5)으로 10¹⁵년쯤이면 흑색왜성 → 거의 보이지 않음 */
   const wd=0.11*Math.pow(Math.max(A/1e5,1),-1.2);return Math.max(b,wd,0.0015);}
+const LV={on:false,j:null,u:0,t0:0,t1:0,F:null,G:null,ck:{},cost:12,jt:0,jn:0,share:0.28,iv:16.7,fr:[],force:false,nu:-1e9,cw:0,ln:0,w2:false,sc:0,gw:-1e9,end:0,je:-1e9,spd:0,gest:false}; /* 계산과 화면을 따로 (flow 앞의 설명) */
 let capF=null; /* 마지막으로 찍은 화면: 은하의 _fi 번호가 이 목록의 것임 */
 function refMap(F){if(!F._map){const m=new Map();for(let i=0;i<F.ng;i++)m.set(F.gl[i],i);F._map=m;}return F._map;}
 /* 은하의 목록 번호 (없으면 undefined). 방금 찍은 화면이면 은하가 적어 둔 번호로 바로 찾음 */
@@ -2360,22 +2374,24 @@ function galRow(F,i,g,t,ix){const o=i*GF,f=F.gf;
     const m=g.merging;f[o+17]=m?(t-m.t0)/m.T:0;f[o+18]=m?m.r0:0;f[o+19]=m?m.ang0:0;f[o+20]=g.formed?galLight(g,t):1;
     const fl=(g.formed?1:0)|(g.quenched?2:0)|(g.qsoUntil>t?4:0)|(m?8:0)|(g.bar?16:0)|(g.bhBin?32:0)|(g.script?64:0)|(g.burstUntil>t?128:0)|(S.flags.galEvap?256:0)|(m&&m.spin<0?512:0);
     const q=i*4;F.gi[q]=MORPH_CODE[g.morph]||0;F.gi[q+1]=fl;F.gi[q+2]=m?ix(m.host):-1;F.gi[q+3]=g.visVer;}
-function captureFrame(full,buf){
+/* 부를 때마다 g._fi를 이 목록의 번호로 맞춤 */
+function captureFrame(full,buf){const q=capG(full,buf);let r;do r=q.next();while(!r.done);const F=r.value;for(let i=0;i<F.ng;i++)F.gl[i]._fi=i;capF=F;if(full)nebFill(F);return F;}
+function*capG(full,buf){
   const gl=[],SS=AL('stars'),SN=AL('nebulae');for(const g of S.galaxies)if(!g.dead)gl.push(g);if(W2.s)for(const g of W2.s.galaxies)if(!g.dead)gl.push(g);
   const ng=gl.length,ns=SS.length,nn=SN.length,t=S.t;
   let F=buf;
   if(!F||F.gcap<ng+(S.outN||0)||F.scap<ns||F.ncap<nn){const gc=Math.max(ng+(S.outN||0),F?F.gcap:0)+64,sc=Math.max(ns,F?F.scap:0)+512,nc=Math.max(nn,F?F.ncap:0)+64;
     F={gcap:gc,scap:sc,ncap:nc,gf:new Float32Array(gc*GF),gi:new Int32Array(gc*4),gl:new Array(gc),sf:new Float32Array(sc*4),sg:new Int16Array(sc),sk:new Uint8Array(sc),sl:new Array(sc),nf:new Float32Array(nc*4),ngi:new Int16Array(nc),nt:new Uint8Array(nc),nl:new Array(nc)};}
   if(full){F={gcap:ng,scap:ns,ncap:nn,gf:new Float32Array(ng*GF),gi:new Int32Array(ng*4),gl:gl.slice(),sf:new Float32Array(ns*4),sg:new Int16Array(ns),sk:new Uint8Array(ns),sl:SS.slice(),nf:new Float32Array(nn*4),ngi:new Int16Array(nn),nt:new Uint8Array(nn),nl:SN.slice()};}
-  const ix=g=>g&&gl[g._fi]===g?g._fi:-1; /* 은하 → 목록의 번호 */
-  for(let i=0;i<ng;i++){const g=gl[i];g._fi=i;if(!full)F.gl[i]=g;}
-  for(let i=0;i<ng;i++)galRow(F,i,gl[i],t,ix);
-  for(let i=0;i<ns;i++){const s=SS[i];if(!full)F.sl[i]=s;const o=i*4;F.sf[o]=s.r;F.sf[o+1]=s.th;
+  const ix=g=>g&&gl[g._fn]===g?g._fn:-1; /* 은하 → 목록의 번호 */
+  for(let i=0;i<ng;i++){const g=gl[i];g._fn=i;if(!full)F.gl[i]=g;}
+  for(let i=0;i<ng;i++){if((i&127)===127)yield;galRow(F,i,gl[i],t,ix);}
+  for(let i=0;i<ns;i++){if((i&(full?63:511))===63)yield;const s=SS[i];if(!full)F.sl[i]=s;const o=i*4;F.sf[o]=s.r;F.sf[o+1]=s.th;
     if(full){const P=starProps(s,t);F.sf[o+2]=P.T;F.sf[o+3]=P.L;}else{F.sf[o+2]=NaN;}
     F.sg[i]=ix(s.g);
     const kc=s.kind==='star'?0:s.kind==='wd'?1:s.kind==='ns'?2:3;
     F.sk[i]=kc|((s.famous||s.custom)?8:0)|(s.comp&&!s.comp.dead?16:0)|(s.magnetar?32:0);if(s.famous&&s.key){const q=famAt(s,t);if(q){F.sf[o]=q[0];F.sf[o+1]=q[1];}}}
-  F._map=null;F.ng=ng;F.ns=ns;F.nn=-1;F.t=t;capF=F;if(full)nebFill(F); /* 지금 화면의 성운 8천 개는 볼 때만 채움 */F.a=S.a;F.lna=S.lna;F.z=S.z;F.H=S.H;F.xHI=S.xHI;F.D=S.D;F.Tc=S.Tc;F.contracting=S.contracting;
+  F._map=null;F.ng=ng;F.ns=ns;F.nn=-1;F.t=t; /* 지금 화면의 성운 8천 개는 볼 때만 채움 */F.a=S.a;F.lna=S.lna;F.z=S.z;F.H=S.H;F.xHI=S.xHI;F.D=S.D;F.Tc=S.Tc;F.contracting=S.contracting;
   F.stats=allStats();F.nOut=S.outAll||0;F.nGal=0;for(let i=0;i<ng;i++)if(F.gi[i*4+1]&1)F.nGal++;
   F.firstStar=!!S.flags.firstStar;F.ripGal=S.flags.ripGal||0;
   return F;
@@ -2384,13 +2400,14 @@ function captureFrame(full,buf){
 /* 이름난 별과 성운의 실제 자리: 은경 l, 은위 b (도), 태양에서의 거리 (pc). 지금(T0) 앞뒤 5천만 년 동안 태양에 대한 자리를 그대로 두고, 2억 년에 걸쳐 본 계산의 궤도로 옮겨 감. 보이는 자리만 바꾸고 본 계산은 그대로 */
 const FAMP={acenA:[315.73,-0.68,1.33],acenB:[315.73,-0.68,1.33],prox:[313.94,-1.93,1.301],trap:[69.71,-56.64,12.47],sirA:[227.23,-8.89,2.64],sirB:[227.23,-8.89,2.64],vega:[67.45,19.24,7.68],eta:[287.6,-0.63,2300],cyg:[71.34,3.07,2220],hde:[71.34,3.07,2220],crab:[184.56,-5.78,2000],rigel:[209.24,-25.25,264],betel:[199.79,-8.96,168],orion:[209.01,-19.38,414],hyades:[180.06,-22.34,47],pleiades:[166.57,-23.52,136],omega:[309.1,14.97,5430]};
 function famAt(o,t){const m=clamp((Math.abs(t-T0)-0.05)/0.15,0,1),w=1-m*m*(3-2*m),X=S.famous;if(!(w>0)||!X||!X.sun||X.sun.dead||o.g!==X.sun.g)return null;const k=o.key||(o===X.orion?'orion':o===X.hyades?'hyades':o===X.pleiades?'pleiades':o===X.omega?'omega':''),p=FAMP[k];if(!p||X[k]!==o)return null;const s=X.sun,D=Math.PI/180,c=Math.cos(p[1]*D)*p[2]/1e3,x=s.r-c*Math.cos(p[0]*D),y=(s.dir||1)*c*Math.sin(p[0]*D),a=o.th-s.th,u=lerp(o.r*Math.cos(a),x,w),v=lerp(o.r*Math.sin(a),y,w);return[Math.hypot(u,v),s.th+Math.atan2(v,u),20.8+p[2]*Math.sin(p[1]*D),w];}
-function nebFill(F){if(F.nn>=0)return F;
+function nebFill(F){const g=nebG(F);while(!g.next().done);return F;}
+function*nebG(F){if(F.nn>=0)return F;
   const SN=AL('nebulae');if(F.ncap<SN.length){const c=F.ncap=SN.length+256;F.nf=new Float32Array(c*4);F.ngi=new Int16Array(c);F.nt=new Uint8Array(c);F.nl=new Array(c);}
-  const wall=nowMs(),t=F.t,nf=F.nf;let i=0;
-  for(const n of SN){const o=i*4,j=n.g?gIdx(F,n.g):null;F.nl[i]=n;nf[o]=n.r;nf[o+1]=n.th;nf[o+2]=n.size;
+  const wall=nowMs(),t=F.t,nf=F.nf,a0=S.nebAcc||0,a1=W2.s?W2.s.nebAcc||0:0,nw=F.nw&&F.nw.length>=F.ncap?F.nw:(F.nw=new Float32Array(F.ncap));let i=0;if(F===LV.F)LV.nu=performance.now();
+  for(const n of SN){const o=i*4,j=n.g?gIdx(F,n.g):null,w=j!=null?n.dir*Omega(n.g,n.r):0;F.nl[i]=n;nf[o]=n.r;nf[o+1]=n.th+w*(n.g&&n.g.w2?a1:a0);nw[i]=w;nf[o+2]=n.size;
     nf[o+3]=n.type==='hii'||n.type==='oc'?clamp((t-n.tb)/n.life,0,1):n.type==='gc'?0:clamp((wall-(n.wallEnd-1400))/1400,0,1);
-    F.ngi[i]=j==null?-1:j;F.nt[i]=NEBT[n.type];if(n.g===S.mw&&S.famous&&Math.abs(t-T0)<0.2){const q=famAt(n,t);if(q){nf[o]=q[0];nf[o+1]=q[1];}}i++;}
-  F.nn=i;return F;}
+    F.ngi[i]=j==null?-1:j;F.nt[i]=NEBT[n.type];if(n.g===S.mw&&S.famous&&Math.abs(t-T0)<0.2){const q=famAt(n,t);if(q){nf[o]=q[0];nf[o+1]=q[1];}}i++;if((i&255)===255&&F!==LV.F)yield;}
+  if(F.B){const b=F.nB=F.nB&&F.nB.length>=F.ncap?F.nB:new Float64Array(F.ncap);for(let k=0;k<i;k++)b[k]=nf[k*4+1];}F.nn=i;return F;}
 
 /* ---------------- 포맷 ---------------- */
 const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
@@ -2481,7 +2498,7 @@ function properLen(mpc){if(mpc>=1e3)return sci(mpc/1e3,3)+' Gpc';if(mpc>=1)retur
 function boundTxt(F){const B2=2*regR(),a=F.a||S.a,D=B2*a,v=Math.abs(F.H||S.H)*D/2/306.6;
   return _t[1000]+Math.round(B2).toLocaleString('en-US')+_t[1001]+properLen(D)+_t[1002]+(F.contracting?_t[1003]:_t[1004])+_t[1005]+(v>=1?cMul(sci(v,2)):v>=0.01?cPct((v*100).toPrecision(2)):Math.round(v*299792).toLocaleString('ko-KR')+' km/s')+')';}
 function countEvents(list){for(const e of list){if(e.w2)continue;V.evRate+=e.cat==='cosmo'?3:e.minor?0:(e.pri>=4?1.5:e.pri>=3?1:e.pri>=2?0.4:0)*EV_NORM;}}
-const VT=()=>V.replay?V.replay.t:S.t;
+const VT=()=>V.replay?V.replay.t:LV.on?LV.u:S.t;
 
 /* ---------- 기록 (되감기용) ---------- */
 let SNAP=[],lastRec=-1e9,recMs=0;const MAX_SNAP=100,REC_MS=320;
@@ -2489,12 +2506,73 @@ function record(now,force){
   if(!force&&(now-lastRec<Math.max(REC_MS,recMs*25)))return; /* 느린 기기에서는 덜 자주 남김 */
   if(SNAP.length&&SNAP[SNAP.length-1].t>=S.t)return;
   lastRec=now;const r0=performance.now();SNAP.push(captureFrame(true));recMs=performance.now()-r0;
-  if(SNAP.length>MAX_SNAP){const cut=Math.floor(SNAP.length*0.66);const old=SNAP.slice(0,cut).filter((_,i)=>i%2===0);SNAP=old.concat(SNAP.slice(cut));}
+  snapCut();
 }
+function snapCut(){if(SNAP.length>MAX_SNAP){const cut=Math.floor(SNAP.length*0.66);const old=SNAP.slice(0,cut).filter((_,i)=>i%2===0);SNAP=old.concat(SNAP.slice(cut));}}
 function snapIdx(t){let lo=0,hi=SNAP.length-1;if(!SNAP.length||t<SNAP[0].t)return -1;while(hi>lo){const m=(lo+hi+1)>>1;if(SNAP[m].t<=t)lo=m;else hi=m-1;}return lo;}
 let liveBuf=null,interpBuf=null;
 const viewFrame=()=>outAttach(viewFrame0());
+/* ---------- 계산과 화면을 따로 (LV, flow) ----------
+   예전에는 프레임마다 모든 은하를 한 걸음씩 계산하고 나서 그렸으므로, 계산이 한 프레임보다 길면 화면이 그만큼 멈췄음.
+   지금은 한 걸음을 잘게 나눠 프레임마다 몇 밀리초씩만 계산하고, 화면은 앞서 계산해 둔 두 시각 사이를 매끄럽게 이어서 보여 줌. 그래서 걸음은 1초에 몇 번이면 되고, 화면은 매 프레임 움직임
+   · 보여 주는 시각 LV.u ≤ 계산한 시각 LV.t1 ≤ S.t. 시각 글자, 별의 나이, 우주의 크기는 모두 LV.u의 것 (VT, F.t)
+   · 작업 하나 = 가운데의 한 걸음 + 바깥의 세계의 한 걸음 + 화면 기록 (때가 되면 되감기 기록도). 작업 도중의 S는 반쯤 나아간 상태이므로 화면 기록(F)에서만 읽음. 단추나 화면을 눌러 S를 바꿀 때는 먼저 작업을 끝냄 (flushJob)
+   · 은하의 자리와 크기는 두 기록 사이를 이음. 무늬, 별, 성운의 각도는 각속도로 정확히 되돌림
+   · 확대하거나 옮기는 동안에는 계산의 몫을 줄임. 시간이 아주 빠르거나, 되감거나, 3D로 보거나, 걸어 다닐 때는 예전처럼 프레임마다 계산 */
+const CKEY=['lna','a','z','H','D','zeff','om','dom','vr','Tc','contracting'];
+const flowOk=()=>V.started&&S.webOn&&!V.replay&&!V.ff&&!V.ended&&!S.w2&&S.a<=8&&!S.contracting&&S.t<T_END&&!godOn()&&!window.__GVIEW&&!(window.__GREC&&window.__GREC.on())&&!(typeof ANIM!=='undefined'&&ANIM.live)&&!walkOn()&&!!FR;
+const ckSave=()=>{for(const k of CKEY)LV.ck[k]=S[k];},ckLoad=()=>{for(const k of CKEY)S[k]=LV.ck[k];};
+const lvLen=()=>{const w=W2.s;return S.galaxies.length+S.stars.length*1e5+S.nebulae.length*1e-4+(w?w.galaxies.length*7+w.stars.length*3e5+w.nebulae.length*3e-4:0);};
+/* 바깥의 세계를 S.t까지 */
+function*w2G(rd){const w=W2.s;if(!w||!w2Ok()||!(S.t>w.t))return;const t=S.t;let k=0;LV.w2=true;try{while(W2.s===w&&w.t<t&&k++<40){const a=w.t,g=stepG(t-a,k===1?rd:0);for(;;){let r;inW2(()=>{do r=g.next();while(!r.done&&performance.now()<LV.end);});if(r.done)break;yield;if(W2.s!==w||WU.bad)return;}if(!(w.t>a))break;}
+    if(!W2.xp&&LAW.whOn&&w.galaxies.length>60){W2.xp=true;inW2(exoPlace);}}catch(e){console.error('outer step',e);WU.bad=1;w2Off();WU.m.clear();}finally{LV.w2=false;}}
+/* 작업 하나. h가 0이면 화면 기록만 */
+function*jobG(h,rd){if(h>0){const a=S.t;try{yield*gasPre(a+h);yield*stepG(h,rd);}catch(e){console.error('step error',e);errCount++;if(!(S.t>a)){S.t=Math.min(a+h,T_END);updateCosmo(S.t);}}yield;}
+  if(W2.s&&S.t>W2.s.t){yield*w2G(rd||0.016);yield;}
+  if(W2.s&&S.webIn&&w2Ok()){const Do=S.webIn.Dout,D=Math.min(LAW.Q*S.D,Do[Do.length-1]),sh=outSh(D);let c=0;for(const g of WU.m.values())if(!g.dead&&!g.merging){w2XY(g,D,S.t,sh);if((++c&63)===0)yield;}for(const [id,g] of WU.m)if(g.dead&&!g.gone&&!g.mergedInto)WU.m.delete(id);}
+  const ln=lvLen(),F=yield*capG(false,LV.G);yield*lvRateG(F);yield;if(performance.now()-LV.nu<1500||K()*0.03/Math.exp(Math.min(LV.ck.lna||0,700))>5)yield*nebG(F); /* 은하가 점보다 커지면 성운을 미리 채워 둠 */
+  const now=performance.now();if(now-lastRec>=Math.max(REC_MS,recMs*25)&&!(SNAP.length&&SNAP[SNAP.length-1].t>=S.t)){lastRec=now;let ms=0,a=performance.now();const q=recG(F);for(;;){const r=q.next();ms+=performance.now()-a;if(r.done)break;yield;a=performance.now();}recMs=ms;}
+  LV.ln=ln;return F;}
+/* 되감기용 기록: 방금 찍은 화면을 베끼고 별의 온도와 밝기를 더함 */
+function*recG(F){const ng=F.ng,ns=F.ns,C=Object.assign({},F,{gcap:ng,scap:ns,ncap:0,gf:F.gf.slice(0,ng*GF),gi:F.gi.slice(0,ng*4),gl:F.gl.slice(0,ng),sf:F.sf.slice(0,ns*4),sg:F.sg.slice(0,ns),sk:F.sk.slice(0,ns),sl:F.sl.slice(0,ns),nn:-1,_map:null,nw:null,nB:null,A:null,B:null,om:null,mT:null,sB:null,sw:null});
+  for(let i=0;i<ns;i++){if((i&63)===63)yield;const P=starProps(C.sl[i],C.t);C.sf[i*4+2]=P.T;C.sf[i*4+3]=P.L;}
+  if(F.nn>=0){const n=F.nn;C.ncap=C.nn=n;C.nf=F.nf.slice(0,n*4);C.ngi=F.ngi.slice(0,n);C.nt=F.nt.slice(0,n);C.nl=F.nl.slice(0,n);}else{C.nf=new Float32Array(0);yield;yield*nebG(C);}
+  SNAP.push(C);snapCut();}
+/* 은하 무늬, 합쳐지는 은하, 별이 도는 빠르기 */
+const lvRate=F=>{const g=lvRateG(F);while(!g.next().done);};
+function*lvRateG(F){const gc=F.gcap,sc=F.scap;if(!F.B||F.B.length<gc*5){F.A=new Float32Array(gc*5);F.B=new Float32Array(gc*5);F.om=new Float64Array(gc*2);F.mT=new Float64Array(gc*2);}if(!F.sB||F.sB.length<sc){F.sB=new Float64Array(sc);F.sw=new Float64Array(sc);}F.n0=F.ng;
+  for(let i=0;i<F.ng;i++){if((i&511)===511)yield;const g=F.gl[i],o=i*GF,p=i*5,m=g.merging;for(let c=0;c<5;c++)F.B[p+c]=F.gf[o+c];F.om[2*i]=g.pat;F.om[2*i+1]=g.om||0;F.mT[2*i]=m?(F.t-m.t0)/m.T:0;F.mT[2*i+1]=m?1/m.T:0;}
+  const X=S.famous&&S.famous.sun,ws=X&&X.g&&!X.dead?X.dir*Omega(X.g,X.r):0;
+  for(let i=0;i<F.ns;i++){if((i&511)===511)yield;const s=F.sl[i],g=s.g,o=i*4;F.sB[i]=s.th;F.sw[i]=g?s.dir*Omega(g,s.r):0;if(F.sf[o]!==Math.fround(s.r)||F.sf[o+1]!==Math.fround(s.th)){F.sB[i]=F.sf[o+1];F.sw[i]=ws;}}}
+/* 새 기록을 화면에 내어 줌. 지금 보이는 모습에서 이어지게 함 */
+function lvSwap(F){const P=LV.F;for(let i=0;i<F.ng;i++){const g=F.gl[i],k=g._fi,p=i*5;if(P&&k>=0&&k<P.ng&&P.gl[k]===g&&((P.gi[k*4+1]^F.gi[i*4+1])&9)===0&&Math.abs(wrap(P.gf[k*GF]-F.B[p]))+Math.abs(wrap(P.gf[k*GF+1]-F.B[p+1]))<3)for(let c=0;c<5;c++)F.A[p+c]=P.gf[k*GF+c];else for(let c=0;c<5;c++)F.A[p+c]=F.B[p+c];}
+  for(let i=0;i<F.ng;i++)F.gl[i]._fi=i;F.xA=P?P.xHI:F.xHI;F.xB=F.xHI;F._map=null;F.bl=null;LV.G=P&&P!==F?P:null;LV.F=liveBuf=capF=F;LV.t0=LV.u;LV.t1=F.t;LV.cw=performance.now();FR=F;}
+/* 시각 u의 모습으로 */
+function lvBlend(u){const F=LV.F;F.ng=F.n0;if(F.bl===u){lvNeb(F,LV.t1-u);return F;}F.bl=u;const q=LV.t1>LV.t0?clamp((u-LV.t0)/(LV.t1-LV.t0),0,1):1,d=LV.t1-u,f=F.gf,A=F.A,B=F.B,om=F.om,mT=F.mT;
+  for(let i=0,o=0,p=0;i<F.n0;i++,o+=GF,p+=5){if(q<1){f[o]=A[p]+wrap(B[p]-A[p])*q;f[o+1]=A[p+1]+wrap(B[p+1]-A[p+1])*q;for(let c=2;c<5;c++)f[o+c]=A[p+c]+(B[p+c]-A[p+c])*q;}else for(let c=0;c<5;c++)f[o+c]=B[p+c];f[o+5]=om[2*i]-om[2*i+1]*d;if(mT[2*i+1]>0)f[o+17]=Math.max(0,mT[2*i]-mT[2*i+1]*d);}
+  const sf=F.sf,sB=F.sB,sw=F.sw;for(let i=0;i<F.ns;i++)sf[i*4+1]=sB[i]-sw[i]*d;lvNeb(F,d);
+  F.t=u;F.a=S.a;F.lna=S.lna;F.z=S.z;F.H=S.H;F.D=S.D;F.Tc=S.Tc;F.contracting=S.contracting;F.xHI=lerp(F.xA,F.xB,q);return F;}
+function lvNeb(F,d){if(!(F.nn>0)||!F.nB)return;const nf=F.nf,b=F.nB,w=F.nw,wall=nowMs();for(let i=0;i<F.nn;i++){nf[i*4+1]=b[i]-w[i]*d;const k=F.nt[i];if(k===1||k===2)nf[i*4+3]=clamp((wall-(F.nl[i].wallEnd-1400))/1400,0,1);}}
+function jobEnd(r){LV.j=null;if(r)lvSwap(r);if(LV.jn){LV.cost+=(LV.jt/(LV.jn+1)-LV.cost)*0.3;LV.je=performance.now();}if(momLive()&&typeof MOMENT!=='undefined')momStop();if(LV.jn||!V.playing)for(const e of takeFresh())LV.fr.push(e);}
+/* 하던 작업을 지금 끝냄 */
+function flushJob(){if(!LV.on)return;if(LV.j){ckLoad();LV.end=Infinity;let r;do r=LV.j.next();while(!r.done);ckSave();LV.jn=0;jobEnd(r.value);updateCosmo(LV.u);}LV.force=true;}
+function lvOff(){if(LV.on){LV.force=false;flushJob();ckLoad();LV.on=false;LV.u=S.t;}LV.j=null;LV.F=LV.G=null;LV.fr.length=0;}
+/* 화면의 시각을 d만큼 보내고, 이 프레임의 몫만큼 계산함. 돌려주는 값: 실제로 보낸 시간 */
+function flow(d,spd,now,rdt,hold){const t00=performance.now(),iv=clamp(rdt*1e3,8,120);LV.iv+=(iv-LV.iv)*0.1;
+  if(!LV.on){LV.on=true;LV.u=LV.t0=LV.t1=S.t;LV.F=LV.G=null;LV.j=null;ckSave();const F=captureFrame(false,null);lvRate(F);LV.ln=lvLen();lvSwap(F);}
+  const u0=LV.u,play=spd>0&&!hold;if(play)d=Math.min(d,2.5*spd*Math.max(rdt,0.016));
+  /* 계산의 몫: 모자라면 늘리고 남으면 줄임. 손으로 확대하거나 옮기는 동안에는 적게 */
+  const ahead=LV.t1-u0,lack=play&&ahead<d;const mx=V.auto?0.45:0.62;LV.share=clamp(LV.share+(lack?0.05:ahead>d*3?-0.006:0),0.16,mx);const bud=clamp(LV.iv*(LV.gest?Math.min(LV.share,0.2):LV.share),2.2,LV.gest?6:V.auto?28:45),T=LV.cost/bud*LV.iv/1e3,end=LV.end=t00+bud;let n=0;
+  for(;;){if(!LV.j){let h=0,rd=0;if(play&&S.t<T_END){const hm=Math.min(0.02,0.06/Math.max(Math.abs(LV.ck.H),1e-6)),q=spd*T*1.3; /* 한 번에 몇 조각(hm)을 나아갈까: 계산하는 동안 화면이 쓸 시간보다 조금 많게. 그래도 모자라면 0.6초 안에 끝날 만큼만 */
+        const nm=clamp(Math.floor(0.6/T-1),1,10),k=now-LV.je>900?1:q<hm*0.9?Math.min(q/(hm-q),nm):nm;if(LV.t1-(u0+d)<spd*T*(Math.max(1,Math.ceil(k))+1)*1.2){h=Math.max(Math.min(hm*(spd>hm*2e3?60:Math.max(k,1)),Math.max(spd*Math.max(T*(Math.ceil(k)+1)*1.3,0.1),d)),S.t*4e-16);rd=clamp(h/spd,0.004,0.5);}}
+      if(!(h>0)&&!(LV.force||now-LV.cw>120&&lvLen()!==LV.ln||now-LV.cw>500))break;
+      if(n++>6)break;LV.force=false;LV.j=jobG(h,rd);LV.jt=0;LV.jn=h>0?Math.ceil(h/Math.min(0.02,0.06/Math.max(Math.abs(LV.ck.H),1e-6))-1e-6):0;}
+    const a=performance.now();ckLoad();let r;do r=LV.j.next();while(!r.done&&performance.now()<end);ckSave();LV.jt+=performance.now()-a;if(r.done){jobEnd(r.value);if(MOM.q.length)break;}if(performance.now()>=end)break;}
+  /* 다음 기록이 나올 때까지 남은 시간만큼 늦춰, 멈췄다 가지 않게 함 */let f=1;if(play&&LV.j&&LV.jn)f=clamp((LV.t1-u0)/(spd*Math.max((LV.cost*(LV.jn+1)-LV.jt)/bud,1)*LV.iv/1e3),0.15,1);
+  let u=play?Math.min(u0+Math.max(d*f,u0*4e-16),LV.t1):u0;if(!play&&u<LV.t1){u+=(LV.t1-u)*(1-Math.exp(-rdt/0.07));if(LV.t1-u<1e-3*Math.max(LV.t1-LV.t0,1e-15)||LV.t1-u<1e-12)u=LV.t1;} /* 멈추면 계산해 둔 시각까지 부드럽게 다가가 섬 */
+  LV.u=Math.max(u,u0);updateCosmo(LV.u);return LV.u-u0;}
 function viewFrame0(){
+  if(LV.on&&!V.replay)return lvBlend(LV.u);
   if(!V.replay){liveBuf=captureFrame(false,liveBuf);return liveBuf;}
   if(!SNAP.length){V.replay=null;syncLiveBtn();liveBuf=captureFrame(false,liveBuf);return liveBuf;}
   const t=V.replay.t;let i=snapIdx(t);if(i<0)i=0;const A=SNAP[i];const B=SNAP[i+1];
@@ -2708,10 +2786,10 @@ function stLook(s,P){const T=clamp(P.T||4000,1200,45000),Tq=Math.exp(Math.round(
 /* 입자들의 자리(두 단계 사이를 이음)를 모아 작업자에게 넘길 부탁을 만듦 */
 function webPre(tr,D,wi,wf,N,w2,cx,cy){return function(){const n=tr.n,X=new Float32Array(n),Y=new Float32Array(n),x0=tr.xs[wi],x1=tr.xs[wi+1],y0=tr.ys[wi],y1=tr.ys[wi+1],jt=BOX/256*clamp(1.2-1.35*D/COS.Dstd,0,1),fx=BOX/2-(tr.ox[wi]+wrap(tr.ox[wi+1]-tr.ox[wi])*wf),fy=BOX/2-(tr.oy[wi]+wrap(tr.oy[wi+1]-tr.oy[wi])*wf);
         for(let i=0;i<n;i++){let a=x1[i]-x0[i],b=y1[i]-y0[i];if(a>BOX/2)a-=BOX;else if(a<-BOX/2)a+=BOX;if(b>BOX/2)b-=BOX;else if(b<-BOX/2)b+=BOX;const h=Math.imul(i+1,0x9E3779B1)>>>0;X[i]=x0[i]+a*wf+fx+jt*((h&0xffff)/65536-0.5);Y[i]=y0[i]+b*wf+fy+jt*((h>>>16)/65536-0.5);}
-        this.m={k:'web',X,Y,N,win:w2,x0:cx-w2/2,y0:cy-w2/2,box:BOX};this.tr=[X.buffer,Y.buffer];};}
+        const Wt=new Float32Array(n);for(let i=0;i<n;i++)Wt[i]=PHYS.webW(tr.s[i],D,tr.sv);this.m={k:'web',X,Y,Wt,N,win:w2,x0:cx-w2/2,y0:cy-w2/2,box:BOX};this.tr=[X.buffer,Y.buffer,Wt.buffer];};}
 /* 지도 부탁: 촘촘한 거미줄이 준비됐으면 그쪽 작업자에게, 아니면 그림 작업자에게. 촘촘한 쪽이 다른 지도를 그리는 중이면 다음 화면에서 다시 부탁함 */
 function webAsk(p,tr,D,wi,wf,N,w2,cx,cy,cb,hi){if(!(tr.fine&&WEBFJ&&WEBFJ.alive)){gxAsk(p,null,cb,null,null,webPre(tr,D,wi,wf,N,w2,cx,cy));return;}if(!WEBFJ.ready)return;
-  WEBFJ.map({wi,wf,N,win:w2,x0:cx-w2/2,y0:cy-w2/2,fx:BOX/2-(tr.ox[wi]+wrap(tr.ox[wi+1]-tr.ox[wi])*wf),fy:BOX/2-(tr.oy[wi]+wrap(tr.oy[wi+1]-tr.oy[wi])*wf),jt:BOX/512*clamp(1.2-1.35*D/COS.Dstd,0,1)},r=>{if(!hi)tr.mms=r.ms;cb(r);});}
+  WEBFJ.map({D,wi,wf,N,win:w2,x0:cx-w2/2,y0:cy-w2/2,fx:BOX/2-(tr.ox[wi]+wrap(tr.ox[wi+1]-tr.ox[wi])*wf),fy:BOX/2-(tr.oy[wi]+wrap(tr.oy[wi+1]-tr.oy[wi])*wf),jt:BOX/512*clamp(1.2-1.35*D/COS.Dstd,0,1)},r=>{if(!hi)tr.mms=r.ms;cb(r);});}
 /* ---------- 재이온화 지도와 뜨거운 시절의 얼룩 ---------- */
 /* 이 우주의 거미줄에서 어디가 먼저 이온화되는지를 작업자가 한 번 계산해 두고, 그때그때의 중성 비율에 맞춰 잘라 씀 */
 const IONM={tr:null,r:null,c:{},t0:0};
@@ -2854,7 +2932,7 @@ const w2XY=(g,D,t,sh)=>{const O=g.out,A=O.A,P=O.P,f=clamp((D-O.Da)/Math.max(O.Db
 /* 꼭 남겨야 하는 은하: 고른 것, 즐겨찾기, 병합하는 중, 문명이나 웜홀이 있는 곳 */
 function w2Held(){const H=new Set(),w=W2.s;for(const c of w.civs)if(!c.dead){H.add(c.homeHist[c.homeHist.length-1][1]);if(c.star)H.add(c.star.g);}for(const o of w.exo)if(o.g)H.add(o.g);for(const o of[V.sel,V.follow,V.anim&&V.anim.o,...V.favs]){if(!o)continue;H.add(o);H.add(o.g||(o.star&&o.star.g));if(o.merging)H.add(o.merging.host);}return H;}
 /* 한 걸음: 가운데가 나아간 때까지 같은 코드로 */
-function w2Step(dt,now){const w=W2.s;if(!w||V.replay)return;if(!w2Ok()){if(WU.bad||!OX.O)return;w2Reset();return;}const D=outD(),sh=outSh(D),t=S.t;let mv=t>w.t||now-WU.mt>500;
+function w2Step(dt,now){const w=W2.s;if(!w||V.replay)return;if(!w2Ok()){if(WU.bad||!OX.O)return;w2Reset();return;}if(LV.on)return; /* 나눠서 계산할 때는 작업 속에서 (w2G) */const D=outD(),sh=outSh(D),t=S.t;let mv=t>w.t||now-WU.mt>500;
   if(mv){WU.mt=now;for(const g of WU.m.values())if(!g.dead&&!g.merging)w2XY(g,D,t,sh);}
   if(t>w.t&&(++WU.fr%3===0||t>w.t*1.03)){const t0=performance.now();try{inW2(()=>{let k=0;while(S.t<t&&k++<40){const a=S.t;step(t-a,k===1?dt*3:0);if(!(S.t>a))break;}});if(!W2.xp&&LAW.whOn&&w.galaxies.length>60){W2.xp=true;inW2(exoPlace);}}catch(e){console.error('outer step',e);WU.bad=1;w2Off();WU.m.clear();return;}WU.ms=(WU.ms||0)*0.95+(performance.now()-t0)*0.05;}
   for(const [id,g] of WU.m)if(g.dead&&!g.gone&&!g.mergedInto)WU.m.delete(id);}
@@ -2873,14 +2951,14 @@ function w2Feed(F,k,t,D,now,out){if(V.replay||WU.bad||!OX.O||window.__GVIEW||win
     if(L.length){WU.busy=true;WU.pt=now;const A=new Float64Array(L.length*16);L.forEach((e,i)=>A.set(e.A,i*16));outPos({A,n:L.length,m:{id:0},cb:r=>{WU.busy=false;const q=performance.now();if(r)L.forEach((e,i)=>{e.P=r.P.slice(i*4,i*4+4);e.Da=r.Da;e.Db=r.Db;e.pm=r.pm;e.pt=q;});else for(const e of L)e.pt=q;}},D);}}
   /* 화면 표본: 아주 가까이서는 목록에서, 중간에서는 (목록이 아직 없을 때도) 작업자에게 따로 물어. 모양이 보일 만큼 큰 것은 목록에서 모두 */
   const nr=out&&!im&&OX.near&&OX.near.P?OX.near:null;if(out)w2Ask(k,D,px,py,now,nr);else{WU.p1=0;WU.vq=WU.vs=null;}
-  if(!on)return; /* 첫 은하가 생기기 전에는 자리만 미리 알아 둠 */
-  const vs=WU.vs,bg=t>1?7:t<0.06?16:12;let nk=0;
+  if(!on||LV.w2)return; /* 첫 은하가 생기기 전에는 자리만 미리 알아 둠 */
+  const vs=WU.vs,bg=LV.gest?1.5:LV.on?4:t>1?7:t<0.06?16:12;let nk=0;
   if(nr||vs){
     if(now-WU.vt>400||WU.vx!==(vs||nr)){WU.vt=now;WU.vx=vs||nr;const c=[],m=1.15,L=[];for(const X of[vs,nr])if(X){let n=0;const A=X.A;for(let i=0;i<X.n;i++){const o=i*16;if(X===nr&&(!(A[o+12]>0)||A[o+7]<X.cut))continue;const R=outRad(A[o+15],F,k),h=sKey(A[o+10]);if(X===nr&&vs&&R<2)continue;const [x,y]=outXY(X,i,D,t,sh),dx=Math.abs(x-px),dy=Math.abs(y-py);if(dx>hw*m||dy>hh*m)continue;n++;L.push([X,i,Math.max(dx/hw,dy/hh),R,h,1e9+A[o]]);}
         if(X===nr&&!WU.vq)WU.p1=Math.min(1,N1/Math.max(n,1))*1e9;}
       /* 모양이 보이는 것부터, 나머지는 차례 없이 (화면 가운데부터 채우지 않게) */
       for(const q of L)if((q[4]<WU.p1||q[3]>=2)&&!(WU.m.has(q[5])&&!WU.m.get(q[5]).gone))c.push([q[3]>=2?q[2]-q[3]*0.2-1e3:q[4],q[0],q[1]]);c.sort((a,b)=>b[0]-a[0]);WU.want=c;WU.wn=L.reduce((a,q)=>a+(q[4]<WU.p1?1:0),0);}
-    while(WU.want.length&&(nk++<2||performance.now()-t0<bg)){const [,X,i]=WU.want.pop(),A=X.A.slice(i*16,i*16+16),id=1e9+A[0],g=WU.m.get(id);if(g&&!g.gone)continue;if(g)w2Back(g);else w2Take(id,A,X.ev.get(i)||[],X.P.slice(i*4,i*4+4),X.Da,X.Db,outRad(A[15],F,k)>12?14:null);}}
+    while(WU.want.length&&(nk++<(LV.on?1:2)||performance.now()-t0<bg)){const [,X,i]=WU.want.pop(),A=X.A.slice(i*16,i*16+16),id=1e9+A[0],g=WU.m.get(id);if(g&&!g.gone)continue;if(g)w2Back(g);else w2Take(id,A,X.ev.get(i)||[],X.P.slice(i*4,i*4+4),X.Da,X.Db,outRad(A[15],F,k)>12?14:null);}}
   else WU.want=[];
   WU.rd=nr||vs?1-Math.min(1,WU.want.length/Math.max(WU.wn,1)):0; /* 화면 표본 가운데 이미 들어온 몫 (난수가 작은 것부터 들어옴) */
   /* 바탕 표본 */
@@ -3609,15 +3687,17 @@ const LS=(()=>{
   let sk=null,N=0,D=[],fr=0,ms=0,capN=0,main=null,ride0=null,inn=null,on=false,key='',more=false,np=0;
   /* 금속량 하나의 별 표: 질량 170단계 × 진화 단계를 나눈 칸. 한 프레임에 몇 밀리초씩만 만듦 */
   function tab(z){let b=1e9,k=0;const l=Math.log(Math.max(z,1e-5));ZG.forEach((q,i)=>{const d=Math.abs(Math.log(q)-l);if(d<b){b=d;k=i;}});let T=TB.get(k);if(!T)TB.set(k,T={Z:ZG[k],q:k,i:0,E:[],jo:new Int32Array(MG+1),tE:new Float64Array(MG).fill(Infinity),rm:new Uint8Array(MG),wj:new Float64Array(MG),el:[],eb:[]});return T.ok||build(T)?T:null;}
-  function build(T){const t0=performance.now(),R0=R,id=S.oid,g={Z:T.Z,spin:1,name:'',stars:new Set()},al=LAW.imf!=null?LAW.imf:IMF0,I=(a,b,p)=>Math.abs(p+1)<1e-9?Math.log(b/a):(Math.pow(b,p+1)-Math.pow(a,p+1))/(p+1),A=Math.pow(0.5,al-1.3),
+  /* ms 밀리초만큼 만듦 */
+  function build(T,ms=3){const t0=performance.now(),R0=R,id=S.oid;if(!T.g){T.g=bld(T);T.R=mulberry32(77);}R=T.R;try{while(!T.g.next().done)if(performance.now()-t0>ms)return false;}finally{R=R0;S.oid=id;}T.g=T.R=null;return T.ok=true;}
+  function*bld(T){const g={Z:T.Z,spin:1,name:'',stars:new Set()},al=LAW.imf!=null?LAW.imf:IMF0,I=(a,b,p)=>Math.abs(p+1)<1e-9?Math.log(b/a):(Math.pow(b,p+1)-Math.pow(a,p+1))/(p+1),A=Math.pow(0.5,al-1.3),
       J=(a,b,q)=>(a<0.5?I(a,Math.min(b,0.5),q-1.3):0)+(b>0.5?A*I(Math.max(a,0.5),b,q-al):0),MT=J(0.08,150,1)/GM;
-    R=mulberry32(77);try{while(T.i<MG){const i=T.i++,m0=0.08*Math.exp(i*LR),m1=m0*Math.exp(LR),mq=0.08*Math.exp((i+0.5)*LR),w=J(m0,m1,0)/MT,s=makeStar(g,mq/GM,0,{Z:T.Z,name:'x',planets:null});T.jo[i]=T.E.length;for(const q of s.st)if(q.k==='wd'||q.k==='ns'||q.k==='bh'||q.k==='none'){T.tE[i]=q.a;T.rm[i]=q.k==='wd'?1:s.fate&&s.fate.sn&&s.fate.sn!=='fail'?3:2;break;}T.wj[i]=w;evTab(T,i,s,mq/GM); /* 생을 마치는 나이와 끝: 1 백색왜성, 2 조용히, 3 초신성 */
+    while(T.i<MG){const i=T.i++,m0=0.08*Math.exp(i*LR),m1=m0*Math.exp(LR),mq=0.08*Math.exp((i+0.5)*LR),w=J(m0,m1,0)/MT,s=makeStar(g,mq/GM,0,{Z:T.Z,name:'x',planets:null});T.jo[i]=T.E.length;for(const q of s.st)if(q.k==='wd'||q.k==='ns'||q.k==='bh'||q.k==='none'){T.tE[i]=q.a;T.rm[i]=q.k==='wd'?1:s.fate&&s.fate.sn&&s.fate.sn!=='fail'?3:2;break;}T.wj[i]=w;evTab(T,i,s,mq/GM); /* 생을 마치는 나이와 끝: 1 백색왜성, 2 조용히, 3 초신성 */
         for(let j=0;j<s.st.length;j++){const st=s.st[j],wd=st.k==='wd',c=wd?[16,1]:NST[st.k];if(!c||!(st.b>st.a))continue;s.si=j;s.kind=wd?'wd':'star';s.remT=st.a;
           for(let q=0;q<c[0];q++){let a0,a1;if(wd){a0=st.a+(q?Math.pow(10,-4+0.5*q):0);a1=st.a+Math.pow(10,-3.5+0.5*q);}else{const e=x=>st.a+(st.b-st.a)*(1-Math.pow(1-x/c[0],c[1]));a0=e(q);a1=e(q+1);}
             const P=starProps(s,wd?st.a+Math.sqrt(Math.max(a0-st.a,1e-5)*(a1-st.a)):(a0+a1)/2);if(!(P.L>0))continue;T.E.push([Math.log10(P.L),P.T,a0,a1,i,wd?1:0,w]);}}
-        if(performance.now()-t0>3)return false;}}finally{R=R0;S.oid=id;}
-    {const E=T.E,n=E.length;T.jo[MG]=n;T.ja=Float64Array.from(E,e=>(e[2]+e[3])/2);T.jl=Float32Array.from(E,e=>e[0]);T.jt=Float32Array.from(E,e=>Math.log(e[1]));} /* 별 하나의 일생: 나이 → 밝기, 온도 */
-    const E=T.E.sort((a,b)=>b[0]-a[0]),n=T.n=E.length;T.L=Float32Array.from(E,e=>e[0]);T.c=Uint8Array.from(E,e=>clamp(Math.floor((Math.log(e[1])-LT0)/(LT1-LT0)*NC),0,NC-1));T.a0=Float64Array.from(E,e=>e[2]);T.a1=Float64Array.from(E,e=>e[3]);T.m=Uint8Array.from(E,e=>e[4]);T.k=Uint8Array.from(E,e=>e[5]);T.w=Float64Array.from(E,e=>e[6]);T.E=null;return T.ok=true;}
+        yield;}
+    {const E=T.E,n=E.length;T.jo[MG]=n;T.ja=Float64Array.from(E,e=>(e[2]+e[3])/2);T.jl=Float32Array.from(E,e=>e[0]);T.jt=Float32Array.from(E,e=>Math.log(e[1]));}yield; /* 별 하나의 일생: 나이 → 밝기, 온도 */
+    const E=T.E.sort((a,b)=>b[0]-a[0]),n=T.n=E.length;yield;T.L=Float32Array.from(E,e=>e[0]);T.c=Uint8Array.from(E,e=>clamp(Math.floor((Math.log(e[1])-LT0)/(LT1-LT0)*NC),0,NC-1));yield;T.a0=Float64Array.from(E,e=>e[2]);T.a1=Float64Array.from(E,e=>e[3]);yield;T.m=Uint8Array.from(E,e=>e[4]);T.k=Uint8Array.from(E,e=>e[5]);T.w=Float64Array.from(E,e=>e[6]);T.E=null;}
   /* 은하 하나의 지금 별 인구: 밝은 것부터 쌓은 수 (태어난 별 1 M☉마다). c: 늙은 별, y: 태어난 지 1억 년이 안 된 밝은 별 */
   function pop(F,i,e,tol){const f=F.gf,o=i*GF,t=F.t,Mf=f[o+9]/(1-RET),g=F.gl[i];e.Mf=Mf;if(e.c&&Math.abs(t-e.tp)<=tol*t&&(tol>0||Mf===e.Mp))return true;
     const m=new Float64Array(SHN),cb=new Float64Array(SHN+1),hi=k=>SHT*Math.exp(k*SHQ),lo=k=>k?hi(k-1):0;let s=0,sz=0,K=0;if(g.sh)for(let k=0;k<SHN&&lo(k)<t;k++){m[k]=g.sh[k];s+=m[k];sz+=g.sh[SHN+k];K=k+1;}
@@ -3696,7 +3776,9 @@ const LS=(()=>{
   const idx=(C,v)=>{let a=0,b=C.length-1;while(b-a>1){const m=(a+b)>>1;if(C[m]<=v)a=m;else b=m;}return a;};
   const note=(ev,q)=>{ev.push(q);if(ev.length>7){let j=0;for(let i=1;i<ev.length-1;i++)if(ev[i][1]>ev[j][1])j=i;ev.splice(j,1);}};
   /* 칸 하나를 지금 시각, 밝기 lim까지 채움 (몇 프레임에 나눠) */
-  function*fill(e,c,lim,kn,n3){let z3=null;if(n3){const d=n3[1]*0.82;z3=[n3[0],d,n3[2],Math.max(3,0.14*d),n3[3],e.hl];lim=Math.log10(z3[0]*d*d);}let i=gIdx(FR,e.g);if(i==null)return;for(let k=0;!pop(FR,i,e,0);k++){if(k>400||(i=gIdx(FR,e.g))==null)return;yield;}
+  /* 흐르는 동안에는 별 인구를 0.12초에 한 번만 새로 셈 (채우는 시각이 그만큼 앞설 뿐, 그 시각의 결과는 정확함) */
+  const ptl=()=>V.playing&&!V.replay&&rt>0&&FR.t>0?Math.min(rt*0.12/FR.t,0.01):0;
+  function*fill(e,c,lim,kn,n3){let z3=null;if(n3){const d=n3[1]*0.82;z3=[n3[0],d,n3[2],Math.max(3,0.14*d),n3[3],e.hl];lim=Math.log10(z3[0]*d*d);}let i=gIdx(FR,e.g);if(i==null)return;for(let k=0;!pop(FR,i,e,ptl());k++){if(k>400||(i=gIdx(FR,e.g))==null)return;yield;}
     const t=e.tp,ver=e.b.sv,rn=mkR(hash(c.hs,++c.n,e.g.vseed|0,5)),own={c,kv:null,z3},n96=96,RX=e.RX;let wk=0;
     const area=c.L?c.rm*c.h*c.da:0,p0=e.ph[c.jr];let mO=1,xO=1,mY=1,xY=1;const xy=(r,a)=>{const th=a+(c.d?-p0:p0);return[r*Math.cos(th),r*Math.sin(th)];};
     if(c.L){const gs=c.L<=2?4:c.L<=4?2:1;mO=xO=mY=xY=0;for(let q=0;q<gs*gs;q++){const r=c.rm+((q%gs+0.5)/gs-0.5)*c.h,[x,y]=xy(r,c.am+(((q/gs|0)+0.5)/gs-0.5)*c.da),o=e.W(x,y,r),w=e.E?0:e.WY(x,y);mO+=o;mY+=w;xO=Math.max(xO,o);xY=Math.max(xY,w);}mO*=area/gs/gs;mY*=area/gs/gs;}
@@ -3711,7 +3793,7 @@ const LS=(()=>{
         for(let z=0;;){z-=Math.log(1-rn())/Mc;if(z>=above(e.Y,e.y,lim))break;const T=e.Y,d=ra*Math.pow(v0+(v1-v0)*rn(),1.3),u=th0+Math.PI+(rn()*2-1)*da,x=K3[j]-d*Math.cos(u),y=K3[j+1]-d*Math.sin(u),r=Math.hypot(x,y);if((++wk&31)===0)yield;if(Math.abs(r-c.rm)>c.h/2)continue;let a=(Math.atan2(y,x)-p0)/TAU;a-=Math.floor(a);if(Math.floor(a*nb)!==c.ia)continue;cand(e,T,at(e.y,T.n,z),true,x,y,0,t,lim,own,rn);}}}
     note(c.ev,[t,lim,ver,kn,z3]);c.w=performance.now();}
   /* 성단(그림 속 별 형성 지역)에서 태어난 별 */
-  function*fillK(e,list,lim){let i=gIdx(FR,e.g);if(i==null)return;for(let k=0;!pop(FR,i,e,0);k++){if(k>400||(i=gIdx(FR,e.g))==null)return;yield;}
+  function*fillK(e,list,lim){let i=gIdx(FR,e.g);if(i==null)return;for(let k=0;!pop(FR,i,e,ptl());k++){if(k>400||(i=gIdx(FR,e.g))==null)return;yield;}
     const B=e.b,t=e.tp,ver=B.sv,K3=e.kn,kv=B.kv,c=cell(e,0,0,0,0,0,true),rn=mkR(hash(c.hs,++c.n,e.g.vseed|0,9)),own={c,kv:null};let wk=0;
     for(const j of list){if(B.kv!==kv||e.kn!==K3)return;const L=K3[j*3+2],ra=(0.012+0.0085*Math.pow(L,0.36))*0.8,Mc=e.Mf*e.fk*L/e.kS,ev=kv[j]||(kv[j]=B.k0?[B.k0]:[]);own.kv=ev;
       for(let z=0;;){z-=Math.log(1-rn())/Mc;if(z>=above(e.Y,e.y,lim))break;const T=e.Y,d=ra*Math.pow(rn(),1.3),u=rn()*TAU;cand(e,T,at(e.y,T.n,z),true,K3[j*3]+d*Math.cos(u),K3[j*3+1]+d*Math.sin(u),0,t,lim,own,rn);if((++wk&31)===0)yield;}
@@ -3732,7 +3814,7 @@ const LS=(()=>{
       if(nw)return{e:I.e,g:fill(I.e,nw,I.lm-0.12,I.dk,z3)};if(I.kn){I.e.b.kw=now;return{e:I.e,g:fillK(I.e,I.kn,I.lm-0.12)};}}
     {const q=pickQ(F,now,1);if(q&&(!best||(qo=!qo)))return q;}return best?{e:best[0].e,g:fill(best[0].e,best[1],best[0].lm-0.12,best[0].dk,best[2])}:null;}
   let qo=false,hT=0;
-  function work(F,now){const t0=performance.now(),fd=Math.min(t0-wk0,150);wk0=t0;wkA+=(fd-wkA)*0.1;if(!N3.live&&D.some(I=>I.un>0.25||V.playing&&I.shown<0.2*Math.min(I.all||0,I.cap||0))){if(!hT)hT=t0;}else hT=0;const bud=N3.live&&N3.mov?4:hT?t0-hT<800?24:14:V.playing?clamp(wkA*0.13,2.5,8):clamp(wkA*0.35,6,14); /* 갑자기 확대해 아직 살피지 않은 칸이 많으면 잠깐 더 씀 */let n=0; /* 한 프레임 시간의 8분의 1까지만 씀 */while(performance.now()-t0<bud){if(!JOB&&!(JOB=pickJob(F,now)))break;n++;if(JOB.g.next().done)JOB=null;}if(n){more=true;}
+  function work(F,now){const t0=performance.now(),fd=Math.min(t0-wk0,150);wk0=t0;wkA+=(fd-wkA)*0.1;if(!N3.live&&D.some(I=>I.un>0.25||V.playing&&I.shown<0.2*Math.min(I.all||0,I.cap||0))){if(!hT)hT=t0;}else hT=0;const bud=N3.live&&N3.mov?4:LV.gest&&!N3.live?clamp(wkA*0.25,3.5,7):hT?t0-hT<800?clamp(wkA*0.5,8,18):12:V.playing?clamp(wkA*0.13,2.5,8):clamp(wkA*0.35,6,14); /* 갑자기 확대해 아직 살피지 않은 칸이 많으면 잠깐 더 씀 */let n=0; /* 한 프레임 시간의 8분의 1까지만 씀 */while(performance.now()-t0<bud){if(!JOB&&!(JOB=pickJob(F,now)))break;n++;if(JOB.g.next().done)JOB=null;}if(n){more=true;}
     if(fr%60===0&&!JOB&&qGL()>QMAX*2.6){let o=null;for(const e of GL.values())if(e.q&&!D.some(I=>I.e===e)&&(!o||e.fr<o.fr))o=e;if(o)qFree(o);}
     if(TOT>KEEP&&!JOB){let o=null,q=null;for(const [id,e] of GL)if(e.b.n&&!D.some(I=>I.e===e)&&(!o||e.fr<o.fr)){o=e;q=id;}if(o)drop(q,o);else if(D.length){let e=D[0].e;for(const I of D)if(I.e.b.n>e.b.n)e=I.e;pack(e);}}}
   /* 기록장이 가득 차면 화면에서 먼 칸과 흔적 없이 사라진 별부터 지움 */
@@ -3741,12 +3823,17 @@ const LS=(()=>{
     for(const c of o.cl){if(!(c.L===0||fr-c.us<30))continue;const s=[],all=c.L===0&&cut;for(const k of c.s.concat(c.z)){if(dead(k)||all)continue;for(const f of['r','th','tb','mj','zi','jr','fl','id','at','l0','c0','zq','te'])B[f][n]=o[f][k];s.push(n++);}c.s=s;c.z=[];c.v=null;c.vn=-1;if(all){c.ev=[];B.kv=null;B.k0=null;}cl.push(c);B.cm.set(KY(c.d,c.L,c.jr,c.iu,c.ia),c);if(!B.lv.includes(c.L))B.lv.push(c.L);}
     TOT+=n-B.n;ZT-=B.nz;B.nz=0;B.n=n;B.cl=cl;B.rev++;B.an=0;B.ak='';N=0;key='';more=true;if(I3&&I3.e===e){I3.n=0;I3.sc=null;}}
   /* 화면에 드는 별의 목록 */
-  function scan(e,I,v,t){const B=e.b,lo=Math.min(I.lm,I.lb)-0.4,mg=70;let n=0;const nt=performance.now();
+  function scan(e,I,v,t){const B=e.b,lo=Math.min(I.lm,I.lb)-0.4,mg=70;let n=0;const nt=performance.now(),rr=v.rho+1.4143*mg/(v.s*Math.min(v.q,1)),r1=v.r0-rr,r2=v.r0+rr,am=r1>0?Math.asin(Math.min(1,rr/v.r0)):9; /* 화면을 둘러싼 원 밖의 별은 삼각함수를 셈하기 전에 반지름과 각도로 걸러 냄 (고르는 별은 그대로). 죽은 별은 훑을 때마다 8분의 1씩 치움 */
     for(const c of B.cl){if(c.z.length&&t<c.zt){B.nz-=c.z.length;ZT-=c.z.length;for(const k of c.z)c.s.push(k);c.z=[];}if(!c.s.length)continue;if(c.L){const rot=e.E?(c.d?-1:1)*e.ph[c.jr]:e.pat+e.ph[c.jr],th=c.am+rot,X=c.rm*Math.cos(th)*v.s,Y=c.rm*Math.sin(th)*v.s*v.q,x=v.sx+X*v.cp-Y*v.sp,y=v.sy+X*v.sp+Y*v.cp,m=c.h*v.s+mg;if(x<-m||y<-m||x>W+m||y>H+m)continue;}
       if(n+c.s.length>B.A.length){const q=new Int32Array((n+c.s.length)*1.5|0);q.set(B.A.subarray(0,n));B.A=q;}
-      c.zt=t;for(let i=0;i<c.s.length;i++){const k=c.s[i];if(B.fl[k]&2)continue;const T=TB.get(B.zi[k]),j=B.mj[k],nu=nt-B.at[k]<GHOST;if(!nu&&T.rm[j]!==1&&t-B.tb[k]>=T.tE[j]+0.002){c.z.push(k);c.s[i--]=c.s[c.s.length-1];c.s.pop();B.nz++;ZT++;continue;} /* 폭발하거나 흔적만 남긴 별은 따로 둠 (되감으면 다시 꺼냄) */
-        const jr=B.jr[k],p=e.ph[jr],th=e.E?B.th[k]+(B.fl[k]&1?-p:p):e.pat+B.th[k]+p,X=B.r[k]*Math.cos(th)*v.s,Y=B.r[k]*Math.sin(th)*v.s*v.q,x=v.sx+X*v.cp-Y*v.sp;if(x<-mg||x>W+mg)continue;const y=v.sy+X*v.sp+Y*v.cp;if(y<-mg||y>H+mg)continue;if(nu||lum(T,j,t-B.tb[k])>lo)B.A[n++]=k;}}
-    B.an=n;B.af=fr;}
+      c.zt=t;for(let i=0;i<c.s.length;i++){const k=c.s[i],ou=B.r[k]<r1||B.r[k]>r2;if(ou&&(i+B.sc&7)||B.fl[k]&2)continue;const T=TB.get(B.zi[k]),j=B.mj[k],nu=nt-B.at[k]<GHOST;if(!nu&&T.rm[j]!==1&&t-B.tb[k]>=T.tE[j]+0.002){c.z.push(k);c.s[i--]=c.s[c.s.length-1];c.s.pop();B.nz++;ZT++;continue;} /* 폭발하거나 흔적만 남긴 별은 따로 둠 (되감으면 다시 꺼냄) */
+        if(ou)continue;const jr=B.jr[k],p=e.ph[jr],th=e.E?B.th[k]+(B.fl[k]&1?-p:p):e.pat+B.th[k]+p;if(am<9){const d=th-v.th0;if(Math.abs(d-TAU*Math.round(d/TAU))>am)continue;}const X=B.r[k]*Math.cos(th)*v.s,Y=B.r[k]*Math.sin(th)*v.s*v.q,x=v.sx+X*v.cp-Y*v.sp;if(x<-mg||x>W+mg)continue;const y=v.sy+X*v.sp+Y*v.cp;if(y<-mg||y>H+mg)continue;if(nu||lum(T,j,t-B.tb[k])>lo)B.A[n++]=k;}}
+    B.an=n;B.af=fr;B.sc=(B.sc|0)+1;B.sn={s:v.s,q:v.q,cp:v.cp,r:v.r0,a:v.th0-rota(e,v.r0),lo,W,H,t,ph:Float64Array.from(e.ph)};}
+  /* 지난번에 훑은 뒤로 화면이 별들에 견주어 얼마나 움직였는가. 훑을 때 화면 둘레 70픽셀까지 담아 두므로, 50픽셀 안이면 다시 훑지 않아도 화면의 별이 빠지지 않음 */
+  const rota=(e,r)=>e.E?0:e.pat+e.ph[ringOf(e,Math.min(r,e.RX*0.999))];
+  function stale(e,I,v,t){const B=e.b,o=B.sn;if(B.ak===''||!o||V.playing&&fr-B.af>=8||o.W!==W||o.H!==H||o.q!==v.q&&Math.abs(o.q-v.q)>0.002||Math.abs(o.cp-v.cp)>0.002||t<o.t||t-o.t>0.1*t)return true;const l=Math.min(I.lm,I.lb);if(l<o.lo+0.05||l>o.lo+1)return true;
+    const j0=ringOf(e,Math.min(v.r0,e.RX*0.999)),a=ringOf(e,Math.min(Math.max(0,v.r0-v.rho),e.RX*0.999)),b=ringOf(e,Math.min(v.r0+v.rho,e.RX*0.999)),d0=e.ph[j0]-o.ph[j0];let sh=0;const wr=x=>Math.abs(x-TAU*Math.round(x/TAU));for(let j=a;j<=b;j++)sh=Math.max(sh,(e.E?wr(e.ph[j]-o.ph[j]):wr(e.ph[j]-o.ph[j]-d0))*Math.min((j+1)*e.RX/NG,v.r0+v.rho));
+    return(Math.hypot(v.r0-o.r,v.r0*wr(v.th0-rota(e,v.r0)-o.a))+sh)*v.s+Math.abs(v.s/o.s-1)*Math.hypot(W,H)/2>50;}
   /* 추적하던 무거운 별의 초신성 */
   function fx(F,now){if(!FX.length)return;const c3=N3.live?N3.C:null;ctx.globalCompositeOperation='lighter';for(let i=FX.length-1;i>=0;i--){const q=FX[i],a=(now-q.w)/1700,gi=gIdx(F,q.e.g);if(a>=1||gi==null||!q.e.b.n){FX.splice(i,1);continue;}
       const G=geo(F,gi,q.e),th=q.d+(q.e.E?0:q.e.pat)+(q.bk?-q.e.ph[q.jr]:q.e.ph[q.jr]),k=K()*G.u;let x,y;if(c3){if(q.e!==(I3&&I3.e))continue;[x,y]=N3.proj(q.r*Math.cos(th)*q.e.U-c3.cx,-q.r*Math.sin(th)*q.e.U-c3.cy,(q.z||0)-c3.pv);}else{const X=q.r*Math.cos(th)*k,Y=q.r*Math.sin(th)*k*G.q,[x0,y0]=toS(G.x,G.y);x=x0+X*G.cp-Y*G.sp;y=y0+X*G.sp+Y*G.cp;}if(x<-30||y<-30||x>W+30||y>H+30)continue;
@@ -3768,7 +3855,7 @@ const LS=(()=>{
     const [vx,vy]=inv(W/2,H/2),r0=Math.hypot(vx,vy),th0=Math.atan2(vy,vx);let rho=0;for(const p of[[0,0],[W,0],[0,H],[W,H]]){const c=inv(p[0],p[1]);rho=Math.max(rho,Math.hypot(c[0]-vx,c[1]-vy));}
     const I=D[slot],B=e.b,t=F.t,v={r0,th0,rho,rs:Math.hypot(W,H)/2/s,s,q,cp,sp,sx,sy,whole:Mf<2.2*MO};I.r0=r0;I.th0=th0;I.s=s;I.rho=rho;e.lm=lm;I.exp=l=>MO*above(e.O,e.c,l)+MY*above(e.Y,e.y,l);I.nY=nY;let low=0;if(needQ(e,I,cap,now)){const Q=e.q,c=I.exp(Q.lt),m=QMUL*cap;if(c>m*1.02){let a=Q.lt,b=7;for(let j=0;j<18;j++){const x=(a+b)/2;if(I.exp(x)>m)a=x;else b=x;}I.dl=b;}if(Q.hold)I.dl=-9;I.lb=Q.hold?9:Math.max(Q.lt,I.dl);I.qg=s*RX<2e6;{const x=Q.hold?0:clamp(Math.log10(Math.max(Math.min(c,m)/Math.max(cap,1),1))/2,0,1)*0.45,d=e.xw?Math.min(now-e.xw,200):1e4;e.xw=now;e.xr=(e.xr||0)+(x-(e.xr||0))*(1-Math.exp(-d/350));if(Math.abs(e.xr-x)>0.004)more=true;else e.xr=x;lref+=e.xr;I.lref=lref;e.lref=lref;}}
     if(I.lb<=lm+0.02){I.cells=[];I.kn=null;}else need(e,I,e.q?Object.assign(v,{whole:false}):v);
-    const ak=[sx|0,sy|0,s.toPrecision(6),lm.toFixed(2),I.lb.toFixed(1),W,H].join();if(ak!==B.ak||V.playing&&fr-B.af>=8||B.lt!=null&&Math.abs(t-B.lt)>0.1*t){B.ak=ak;scan(e,I,v,t);}
+    if(stale(e,I,v,t)){B.ak='1';scan(e,I,v,t);}
     const lc=Math.min(lm,I.lb)-0.02,dt=B.lt!=null?t-B.lt:0,nw=performance.now();B.lt=t;let zi=-1,TT=null;
     for(let a=0;a<B.an&&N<MAXN-1;a++){const k=B.A[a];if(B.fl[k]&2)continue;let gh=0;if(B.zi[k]!==zi)TT=TB.get(zi=B.zi[k]);const j=B.mj[k],ag=t-B.tb[k];if(dt>0?t>=B.te[k]:dt<0){if(dt>0)life(e,TT,j,B.tb[k],t-dt,t,B.r[k],B.th[k],B.jr[k],B.fl[k]&1);B.te[k]=nextE(TT,j,B.tb[k],t);}const L=lum(TT,j,ag);
       if(L<lc){gh=1-(nw-B.at[k])/GHOST;if(!(gh>0)||ag<0||!V.playing)continue;}
@@ -3814,7 +3901,7 @@ const LS=(()=>{
   function tidy(G){const v=G.ev[G.ev.length-1];if(!v)return;let n=0,TT=null,z=-1;for(let k=0;k<G.n;k++){if(G.zi[k]!==z)TT=TB.get(z=G.zi[k]);if(!(G.fl[k]&2)&&!(lum(TT,G.mj[k],v[0]-G.tb[k])>v[1]))continue;if(n!==k)for(const f of QK)G[f][n]=G[f][k];n++;}G.n=n;G.vn=0;G.ev=[v];G.v3=null;G.lt=null;}
   const QK=['r','th','tb','te','mj','zi','jr','fl'];
   /* 묶음 하나를 지금 시각, 밝기 lim까지 채움 */
-  function*qfill(e,G,lim){let i=gIdx(FR,e.g);if(i==null)return;for(let k=0;!pop(FR,i,e,0);k++){if(k>400||(i=gIdx(FR,e.g))==null)return;yield;}const t=e.tp,B=e.b,ver=B.sv,Q=e.q,Ci=e.Ci;if(!Q)return;
+  function*qfill(e,G,lim){let i=gIdx(FR,e.g);if(i==null)return;for(let k=0;!pop(FR,i,e,ptl());k++){if(k>400||(i=gIdx(FR,e.g))==null)return;yield;}const t=e.tp,B=e.b,ver=B.sv,Q=e.q,Ci=e.Ci;if(!Q)return;
     if(!V.replay&&G.ev.length>3||G.ev.length>14||G.ev.length&&G.n>3*Q.al/QG+600)tidy(G);
     const v=G.ev.length?G.ev[G.ev.length-1]:null,rn=mkR(hash(e.g.vseed|0,G.i,++G.k,7)),X=push(e,t,lim,v,e.Mf/QG),P=X.P,RX=e.RX,n96=96,ot=G.ev.slice(0,-1),hB=B.cl.length>0,n0=G.n,K3=e.kn,ck=e.kS>0&&!e.E;
     if(ck&&e.kcn!==K3){e.kcn=K3;let s=0;e.kc=new Float64Array(K3.length/3+1);for(let j=0;j<K3.length/3;j++)e.kc[j+1]=s+=K3[j*3+2];}
@@ -3845,7 +3932,7 @@ const LS=(()=>{
   function pickQ(F,now,st){let b=null,bw=Infinity;for(const I of D){const Q=I.e.q;if(!Q||!Q.s||Q.hold)continue;for(const s of st===0?[Q.s[0]]:Q.s)for(const G of Q.G)if(!G.ev.length||G.l>s+0.02&&!G.ev.some(v=>v[1]<=s+0.02&&Math.abs(v[0]-F.t)<=1e-7*F.t))return{e:I.e,g:qfill(I.e,G,s)};
       if(st)for(const G of Q.G)if((G.st||Math.abs(G.t-F.t)>1e-7*F.t)&&now-G.w>110&&G.w<bw){bw=G.w;b=[I.e,G,G.l>Q.lt+0.02||G.l<Q.lt-0.02?Q.lt:G.l];}}return b?{e:b[0],g:qfill(b[0],b[1],b[2])}:null;}
   /* ── 바탕 표본 그리기 ── 별 하나 = 점 하나. 꼭짓점 셰이더가 나이로 진화 경로를 찾아 밝기와 색을 정함 */
-  let QL=null,QTK='';
+  let QL=null,QTK=null;
   const QVS=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;
 layout(location=0) in vec3 a;layout(location=1) in uint q;
@@ -3867,22 +3954,29 @@ precision mediump float;in vec4 c;in float big;out vec4 o;void main(){float a=c.
   QTV=`#version 300 es
 void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}`,QTF=`#version 300 es
 precision highp float;uniform sampler2D S;out vec4 o;void main(){vec3 c=texelFetch(S,ivec2(gl_FragCoord.xy),0).rgb;float m=max(c.r,max(c.g,c.b));if(m<=0.){o=vec4(0.,0.,0.,1.);return;}float y=m<.35?m:.35+.45*(1.-exp(-(m-.35)*.9));o=vec4(mix(c/m,vec3(1.),.22*smoothstep(1.5,9.,m))*y,1.);}`;
-  function qInit(){if(QL)return QL.gl?QL:null;QL={gl:null};try{const cv=document.createElement('canvas'),gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,premultipliedAlpha:true,powerPreference:'high-performance'});if(!gl||gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS)<2)return null;
-      const mk=(v,f)=>{const pr=gl.createProgram();for(const [t,s] of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS)){console.warn(gl.getShaderInfoLog(h));return null;}gl.attachShader(pr,h);}gl.linkProgram(pr);return gl.getProgramParameter(pr,gl.LINK_STATUS)?pr:null;},pr=mk(QVS,QFS);if(!pr)return null;const hd=gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'),pt=hd&&mk(QTV,QTF),fb=pt&&gl.createFramebuffer(),ft=pt&&gl.createTexture();if(pt){gl.useProgram(pt);gl.uniform1i(gl.getUniformLocation(pt,'S'),2);}
+  /* 셰이더는 먼저 맡겨 두기만 하고 (qBoot), 다 된 뒤에 받음 (qInit). 은하에 들어가기 전에 미리 해 두어 들어가는 순간 멈추지 않음 (warm) */
+  let QB=null;
+  function qBoot(){if(QB||QL)return;QB={gl:null,t:performance.now()};try{const cv=document.createElement('canvas'),gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,premultipliedAlpha:true,powerPreference:'high-performance'});if(!gl||gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS)<2)return;
+      const mk=(v,f)=>{const pr=gl.createProgram();for(const [t,s] of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(pr,h);}gl.linkProgram(pr);return pr;},pr=mk(QVS,QFS),hd=gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'),pt=hd&&mk(QTV,QTF);gl.flush();QB={cv,gl,pr,pt,t:performance.now(),x:gl.getExtension('KHR_parallel_shader_compile')};}catch(e){QB={gl:null,t:0};}}
+  const qDone=()=>{const q=QB;if(!q||!q.gl)return!!q;const c=p=>!p||q.gl.getProgramParameter(p,q.x.COMPLETION_STATUS_KHR);return q.x?c(q.pr)&&c(q.pt):performance.now()-q.t>1200;};
+  function qInit(){if(QL)return QL.gl?QL:null;qBoot();const {cv,gl,pr,pt:p2}=QB;QB=null;QL={gl:null};if(!gl)return null;try{const lk=p=>{if(!p||gl.getProgramParameter(p,gl.LINK_STATUS))return p;console.warn(gl.getProgramInfoLog(p));return null;};if(!lk(pr))return null;const pt=lk(p2),fb=pt&&gl.createFramebuffer(),ft=pt&&gl.createTexture();if(pt){gl.useProgram(pt);gl.uniform1i(gl.getUniformLocation(pt,'S'),2);}
       const u={};for(const k of['TJ','TT','R','M','O','V','tt','ll','dl','lr','mx','dp','pw','P'])u[k]=gl.getUniformLocation(pr,k);gl.useProgram(pr);gl.uniform1i(u.TJ,0);gl.uniform1i(u.TT,1);gl.uniform3fv(u.P,Float32Array.from(TMP.flatMap(T=>{const b=bb(T);return[b[0]/255,b[1]/255,b[2]/255];})));
       const tx=i=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);for(const [a,b] of[[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);return t;};tx(0);tx(1);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.clearColor(0,0,0,1);
-      cv.addEventListener('webglcontextlost',ev=>{ev.preventDefault();QL={gl:null};QTK='';for(const e of GL.values())if(e.q)for(const G of e.q.G){G.vb=G.va=null;G.vn=0;}setTimeout(()=>{if(QL&&!QL.gl)QL=null;},3000);});QL={gl,cv,u,pr,pt,fb,ft,w:0,h:0};QTK='';}catch(e){QL={gl:null};}return QL.gl?QL:null;}
+      cv.addEventListener('webglcontextlost',ev=>{ev.preventDefault();QL={gl:null};QTK=null;for(const e of GL.values())if(e.q)for(const G of e.q.G){G.vb=G.va=null;G.vn=0;}setTimeout(()=>{if(QL&&!QL.gl)QL=null;},3000);});QL={gl,cv,u,pr,pt,fb,ft,w:0,h:0};QTK=null;}catch(e){QL={gl:null};}return QL.gl?QL:null;}
   /* 진화 경로 표: 질량마다 [첫 칸, 끝 칸, 죽는 나이(없으면 −1)], 칸마다 [나이, 밝기, 온도] */
-  function qTab(gl){const k=[...TB.values()].filter(T=>T.ok).map(T=>T.q).join();if(k===QTK)return;QTK=k;const A=new Float32Array(MG*8*4),B=new Float32Array(2048*64*4);for(const T of TB.values()){if(!T.ok)continue;for(let j=0;j<MG;j++){const o=(T.q*MG+j)*4;A[o]=T.jo[j];A[o+1]=T.jo[j+1]-1;A[o+2]=T.rm[j]===1||!isFinite(T.tE[j])?-1:T.tE[j];}for(let i=0;i<T.ja.length;i++){const o=(T.q*8*2048+i)*4;B[o]=T.ja[i];B[o+1]=T.jl[i];B[o+2]=T.jt[i];}}
-    gl.activeTexture(gl.TEXTURE0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,MG,8,0,gl.RGBA,gl.FLOAT,A);gl.activeTexture(gl.TEXTURE1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,2048,64,0,gl.RGBA,gl.FLOAT,B);}
+  function qTab(gl){const S0=gl.TEXTURE_2D;if(QTK!==gl){QTK=gl;gl.activeTexture(gl.TEXTURE0);gl.texImage2D(S0,0,gl.RGBA32F,MG,8,0,gl.RGBA,gl.FLOAT,null);gl.activeTexture(gl.TEXTURE1);gl.texImage2D(S0,0,gl.RGBA32F,2048,64,0,gl.RGBA,gl.FLOAT,null);for(const T of TB.values())T.up=false;}
+    for(const T of TB.values()){if(!T.ok||T.up)continue;T.up=true;const A=new Float32Array(MG*4),h=Math.ceil(T.ja.length/2048),B=new Float32Array(2048*h*4);for(let j=0;j<MG;j++){const o=j*4;A[o]=T.jo[j];A[o+1]=T.jo[j+1]-1;A[o+2]=T.rm[j]===1||!isFinite(T.tE[j])?-1:T.tE[j];}for(let i=0;i<T.ja.length;i++){const o=i*4;B[o]=T.ja[i];B[o+1]=T.jl[i];B[o+2]=T.jt[i];}
+      gl.activeTexture(gl.TEXTURE0);gl.texSubImage2D(S0,0,0,T.q,MG,1,gl.RGBA,gl.FLOAT,A);gl.activeTexture(gl.TEXTURE1);gl.texSubImage2D(S0,0,0,T.q*8,2048,h,gl.RGBA,gl.FLOAT,B);}} /* 표가 하나 만들어질 때마다 그 표만 올림 */
   function qUp(gl,G){if(G.vn===G.n&&G.vb)return;const full=!G.vb||G.vc!==G.cap;if(!G.vb){G.vb=gl.createBuffer();G.va=gl.createVertexArray();gl.bindVertexArray(G.va);gl.bindBuffer(gl.ARRAY_BUFFER,G.vb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,16,0);gl.enableVertexAttribArray(1);gl.vertexAttribIPointer(1,1,gl.UNSIGNED_INT,16,12);}
     gl.bindBuffer(gl.ARRAY_BUFFER,G.vb);if(full){gl.bufferData(gl.ARRAY_BUFFER,G.cap*16,gl.DYNAMIC_DRAW);G.vc=G.cap;G.vn=0;}const a=Math.min(G.vn,G.n),m=G.n-a;if(m>0){const F=new Float32Array(m*4),U=new Uint32Array(F.buffer);for(let i=0,k=a,o=0;i<m;i++,k++,o+=4){const r=G.r[k],h=G.th[k];F[o]=r*Math.cos(h);F[o+1]=r*Math.sin(h);F[o+2]=G.tb[k];U[o+3]=G.mj[k]|G.zi[k]<<8|G.jr[k]<<11|(G.fl[k]&1)<<15|(G.fl[k]&2)<<15;}gl.bufferSubData(gl.ARRAY_BUFFER,a*16,F);}G.vn=G.n;}
   /* 바탕 표본이 있는 은하를 모두 그려 그림판 하나로 돌려줌 */
-  function qDraw(now){const L=D.filter(I=>I.qg);if(!L.length)return null;const q=qInit();if(!q)return qSoft(L,now);const gl=q.gl,w=Math.round(W*DPR),h=Math.round(H*DPR);if(q.cv.width!==w||q.cv.height!==h){q.cv.width=w;q.cv.height=h;}gl.viewport(0,0,w,h);if(q.pt&&(q.w!==w||q.h!==h)){q.w=w;q.h=h;gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,q.ft);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);for(const a of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,a,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,q.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,q.ft,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)q.pt=null;}
-    gl.bindFramebuffer(gl.FRAMEBUFFER,q.pt?q.fb:null);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(q.pr);gl.enable(gl.BLEND);qTab(gl);const u=q.u;gl.uniform2f(u.V,W,H);gl.uniform1f(u.dp,DPR);gl.uniform1f(u.pw,QP);const R=new Float32Array(32);
+  function qSize(q){const gl=q.gl,w=Math.round(W*DPR),h=Math.round(H*DPR);if(q.cv.width!==w||q.cv.height!==h){q.cv.width=w;q.cv.height=h;}gl.viewport(0,0,w,h);if(q.pt&&(q.w!==w||q.h!==h)){q.w=w;q.h=h;gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,q.ft);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);for(const a of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,a,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,q.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,q.ft,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)q.pt=null;}
+    gl.bindFramebuffer(gl.FRAMEBUFFER,q.pt?q.fb:null);}
+  const qEnd=q=>{const gl=q.gl;gl.bindVertexArray(null);if(q.pt){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(q.pt);gl.disable(gl.BLEND);gl.drawArrays(gl.TRIANGLES,0,3);}return q.cv;};
+  function qDraw(now){const L=D.filter(I=>I.qg);if(!L.length)return null;const q=qInit();if(!q)return qSoft(L,now);const gl=q.gl;qSize(q);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(q.pr);gl.enable(gl.BLEND);qTab(gl);const u=q.u;gl.uniform2f(u.V,W,H);gl.uniform1f(u.dp,DPR);gl.uniform1f(u.pw,QP);const R=new Float32Array(32);
     for(const I of L){const e=I.e,Gm=I.G,s=I.s;for(let j=0;j<NG;j++){const p=(e.E?0:e.pat)+e.ph[j];R[2*j]=Math.cos(p);R[2*j+1]=Math.sin(p);}gl.uniform2fv(u.R,R);gl.uniform4f(u.M,s*Gm.cp,-s*Gm.q*Gm.sp,s*Gm.sp,s*Gm.q*Gm.cp);gl.uniform2f(u.O,I.sx,I.sy);gl.uniform1f(u.lr,I.lref);gl.uniform1f(u.dl,I.dl);
       for(const G of e.q.G){if(!G.n)continue;qUp(gl,G);const m=clamp((now-G.wf)/1e3/QF,0,1);if(m<1)more=true;gl.bindVertexArray(G.va);gl.uniform2f(u.tt,G.t0,G.t);gl.uniform2f(u.ll,G.l0,G.l);gl.uniform1f(u.mx,G.t0===G.t&&G.l0===G.l?1:m);gl.drawArrays(gl.POINTS,0,G.n);}}
-    gl.bindVertexArray(null);if(q.pt){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(q.pt);gl.disable(gl.BLEND);gl.drawArrays(gl.TRIANGLES,0,3);}return q.cv;}
+    return qEnd(q);}
   let QP=0.45,QS=null;
   /* 그래픽 장치를 쓸 수 없을 때: 수를 10분의 1로 줄이고 점을 직접 찍음 */
   function qSoft(L,now){const w=Math.ceil(W),h=Math.ceil(H);if(!QS||QS.width!==w||QS.height!==h){QS=document.createElement('canvas');QS.width=w;QS.height=h;QS.im=QS.getContext('2d').createImageData(w,h);QS.c=TMP.map(T=>bb(T));}const A=QS.im.data;A.fill(0);for(let i=3;i<A.length;i+=4)A[i]=255;
@@ -3988,9 +4082,9 @@ precision highp float;uniform sampler2D S;out vec4 o;void main(){vec3 c=texelFet
     I.shown=N;if(cntAll){I.vis=I.all=all;I.cn=I.af;}I.r0=Math.hypot(C.cx,C.cy)/U;I.rho=0.01;D=[I];on=true;main=I;inn=I.r0<e.RX?I:null;if(inn&&!V.follow)ride0={e,G,t:F.t};key='';const w1=performance.now();work(F,now);I.T3=(I.T3||0)*0.9+0.1*(performance.now()-w1);const d=performance.now()-w0;ms+=(d-ms)*0.1;return true;}
   /* 재생이 빨라 화면의 가장 어두운 별조차 0.6초도 살지 못하면 수를 줄임 (밝기 L인 별의 수명 ≈ 100억 년 × L^-0.71). 짧게 사는 별이 한꺼번에 반짝여 어지럽지 않게 */
   let rt=0,rT=null,rW=0;const swift=lm=>rt>0?clamp(Math.max(10*Math.pow(10,-0.71*lm),0.003)/(rt*0.6),0.045,1):1;
-  function draw(F,vis,now){{const w=performance.now(),d=w-rW;if(rT!=null&&d>0&&d<1000)rt+=((V.playing?Math.max(0,F.t-rT)/d*1e3:0)-rt)*0.15;rT=F.t;rW=w;}if(SK.nofus||V.hideLS||!V.started||F.t<0.05)return;if(sk!==SK||ss0!==S.seed){TB.clear();GL.clear();TOT=0;ZT=0;JOB=null;FX.length=0;SNN=0;sk=SK;ss0=S.seed;key='';}const t0=performance.now(),C=[];let A=0;
+  function draw(F,vis,now){{const w=performance.now(),d=w-rW;if(rT!=null&&d>0&&d<1000)rt+=((V.playing?Math.max(0,F.t-rT)/d*1e3:0)-rt)*0.15;rT=F.t;rW=w;}if(SK.nofus||V.hideLS||!V.started||F.t<0.05)return;fresh0();const t0=performance.now(),C=[];let A=0;
     for(const [i,sx,sy,rs] of vis){const o=i*GF,f=F.gf;if(rs<28||!(f[o+9]>1e4)||f[o+20]<0.02||!(F.gi[i*4+1]&1))continue;const r=rs*0.7,w=Math.min(W,sx+r)-Math.max(0,sx-r),h=Math.min(H,sy+r)-Math.max(0,sy-r);if(!(w>0&&h>0))continue;const mo=gxMo(F,i),a=Math.min(w*h,2*rs*rs*Math.max(f[o+(mo==='E'||mo==='dE'?8:6)],0.1));C.push([i,sx,sy,rs,a]);A+=a;}
-    if(!C.length){key='';N=0;return;}C.sort((a,b)=>b[4]-a[4]);if(C.length>40)C.length=40;const dm=navigator.deviceMemory||4;if(!capN)capN=dm>=8?7000:dm>=4?5000:3000;const B=Math.max(A,W*H*0.45),cp=V.playing?capN:dm>=8?7000:dm>=4?5000:3000;on=true; /* 흐르는 동안에만 기기의 빠르기에 맞춰 수를 줄임 */
+    if(!C.length){key='';N=0;return;}dfr=fr;C.sort((a,b)=>b[4]-a[4]);if(C.length>40)C.length=40;const dm=navigator.deviceMemory||4;if(!capN)capN=dm>=8?7000:dm>=4?5000:3000;const B=Math.max(A,W*H*0.45),cp=V.playing?capN:dm>=8?7000:dm>=4?5000:3000;on=true; /* 흐르는 동안에만 기기의 빠르기에 맞춰 수를 줄임 */
     /* 멈춘 화면이면 앞서 고른 별을 그대로 다시 그림 */
     const k2=[F.t,V.cx,V.cy,K(),V.ox,V.oy,W,H,cp|0].concat(...C.map(q=>[q[0],F.gf[q[0]*GF+9],F.gf[q[0]*GF+3],F.gi[q[0]*4+3],(x=>x?x.b.rev+(x.q?x.q.G.reduce((a,G)=>a+G.k,1e7):0):0)(GL.get(F.gl[q[0]].id))])).join(),same=k2===key&&!more&&(N>0||D.some(I=>I.qg));key=k2;if(same)for(const q of D)q.e.fr=fr;else{
     N=0;D=[];main=null;inn=null;more=false;np=0;for(const q of C){const e=GL.get(F.gl[q[0]].id);one(F,q[0],q[1],q[2],q[3],Math.max(12,(e&&e.q?dm>=8?7000:dm>=4?5000:3000:cp)*q[4]/B*(e&&e.lm!=null&&V.playing&&!e.q?e.cf=e.cf==null?1:e.cf+(swift(e.lm)-e.cf)*0.15:1)),now);}if(D.length){main=D[0];if(main.r0<main.e.RX*0.8)inn=main;}}
@@ -3998,13 +4092,22 @@ precision highp float;uniform sampler2D S;out vec4 o;void main(){vec3 c=texelFet
     if(same){ /* 멈춘 화면: 한 번 그려 둔 별 그림을 그대로 얹음 */if(LK!==key){LK=key;if(!LC)LC=document.createElement('canvas');if(LC.width!==cv.width||LC.height!==cv.height){LC.width=cv.width;LC.height=cv.height;}const X=LC.getContext('2d');X.setTransform(1,0,0,1,0,0);X.globalCompositeOperation='source-over';X.globalAlpha=1;X.fillStyle='#000';X.fillRect(0,0,LC.width,LC.height);X.setTransform(DPR,0,0,DPR,0,0);paint(X);}
       ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1;ctx.drawImage(LC,0,0,W,H);ctx.globalCompositeOperation='source-over';}else paint(ctx);show(F,now);
     const d=performance.now()-t0;ms+=(d-ms)*(same?0.02:0.1);if(fr%30===0&&V.playing){const M=dm>=8?7000:dm>=4?5000:3000;if(ms>9)capN=Math.max(1200,capN*0.85);else if(ms<5&&capN<M)capN=Math.min(M,capN*1.1);}}
+  const fresh0=()=>{if(sk!==SK||ss0!==S.seed){TB.clear();GL.clear();TOT=0;ZT=0;JOB=null;FX.length=0;SNN=0;sk=SK;ss0=S.seed;key='';WM=0;}};
+  /* ── 미리 준비 ── 은하에 처음 들어가는 순간 한꺼번에 하던 일(금속량마다의 별 표 여섯, 셰이더, 별의 빛 그림)을, 멀리서 보는 동안 한 프레임에 2밀리초쯤씩 나눠 해 둠. 로딩이 끝난 뒤에만 함 */
+  let WM=0,wt=0,wi=0,dfr=-1;const WT=Array.from({length:40},(_,i)=>Math.exp((61+i)/9)).filter(T=>T<=45500);
+  function warm(now){if(WM>=9||SK.nofus||V.hideLS||!V.started||!S.webOn||FR.t<0.05||N3.live)return;fresh0();const t0=performance.now();
+    if(WM===0){WM=1;wi=0;wt=now;return;}if(WM===1){if(now-wt<1500)return;if(!QL)qBoot();WM=2;return;}
+    if(WM===2){for(const k of[4,3,5,2,1,0]){const T=TB.get(k);if(T&&T.ok)continue;tab(ZG[k]);return;}WM=3;return;}
+    if(WM===3){while(wi<WT.length&&performance.now()-t0<1.5)starSpr(WT[wi++]);if(wi>=WT.length)WM=4;return;}
+    if(QL||WM===4&&qDone()){if(WM===4){qInit();WM=5;return;}const q=QL;if(q&&q.gl&&dfr!==fr){const gl=q.gl;if(WM===5){qSize(q);gl.clear(gl.COLOR_BUFFER_BIT);WM=6;return;}if(WM===6){qTab(gl);WM=7;return;}
+        /* 빈 점 하나를 그려 첫 그리기의 준비까지 끝냄 (화면에는 아무것도 더하지 않음) */qSize(q);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(q.pr);gl.enable(gl.BLEND);gl.bindVertexArray(null);gl.vertexAttribI4ui(1,65536,0,0,0);gl.drawArrays(gl.POINTS,0,1);qEnd(q);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1;ctx.drawImage(q.cv,0,0,1,1,0,0,1,1);ctx.restore();}WM=9;}}
   /* 화면의 (px,py)에 가장 가까운 별 */
   function near(px,py,R,want){let b=-1,bd=1e9;for(let j=0;j<N;j++){const d=Math.hypot(PX[j]-px,PY[j]-py);if(d>R)continue;const s=want?d*(want(j)?1:8):d-3*Math.min(PV[j],3);if(s<bd){bd=s;b=j;}}for(let g=0;g<D.length;g++){const I=D[g];if(!I.qg||N3.live)continue;qEach(I,(k,G,x,y,l,T)=>{const d=Math.hypot(x-px,y-py);if(d>R||(want?d:d-3*Math.min(l-I.lref,3))>=bd)return;const j=MAXN-1,o=[PX[j],PY[j],PV[j],PC[j],PI[j],PT[j],PG[j]];PX[j]=x;PY[j]=y;PV[j]=l-I.lref;PC[j]=colI(T);PI[j]=k;PT[j]=G.i+1;PG[j]=g;const s=want?d*(want(j)?1:8):d-3*Math.min(PV[j],3);if(s<bd){bd=s;b=j;}else[PX[j],PY[j],PV[j],PC[j],PI[j],PT[j],PG[j]]=o;});}return b;}
   const info=j=>{const I=D[PG[j]],B=PT[j]?I.e.q.G[PT[j]-1]:I.e.b,k=PI[j],T=TB.get(B.zi[k]),p=B.mj[k];return{I,T,p,k,B,m:0.08*Math.exp((p+0.5)*LR),wd:I.F.t-B.tb[k]>T.tE[p]};};
   /* 고른 별을 본 계산의 별로 (질량, 태어난 때, 금속량은 추적하던 그대로. 본 계산의 난수와 번호는 되돌려 놓음) */
   function take(j){const {I,T,m,k,B}=info(j);return full(I.e,I.G,T,m,k,B);}
-  function full(e,G,T,m,k,B){const g=e.g,t=S.t,id=B.id?B.id[k]:hash(B.tb[k]*1e6|0,B.r[k]*1e6|0,B.mj[k],g.vseed|0),r=B.r[k],th=ang(e,k,B),x=r*Math.cos(th),y=r*Math.sin(th)*(e.E?G.q/Math.max(g.inc,0.02):1),u=e.E?g.Re:g.Rd;let s=null;
-    const f=()=>{const Rs=R,oid=S.oid,st=S.stats,mt=MUTE,rc=S.rec;S.rec=Object.assign({},rc);R=mulberry32(id);S.oid=7e8+id%2e8;S.stats=Object.assign({},st);MUTE=true;try{s=makeStar(g,m/GM,B.tb[k],{Z:T.Z});s.lit=true;s.zq=B.zq?B.zq[k]:zqOf(B.r[k],B.th[k],B.tb[k],B.mj[k]);s.r=Math.hypot(x,y)*u;s.th=Math.atan2(y,x);s.dir=e.E?1:g.spin;addStar(s,s.tb);processHeap(t);}finally{R=Rs;S.oid=oid;S.stats=st;S.rec=rc;MUTE=mt;}};
+  function full(e,G,T,m,k,B){flushJob();const g=e.g,t=S.t,id=B.id?B.id[k]:hash(B.tb[k]*1e6|0,B.r[k]*1e6|0,B.mj[k],g.vseed|0),r=B.r[k],th=ang(e,k,B),x=r*Math.cos(th),y=r*Math.sin(th)*(e.E?G.q/Math.max(g.inc,0.02):1),u=e.E?g.Re:g.Rd;let s=null;
+    const f=()=>{const Rs=R,oid=S.oid,st=S.stats,mt=MUTE,rc=S.rec;S.rec=Object.assign({},rc);R=mulberry32(id);S.oid=7e8+id%2e8;S.stats=Object.assign({},st);MUTE=true;try{s=makeStar(g,m/GM,B.tb[k],{Z:T.Z});s.lit=true;s.zq=B.zq?B.zq[k]:zqOf(B.r[k],B.th[k],B.tb[k],B.mj[k]);s.r=Math.hypot(x,y)*u;s.dir=e.E?1:g.spin;s.th=Math.atan2(y,x)+s.dir*Omega(g,s.r)*(t-VT());addStar(s,s.tb);processHeap(t);}finally{R=Rs;S.oid=oid;S.stats=st;S.rec=rc;MUTE=mt;}};
     if(g.w2)inW2(f);else f();if(!s||s.dead)return null;B.fl[k]|=2;if(B.id)B.rev++;else{B.k++;B.vn=Math.min(B.vn,k);B.v3=null;}return s;}
   function pick(px,py){if(!on||!main||main.rs<160||!N&&!main.qg)return null;const j=near(px,py,16);if(j<0)return null;if(V.replay){toast(XL('되감아 보는 중에는 이 별을 고를 수 없어요. 지금 시점으로 돌아오면 누를 수 있어요.','Go back to the present to pick this star.'));return true;}return take(j);}
   const ok=j=>{const q=info(j);return!q.wd&&q.m>0.5&&q.m<1.6;};
@@ -4014,7 +4117,7 @@ precision highp float;uniform sampler2D S;out vec4 o;void main(){vec3 c=texelFet
     ctx.font=CAP_F;const A=W<700?W-126:W-28;let q=[];for(const s of t.split(' · ')){const a=q.length?q[q.length-1]+' · '+s:s;if(q.length&&ctx.measureText(a).width<=A)q[q.length-1]=a;else q.push(s);} /* 좁은 화면에서는 오른쪽 단추에 닿지 않게 줄을 나눔 */const w=Math.max(...q.map(s=>ctx.measureText(s).width))+16,h=16*q.length+6,x=clamp(W/2+V.ox-w/2,6,Math.max(6,W-w-6)),y=W<700&&scY?scY-32-h:H-154-h;ctx.globalAlpha=1;ctx.fillStyle='rgba(6,8,16,0.62)';rrect(x,y,w,h,6);ctx.fill();ctx.fillStyle='rgba(205,214,236,0.95)';ctx.textBaseline='middle';ctx.textAlign='center';q.forEach((s,j)=>ctx.fillText(s,x+w/2,y+11+16*j));ctx.textAlign='left';}
   /* 은하 하나에 지금 있는 별의 수 (백색왜성 포함) */
   function count(g){if(SK.nofus||!FR)return 0;const i=gIdx(FR,g);if(i==null)return 0;let e=GL.get(g.id);if(!e||!e.c){const mo=gxMo(FR,i),E=mo==='E'||mo==='dE';e=e||mkE(g,E,FR.t,E?0:FR.gf[i*GF+5]);GL.set(g.id,e);e.fr=fr;for(let k=0;k<2&&!pop(FR,i,e,0.02);k++);if(!e.c)return 0;}return FR.gf[i*GF+9]/(1-RET)*(e.nO+e.nY);}
-  return{draw,ride,pick,aim,get an(){return an;},take,near,txt,count,ok,cntF,clear(){on=false;},pace,get n(){return on?N:0;},get tot(){let n=TOT-ZT;for(const e of GL.values())if(e.q)n+=Math.round(e.q.al||0);return n;},get qn(){return qGL();},set qmax(v){QLV=v;},get mem(){return TOT;},get sn(){return SNN;},fx,get inn(){return on?inn:null;},get main(){return on?main:null;},get ms(){return ms;},get cap(){return capN;},set cap(v){capN=v;},D:()=>D,P:{PX,PY,PV,PC,PI,PG},get busy(){return !!JOB;},reset(){for(const [id,e] of [...GL])drop(id,e);key=``;},sky3,paint,geo,ent:g=>GL.get(g.id),z:(e,s,r,ag)=>zst(e,s.zq!=null?s.zq:zu(Math.imul(s.id|0,0x2545F491),11),r,ag),dust:dustA3,mag:(L,T,z1,z2,d)=>Math.log10(Math.max(L,1e-12))+Math.log10(vf(Math.log(clamp(isFinite(T)?T:3000,1500,60000))))-2*Math.log10(Math.max(d,1e-6))-Math.log10(I3&&I3.thr||SKY0)-0.4*dustA3(z1,z2,d),light,get thr(){return I3&&I3.thr;},get vis3(){return I3?I3.vis||0:0;},get more(){return more||!!JOB;},info,ref(g){const e=GL.get(g.id);return on&&e&&e.fr===fr&&main&&e.lref!=null?e.lref:null;},res(g){const e=GL.get(g.id);return e&&fr-e.fr<3&&e.res||0;},look};
+  return{draw,ride,pick,aim,warm,get wm(){return WM;},get an(){return an;},take,near,txt,count,ok,cntF,clear(){on=false;},pace,get n(){return on?N:0;},get tot(){let n=TOT-ZT;for(const e of GL.values())if(e.q)n+=Math.round(e.q.al||0);return n;},get qn(){return qGL();},set qmax(v){QLV=v;},get mem(){return TOT;},get sn(){return SNN;},fx,get inn(){return on?inn:null;},get main(){return on?main:null;},get ms(){return ms;},get cap(){return capN;},set cap(v){capN=v;},D:()=>D,P:{PX,PY,PV,PC,PI,PG},get busy(){return !!JOB;},reset(){for(const [id,e] of [...GL])drop(id,e);key=``;},sky3,paint,geo,ent:g=>GL.get(g.id),z:(e,s,r,ag)=>zst(e,s.zq!=null?s.zq:zu(Math.imul(s.id|0,0x2545F491),11),r,ag),dust:dustA3,mag:(L,T,z1,z2,d)=>Math.log10(Math.max(L,1e-12))+Math.log10(vf(Math.log(clamp(isFinite(T)?T:3000,1500,60000))))-2*Math.log10(Math.max(d,1e-6))-Math.log10(I3&&I3.thr||SKY0)-0.4*dustA3(z1,z2,d),light,get thr(){return I3&&I3.thr;},get vis3(){return I3?I3.vis||0:0;},get more(){return more||!!JOB;},info,ref(g){const e=GL.get(g.id);return on&&e&&e.fr===fr&&main&&e.lref!=null?e.lref:null;},res(g){const e=GL.get(g.id);return e&&fr-e.fr<3&&e.res||0;},look};
 })();
 
 /* ---------- 3D로 보기 (N3) ----------
@@ -4937,17 +5040,37 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('ivp').hidden){e
 // 구간 목록에서 t 이전 마지막 상실 시점
 function lostAt(a,t){if(!a)return 0;let v=0;for(const g of a)if(g[1]<=t)v=g[1];return v;}
 const favBtn=o=>'<button class="act fav'+(V.favs.has(o)?' on':'')+'" data-act="fav">'+(V.favs.has(o)?_t[1995]:_t[1996])+'</button>';
-function histOf(o){const t=VT();if(o.kind==='civ'&&civErased(o,t))return[{t:o.t0,text:DELT,hid:1}];if(o.kind==='civ'&&civHid(o,t,'hist'))return[{t:o.t0,text:HIDT,hid:1}];let h=o.kind==='planet'?(o.star.hist||[]).filter(x=>EARTH_RE.test(x.text)||x.text.indexOf(o.name)>=0):o.kind==='smbh'?(o.g.hist||[]).filter(x=>_rx[22].test(x.text)):(o.hist||[]);return V.replay?h.filter(x=>x.t<=t+1e-12):h;}
-function showInfo(o){V.sel=o;if(!window.__GVIEW)S.selected=o.kind==='smbh'?null:o;closePanel();info.hidden=false;infoHistN=-1;renderInfo(true);}
+/* ---------- 천체 이름 고치기 ----------
+   시뮬레이션이 지어낸 천체만. 실제 천체를 본뜬 것(우리은하와 그 이웃, 유명한 별·성운과 그 행성)은 고칠 수 없음. 이름은 계산에 쓰이지 않으므로 역사는 달라지지 않고, 이미 적힌 사건 기록은 그때의 이름으로 남음 */
+function realObj(o){const k=o.kind;if(k==='planet')return!!o.pl.real||realObj(o.star);if(k==='smbh')return realObj(o.g);if(k==='gal')return!!o.script;if(k==='neb')return!!o.real||!!o.src&&realObj(o.src);return!!(o.famous||o.key);}
+const renOk=o=>!!o&&(['gal','smbh','planet','neb','wh','wm','cs','star','wd','ns','bh'].includes(o.kind))&&!realObj(o)&&!window.__GVIEW;
+const renCode=n=>{const m=/ \((?:S|X)-\d+\)$/.exec(n);return m?m[0]:'';},renNow=o=>o.kind==='smbh'?o.g.bhName||o.g.name+_t[165]:o.name;
+let RENR=null;function renReal(v){if(!RENR){RENR=new Set();const add=n=>{if(n){RENR.add(n.toLowerCase());RENR.add(n.split(' (')[0].toLowerCase());}};for(const k in REAL_PL)for(const p of REAL_PL[k])add(p[0]);for(const d of S.famousPlan||[])add(d.name);[323,327,328,331,334,340,366,368,369,370].forEach(i=>add(_t[i]));}return RENR.has(v.toLowerCase());}
+/* v가 비어 있으면 처음 이름으로 */
+function rename(o,v){v=String(v||'').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e<>&"`]/g,'').replace(/\s+/g,' ').trim().slice(0,24);if(!renOk(o))return false;if(v&&renReal(v)){toast(XL('실제 천체의 이름은 쓸 수 없어요','Names of real objects cannot be used'));return false;}
+  if(o.kind==='smbh'){const g=o.g;if(g.bhName0==null)g.bhName0=renNow(o);const a=renNow(o);g.bhName=v||g.bhName0;renRec(a,g.bhName);return true;}
+  const old=o.name,cd=renCode(old),b0=old.split(' (')[0];if(o.name0==null)o.name0=old;const nw=v?v+cd:o.name0;if(nw===old)return true;o.name=nw;(o.was||(o.was=[])).push(old);
+  if(o.kind==='planet')o.pl.name=nw;else if(o.kind==='gal'){if(o.bhName&&o.bhName0==null&&o.bhName.startsWith(old))o.bhName=nw+o.bhName.slice(old.length);}
+  else if(o._pl){const b1=nw.split(' (')[0];for(const p of o._pl)if(!(p._obj&&p._obj.name0!=null)&&p.name.startsWith(b0+' ')){const q=p.name;p.name=b1+q.slice(b0.length);if(p._obj){p._obj.name=p.name;(p._obj.was||(p._obj.was=[])).push(q);}}}
+  renRec(old,nw);return true;}
+/* 기록(가장 무거운 은하 등)에 적힌 이름도 함께 */
+function renRec(a,b){for(const S_ of[S,W2.s])if(S_&&S_.rec)for(const k in S_.rec)if(S_.rec[k]&&S_.rec[k].name===a)S_.rec[k].name=b;}
+function renHead(o,h){if(V.ren&&V.ren===o)return'<form class="renf"><input type="text" maxlength="24" aria-label="'+XL('새 이름','New name')+'" placeholder="'+XL('비우면 처음 이름으로','Empty = original name')+'" value="'+esc(renNow(o).replace(renCode(renNow(o)),'')).replace(/"/g,'&quot;')+'" autocomplete="off" spellcheck="false"><button class="act" type="submit">'+XL('저장','Save')+'</button><button class="act" type="button" data-act="renx">'+XL('취소','Cancel')+'</button></form>';
+  let a='';if(renOk(o))a+='<button class="ren" type="button" data-act="ren" title="'+XL('이름 고치기','Rename')+'" aria-label="'+XL('이름 고치기','Rename')+'">✎</button>';if(o.lit)a+='<span class="dt">'+XL('세부화된 천체 - 문명 발상과 관련되지 않음(Detailed Celestials; not considered when calculating civilizations)','Detailed Celestials; not considered when calculating civilizations')+'</span>';
+  if(!a)return h;const i=h.indexOf(' <span class="cat">');return i<0?h+a:h.slice(0,i)+a+h.slice(i);}
+function histOf(o){const t=VT();if(o.kind==='civ'&&civErased(o,t))return[{t:o.t0,text:DELT,hid:1}];if(o.kind==='civ'&&civHid(o,t,'hist'))return[{t:o.t0,text:HIDT,hid:1}];let h=o.kind==='planet'?(o.star.hist||[]).filter(x=>EARTH_RE.test(x.text)||x.text.indexOf(o.name)>=0||!!o.was&&o.was.some(n=>x.text.indexOf(n)>=0)):o.kind==='smbh'?(o.g.hist||[]).filter(x=>_rx[22].test(x.text)):(o.hist||[]);return V.replay?h.filter(x=>x.t<=t+1e-12):h;}
+function showInfo(o){V.sel=o;V.ren=null;if(!window.__GVIEW)S.selected=o.kind==='smbh'?null:o;closePanel();info.hidden=false;infoHistN=-1;renderInfo(true);}
 function hideInfo(){const keep=sysOn();info.hidden=true;V.sel=null;if(!window.__GVIEW)S.selected=null;V.follow=keep||null;}
 function renderInfo(full){
   const o=V.sel;if(!o)return;const b=infoBody(o);
-  if(!full&&holdUI)return;const setH=(id,h)=>{const el=$(id);if(el.dataset.v!==h){el.innerHTML=h;el.dataset.v=h;}};setH('iHead',b.head);$('iType').textContent=b.type;setH('iFields',b.fields);setH('iActs',b.acts);const ex=$('iExtra');if(ex.dataset.v!==b.extra){ex.innerHTML=b.extra||'';ex.dataset.v=b.extra||'';}
+  if(!full&&holdUI)return;const setH=(id,h)=>{const el=$(id);if(el.dataset.v!==h){el.innerHTML=h;el.dataset.v=h;}};setH('iHead',renHead(o,b.head));$('iType').textContent=b.type;setH('iFields',b.fields);setH('iActs',b.acts);const ex=$('iExtra');if(ex.dataset.v!==b.extra){ex.innerHTML=b.extra||'';ex.dataset.v=b.extra||'';}
   const hs=histOf(o),hk=hs.length+':'+(hs.length?hs[hs.length-1].t:0)+':'+hs.filter(h=>h.rep).length;if(full||hk!==infoHistN){infoHistN=hk;
     $('iHist').innerHTML=hs.length?hs.slice().reverse().map(h=>'<li class="'+(h.rep?'rep':h.alt?'alt':'')+'"><span class="ht">'+(h.hid?'???':esc(fmtGyr(h.t))+(h.t<VT()-1e-9?' · '+esc(fmtYears((VT()-h.t)*1e9))+_t[1997]:''))+(h.rep?_t[1998]:h.alt?_t[1999]:'')+'</span>'+esc(h.text)+'</li>').join(''):_t[2000];}
 }
 info.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ref!=null){const o=infoRefs[+b.dataset.ref];if(o){showInfo(o);flyTo(o);}return;}
+  if(b.dataset.act==='ren'){V.ren=V.sel;renderInfo(false);holdOff();const q=$('iHead').querySelector('input');if(q){q.focus();q.select();}return;}
+  if(b.dataset.act==='renx'){V.ren=null;holdOff();renderInfo(false);return;}
   if(b.dataset.act==='zoom')flyTo(V.sel);
   if(b.dataset.act==='iv'){if(V.sel)openIv(V.sel);return;}
   if(b.dataset.act==='shadow'){if(V.sel)shPress(V.sel);return;}
@@ -4958,6 +5081,8 @@ info.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
   if(b.dataset.act==='follow'){V.follow=V.follow===V.sel?null:V.sel;renderInfo(false);}
   if(b.dataset.act==='fav'){const o=V.sel;if(V.favs.has(o)){V.favs.delete(o);toast(_t[2001]);}else{V.favs.add(o);toast(_t[2002]);}renderInfo(false);}
   if(b.id==='iClose')hideInfo();});
+info.addEventListener('submit',e=>{e.preventDefault();const q=$('iHead').querySelector('input');if(!q||!V.ren)return;if(!rename(V.ren,q.value)){q.focus();return;}V.ren=null;holdUI=false;q.blur();renderInfo(true);});
+info.addEventListener('keydown',e=>{if(e.key==='Escape'&&V.ren){e.stopPropagation();V.ren=null;holdUI=false;renderInfo(false);}});
 
 /* ---------- 1인칭 탐험 ----------
    화면은 walk.js가 따로 그림 (처음 누를 때만 받음). 여기서는 그 순간의 천체를 물리량으로 넘겨줌 */
@@ -5072,7 +5197,7 @@ cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const pre
   else if(ptrs.size===2&&pinch){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(N3.on)N3.pan(mx-pinch.x,my-pinch.y);pinch.x=mx;pinch.y=my;zoomAt(mx,my,pinch.s*d/pinch.d/V.scale);}});
 function endPtr(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)N3.rel0();
   if(ptrs.size===0&&tapStart&&!tapStart.moved&&performance.now()-tapStart.t<450){const now=performance.now();
-    if(V.placing){placeAt(e.clientX,e.clientY);}else if(now-lastTap<300){zoomAt(e.clientX,e.clientY,3);lastTap=0;}else{lastTap=now;tap(e.clientX,e.clientY);}}
+    if(V.placing){flushJob();placeAt(e.clientX,e.clientY);}else if(now-lastTap<300){zoomAt(e.clientX,e.clientY,3);lastTap=0;}else{lastTap=now;tap(e.clientX,e.clientY);}}
   if(ptrs.size===0)tapStart=null;}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY*0.0015));},{passive:false});
@@ -6382,7 +6507,7 @@ xtScrEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)re
 /* 게임 중 개입 모드 켜기/끄기 (초월적 능력 버튼 바로 앞) */
 $('tbIv')&&$('tbIv').addEventListener('click',()=>{if(!MODE.iv){$('ivWarn').hidden=false;$('ivWarnOk').focus();return;}MODE.iv=false;syncModes();closeIv();renderInfo(true);toast(_t[2660]);});
 $('ivWarn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b&&e.target!==$('ivWarn'))return;if(b&&b.id==='ivWarnOk'){MODE.iv=true;syncModes();if(V.started){renderInfo(true);toast(_t[2661]);}}$('ivWarn').hidden=true;});
-function startUniverse(L,newSeed){outOff();w2Reset();
+function startUniverse(L,newSeed){lvOff();outOff();w2Reset();
   if(newSeed)seed=(Math.random()*1e9)|0;GXC.clear();pops.length=popQ.length=0;cosmicQ.length=0;cosmicCur=null;SNAP=[];lastRec=-1e9;
   /* 앱이 열릴 때 만들어 둔 우주와 씨앗·법칙이 같으면, 그때부터 뒤에서 해 둔 계산(팽창, 재이온화, 거미줄, 은하 놓기)을 이어받음 */
   const S0=S.t===0&&!S.webOn&&S.webO?{o:webKey(S.webO),res:S.webRes,pop:S.pop,mcap:S.mcap,gr:S.gr,nSat:S.nSat,nMini:S.nMini}:null;COSR=S0?{k:popLaw(),c:COS,law:LAW}:null;const C0=COS;
@@ -6460,7 +6585,7 @@ function drawFx(now){const f=V.fx;if(!f||V.replay)return;const p=clamp((now-f.t0
     ctx.restore();ctx.save();ctx.fillStyle='rgba(0,0,0,'+(p*p*(3-2*p))+')';ctx.fillRect(0,0,W,H);}
   ctx.restore();}
 function frame(now){
-  const rdt=Math.min(0.5,Math.max(0,(now-last)/1000)),dt=Math.min(0.1,rdt);last=now;if(window.__GFRAME)window.__GFRAME(now);if(!S.webOn&&S.webRes)popRun(10);
+  const rdt=Math.min(0.5,Math.max(0,(now-last)/1000)),dt=Math.min(0.1,rdt);last=now;if(V.scale!==LV.sc){LV.sc=V.scale;LV.gw=now;}LV.gest=now-LV.gw<220||ptrs.size>0&&!!tapStart&&tapStart.moved;if(window.__GFRAME)window.__GFRAME(now);if(!S.webOn&&S.webRes)popRun(10);
   const flowing=V.started&&V.playing&&!tlDrag;if(flowing)popNow+=dt*1000;
   if(V.started&&V.playing&&!tlDrag){
     V.evRate*=Math.exp(-dt/1.2);
@@ -6470,6 +6595,7 @@ function frame(now){
     if(V.auto&&!V.replay&&!V.ff&&S.Tc>T_RECK()&&S.t<0.002){earlyLog=true;const tp=1e-44/3.156e16,sub1=S.t<1/3.156e16,dps=earlyDps(Math.max(S.t,tp),sub1);
       gyrPerS=Math.max(S.t,tp)*(Math.pow(10,dps*dt)-1)/Math.max(dt,1e-3);V.autoSpd=gyrPerS;}
     const SLK=(typeof ANIM!=='undefined'&&ANIM.live&&!V.ff)?ANIM.slowK:1; /* 3D 보기 특수 사건 슬로모션 (1 = 보통 속도) */
+    if(!flowOk()&&LV.on)lvOff();
     if(V.replay){const r=V.replay,prev=r.t;r.t+=gyrPerS*SLK*dt;
       if(r.t>=S.t){goLive();}else{const ev=eventsBetween(prev,r.t);countEvents(ev);for(const e of ev)addPopup(e,popNow);}}
     else if(S.t<T_END&&!window.__GVIEW){
@@ -6481,18 +6607,19 @@ function frame(now){
       let d=manual?gyrPerS*SLK*rdt+(V.tDebt||0):gyrPerS*SLK*dt; /* 수동: 실제 흐른 시간 기준 (프레임이 느려도 속도 유지) */
       if(V.ff){const rem=V.ff.target-S.t;if(!V.ff.lin)V.ff.lin=Math.max(rem/6,1e-4);d=Math.max(d,rem*dt*1.6,V.ff.lin*dt);d=Math.min(d,rem);}
       if(earlyLog)d=gyrPerS*dt;
-      const tB=S.t,hit=d>0&&advance(d,dt,(V.ff||d>0.05)?26:11);
+      const sl=!earlyLog&&d>0&&flowOk(),mw=sl&&momLive()&&(momWait()||MOM.q.length>0),tB=sl&&LV.on?LV.u:S.t;let hit;if(sl){hit=mw;flow(d,gyrPerS*SLK,now,rdt,mw);}else{if(LV.on)lvOff();hit=d>0&&advance(d,dt,(V.ff||d>0.05)?26:11);}
       /* 한 프레임 계산 예산 안에 다 못 간 시간은 다음 프레임으로 넘김 (최대 1초 분량) → 실제 흐름이 표시 속도와 일치 */
-      V.tDebt=manual&&!hit&&S.t<T_END?clamp(d-(S.t-tB),0,gyrPerS*SLK):0;
-      if(manual&&!hit&&rdt>0&&SLK>0.999){const r=(S.t-tB)/rdt;V.realRate=V.realRate==null?r:V.realRate+(r-V.realRate)*Math.min(1,dt*1.5);V.realT=now;}
+      V.tDebt=manual&&!hit&&S.t<T_END?clamp(d-(VT()-tB),0,gyrPerS*SLK):0;
+      if(manual&&!hit&&rdt>0&&SLK>0.999){const r=(VT()-tB)/rdt;V.realRate=V.realRate==null?r:V.realRate+(r-V.realRate)*Math.min(1,dt*1.5);V.realT=now;}
       if(V.ff&&S.t>=V.ff.target-1e-9){V.ff=null;toast(fmtGyr(S.t)+_t[2693]);}
       if(S.t>=T_END){V.playing=false;V.ff=null;syncPlay();if(!V.ended){V.ended=true;record(now,true);const ft=COS.crunch?'crunch':COS.rip?'rip':'freeze';render(FR,now);fxStart(ft,now);setTimeout(showEnding,FX_DUR[ft]+(ft==='freeze'?500:700));}}
     }
   }
-  if(V.started&&!V.replay)record(now,false);
+  else if(flowOk())flow(0,0,now,rdt,true);else if(LV.on)lvOff();
+  if(V.started&&!V.replay&&!LV.on)record(now,false);
   godUpdate(dt,now);w2Step(dt,now);if(V.started&&!S.webOn&&!V.replay&&FR)outTick(FR,K(),now); /* 첫 은하가 생기기 전에 바깥 은하의 자리와 표본을 미리 준비 */
   coreSet(K());
-  const fresh=window.__GVIEW?window.__GVIEW.fresh():(window.__GREC&&window.__GREC.t(),takeFresh());if(!V.replay){autoFav();countEvents(fresh);popFeed(fresh);momCheck(fresh);}
+  const fresh=window.__GVIEW?window.__GVIEW.fresh():(window.__GREC&&window.__GREC.t(),LV.on?LV.fr.splice(0):takeFresh());if(!V.replay){autoFav();countEvents(fresh);popFeed(fresh);momCheck(fresh);}
   FR=viewFrame();
   if(V.replay&&tlDrag)lastVT=VT();
   if(fresh.length&&V.panel==='log'&&!holdUI&&now-panelT>500){panelT=now;renderLog();}
@@ -6500,7 +6627,7 @@ function frame(now){
   if(typeof ANIM!=='undefined'&&ANIM.live||walkOn())return;
   /* 시작 전 설정 화면(법칙·모드·초월적 능력)이 열려 있으면 뒤의 우주를 그리지 않음 (일부 기기에서 뒤 화면이 비쳐 깜빡이던 문제) */
   if(!V.started&&(!lawsEl.hidden||!modesEl.hidden||!$('xtScr').hidden))return;
-    render(FR,now);drawFx(now);drawTimeline();hud(now);drawFavBar();
+    render(FR,now);LS.warm(now);drawFx(now);drawTimeline();hud(now);drawFavBar();
   if(V.sel===GOD&&!info.hidden&&now-(GT.infoT||0)>500){GT.infoT=now;renderInfo(false);}
   if(V.sel&&now-infoT>350){infoT=now;renderInfo(false);}
   if(V.panel==='fav'&&!holdUI&&now-panelT>2000){panelT=now;const sc=panel.scrollTop;renderPanel();panel.scrollTop=sc;}
@@ -6532,7 +6659,8 @@ window.__V=V;window.__SNAP=()=>SNAP;
 /* 바깥의 세계에 있는 천체를 고치거나 되살리는 일은 그 세계 안에서 */
 {const wr=f=>function(o){return ofW2(o)?inW2(()=>f.apply(this,arguments)):f.apply(this,arguments);};civEvent=wr(civEvent);createCustomStar=wr(createCustomStar);reviveCiv=wr(reviveCiv);reviveDeadStar=wr(reviveDeadStar);releaseShadow=wr(releaseShadow);const ap=ivApply;ivApply=function(x){return ofW2(IVD.o)?inW2(()=>ap(x)):ap(x);};}
 /* 단체 실행(group.js) 연결 고리: 팀원 우주의 기록·재현과 화면 권한 조정에 쓴다 */
-window.__GRPI={S,V,LS,N3,isW2:(n,a)=>ofW2(n==='ivApply'?IVD.o:a[0]),OX,WX,W2,WU,AL,inW2,ofW2,outGal,outAt:(X,i)=>{const D=Math.min(LAW.Q*FR.D,S.webIn.Dout[S.webIn.Dout.length-1]),p=outXY(X,i,D,VT(),outSh(D));return toS(p[0],p[1]);},MODE,XT,GOD,GT,IVD,lawsEl,modesEl,get LAW(){return LAW;},get COS(){return COS;},get T_END(){return T_END;},get SNAP(){return SNAP;},get seed(){return seed;},set seed(v){seed=v;},get pendingLaw(){return pendingLaw;},set pendingLaw(v){pendingLaw=v;},get popNow(){return popNow;},LAW_DEF,DRAKE_DEF,LAWS,lawSummary,get ANIM(){return typeof ANIM!=='undefined'?ANIM:null;},get FR(){return FR;},civPower,starProps,startUniverse,webHold,openLaws,renderLaws,openModes,step,takeFresh,countEvents,addPopup,showEnding,syncPlay,syncSpeed,setAuto,goLive,renderInfo,closeIv,toast,closePanel,hideInfo,showInfo,record,fxStart,render,fn:{ivApply,civEvent,createCustomStar,godMeet,godCreate,godSmite,godProtect,reviveCiv,reviveDeadStar,releaseShadow,startUniverse},setFn(n,f){switch(n){case'ivApply':ivApply=f;break;case'civEvent':civEvent=f;break;case'createCustomStar':createCustomStar=f;break;case'godMeet':godMeet=f;break;case'godCreate':godCreate=f;break;case'godSmite':godSmite=f;break;case'godProtect':godProtect=f;break;case'reviveCiv':reviveCiv=f;break;case'reviveDeadStar':reviveDeadStar=f;break;case'releaseShadow':releaseShadow=f;break;case'startUniverse':startUniverse=f;break;}}};
+for(const k of['click','keydown','change'])window.addEventListener(k,e=>{if(LV.on&&e.target!==cv)flushJob();},true); /* 단추로 우주를 바꾸기 전에 하던 걸음을 마침 */
+window.__GRPI={S,V,LV,LS,N3,genPlanets,planetObj,isW2:(n,a)=>ofW2(n==='ivApply'?IVD.o:a[0]),OX,WX,W2,WU,AL,inW2,ofW2,outGal,outAt:(X,i)=>{const D=Math.min(LAW.Q*FR.D,S.webIn.Dout[S.webIn.Dout.length-1]),p=outXY(X,i,D,VT(),outSh(D));return toS(p[0],p[1]);},MODE,XT,GOD,GT,IVD,lawsEl,modesEl,get LAW(){return LAW;},get COS(){return COS;},get T_END(){return T_END;},get SNAP(){return SNAP;},get seed(){return seed;},set seed(v){seed=v;},get pendingLaw(){return pendingLaw;},set pendingLaw(v){pendingLaw=v;},get popNow(){return popNow;},LAW_DEF,DRAKE_DEF,LAWS,lawSummary,get ANIM(){return typeof ANIM!=='undefined'?ANIM:null;},get FR(){return FR;},civPower,starProps,startUniverse,webHold,openLaws,renderLaws,openModes,step(a,b){if(LV.on)lvOff();step(a,b);},takeFresh,countEvents,addPopup,showEnding,syncPlay,syncSpeed,setAuto,goLive,renderInfo,closeIv,toast,closePanel,hideInfo,showInfo,record,fxStart,render,fn:{ivApply,civEvent,createCustomStar,godMeet,godCreate,godSmite,godProtect,reviveCiv,reviveDeadStar,releaseShadow,startUniverse},setFn(n,f){switch(n){case'ivApply':ivApply=f;break;case'civEvent':civEvent=f;break;case'createCustomStar':createCustomStar=f;break;case'godMeet':godMeet=f;break;case'godCreate':godCreate=f;break;case'godSmite':godSmite=f;break;case'godProtect':godProtect=f;break;case'reviveCiv':reviveCiv=f;break;case'reviveDeadStar':reviveDeadStar=f;break;case'releaseShadow':releaseShadow=f;break;case'startUniverse':startUniverse=f;break;}}};
 if(window.__GRP_READY)window.__GRP_READY(window.__GRPI);
 /* 사이트 전용(site-overrides.js의 '생명 시뮬로 가져가기')이 읽는 값: 행성 정보 계산과 '지금 생명이 살고 있는지' 판정 (행성 정보 창과 같은 식) */
 window.__UNI={VT,planetInfo,starProps,starTypeStr,civs:()=>AL('civs')||[],

@@ -93,10 +93,10 @@ const GX=(()=>{
   const make=(o,N,cu,cv,hw,ex,iq,rot)=>{const J=job(o,N,cu,cv,hw,ex,iq,rot);rows(J,0);return finish(J);};
   /* 우주 거미줄: 입자 자리 → 밀도에 따라 폭을 바꿔 매끈하게 편 밀도 지도 (빽빽한 곳은 또렷하게, 빈 곳은 넓게).
      창: 왼쪽 위 (x0,y0), 한 변 win. win = box 이면 양 끝이 이어짐(주기 경계) */
-  function web(X,Y,N,win,x0,y0,box,A0,m0,lgw){const n=A0?0:X.length,s=N/win,per=win>=box,A=A0||new Float32Array(N*N),mu=A0?m0:n/(box*box)/(s*s); /* A0, m0: 이미 만든 밀도 지도와 한 점의 평균. lgw: 색 범위를 맞출 화면 너비 */
-    for(let p=0;p<n;p++){let x=X[p]-x0,y=Y[p]-y0;x-=box*Math.floor(x/box);y-=box*Math.floor(y/box);x=x*s-0.5;y=y*s-0.5;const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;
-      if(per){const i0=(i+N)%N,i1=(i+1)%N,j0=(j+N)%N*N,j1=(j+1)%N*N;A[j0+i0]+=(1-a)*(1-b);A[j0+i1]+=a*(1-b);A[j1+i0]+=(1-a)*b;A[j1+i1]+=a*b;}
-      else if(i>=0&&j>=0&&i<N-1&&j<N-1){const q=j*N+i;A[q]+=(1-a)*(1-b);A[q+1]+=a*(1-b);A[q+N]+=(1-a)*b;A[q+N+1]+=a*b;}}
+  function web(X,Y,N,win,x0,y0,box,A0,m0,lgw,Wt){const n=A0?0:X.length,s=N/win,per=win>=box,A=A0||new Float32Array(N*N),mu=A0?m0:n/(box*box)/(s*s); /* A0, m0: 이미 만든 밀도 지도와 한 점의 평균. lgw: 색 범위를 맞출 화면 너비 */
+    for(let p=0;p<n;p++){let x=X[p]-x0,y=Y[p]-y0;x-=box*Math.floor(x/box);y-=box*Math.floor(y/box);x=x*s-0.5;y=y*s-0.5;const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,w=Wt?Wt[p]:1;
+      if(per){const i0=(i+N)%N,i1=(i+1)%N,j0=(j+N)%N*N,j1=(j+1)%N*N;A[j0+i0]+=w*(1-a)*(1-b);A[j0+i1]+=w*a*(1-b);A[j1+i0]+=w*(1-a)*b;A[j1+i1]+=w*a*b;}
+      else if(i>=0&&j>=0&&i<N-1&&j<N-1){const q=j*N+i;A[q]+=w*(1-a)*(1-b);A[q+1]+=w*a*(1-b);A[q+N]+=w*(1-a)*b;A[q+N+1]+=w*a*b;}}
     const T=new Float32Array(N*N),v=new Float32Array(N),ix=per?i=>(i+4*N)%N:i=>i<0?0:i>=N?N-1:i;
     const blur=(S,D,r)=>{const w=1/(2*r+1),ia=new Int32Array(N),ib=new Int32Array(N);for(let i=0;i<N;i++){ia[i]=ix(i+r+1);ib[i]=ix(i-r);}
       for(let j=0;j<N;j++){let u=0;const o=j*N;for(let i=-r;i<=r;i++)u+=S[o+ix(i)];for(let i=0;i<N;i++){T[o+i]=u*w;u+=S[o+ia[i]]-S[o+ib[i]];}}
@@ -354,8 +354,8 @@ const GX=(()=>{
   /* 재이온화 지도: 자리마다 몇 번째로 이온화되는지의 순서 (0 = 가장 먼저). 둘레 R 안에서 별을 만들 만큼 무너진 물질의 비율
      (확장 프레스-셰흐터: erfc[(1.686 − δ_R)/√(2(σ²min − σ²_R))])이 문턱을 넘으면 그 자리가 이온화된다고 보는 반해석 방법 (Furlanetto 외 2004, 21cmFAST: Mesinger 외 2011).
      sm = 별을 만들 수 있는 가장 작은 헤일로의 σ. 돌려주는 값: q 순서, g 이웃과의 차이(경계를 매끈하게 그릴 때 씀), d 기체 밀도 (0~1) */
-  function ionMap(X,Y,N,box,x0,y0,sm){const n=X.length,s=N/box,NN=N*N,A=new Float32Array(NN),T=new Float32Array(NN),E=new Float32Array(NN),D=new Float32Array(NN),F=new Float32Array(NN).fill(1e9),mu=n/NN,v=new Float32Array(N);
-    for(let p=0;p<n;p++){let x=(X[p]-x0)*s-0.5,y=(Y[p]-y0)*s-0.5;x-=N*Math.floor(x/N);y-=N*Math.floor(y/N);const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,i0=i%N,i1=(i+1)%N,j0=j%N*N,j1=(j+1)%N*N;A[j0+i0]+=(1-a)*(1-b);A[j0+i1]+=a*(1-b);A[j1+i0]+=(1-a)*b;A[j1+i1]+=a*b;}
+  function ionMap(X,Y,N,box,x0,y0,sm,Wt){const n=X.length,s=N/box,NN=N*N,A=new Float32Array(NN),T=new Float32Array(NN),E=new Float32Array(NN),D=new Float32Array(NN),F=new Float32Array(NN).fill(1e9),mu=n/NN,v=new Float32Array(N);
+    for(let p=0;p<n;p++){let x=(X[p]-x0)*s-0.5,y=(Y[p]-y0)*s-0.5;x-=N*Math.floor(x/N);y-=N*Math.floor(y/N);const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,i0=i%N,i1=(i+1)%N,j0=j%N*N,j1=(j+1)%N*N,w=Wt?Wt[p]:1;A[j0+i0]+=w*(1-a)*(1-b);A[j0+i1]+=w*a*(1-b);A[j1+i0]+=w*(1-a)*b;A[j1+i1]+=w*a*b;}
     const bl=(S,O,r)=>{const w=1/(2*r+1),m=i=>(i+N)%N;for(let j=0;j<N;j++){const o=j*N;let u=0;for(let i=-r;i<=r;i++)u+=S[o+m(i)];for(let i=0;i<N;i++){T[o+i]=u*w;u+=S[o+m(i+r+1)]-S[o+m(i-r)];}}
       v.fill(0);for(let j=-r;j<=r;j++){const o=m(j)*N;for(let i=0;i<N;i++)v[i]+=T[o+i];}for(let j=0;j<N;j++){const o=j*N,p=m(j+r+1)*N,q=m(j-r)*N;for(let i=0;i<N;i++){O[o+i]=v[i]*w;v[i]+=T[p+i]-T[q+i];}}};
     let last=0;for(let R=44;R>1.6;R/=1.38){const r=Math.max(1,Math.round(R*s*0.62));if(r===last)continue;last=r;bl(A,E,r);bl(E,D,r);let q=0;for(let i=0;i<NN;i++){const d=D[i]/mu-1;q+=d*d;}q/=NN;const k=1/Math.sqrt(2*Math.max(sm*sm-q,0.05*sm*sm));for(let i=0;i<NN;i++){const f=(2.686-D[i]/mu)*k;if(f<F[i])F[i]=f;}}
@@ -375,7 +375,7 @@ const GX=(()=>{
     for(let i=0;i<N*N;i++)v+=A[i]*A[i]+B[i]*B[i];v=36/Math.sqrt(v/(2*N*N));const a=new Int8Array(N*N),b=new Int8Array(N*N);for(let i=0;i<N*N;i++){a[i]=clamp(Math.round(A[i]*v),-127,127);b[i]=clamp(Math.round(B[i]*v),-127,127);}return{a,b,N};}
 
   /* 작업자 스레드로 들어온 일 한 가지 */
-  function run(m){if(m.k==='neb3')return neb3(m.kind,m.w,m.h,m.seed,m.G);if(m.k==='samp')return{p:samp(m.o,m.n)};if(m.k==='lens')return lensPic(m.w,m.h,m.seed);if(m.k==='turb')return turb(m.N,m.seed);if(m.k==='ion')return ionMap(m.X,m.Y,m.N,m.box,m.x0,m.y0,m.sm);if(m.k==='patch')return patch(m.N,m.seed,m.box,m.rs);if(m.k==='surf')return surf(m.o,m.w,m.h);if(m.k==='bh')return bhMap(m.n,m.inc,24,22,m.T);if(m.k==='sky')return{im:sky(m.w,m.h,m.seed,m.kind),w:m.w,h:m.h};if(m.k==='gal'){const t=performance.now(),r=make(m.o,m.N,m.cu,m.cv,m.hw,m.ex,m.iq,m.rot);r.ms=performance.now()-t;return r;}if(m.k==='web')return{im:web(m.X,m.Y,m.N,m.win,m.x0,m.y0,m.box)};
+  function run(m){if(m.k==='neb3')return neb3(m.kind,m.w,m.h,m.seed,m.G);if(m.k==='samp')return{p:samp(m.o,m.n)};if(m.k==='lens')return lensPic(m.w,m.h,m.seed);if(m.k==='turb')return turb(m.N,m.seed);if(m.k==='ion')return ionMap(m.X,m.Y,m.N,m.box,m.x0,m.y0,m.sm,m.Wt);if(m.k==='patch')return patch(m.N,m.seed,m.box,m.rs);if(m.k==='surf')return surf(m.o,m.w,m.h);if(m.k==='bh')return bhMap(m.n,m.inc,24,22,m.T);if(m.k==='sky')return{im:sky(m.w,m.h,m.seed,m.kind),w:m.w,h:m.h};if(m.k==='gal'){const t=performance.now(),r=make(m.o,m.N,m.cu,m.cv,m.hw,m.ex,m.iq,m.rot);r.ms=performance.now()-t;return r;}if(m.k==='web')return{im:web(m.X,m.Y,m.N,m.win,m.x0,m.y0,m.box,null,0,0,m.Wt)};
     if(m.k==='set')return{L:m.L.map(q=>q.neb?{im:neb(q.neb,q.N,q.seed),N:q.N}:make(q.o,q.N))};}
   /* 그래픽 칩으로 같은 표면을 만들 때(orb.js) 필요한 표와 값 */
   const bake=(L,a,b)=>{const d=new Uint8Array(4096);for(let i=0;i<1024;i++){const c=rmp(L,a+(b-a)*i/1023);d[i*4]=c[0];d[i*4+1]=c[1];d[i*4+2]=c[2];d[i*4+3]=255;}return d;};

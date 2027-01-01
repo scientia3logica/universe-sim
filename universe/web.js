@@ -9,7 +9,7 @@ const WEBF=(()=>{
 'use strict';
 /* 작업자 스레드와 시험에서 같은 함수를 씀. o = S.webO (webRun의 부탁), dec = 지도에 남길 입자의 솎는 비율(1 = 모두, 2 = 절반) */
 function core(PHYS,GX){
-  const BOX=500,NF=512,NM=512,NZ=16,PZ=8,NB=256,h=PZ/2,TAU=2*Math.PI;let SN=null,ZL=PZ;
+  const BOX=500,NF=512,NM=512,NZ=16,PZ=8,NB=256,h=PZ/2,TAU=2*Math.PI;let SN=null,ZL=PZ,SW=null,SV=0;
   /* 처음 요동: 기본 격자의 파동 + 더 짧은 파동 */
   function spec(o,SR,SI){const b=PHYS.webRun(Object.assign({},o,{k0:1})),kf=TAU/BOX,T=BOX/NB*8,V=BOX*BOX*T,[l0,dl,lp]=o.tab,m=lp.length-1,P=k=>{const x=(Math.log(k)-l0)/dl,i=Math.min(m-1,Math.max(0,Math.floor(x)));return Math.exp(lp[i]+(lp[i+1]-lp[i])*(x-i));};
     /* 얇은 판(두께 T)이므로 두께 창함수로 평균한 세기를 씀 (webGen과 같음) */
@@ -19,10 +19,10 @@ function core(PHYS,GX){
     for(let i=0,p=0;i<NF;i++){const a=fr(i);for(let j=0;j<NF;j++){const c=fr(j),old=Math.abs(a)<Hb&&Math.abs(c)<Hb,nq=i===H||j===H;
         const x=old||nq?0:(0.5*Math.log((a*a+c*c)*kf*kf)-a0)/da,e=Math.min(NL-1,Math.max(0,Math.floor(x))),f=Math.max(0,x-e);
         for(let k=0;k<h;k++,p++){if(nq){SR[p]=SI[p]=0;continue;}
-          if(old){const q=(((a+NB)%NB)*NB+(c+NB)%NB)*h+k;SR[p]=b.re[q];SI[p]=b.im[q];continue;}
+          if(old){const g=((a+NB)%NB)*NB+(c+NB)%NB,q=g*h+k;if(k){SR[p]=b.re[q];SI[p]=b.im[q];}else{SR[p]=b.sp.tr[g];SI[p]=b.sp.ti[g];} /* 판 안의 이동 (phys.js webSplit) */continue;}
           if(k===0){const p2=(((NF-i)%NF)*NF+(NF-j)%NF)*h;if(p2<p){SR[p]=SR[p2];SI[p]=-SI[p2];continue;}} /* k_z = 0 면에서는 k와 −k의 파동이 서로 켤레 */
           const u=Math.sqrt(-2*Math.log(1-rand()))*(A[k][e]+(A[k][e+1]-A[k][e])*f),v=TAU*rand();SR[p]=u*Math.cos(v);SI[p]=u*Math.sin(v);}}}
-    return b.pick;}
+    SW=b.sp.s;SV=b.sp.sv;b.pick.sp=b.sp;return b.pick;}
   function run(o,dec){const t0=performance.now(),s=atob(PHYS.WB64),bin=new Uint8Array(s.length);for(let i=0;i<s.length;i++)bin[i]=s.charCodeAt(i);
     const M=new WebAssembly.Instance(new WebAssembly.Module(bin),{}).exports;if(!M.init(NM,NZ,NF,PZ,BOX))throw new Error('memory');const NC=NF*NF*PZ,F=(p,n)=>new Float32Array(M.memory.buffer,p,n);
     const pick=spec(o,F(M.p_sr(),NC/2),F(M.p_si(),NC/2)),cell=BOX/NM,D=o.Dout,n=pick.length,id=new Uint32Array(n);
@@ -37,11 +37,13 @@ function core(PHYS,GX){
   /* 지도: 두 단계 사이를 이은 자리에서 밀도 그림을 만듦. 자리는 상자의 1/65536(7.6 kpc) 눈금이라 뺄셈만으로 상자의 양 끝이 이어짐.
      처음에 이웃하던 입자 넷이 만드는 얇은 막을 잘게 나눠 뿌림 (Abel, Hahn & Kaehler 2012) → 입자의 알갱이와 격자무늬가 없고, 막이 접힌 곳의 날카로운 필라멘트가 그대로 드러남 */
   function map(m){const t0=performance.now(),[xa,ya]=SN[m.wi],[xb,yb]=SN[m.wi+1],N=m.N,win=m.win,w=m.wf,k=N/65536*BOX/win,A=new Float32Array(N*N),per=win>=BOX,Q=65536/BOX,
-      n=NF*NF,PX=new Float32Array(n),PY=new Float32Array(n),fx=(m.fx-m.x0)*Q,fy=(m.fy-m.y0)*Q,sb=Math.max(1,Math.min(12,Math.ceil(BOX/NF*N/win*0.97))),ww=1,hf=per?0:(BOX-win)/2*Q,lim=N-1.01,wrp=65536*k;
+      n=NF*NF,PX=new Float32Array(n),PY=new Float32Array(n),fx=(m.fx-m.x0)*Q,fy=(m.fy-m.y0)*Q,sb=Math.max(1,Math.min(12,Math.ceil(BOX/NF*N/win*0.97))),hf=per?0:(BOX-win)/2*Q,lim=N-1.01,wrp=65536*k,WT=new Float32Array(n);
+    /* 입자의 무게: 판의 위아래에서 드나든 물질 (phys.js webSplit) */
+    {const E=new Float32Array(NB*NB),m1=NB-1;for(let i=0;i<E.length;i++)E[i]=PHYS.webW(SW[i],m.D,SV);for(let i=0;i<NF;i++){const a=i>>1,a1=i&1?a+1&m1:a;for(let j=0;j<NF;j++){const c=j>>1,c1=j&1?c+1&m1:c;WT[i*NF+j]=0.25*(E[a*NB+c]+E[a1*NB+c]+E[a*NB+c1]+E[a1*NB+c1]);}}}
     for(let l=0;l<ZL;l++){for(let i=0,p=l;i<n;i++,p+=ZL){let x=xa[p]+((xb[p]-xa[p])<<16>>16)*w+fx+hf,y=ya[p]+((yb[p]-ya[p])<<16>>16)*w+fy+hf;x-=65536*Math.floor(x/65536);y-=65536*Math.floor(y/65536);PX[i]=(x-hf)*k;PY[i]=(y-hf)*k;}
       const H=wrp/2,mg=6/win*N;for(let i=0;i<NF;i++){const i1=(i+1&NF-1)*NF,i0=i*NF;for(let j=0;j<NF;j++){const j1=j+1&NF-1,p=i0+j,ax=PX[p],ay=PY[p];if(!per&&(ax<-mg||ay<-mg||ax>N+mg||ay>N+mg))continue;
         let bx=PX[i1+j]-ax,by=PY[i1+j]-ay,cx=PX[i0+j1]-ax,cy=PY[i0+j1]-ay,ex=PX[i1+j1]-ax,ey=PY[i1+j1]-ay;if(bx>H)bx-=wrp;else if(bx<-H)bx+=wrp;if(by>H)by-=wrp;else if(by<-H)by+=wrp;if(cx>H)cx-=wrp;else if(cx<-H)cx+=wrp;if(cy>H)cy-=wrp;else if(cy<-H)cy+=wrp;if(ex>H)ex-=wrp;else if(ex<-H)ex+=wrp;if(ey>H)ey-=wrp;else if(ey<-H)ey+=wrp;ex-=bx+cx;ey-=by+cy;
-        for(let u=0;u<sb;u++){const g=(u+0.5)/sb;for(let v=0;v<sb;v++){const h=(v+0.5)/sb;let x=ax+g*bx+h*cx+g*h*ex-0.5,y=ay+g*by+h*cy+g*h*ey-0.5;
+        const w0=WT[p],w1=WT[i1+j],w2=WT[i0+j1],w3=WT[i1+j1];for(let u=0;u<sb;u++){const g=(u+0.5)/sb,wa=w0+g*(w1-w0),wb=w2+g*(w3-w2)-wa;for(let v=0;v<sb;v++){const h=(v+0.5)/sb,ww=wa+h*wb;let x=ax+g*bx+h*cx+g*h*ex-0.5,y=ay+g*by+h*cy+g*h*ey-0.5;
           if(per){if(x<0)x+=N;else if(x>=N)x-=N;if(y<0)y+=N;else if(y>=N)y-=N;const I=x|0,J=y|0,a=x-I,b=y-J,I1=I+1===N?0:I+1,J0=J*N,J1=J+1===N?0:J0+N;A[J0+I]+=ww*(1-a)*(1-b);A[J0+I1]+=ww*a*(1-b);A[J1+I]+=ww*(1-a)*b;A[J1+I1]+=ww*a*b;}
           else if(x>=0&&y>=0&&x<lim&&y<lim){const I=x|0,J=y|0,a=x-I,b=y-J,q=J*N+I;A[q]+=ww*(1-a)*(1-b);A[q+1]+=ww*a*(1-b);A[q+N]+=ww*(1-a)*b;A[q+N+1]+=ww*a*b;}}}}}}
     return{k:'map',im:GX.web(null,null,N,win,0,0,BOX,A,n*ZL*sb*sb/(BOX*BOX)*(win/N)*(win/N)),ms:performance.now()-t0};}
