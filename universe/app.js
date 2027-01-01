@@ -6020,6 +6020,9 @@ function lawOutcome(){clearTimeout(outT);outT=setTimeout(()=>{
   $('lawOut').innerHTML=rows(out);drakeOut();
 },60);}
 const lawsEl=$('laws');
+/* 좁은 휴대폰: 왼쪽 손잡이로 예상 결과 칸을 여닫음 */
+function lawLeftOpen(on){$('lawLeft').classList.toggle('open',on);$('lawTab').setAttribute('aria-expanded',on);}
+$('lawTab').firstChild.textContent=XL('예상되는 우주','Predicted universe');$('lawTab').addEventListener('click',()=>lawLeftOpen(!$('lawLeft').classList.contains('open')));
 lawsEl.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-sec-t],[data-sec-all]');if(!t)return;
   if(t.dataset.secAll!=null){const cl=t.dataset.secAll==='0';LAW_SECS.forEach(s=>{lawSecClosed[s.id]=cl;});document.querySelectorAll('#lawList .lsec').forEach(x=>{x.classList.toggle('closed',cl);x.querySelector('.lsecH').setAttribute('aria-expanded',!cl);});}
   else{const id=t.dataset.secT,sec=t.closest('.lsec'),cl=!sec.classList.contains('closed');sec.classList.toggle('closed',cl);t.setAttribute('aria-expanded',!cl);lawSecClosed[id]=cl;}lawSecSave();});
@@ -7738,7 +7741,7 @@ const HOME=(()=>{
    {sel:ALL(ROW('L8'),ROW('L13')),pos:'top',title:_t[2837],html:_t[2838]},
    {sel:ALL(SW(14),SW(15),ROW('L16')),pos:'top',title:_t[2839],html:_t[2840]},
    {sel:ALL(ROW('L22'),ROW('L23'),ROW('L26'),ROW('L27')),pos:'top',title:XL('물리 법칙 ⑬ 가설적 천체와 시공간','Physical laws ⑬ Hypothetical objects and spacetime'),html:XL('아직 관측되지 않았지만 이론이 허용하는 천체 네 가지입니다. 모두 꺼진 채로 시작하고 <b>스위치</b>로 켭니다.<br>· <b>화이트홀</b>: 블랙홀을 시간 역전한 천체로, 아무것도 들어갈 수 없고 내뿜기만 합니다. 빅뱅 때 팽창이 늦게 시작된 \'지연된 핵\'이 원시 화이트홀로 분출해 근처 은하에 가스를 뿌린 뒤 블랙홀로 무너지고, 블랙홀은 양자 반등으로 화이트홀이 되어 터집니다.<br>· <b>통과 가능한 웜홀</b>: 이색 물질로 목을 받친 시공간의 지름길입니다. 두 입구가 서로 다른 은하에 놓이고, 은하를 채운 문명이 건너가 먼 은하를 식민화합니다. 이색 물질이 바닥나거나 타임머신이 되려 하면 무너집니다(호킹의 연대기 보호 추측).<br>· <b>우주 끈</b>: 대칭이 깨질 때 남은 1차원 결함으로, 옅은 금빛 선이 빛의 0.1~0.3배 속도로 지나갑니다. 끈 바로 뒤(각도 8πGμ 안쪽)의 은하가 둘로 보이는 중력 렌즈를 만들고, 장력 Gμ가 10⁻⁷을 넘으면 지나간 자리의 아직 은하가 아닌 헤일로에서 첫 별이 더 일찍 생깁니다.<br>· <b>쿼크별</b>: 새 중성자별 가운데 정한 비율이 쿼크 노바를 일으키며 기묘 물질 별로 바뀝니다.<br>레버는 차례로 화이트홀 수, 웜홀 쌍의 수, 끈의 장력, 쿼크별 비율입니다.','Four objects that theory allows but nobody has observed yet. All start switched off; turn them on with the <b>switch</b>.<br>· <b>White holes</b>: time-reversed black holes; nothing can enter, they only pour out. \'Lagging cores\' whose Big Bang expansion started late erupt as primordial white holes, spray gas onto nearby galaxies and collapse into black holes, and black holes quantum-bounce into exploding white holes.<br>· <b>Traversable wormholes</b>: shortcuts through spacetime propped open by exotic matter. The two mouths sit in different galaxies, and civilizations that fill their galaxy cross them to colonize distant galaxies. They collapse when the exotic matter runs out or when they are about to become a time machine (Hawking\'s chronology protection).<br>· <b>Cosmic strings</b>: one-dimensional defects left when a symmetry broke; faint golden lines sweep past at 0.1–0.3 c. They lens galaxies just behind them (within 8πGμ) into double images, and above a tension Gμ of 10⁻⁷ their wakes make halos that are not yet galaxies form their first stars earlier.<br>· <b>Quark stars</b>: the chosen fraction of newborn neutron stars turn into strange-matter stars in a quark nova.<br>The levers set, in order, the number of white holes, wormhole pairs, string tension and quark-star fraction.')},
-   {sel:'#lawOut',pos:'top',title:_t[2841],html:_t[2842]},
+   {sel:'#lawPred',left:true,pos:'bottom',title:_t[2841],html:_t[2842]},
    {sel:ALL('#drPre','#drList'),pos:'top',title:_t[2843],html:_t[2844]},
    {sel:'#drOut',pos:'top',title:_t[2845],html:_t[2846]},
    {sel:'#civfBox',pos:'top',title:_t[2847],html:_t[2848]},
@@ -7802,7 +7805,7 @@ const HOME=(()=>{
     const nb=card.querySelector('[data-c="next"]');if(nb&&st.ready){const ok=st.ready();if(ok&&nb.disabled){nb.disabled=false;nb.textContent=_t[2914];if(st.done)st.done();const w=card.querySelector('.coWait');if(w)w.remove();}}
   }
   function show(){
-    const st=STEPS[step];try{if(st.enter)st.enter();}catch(e){console.error(e);}
+    const st=STEPS[step];lawLeftOpen(!!st.left);try{if(st.enter)st.enter();}catch(e){console.error(e);}
     {const tg=targets(st);if(tg.length&&((lawsEl2&&!lawsEl2.hidden)||!$('xtScr').hidden||!modesEl.hidden))tg[0].scrollIntoView({block:st.pos==='top'?'start':'center'});}
     const waiting=st.ready&&!st.ready();
     card.innerHTML=_t[2915]+(step+1)+' / '+STEPS.length+_t[2916]+st.title+'</h3><p>'+st.html+'</p>'+(waiting?'<div class="coWait">'+st.wait+'</div>':'')+
