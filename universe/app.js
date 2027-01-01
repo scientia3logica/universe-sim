@@ -5043,20 +5043,34 @@ const favBtn=o=>'<button class="act fav'+(V.favs.has(o)?' on':'')+'" data-act="f
 /* ---------- 천체 이름 고치기 ----------
    시뮬레이션이 지어낸 천체만. 실제 천체를 본뜬 것(우리은하와 그 이웃, 유명한 별·성운과 그 행성)은 고칠 수 없음. 이름은 계산에 쓰이지 않으므로 역사는 달라지지 않고, 이미 적힌 사건 기록은 그때의 이름으로 남음 */
 function realObj(o){const k=o.kind;if(k==='planet')return!!o.pl.real||realObj(o.star);if(k==='smbh')return realObj(o.g);if(k==='gal')return!!o.script;if(k==='neb')return!!o.real||!!o.src&&realObj(o.src);return!!(o.famous||o.key);}
-const renOk=o=>!!o&&(['gal','smbh','planet','neb','wh','wm','cs','star','wd','ns','bh'].includes(o.kind))&&!realObj(o)&&!window.__GVIEW;
+const renOk=o=>!!o&&(['gal','smbh','planet','neb','wh','wm','cs','star','wd','ns','bh'].includes(o.kind))&&!realObj(o)&&!window.__GVIEW&&o.name!==_t[229];
 const renCode=n=>{const m=/ \((?:S|X)-\d+\)$/.exec(n);return m?m[0]:'';},renNow=o=>o.kind==='smbh'?o.g.bhName||o.g.name+_t[165]:o.name;
-let RENR=null;function renReal(v){if(!RENR){RENR=new Set();const add=n=>{if(n){RENR.add(n.toLowerCase());RENR.add(n.split(' (')[0].toLowerCase());}};for(const k in REAL_PL)for(const p of REAL_PL[k])add(p[0]);for(const d of S.famousPlan||[])add(d.name);[323,327,328,331,334,340,366,368,369,370].forEach(i=>add(_t[i]));}return RENR.has(v.toLowerCase());}
-/* v가 비어 있으면 처음 이름으로 */
-function rename(o,v){v=String(v||'').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e<>&"`]/g,'').replace(/\s+/g,' ').trim().slice(0,24);if(!renOk(o))return false;if(v&&renReal(v)){toast(XL('실제 천체의 이름은 쓸 수 없어요','Names of real objects cannot be used'));return false;}
-  if(o.kind==='smbh'){const g=o.g;if(g.bhName0==null)g.bhName0=renNow(o);const a=renNow(o);g.bhName=v||g.bhName0;renRec(a,g.bhName);return true;}
-  const old=o.name,cd=renCode(old),b0=old.split(' (')[0];if(o.name0==null)o.name0=old;const nw=v?v+cd:o.name0;if(nw===old)return true;o.name=nw;(o.was||(o.was=[])).push(old);
-  if(o.kind==='planet')o.pl.name=nw;else if(o.kind==='gal'){if(o.bhName&&o.bhName0==null&&o.bhName.startsWith(old))o.bhName=nw+o.bhName.slice(old.length);}
+/* 이름을 [앞에 붙은 종류, 고칠 수 있는 이름, 뒤에 붙은 종류나 번호]로 나눔. 종류(은하, 성운, 중심 블랙홀, 웜홀 …)와 번호는 고정 */
+const RSUF=[_t[165],_t[244],...Object.values(NEB_SUF)].sort((a,b)=>b.length-a.length),RPRE=[XL('화이트홀 ','White hole '),XL('웜홀 ','Wormhole '),XL('우주 끈 ','Cosmic string '),XL('끈 고리 ','String loop ')];
+const renSuf=n=>RSUF.find(x=>n.length>x.length&&n.endsWith(x))||'';
+function renCut(o){const n=renNow(o),k=o.kind,a=k==='wh'||k==='wm'||k==='cs'?RPRE.find(x=>n.startsWith(x))||'':'',b=k==='gal'||k==='neb'||k==='smbh'?renSuf(n):k==='wm'?(/ [AB]$/.exec(n)||[''])[0]:renCode(n);return[a,n.slice(a.length,n.length-b.length),b];}
+/* 이름 끝에 다른 종류를 적어 종류가 바뀐 것처럼 보이게 하는 것도 막음 (자기 종류는 됨) */
+const RKIND=/.(?:은하단?|헤일로|성운|성단|초신성 ?잔해|블랙홀|화이트홀|웜홀|행성|왜성|중성자별|항성|우주 ?끈|끈 ?고리|퀘이사)$|.\b(?:galaxy|galaxy cluster|halo|nebula|cluster|supernova remnant|(?:black|white|worm) ?hole|planet|dwarf|neutron star|cosmic string|string loop|quasar)$/i,ROWN={planet:/(?:행성|planet)$/i,star:/항성$/,wd:/(?:왜성|dwarf)$/i,ns:/(?:중성자별|neutron star)$/i,bh:/(?:블랙홀|black hole)$/i,smbh:/(?:은하|galaxy)$/i};
+const renKey=n=>n.toLowerCase().replace(/\s+/g,'');
+let RENR=null;function renReal(v){if(!RENR){RENR=new Set();const add=n=>{if(n){RENR.add(renKey(n));RENR.add(renKey(n.split(' (')[0]));}};for(const k in REAL_PL)for(const p of REAL_PL[k])add(p[0]);for(const d of S.famousPlan||[])add(d.name);[323,327,328,331,334,340,366,368,369,370].forEach(i=>add(_t[i]));}return RENR.has(renKey(v));}
+/* v: 종류와 번호를 뺀 이름. 비어 있으면 처음 이름으로 */
+function rename(o,v){if(!renOk(o))return false;const [pr,b,sf]=renCut(o),no=(k,e)=>{toast(XL(k,e));return false;},ends=(a,x)=>x&&a.length>x.length&&a.toLowerCase().endsWith(x.toLowerCase());
+  v=String(v||'').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e<>&"`]/g,'').replace(/\s+/g,' ').trim();
+  /* 습관대로 종류까지 적었으면 그 말은 뗌 */
+  const sw=renCode(renNow(o))?'':sf.trim();if(o.kind==='smbh'&&v!==b)v=v.replace(/(.)\s*(?:중심 ?)?블랙홀$|(.) (?:central )?black hole$/i,'$1$2').trim();if(o.kind!=='wm'&&ends(v,sw)&&v!==b)v=v.slice(0,-sw.length).trim();if(pr&&v!==b&&v.length>pr.length&&v.toLowerCase().startsWith(pr.toLowerCase()))v=v.slice(pr.length).trim();v=v.slice(0,24).trim();
+  if(v===b)return true;if(v){if(renReal(v)||renReal(v+sf))return no('실제 천체의 이름은 쓸 수 없어요','Names of real objects cannot be used');
+    if(RKIND.test(v)&&!(ROWN[o.kind]&&ROWN[o.kind].test(v))||renSuf(v+sf)!==renSuf('x'+sf))return no('천체의 종류는 바꿀 수 없어요','The type of an object cannot be changed');}
+  const nf=pr+v+sf;
+  if(o.kind==='smbh'){const g=o.g,a=renNow(o);if(g.bhName0==null)g.bhName0=a;g.bhName=v?nf:g.bhName0;renRec(a,g.bhName);return true;}
+  const old=o.name,b0=old.split(' (')[0],set=(q,n)=>{if(q.name===n)return;if(q.name0==null)q.name0=q.name;(q.was||(q.was=[])).push(q.name);q.name=n;};if(o.name0==null)o.name0=old;const nw=v?nf:o.name0;if(nw===old)return true;set(o,nw);
+  if(o.kind==='planet')o.pl.name=nw;else if(o.kind==='gal'){for(const k of['bhName','bhName0'])if(o[k]&&o[k].startsWith(old))o[k]=nw+o[k].slice(old.length);}
+  else if(o.kind==='wm'){if(o.pair&&sf){const n=nw.slice(0,-sf.length);o.pair.name=n;if(o.other)set(o.other,n+' '+o.other.side);}}
   else if(o._pl){const b1=nw.split(' (')[0];for(const p of o._pl)if(!(p._obj&&p._obj.name0!=null)&&p.name.startsWith(b0+' ')){const q=p.name;p.name=b1+q.slice(b0.length);if(p._obj){p._obj.name=p.name;(p._obj.was||(p._obj.was=[])).push(q);}}}
   renRec(old,nw);return true;}
 /* 기록(가장 무거운 은하 등)에 적힌 이름도 함께 */
 function renRec(a,b){for(const S_ of[S,W2.s])if(S_&&S_.rec)for(const k in S_.rec)if(S_.rec[k]&&S_.rec[k].name===a)S_.rec[k].name=b;}
-function renHead(o,h){if(V.ren&&V.ren===o)return'<form class="renf"><input type="text" maxlength="24" aria-label="'+XL('새 이름','New name')+'" placeholder="'+XL('비우면 처음 이름으로','Empty = original name')+'" value="'+esc(renNow(o).replace(renCode(renNow(o)),'')).replace(/"/g,'&quot;')+'" autocomplete="off" spellcheck="false"><button class="act" type="submit">'+XL('저장','Save')+'</button><button class="act" type="button" data-act="renx">'+XL('취소','Cancel')+'</button></form>';
-  let a='';if(renOk(o))a+='<button class="ren" type="button" data-act="ren" title="'+XL('이름 고치기','Rename')+'" aria-label="'+XL('이름 고치기','Rename')+'">✎</button>';if(o.lit)a+='<span class="dt">'+XL('세부화된 천체 - 문명 발상과 관련되지 않음(Detailed Celestials; not considered when calculating civilizations)','Detailed Celestials; not considered when calculating civilizations')+'</span>';
+function renHead(o,h){if(V.ren&&V.ren===o){const [pr,b,sf]=renCut(o),fx=x=>x.trim()?'<span>'+esc(x.trim())+'</span>':'';return'<form class="renf">'+fx(pr)+'<input type="text" maxlength="24" aria-label="'+XL('새 이름','New name')+'" placeholder="'+XL('비우면 처음 이름으로','Empty = original name')+'" value="'+esc(b).replace(/"/g,'&quot;')+'" autocomplete="off" spellcheck="false">'+fx(sf)+'<button class="act" type="submit">'+XL('저장','Save')+'</button><button class="act" type="button" data-act="renx">'+XL('취소','Cancel')+'</button></form>';}
+  let a='';if(renOk(o))a+='<button class="ren" type="button" data-act="ren" title="'+XL('이름 고치기','Rename')+'" aria-label="'+XL('이름 고치기','Rename')+'">✎</button>';if(o.lit)a+='<span class="dt">'+XL('세부화된 천체 - 문명 발상과 관련되지 않음','Detailed Celestials; not considered when calculating civilizations')+'</span>';
   if(!a)return h;const i=h.indexOf(' <span class="cat">');return i<0?h+a:h.slice(0,i)+a+h.slice(i);}
 function histOf(o){const t=VT();if(o.kind==='civ'&&civErased(o,t))return[{t:o.t0,text:DELT,hid:1}];if(o.kind==='civ'&&civHid(o,t,'hist'))return[{t:o.t0,text:HIDT,hid:1}];let h=o.kind==='planet'?(o.star.hist||[]).filter(x=>EARTH_RE.test(x.text)||x.text.indexOf(o.name)>=0||!!o.was&&o.was.some(n=>x.text.indexOf(n)>=0)):o.kind==='smbh'?(o.g.hist||[]).filter(x=>_rx[22].test(x.text)):(o.hist||[]);return V.replay?h.filter(x=>x.t<=t+1e-12):h;}
 function showInfo(o){V.sel=o;V.ren=null;if(!window.__GVIEW)S.selected=o.kind==='smbh'?null:o;closePanel();info.hidden=false;infoHistN=-1;renderInfo(true);}
@@ -5069,8 +5083,8 @@ function renderInfo(full){
 }
 info.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ref!=null){const o=infoRefs[+b.dataset.ref];if(o){showInfo(o);flyTo(o);}return;}
-  if(b.dataset.act==='ren'){V.ren=V.sel;renderInfo(false);holdOff();const q=$('iHead').querySelector('input');if(q){q.focus();q.select();}return;}
-  if(b.dataset.act==='renx'){V.ren=null;holdOff();renderInfo(false);return;}
+  if(b.dataset.act==='ren'){V.ren=V.sel;holdUI=false;renderInfo(false);const q=$('iHead').querySelector('input');if(q){q.focus();q.select();}return;}
+  if(b.dataset.act==='renx'){V.ren=null;holdUI=false;renderInfo(false);return;}
   if(b.dataset.act==='zoom')flyTo(V.sel);
   if(b.dataset.act==='iv'){if(V.sel)openIv(V.sel);return;}
   if(b.dataset.act==='shadow'){if(V.sel)shPress(V.sel);return;}
@@ -6660,7 +6674,7 @@ window.__V=V;window.__SNAP=()=>SNAP;
 {const wr=f=>function(o){return ofW2(o)?inW2(()=>f.apply(this,arguments)):f.apply(this,arguments);};civEvent=wr(civEvent);createCustomStar=wr(createCustomStar);reviveCiv=wr(reviveCiv);reviveDeadStar=wr(reviveDeadStar);releaseShadow=wr(releaseShadow);const ap=ivApply;ivApply=function(x){return ofW2(IVD.o)?inW2(()=>ap(x)):ap(x);};}
 /* 단체 실행(group.js) 연결 고리: 팀원 우주의 기록·재현과 화면 권한 조정에 쓴다 */
 for(const k of['click','keydown','change'])window.addEventListener(k,e=>{if(LV.on&&e.target!==cv)flushJob();},true); /* 단추로 우주를 바꾸기 전에 하던 걸음을 마침 */
-window.__GRPI={S,V,LV,LS,N3,genPlanets,planetObj,isW2:(n,a)=>ofW2(n==='ivApply'?IVD.o:a[0]),OX,WX,W2,WU,AL,inW2,ofW2,outGal,outAt:(X,i)=>{const D=Math.min(LAW.Q*FR.D,S.webIn.Dout[S.webIn.Dout.length-1]),p=outXY(X,i,D,VT(),outSh(D));return toS(p[0],p[1]);},MODE,XT,GOD,GT,IVD,lawsEl,modesEl,get LAW(){return LAW;},get COS(){return COS;},get T_END(){return T_END;},get SNAP(){return SNAP;},get seed(){return seed;},set seed(v){seed=v;},get pendingLaw(){return pendingLaw;},set pendingLaw(v){pendingLaw=v;},get popNow(){return popNow;},LAW_DEF,DRAKE_DEF,LAWS,lawSummary,get ANIM(){return typeof ANIM!=='undefined'?ANIM:null;},get FR(){return FR;},civPower,starProps,startUniverse,webHold,openLaws,renderLaws,openModes,step(a,b){if(LV.on)lvOff();step(a,b);},takeFresh,countEvents,addPopup,showEnding,syncPlay,syncSpeed,setAuto,goLive,renderInfo,closeIv,toast,closePanel,hideInfo,showInfo,record,fxStart,render,fn:{ivApply,civEvent,createCustomStar,godMeet,godCreate,godSmite,godProtect,reviveCiv,reviveDeadStar,releaseShadow,startUniverse},setFn(n,f){switch(n){case'ivApply':ivApply=f;break;case'civEvent':civEvent=f;break;case'createCustomStar':createCustomStar=f;break;case'godMeet':godMeet=f;break;case'godCreate':godCreate=f;break;case'godSmite':godSmite=f;break;case'godProtect':godProtect=f;break;case'reviveCiv':reviveCiv=f;break;case'reviveDeadStar':reviveDeadStar=f;break;case'releaseShadow':releaseShadow=f;break;case'startUniverse':startUniverse=f;break;}}};
+window.__GRPI={S,V,LV,LS,N3,genPlanets,planetObj,rename,isW2:(n,a)=>ofW2(n==='ivApply'?IVD.o:a[0]),OX,WX,W2,WU,AL,inW2,ofW2,outGal,outAt:(X,i)=>{const D=Math.min(LAW.Q*FR.D,S.webIn.Dout[S.webIn.Dout.length-1]),p=outXY(X,i,D,VT(),outSh(D));return toS(p[0],p[1]);},MODE,XT,GOD,GT,IVD,lawsEl,modesEl,get LAW(){return LAW;},get COS(){return COS;},get T_END(){return T_END;},get SNAP(){return SNAP;},get seed(){return seed;},set seed(v){seed=v;},get pendingLaw(){return pendingLaw;},set pendingLaw(v){pendingLaw=v;},get popNow(){return popNow;},LAW_DEF,DRAKE_DEF,LAWS,lawSummary,get ANIM(){return typeof ANIM!=='undefined'?ANIM:null;},get FR(){return FR;},civPower,starProps,startUniverse,webHold,openLaws,renderLaws,openModes,step(a,b){if(LV.on)lvOff();step(a,b);},takeFresh,countEvents,addPopup,showEnding,syncPlay,syncSpeed,setAuto,goLive,renderInfo,closeIv,toast,closePanel,hideInfo,showInfo,record,fxStart,render,fn:{ivApply,civEvent,createCustomStar,godMeet,godCreate,godSmite,godProtect,reviveCiv,reviveDeadStar,releaseShadow,startUniverse},setFn(n,f){switch(n){case'ivApply':ivApply=f;break;case'civEvent':civEvent=f;break;case'createCustomStar':createCustomStar=f;break;case'godMeet':godMeet=f;break;case'godCreate':godCreate=f;break;case'godSmite':godSmite=f;break;case'godProtect':godProtect=f;break;case'reviveCiv':reviveCiv=f;break;case'reviveDeadStar':reviveDeadStar=f;break;case'releaseShadow':releaseShadow=f;break;case'startUniverse':startUniverse=f;break;}}};
 if(window.__GRP_READY)window.__GRP_READY(window.__GRPI);
 /* 사이트 전용(site-overrides.js의 '생명 시뮬로 가져가기')이 읽는 값: 행성 정보 계산과 '지금 생명이 살고 있는지' 판정 (행성 정보 창과 같은 식) */
 window.__UNI={VT,planetInfo,starProps,starTypeStr,civs:()=>AL('civs')||[],
