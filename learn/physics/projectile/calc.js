@@ -22,21 +22,22 @@
   }
   /* 한 번 던진 결과. p = [[t, x, y, vx, vy]…] 는 땅에 닿을 때까지의 자취 */
   function fly(q, n) {
-    var I = ideal(q), p = [], i, t, N = n || 240; I.ideal = I;
+    var I = ideal(q), p = [], i, t, N = n || 240; I.ideal = I; I.q = q;
     if (I.T < 1e-6) { I.p = [[0, 0, q.h, I.vx, I.vy]]; return I; }
     if (!q.k) { for (i = 0; i <= N; i++) { t = I.T * i / N; p.push([t, I.vx * t, q.h + I.vy * t - q.g * t * t / 2, I.vx, I.vy - q.g * t]); } I.p = p; return I; }
-    var dt = I.T / N, s = [0, q.h, I.vx, I.vy], u, lo, hi, m, r = { vx: I.vx, vy: I.vy, H: q.h, tH: 0, xH: 0, ideal: I };
+    var dt = I.T / N, s = [0, q.h, I.vx, I.vy], u, lo, hi, m, r = { vx: I.vx, vy: I.vy, H: q.h, tH: 0, xH: 0, ideal: I, q: q };
     function cut(s, ok) { lo = 0; hi = dt; for (var j = 0; j < 40; j++) { m = (lo + hi) / 2; if (ok(rk(q, s, m))) lo = m; else hi = m; } return lo; } // 한 걸음 안에서 조건이 깨지는 때
     p.push([0, 0, q.h, I.vx, I.vy]);
-    for (i = 0; i < N * 6; i++) { t = i * dt; u = rk(q, s, dt); // 공기 속에서는 이상적인 경우보다 늦게 떨어질 수도 있어 넉넉히 돈다
+    for (i = 0, t = 0; i < 2e4; i++) { dt = Math.min(I.T / N, .12 / (q.k * Math.max(1e-9, Math.hypot(s[2], s[3])))); u = rk(q, s, dt); // 저항이 셀 때는 걸음을 줄인다(k·v·dt ≤ 0.12)
       if (s[3] > 0 && u[3] <= 0) { m = cut(s, function (z) { return z[3] > 0; }); var top = rk(q, s, m); r.tH = t + m; r.xH = top[0]; r.H = top[1]; }
       if (u[1] <= 0) { m = cut(s, function (z) { return z[1] > 0; }); u = rk(q, s, m); p.push([t + m, u[0], 0, u[2], u[3]]); break; }
-      p.push([t + dt, u[0], u[1], u[2], u[3]]); s = u; }
+      t += dt; p.push([t, u[0], u[1], u[2], u[3]]); s = u; }
     u = p[p.length - 1]; r.T = u[0]; r.R = u[1]; r.vex = u[3]; r.vey = u[4]; r.ve = Math.hypot(u[3], u[4]); r.p = p; return r;
   }
-  function at(r, t) { // 시각 t 의 [t, x, y, vx, vy]. 자취의 점 사이는 곧게 잇는다
-    var p = r.p, a = 0, b = p.length - 1, m; if (t <= 0 || !b) return p[0]; if (t >= p[b][0]) return p[b]; while (b - a > 1) { m = a + b >> 1; if (p[m][0] <= t) a = m; else b = m; }
-    var w = (t - p[a][0]) / (p[b][0] - p[a][0]); return p[a].map(function (v, i) { return v + (p[b][i] - v) * w; });
+  function at(r, t) { // 시각 t 의 [t, x, y, vx, vy]. 공기가 없으면 공식, 있으면 바로 앞 점에서 한 걸음 더 적분한다
+    var p = r.p, a = 0, b = p.length - 1, m, q = r.q, I = r.ideal; if (t <= 0 || !b) return p[0]; if (t >= p[b][0]) return p[b];
+    if (!q.k) return [t, I.vx * t, q.h + I.vy * t - q.g * t * t / 2, I.vx, I.vy - q.g * t];
+    while (b - a > 1) { m = a + b >> 1; if (p[m][0] <= t) a = m; else b = m; } return [t].concat(rk(q, p[a].slice(1), t - p[a][0]));
   }
   function cross(q, X) { // 수평 거리 X 를 지날 때의 높이(못 미치면 null)
     if (!q.k) { var s = start(q), t = X / s.vx; return s.vx > 1e-9 ? q.h + s.vy * t - q.g * t * t / 2 : null; }
