@@ -2,7 +2,7 @@
    주제: two(형질 1~10개: 독립·연관·교차), sex(성염색체), abo·rab(복대립: 혈액형·토끼 털색), dog(상위: 리트리버 털색), poly(다인자) */
 (function () {
   'use strict';
-  var K = window.KIT, G = window.GEN, $ = K.$, X = K.X, f = K.f, FONT = '"IBM Plex Sans KR",sans-serif', still = matchMedia('(prefers-reduced-motion:reduce)');
+  var K = window.KIT, E = window.SCENE, G = window.GEN, $ = K.$, X = K.X, f = K.f, FONT = '"IBM Plex Sans KR",sans-serif', still = matchMedia('(prefers-reduced-motion:reduce)');
   var o = { topic: 'two', t: 2, lk: [], rep: false, inter: false, r: .1, g1: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], g2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // t = 형질 수, lk[i] = i 번째와 다음 유전자가 연관인가, g = 형질마다 대문자 수
      x: true, mo: 'Aa', fa: 'A', b1: 'AO', b2: 'BO', kind: 'abo', ra: 'C', rb: 'c', rc: 'h', rd: 'm', db1: 'Bb', de1: 'Ee', db2: 'Bb', de2: 'Ee', nose: false, n: 3, q1: 1, q2: 1, sd: 0, ps: 200, mate: 'any', s: 0, aim: '' };
   var mode = 'n', M, obs, N, rec, dom, list, an = null, tm = 0, x;
@@ -140,13 +140,23 @@
   }
   function drop(c, k) { c.fillStyle = '#d3303c'; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(27, -2); c.bezierCurveTo(33, 11, 49, 20, 49, 32); c.arc(27, 32, 22, 0, Math.PI); c.bezierCurveTo(5, 20, 21, 11, 27, -2); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.font = '600 ' + (k === 'AB' ? 22 : 27) + 'px ' + FONT; c.textAlign = 'center'; c.fillText(k, 27, 42); }
   var cache = {}, held = 0;
+  /* 납작한 그림에 입체감을 준다: 그려진 곳에만 털결과 빛, 그늘을 얹고(source-atop) 뒤에 그림자를 깐다 */
+  function plush(c, parts, fur) {
+    c.save(); c.globalCompositeOperation = 'source-atop'; var q = E.rnd(9), i, g;
+    if (fur) for (i = 0; i < 620; i++) { var a = q() * 110 - 55, b = q() * 116 - 60, n = Math.atan2(b, a) + .5 * (q() - .5); c.strokeStyle = q() < .5 ? 'rgba(255,255,255,.13)' : 'rgba(20,10,20,.11)'; c.lineWidth = .9; c.beginPath(); c.moveTo(a, b); c.lineTo(a + Math.cos(n) * 4.5, b + Math.sin(n) * 4.5 + 1); c.stroke(); }
+    parts.forEach(function (p) { g = c.createRadialGradient(p[0] - p[2] * .38, p[1] - p[2] * .5, 0, p[0], p[1], p[2] * 1.12); g.addColorStop(0, 'rgba(255,255,255,.42)'); g.addColorStop(.4, 'rgba(255,255,255,.06)'); g.addColorStop(.7, 'rgba(25,10,30,.03)'); g.addColorStop(1, 'rgba(25,10,30,.34)'); c.fillStyle = g; c.beginPath(); c.ellipse(p[0], p[1], p[2], p[3], 0, 0, 7); c.fill(); });
+    g = c.createLinearGradient(-30, -40, 34, 52); g.addColorStop(0, 'rgba(255,255,255,.1)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(15,5,30,.24)'); c.fillStyle = g; c.fillRect(-60, -66, 120, 120);
+    c.globalCompositeOperation = 'destination-over'; c.translate(0, 50); c.scale(1, .2); g = c.createRadialGradient(0, 0, 4, 0, 0, 34); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(-36, -36, 72, 72); c.restore();
+  }
+  function glint(c, x1, y1, s) { [-1, 1].forEach(function (d) { c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.arc(d * x1 - s * .4, y1 - s * .45, s * .42, 0, 7); c.fill(); }); }
   function sprite(k) { // 표현형 하나의 그림(120×120, 2배 해상도)
     var id = o.topic + k + '/' + o.n; if (cache[id]) return cache[id]; if (++held > 260) { cache = {}; held = 1; } var e = document.createElement('canvas'), c = e.getContext('2d'); e.width = e.height = 240; c.scale(2, 2); c.translate(60, 66);
-    if (o.topic === 'dog') dog(c, k);
+    if (o.topic === 'dog') { dog(c, k); plush(c, [[0, -10, 25, 29], [0, 34, 24, 18]], true); }
     else if (o.topic === 'rab') critter(c, { C: '#a9794c', h: '#b4bac4', m: '#f8f5ef', c: '#ffffff' }[k], true, false, { C: { belly: '#ecd9bd', foot: true }, h: { belly: '#f1f3f6', foot: true }, m: { ear: '#43342f', foot: true, paw: '#43342f', nose: '#43342f', red: true }, c: { foot: true, red: true } }[k]);
     else if (o.topic === 'two') critter(c, { R: '#e8524a', P: '#f4a3b4', W: '#f7f4ee' }[k[0]], k[1] !== '0', false, looks(k));
     else if (o.topic === 'poly') critter(c, hue(o.sd ? k / 2 : k), false, (o.sd ? k / 2 : k) > o.n);
-    else if (o.topic === 'sex') { person(c, k[0] === 'f'); eye(c, k[1] === '1'); } else { person(c, false); drop(c, k); }
+    else if (o.topic === 'sex') { person(c, k[0] === 'f'); plush(c, [[0, -5, 21, 24]]); glint(c, 8, -5, 2.9); eye(c, k[1] === '1'); } else { person(c, false); plush(c, [[0, -5, 21, 24]]); glint(c, 8, -5, 2.9); drop(c, k); }
+    if (o.topic === 'rab' || o.topic === 'two' || o.topic === 'poly') { plush(c, [[0, 32, 23, 17], [0, 3, 29, 25]], true); glint(c, 11, 0, 3.8); }
     return cache[id] = e;
   }
   function url(k) { var e = sprite(k); return e.url || (e.url = e.toDataURL()); }
@@ -176,8 +186,14 @@
     at = part.map(function (_, i) { return Y ? L - 11 : n === 1 ? L * .62 : n === 2 ? L * (i ? .8 : .36) : 25 + (L - 36) * i / (n - 1); }); cut = function (i) { return i ? i === n ? L : (at[i - 1] + at[i]) / 2 : 12; };
     x.fillStyle = part[0].col; x.beginPath(); x.roundRect(part[0].x - 8, 0, 16, 13, 7); x.fill();
     for (i = 0; i < n; i++) { var q = part[i], a = cut(i), b = cut(i + 1); if (i && Math.abs(q.x - part[i - 1].x) > .5) { x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(part[i - 1].x, a - 1); x.lineTo(q.x, a + 1); x.stroke(); } x.fillStyle = q.col; x.beginPath(); x.roundRect(q.x - 8, a, 16, b - a + (i < n - 1 ? .5 : 0), [i ? 0 : 7, i ? 0 : 7, i < n - 1 ? 0 : 8, i < n - 1 ? 0 : 8]); x.fill(); }
+    for (i = 0; i < n; i++) { var z = part[i], t0 = i ? cut(i) : 0, t1 = cut(i + 1), v; x.save(); x.beginPath(); x.roundRect(z.x - 8, t0, 16, t1 - t0, [i ? 0 : 7, i ? 0 : 7, i < n - 1 ? 0 : 8, i < n - 1 ? 0 : 8]); x.clip(); x.fillStyle = 'rgba(30,10,40,.2)'; for (v = 3; v < L; v += 9.5) if (v + 3 > t0 && v < t1) x.fillRect(z.x - 8, v, 16, 2 + (v * 7 | 0) % 4); var g = x.createLinearGradient(z.x - 8, 0, z.x + 8, 0); g.addColorStop(0, 'rgba(0,0,0,.34)'); g.addColorStop(.3, 'rgba(255,255,255,.5)'); g.addColorStop(.55, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.4)'); x.fillStyle = g; x.fillRect(z.x - 8, t0, 16, t1 - t0); if (!i) { g = x.createLinearGradient(0, 8, 0, 17); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, 'rgba(0,0,0,.4)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(z.x - 8, 8, 16, 9); } x.restore(); } // 둥근 막대처럼 보이는 빛과 줄무늬
     part.forEach(function (q, i) { band(q.x, at[i], q.al, Y, n > 3); });
   }
+  function scene(W, H) { // 배경: 흐린 DNA 이중 나선과 빛망울
+    var id = W + 'x' + H; if (scene.k === id) return scene.c; scene.k = id; return scene.c = E.buf(W, H, function (b) {
+      var g = b.createRadialGradient(W * .5, H * .3, 0, W * .5, H * .4, Math.hypot(W, H) * .65), q = E.rnd(17), i; g.addColorStop(0, '#2f6b4c'); g.addColorStop(.5, '#1c4431'); g.addColorStop(1, '#0c1f17'); b.fillStyle = g; b.fillRect(0, 0, W, H);
+      var k = 9, sm = E.buf(Math.ceil(W / k), Math.ceil(H / k), function (c) { c.scale(1 / k, 1 / k); c.translate(W / 2, H / 2); c.rotate(-.5); var L = Math.hypot(W, H), A = Math.min(W, H) * .16, t, n = 46; c.lineCap = 'round'; for (i = 0; i <= n; i++) { t = i / n * 13; var u = (i / n - .5) * L, a = Math.sin(t) * A; c.strokeStyle = 'rgba(150,235,190,.5)'; c.lineWidth = A * .09; c.beginPath(); c.moveTo(u, a); c.lineTo(u, -a); c.stroke(); } [1, -1].forEach(function (d) { c.strokeStyle = d > 0 ? 'rgba(165,255,205,.9)' : 'rgba(120,205,225,.8)'; c.lineWidth = A * .2; c.beginPath(); for (i = 0; i <= 160; i++) c.lineTo((i / 160 - .5) * L, d * Math.sin(i / 160 * 13) * A); c.stroke(); }); });
+      b.imageSmoothingQuality = 'high'; b.globalAlpha = .17; b.drawImage(sm, 0, 0, W, H); b.globalAlpha = 1; b.globalCompositeOperation = 'lighter'; for (i = 0; i < 26; i++) E.glow(b, q() * W, q() * H, (.02 + q() * .07) * Math.max(W, H), [90, 210, 140], .05 + q() * .1); b.globalCompositeOperation = 'source-over'; E.shade(b, W, H, .32); }); }
   function ease(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
   function pic(k, cx, cy, s) { x.drawImage(sprite(k), cx - s / 2, cy - s / 2, s, s); }
   function label(t, cx, y, al, size, col) { x.font = (al || 400) + ' ' + (size || 14) + 'px ' + FONT; x.fillStyle = col || '#fff'; x.textAlign = 'center'; x.fillText(t, cx, y); }
@@ -185,7 +201,7 @@
   function draw(dt) {
     if (view === 'gen') return drawPop(dt);
     var c = $('g-cv'), d = Math.min(2, devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight, i; if (!W) return; if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
-    x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1f4a35'); g.addColorStop(1, '#12291e'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.drawImage(scene(c.width, c.height), 0, 0, W, H); var g;
     var gs = groups(), top = 92, rows = H > (o.topic === 'two' && o.t > 5 ? 860 : 560) ? 2 : 1, cell = Math.max(44, Math.min(62, W / 9)), strip = rows * cell + 34, half = W / 2, free = H - top - strip;
     var B = pack(gs, half - 22, (free - 62) / 2), s = B.s, yP = top + 22, room = free - 62 - 2 * B.h * s, yC = yP + B.h * s + 32 + room * .5, t = an ? (an.t += dt) / 2.6 : 0, C = an ? an.c : list[0], brief = o.topic === 'two' && o.t > 4, mv = an ? ease((t - .42) / .36) : 0;
     var put = function (px, py, fn) { x.save(); x.translate(px, py); x.scale(s, s); fn(); x.restore(); }, XK = half - B.w * s / 2;
@@ -210,7 +226,7 @@
     if (!C) label(X('아래 단추를 누르면 자손이 태어나요', 'Press a button below to make offspring'), half, yC + 40 * s, 400, 15, '#cfe6d8');
     if (an && t >= .92 && !an.in) { an.in = true; add(an.c); upd(); } if (an && t >= 1) an = null;
     // 최근 자손
-    x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(0, H - strip, W, strip); x.textAlign = 'left'; x.font = '400 13.5px ' + FONT; x.fillStyle = '#cfe6d8'; x.fillText(N ? X('최근 자손. 누르면 다음 부모로 고를 수 있어요', 'Latest offspring. Tap to pick the next parents') : X('태어난 자손이 여기에 모여요', 'Offspring gather here'), 12, H - strip + 19);
+    g = x.createLinearGradient(0, H - strip, 0, H); g.addColorStop(0, 'rgba(4,16,11,.62)'); g.addColorStop(1, 'rgba(4,16,11,.42)'); x.fillStyle = g; x.fillRect(0, H - strip, W, strip); x.fillStyle = 'rgba(190,255,215,.22)'; x.fillRect(0, H - strip, W, 1); x.textAlign = 'left'; x.font = '400 13.5px ' + FONT; x.fillStyle = '#cfe6d8'; x.fillText(N ? X('최근 자손. 누르면 다음 부모로 고를 수 있어요', 'Latest offspring. Tap to pick the next parents') : X('태어난 자손이 여기에 모여요', 'Offspring gather here'), 12, H - strip + 19);
     var per = Math.floor((W - 16) / cell); geo = { y: H - strip + 28, cell: cell, per: per, n: Math.min(list.length, per * rows) };
     sel.forEach(function (c, j) { i = list.indexOf(c); if (i < 0 || i >= geo.n) return; var sx = 8 + cell * (i % per), sy = geo.y + cell * Math.floor(i / per); x.fillStyle = 'rgba(255,224,138,.25)'; x.strokeStyle = '#ffe08a'; x.lineWidth = 2; x.beginPath(); x.roundRect(sx + 1, sy + 1, cell - 2, cell - 2, 8); x.fill(); x.stroke(); });
     for (i = 0; i < Math.min(list.length, per * rows); i++) pic(list[i].s, 8 + cell * (i % per + .5), H - strip + 28 + cell * (Math.floor(i / per) + .5), cell);
@@ -485,7 +501,7 @@
     var c = $('g-cv'), d = Math.min(2, devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight; if (!W) return; if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
     if (auto && (since += dt) > .7) { since = 0; breed(); upd(); }
     if (!shot || shot.W !== W || shot.H !== H || shot.of !== (pop ? pop.a : M)) { shot = snap(W, H, d); shot.of = pop ? pop.a : M; }
-    fade = still.matches ? 1 : Math.min(1, fade + dt / .35); x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); var g = x.createLinearGradient(0, 0, 0, c.height); g.addColorStop(0, '#1f4a35'); g.addColorStop(1, '#12291e'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    fade = still.matches ? 1 : Math.min(1, fade + dt / .35); x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(scene(c.width, c.height), 0, 0);
     if (fade < 1 && old && old.W === W && old.H === H) { x.globalAlpha = 1 - fade; x.drawImage(old, 0, 0); } x.globalAlpha = fade; x.drawImage(shot, 0, 0); x.globalAlpha = 1;
   }
 

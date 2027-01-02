@@ -1,7 +1,7 @@
 /* 중화적정 시뮬레이션 화면. 계산은 chem.js(CHEM), 글은 아래 T(ko/en). 떨어뜨린 양은 방울 수(1방울 = 0.05 mL)로 센다. */
 (function () {
   'use strict';
-  var C = window.CHEM, $ = function (i) { return document.getElementById(i); }, DROP = .05, CAP = 50;
+  var C = window.CHEM, E = window.SCENE, $ = function (i) { return document.getElementById(i); }, DROP = .05, CAP = 50;
   var still = matchMedia('(prefers-reduced-motion:reduce)');
   /* ───────── 언어: ?lang= > evo-lang(사이트 공통) > 브라우저 ───────── */
   var EN = {
@@ -220,7 +220,7 @@
     ions.forEach(function (p) {
       var big = p.k === 'HA' || p.k === 'A', R = big ? 13 : 10; p.g = Math.min(1, p.g + dt * 4);
       p.x += p.vx * dt * 22 / z.w; p.y += p.vy * dt * 22 / z.h; if (p.x < 0 || p.x > 1) { p.vx = -p.vx; p.x = Math.max(0, Math.min(1, p.x)); } if (p.y < 0 || p.y > 1) { p.vy = -p.vy; p.y = Math.max(0, Math.min(1, p.y)); }
-      var x = 16 + p.x * (z.w - 32), y = 16 + p.y * (z.h - 32); ix.fillStyle = KIND[p.k][1]; ix.beginPath(); ix.arc(x, y, R * p.g, 0, 7); ix.fill();
+      var x = 16 + p.x * (z.w - 32), y = 16 + p.y * (z.h - 32); var q = ix.createRadialGradient(x - R * .35, y - R * .4, 0, x, y, Math.max(.1, R * p.g)); q.addColorStop(0, 'rgba(255,255,255,.75)'); q.addColorStop(.35, 'rgba(255,255,255,.12)'); q.addColorStop(.7, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.42)'); ix.fillStyle = KIND[p.k][1]; ix.beginPath(); ix.arc(x, y, R * p.g, 0, 7); ix.fill(); ix.fillStyle = q; ix.fill();
       ix.fillStyle = p.k === 'Cl' || p.k === 'oh' || p.k === 'h' ? '#fff' : '#1a1018'; ix.font = '600 ' + (big ? 9 : 10) + 'px "IBM Plex Sans KR",sans-serif';
       ix.fillText({ h: 'H⁺', oh: 'OH⁻', HA: 'HA', A: 'A⁻', B: 'NH₃', BH: 'NH₄⁺', Na: 'Na⁺', Cl: 'Cl⁻' }[p.k], x, y + .5);
     });
@@ -234,55 +234,74 @@
   function level(v) { for (var i = 1; i < LV.length; i++) if (LV[i][0] >= v) return LV[i][1]; return 472; }
   function flaskPath(top) { lx.beginPath(); lx.moveTo(CX - hw(top), top); if (top < 494) lx.lineTo(CX - 26, 494); lx.lineTo(CX - 84, 610); lx.quadraticCurveTo(CX - 88, 622, CX - 74, 622); lx.lineTo(CX + 74, 622); lx.quadraticCurveTo(CX + 88, 622, CX + 84, 610); if (top < 494) lx.lineTo(CX + 26, 494); lx.lineTo(CX + hw(top), top); }
   function rgba(c, k) { return 'rgba(' + c.slice(0, 3).map(Math.round) + ',' + c[3] * (k === undefined ? 1 : k) + ')'; }
+  /* 실험실 배경(흐린 창문, 선반, 시약병)과 실험대 상판. 작은 그림을 늘려서 초점이 나간 것처럼 보이게 한다 */
+  function room(W, H, ty) { var id = 'room' + W + 'x' + H; if (room.k === id) return room.c; room.k = id; return room.c = E.buf(W, H, function (c) {
+    var sm = E.buf(Math.ceil(W / 14), Math.ceil(H / 14), function (b) { b.scale(1 / 14, 1 / 14); var q = E.rnd(5), g = b.createLinearGradient(0, 0, 0, ty), i, k, X0, u = Math.max(1, H / 620); g.addColorStop(0, '#cfc4d2'); g.addColorStop(1, '#f1e9ef'); b.fillStyle = g; b.fillRect(0, 0, W, H);
+      b.fillStyle = '#fbfdff'; for (i = 0; i < 2; i++) b.fillRect(W * .62 + i * 118 * u, -10, 100 * u, ty * .6); b.fillStyle = '#cfe6f2'; for (i = 0; i < 2; i++) b.fillRect(W * .62 + i * 118 * u, ty * .34, 100 * u, ty * .26);
+      [.42, .74].forEach(function (y, r) { var x1 = r ? W : W * .55; b.fillStyle = '#9d8698'; b.fillRect(-10, ty * y, x1 * (r ? 1.1 : 1), 11 * u); for (X0 = 8; X0 < x1 - 30 * u; X0 += (34 + q() * 34) * u) { var w = (18 + q() * 16) * u, h = (40 + q() * 46) * u; if (q() < .18) continue; b.fillStyle = ['#8a5436', '#7fa9c9', '#d8698f', '#e0b45a', '#6fae9c', '#ece6ee', '#8d78b8'][q() * 7 | 0]; b.fillRect(X0, ty * y - h, w, h); b.fillRect(X0 + w * .3, ty * y - h - 9 * u, w * .4, 10 * u); b.fillStyle = 'rgba(255,255,255,.55)'; b.fillRect(X0 + w * .15, ty * y - h * .6, w * .7, h * .3); } }); });
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(sm, 0, 0, W, H); var g = c.createLinearGradient(0, 0, 0, ty); g.addColorStop(0, 'rgba(244,238,243,.62)'); g.addColorStop(1, 'rgba(250,245,248,.46)'); c.fillStyle = g; c.fillRect(0, 0, W, ty); E.glow(c, W * .84, ty * .2, Math.max(W, H) * .55, [255, 250, 240], .75);
+    g = c.createLinearGradient(0, ty, 0, H); g.addColorStop(0, '#8d7486'); g.addColorStop(.12, '#6b5364'); g.addColorStop(1, '#40303d'); c.fillStyle = g; c.fillRect(0, ty, W, H - ty); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(0, ty, W, 1.5); E.shade(c, W, H, .16); }); }
+  function tube(a, b, m, c0) { var g = lx.createLinearGradient(a, 0, b, 0); m.forEach(function (q) { g.addColorStop(q[0], q[1]); }); return g; }
+  function soft(cx, cy, rx, ry, a) { var x = lx, g; x.save(); x.translate(cx, cy); x.scale(1, ry / rx); g = x.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, 'rgba(25,10,24,' + a + ')'); g.addColorStop(.6, 'rgba(25,10,24,' + a * .45 + ')'); g.addColorStop(1, 'rgba(25,10,24,0)'); x.fillStyle = g; x.fillRect(-rx, -rx, 2 * rx, 2 * rx); x.restore(); }
   function lab(dt) {
-    var z = fitCv($('lab')), s = Math.min(z.w / 480, z.h / 716), ox = (z.w - 480 * s) / 2, oy = (z.h - 716 * s), x = lx, g, i, y, w = still.matches ? 0 : tm;
-    x.setTransform(z.d, 0, 0, z.d, 0, 0);
-    g = x.createLinearGradient(0, 0, 0, z.h); g.addColorStop(0, '#d9cdd6'); g.addColorStop(1, '#f7f1f4'); x.fillStyle = g; x.fillRect(0, 0, z.w, z.h);
-    x.fillStyle = '#6d5566'; x.fillRect(0, oy + 668 * s, z.w, z.h); x.fillStyle = '#8b7083'; x.fillRect(0, oy + 668 * s, z.w, 7 * s);
+    var z = fitCv($('lab')), s = Math.min(z.w / 480, z.h / 716), ox = (z.w - 480 * s) / 2, oy = (z.h - 716 * s), x = lx, g, i, y, w = still.matches ? 0 : tm, F = '"IBM Plex Sans KR",sans-serif', chrome = [[0, '#5d5964'], [.22, '#e9e7ec'], [.38, '#ffffff'], [.62, '#9d98a4'], [.85, '#6a6571'], [1, '#aaa5b1']]; if (!z.w) return;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(room($('lab').width, $('lab').height, (oy + 668 * s) * z.d), 0, 0);
     x.setTransform(z.d * s, 0, 0, z.d * s, z.d * ox, z.d * oy); x.lineCap = 'round'; x.lineJoin = 'round';
+    var top = level(S.V), col = C.color(ind, S.pH), W = hw(top), tint = col[3] > .05;
+    // 그림자
+    soft(76, 670, 62, 9, .6); soft(CX, 670, 132, 11, .6); soft(425, 670, 66, 9, .6); soft(360, 670, 60, 8, .5);
     // 받침대
-    g = x.createLinearGradient(348, 0, 358, 0); g.addColorStop(0, '#77727c'); g.addColorStop(.4, '#f4f2f6'); g.addColorStop(1, '#827c87');
-    x.fillStyle = '#4a3d49'; rr(318, 656, 66, 12, 4); x.fill(); x.fillStyle = g; x.fillRect(348, 20, 10, 638);
-    x.fillStyle = '#8d8791'; x.fillRect(256, 196, 96, 8); x.fillStyle = '#4a3d49'; rr(343, 188, 20, 24, 4); x.fill(); rr(222, 190, 36, 20, 5); x.fill();
-    // 시약병(뷰렛 용액)
-    x.fillStyle = '#5b2f1c'; rr(38, 572, 76, 96, 12); x.fill(); rr(60, 548, 32, 30, 4); x.fill(); x.fillStyle = '#2c2430'; rr(56, 536, 40, 18, 4); x.fill();
-    x.fillStyle = 'rgba(255,255,255,.18)'; rr(44, 580, 8, 80, 4); x.fill(); x.fillStyle = '#fbf7f9'; x.fillRect(38, 596, 76, 44); x.textAlign = 'center'; x.fillStyle = '#2b1a29'; x.font = '600 15px "IBM Plex Sans KR",sans-serif'; x.fillText(tName(e), 76, 615); x.font = '13px "IBM Plex Sans KR",sans-serif'; x.fillText(f2(e.Ct) + ' M', 76, 632);
+    g = x.createLinearGradient(0, 656, 0, 668); g.addColorStop(0, '#6b5c69'); g.addColorStop(1, '#2e242d'); x.fillStyle = g; rr(314, 656, 76, 12, 4); x.fill(); x.fillStyle = 'rgba(255,255,255,.3)'; rr(317, 657, 70, 1.6, 1); x.fill();
+    x.fillStyle = tube(348, 358, chrome); rr(348, 18, 10, 640, 5); x.fill();
+    g = x.createLinearGradient(0, 195, 0, 205); chrome.forEach(function (q) { g.addColorStop(q[0], q[1]); }); x.fillStyle = g; x.fillRect(254, 195, 98, 10);
+    [[342, 187, 22, 26], [220, 189, 40, 22]].forEach(function (q) { g = x.createLinearGradient(0, q[1], 0, q[1] + q[3]); g.addColorStop(0, '#75666f'); g.addColorStop(.3, '#4a3d49'); g.addColorStop(1, '#251c25'); x.fillStyle = g; rr(q[0], q[1], q[2], q[3], 5); x.fill(); x.fillStyle = 'rgba(255,255,255,.25)'; rr(q[0] + 2, q[1] + 1.5, q[2] - 4, 2, 1); x.fill(); }); x.fillStyle = tube(364, 376, chrome); rr(364, 195, 12, 10, 3); x.fill();
+    // 시약병(뷰렛 용액): 갈색 유리
+    g = tube(38, 114, [[0, '#2b1108'], [.14, '#8d4f2c'], [.3, '#6a3219'], [.7, '#4a2110'], [.92, '#7c4223'], [1, '#26100a']]); x.fillStyle = g; x.beginPath(); x.moveTo(60, 552); x.lineTo(92, 552); x.lineTo(92, 562); x.bezierCurveTo(94, 574, 114, 572, 114, 590); x.lineTo(114, 658); x.quadraticCurveTo(114, 668, 104, 668); x.lineTo(48, 668); x.quadraticCurveTo(38, 668, 38, 658); x.lineTo(38, 590); x.bezierCurveTo(38, 572, 58, 574, 60, 562); x.closePath(); x.fill();
+    x.fillStyle = 'rgba(20,6,2,.35)'; x.fillRect(41, 584, 70, 80); x.fillStyle = tube(56, 96, [[0, '#17121a'], [.25, '#5d5562'], [.5, '#2f2833'], [1, '#120d14']]); rr(56, 534, 40, 20, 4); x.fill(); x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 1; for (i = 60; i < 95; i += 4) { x.beginPath(); x.moveTo(i, 537); x.lineTo(i, 551); x.stroke(); }
+    x.fillStyle = tube(38, 114, [[0, '#b9aeb6'], [.16, '#fffdfe'], [.7, '#f4eef2'], [1, '#a79aa4']]); x.fillRect(38, 597, 76, 44); x.fillStyle = '#d6336c'; x.fillRect(38, 597, 76, 3.5); x.textAlign = 'center'; x.fillStyle = '#2b1a29'; x.font = '600 15px ' + F; x.fillText(tName(e), 76, 617); x.font = '13px ' + F; x.fillText(f2(e.Ct) + ' M', 76, 634); x.fillStyle = 'rgba(255,255,255,.3)'; rr(45, 582, 5, 80, 3); x.fill();
     // 뷰렛: 0 mL 눈금 y=48, 50 mL 눈금 y=348
-    var ly = 48 + out * DROP * 6;
-    x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(CX - 12, 28, 24, 344);
-    x.fillStyle = 'rgba(120,170,205,.45)'; x.fillRect(CX - 12, ly, 24, 372 - ly); x.fillStyle = 'rgba(70,120,160,.8)'; x.beginPath(); x.ellipse(CX, ly, 12, 2.6, 0, 0, 7); x.fill();
-    x.strokeStyle = '#5a4a58'; x.lineWidth = 1; x.font = '11px "IBM Plex Sans KR",sans-serif'; x.textAlign = 'right'; x.fillStyle = '#3a2937';
-    for (i = 0; i <= 50; i++) { y = 48 + i * 6; x.beginPath(); x.moveTo(CX - 12, y); x.lineTo(CX - 12 + (i % 10 ? i % 5 ? 6 : 9 : 14), y); x.stroke(); if (i % 10 === 0) x.fillText(i, CX - 17, y + 4); }
-    x.strokeStyle = 'rgba(90,74,88,.75)'; x.lineWidth = 1.8; x.beginPath(); x.moveTo(CX - 12, 26); x.lineTo(CX - 12, 370); x.lineTo(CX - 5, 382); x.lineTo(CX - 5, 404); x.lineTo(CX - 2.5, 436); x.moveTo(CX + 12, 26); x.lineTo(CX + 12, 370); x.lineTo(CX + 5, 382); x.lineTo(CX + 5, 404); x.lineTo(CX + 2.5, 436); x.stroke();
-    x.fillStyle = 'rgba(255,255,255,.7)'; x.fillRect(CX + 5, 30, 3, 338);
+    var ly = 48 + out * DROP * 6, body = function () { x.beginPath(); x.moveTo(CX - 12, 26); x.lineTo(CX - 12, 370); x.lineTo(CX - 5, 382); x.lineTo(CX - 5, 404); x.lineTo(CX - 2.5, 436); x.lineTo(CX + 2.5, 436); x.lineTo(CX + 5, 404); x.lineTo(CX + 5, 382); x.lineTo(CX + 12, 370); x.lineTo(CX + 12, 26); };
+    body(); x.fillStyle = 'rgba(255,255,255,.62)'; x.fill(); x.save(); body(); x.clip(); x.fillStyle = tube(CX - 12, CX + 12, [[0, 'rgba(70,130,175,.75)'], [.25, 'rgba(165,210,235,.6)'], [.6, 'rgba(120,175,212,.6)'], [1, 'rgba(60,115,160,.8)']]); x.fillRect(CX - 12, ly, 24, 440 - ly); x.restore();
+    g = x.createLinearGradient(0, ly - 3, 0, ly + 3); g.addColorStop(0, '#3f7ba6'); g.addColorStop(1, '#b6dcf0'); x.fillStyle = g; x.beginPath(); x.ellipse(CX, ly, 11.5, 2.8, 0, 0, 7); x.fill();
+    x.strokeStyle = '#4b3d49'; x.lineWidth = 1; x.font = '500 11px ' + F; x.textAlign = 'right'; x.fillStyle = '#2f2030'; x.save(); x.shadowColor = 'rgba(255,255,255,.95)'; x.shadowBlur = 4;
+    for (i = 0; i <= 50; i++) { y = 48 + i * 6; x.beginPath(); x.moveTo(CX - 12, y); x.lineTo(CX - 12 + (i % 10 ? i % 5 ? 6 : 9 : 14), y); x.stroke(); if (i % 10 === 0) x.fillText(i, CX - 17, y + 4); } x.restore();
+    body(); x.strokeStyle = 'rgba(84,72,92,.8)'; x.lineWidth = 1.7; x.stroke(); x.fillStyle = 'rgba(255,255,255,.85)'; rr(CX + 5.5, 32, 2.6, 334, 1.3); x.fill(); x.fillStyle = 'rgba(255,255,255,.4)'; rr(CX - 9.5, 32, 1.6, 334, .8); x.fill(); x.strokeStyle = 'rgba(84,72,92,.8)'; x.beginPath(); x.ellipse(CX, 26, 13, 2.6, 0, 0, 7); x.stroke();
     // 콕: 잠그면 가로, 열면 세로
     var rt = rate(), op = rt ? auto ? Math.sqrt(rt / 2.5) : +$('valve').value / 100 : 0;
-    x.fillStyle = '#f5f2f6'; rr(CX - 11, 385, 22, 16, 4); x.fill(); x.stroke();
-    x.save(); x.translate(CX, 393); x.rotate(op * Math.PI / 2); x.fillStyle = '#d6336c'; rr(-25, -5, 50, 10, 5); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; rr(-22, -3.5, 44, 3, 2); x.fill(); x.restore();
+    g = x.createLinearGradient(0, 384, 0, 402); g.addColorStop(0, '#fff'); g.addColorStop(1, '#bdb4c0'); x.fillStyle = g; rr(CX - 12, 384, 24, 18, 5); x.fill(); x.strokeStyle = 'rgba(84,72,92,.6)'; x.lineWidth = 1.2; x.stroke();
+    x.save(); x.translate(CX, 393); x.rotate(op * Math.PI / 2); x.shadowColor = 'rgba(40,5,25,.45)'; x.shadowBlur = 5; x.shadowOffsetY = 2; g = x.createLinearGradient(0, -6, 0, 6); g.addColorStop(0, '#ff78a8'); g.addColorStop(.45, '#d6336c'); g.addColorStop(1, '#8c1440'); x.fillStyle = g; rr(-26, -5.5, 52, 11, 5.5); x.fill(); x.restore(); g = x.createRadialGradient(CX - 2, 391, 0, CX, 393, 6); g.addColorStop(0, '#fff'); g.addColorStop(1, '#a01a4c'); x.fillStyle = g; x.beginPath(); x.arc(CX, 393, 5, 0, 7); x.fill();
     // 교반기
-    g = x.createLinearGradient(0, 626, 0, 668); g.addColorStop(0, '#fff'); g.addColorStop(1, '#cfc3cc'); x.fillStyle = '#b7a9b4'; rr(CX - 100, 622, 200, 9, 3); x.fill(); x.fillStyle = g; rr(CX - 94, 630, 188, 38, 6); x.fill();
-    x.fillStyle = '#4a3d49'; x.beginPath(); x.arc(CX + 68, 649, 9, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(CX + 68, 649); x.lineTo(CX + 73, 643); x.stroke();
-    x.fillStyle = '#4a3d49'; x.textAlign = 'left'; x.font = '12.5px "IBM Plex Sans KR",sans-serif'; x.fillText(xName(e) + ' ' + f2(e.Cx) + ' M, ' + e.Vx + ' mL', CX - 84, 654);
+    x.fillStyle = tube(CX - 100, CX + 100, chrome); rr(CX - 100, 620, 200, 11, 4); x.fill(); x.fillStyle = 'rgba(40,20,40,.28)'; x.beginPath(); x.ellipse(CX, 623, 84, 3, 0, 0, 7); x.fill();
+    g = x.createLinearGradient(0, 630, 0, 668); g.addColorStop(0, '#fffdfe'); g.addColorStop(.7, '#ddd3db'); g.addColorStop(1, '#a89aa5'); x.fillStyle = g; rr(CX - 95, 630, 190, 38, 7); x.fill(); x.fillStyle = 'rgba(0,0,0,.14)'; x.fillRect(CX - 92, 630, 184, 2.5);
+    g = x.createRadialGradient(CX + 65, 645, 1, CX + 68, 649, 11); g.addColorStop(0, '#9a8d98'); g.addColorStop(1, '#2c222b'); x.fillStyle = g; x.beginPath(); x.arc(CX + 68, 649, 10, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(CX + 69, 648); x.lineTo(CX + 74, 643); x.stroke(); x.fillStyle = '#3ddc84'; x.beginPath(); x.arc(CX + 84, 659, 2, 0, 7); x.fill();
+    x.fillStyle = '#4a3d49'; x.textAlign = 'left'; x.font = '12.5px ' + F; x.fillText(xName(e) + ' ' + f2(e.Cx) + ' M, ' + e.Vx + ' mL', CX - 84, 654);
+    // 플라스크 뒤쪽 유리
+    flaskPath(462); x.closePath(); x.fillStyle = tube(CX - 86, CX + 86, [[0, 'rgba(130,120,150,.3)'], [.16, 'rgba(255,255,255,.28)'], [.5, 'rgba(255,255,255,.1)'], [.84, 'rgba(255,255,255,.26)'], [1, 'rgba(110,100,130,.34)']]); x.fill();
     // 흐름
-    if (rt >= .6 && out < nmax && (!auto || out < Math.round(veq / DROP))) { x.strokeStyle = 'rgba(110,160,200,.75)'; x.lineWidth = 2.6; x.beginPath(); x.moveTo(CX, 436); x.lineTo(CX, level(S.V)); x.stroke(); }
-    drops.forEach(function (d) { var yy = 440 + 900 * d.t * d.t; x.fillStyle = 'rgba(90,145,190,.95)'; x.beginPath(); x.arc(CX, yy, 3.4, 0, 7); x.moveTo(CX - 2.4, yy - 2); x.lineTo(CX, yy - 8); x.lineTo(CX + 2.4, yy - 2); x.fill(); });
+    if (rt >= .6 && out < nmax && (!auto || out < Math.round(veq / DROP))) { x.strokeStyle = 'rgba(95,150,195,.85)'; x.lineWidth = 2.8; x.beginPath(); x.moveTo(CX, 436); x.lineTo(CX, top); x.stroke(); x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = .9; x.stroke(); }
+    drops.forEach(function (d) { var yy = 440 + 900 * d.t * d.t, q = x.createRadialGradient(CX - 1.2, yy - 1, .2, CX, yy, 4); q.addColorStop(0, '#fff'); q.addColorStop(.5, '#9ccbe8'); q.addColorStop(1, '#3f7ba6'); x.fillStyle = q; x.beginPath(); x.arc(CX, yy, 3.5, 0, 7); x.moveTo(CX - 2.6, yy - 2); x.lineTo(CX, yy - 9); x.lineTo(CX + 2.6, yy - 2); x.fill(); });
     // 용액
-    var top = level(S.V), col = C.color(ind, S.pH);
     x.save(); flaskPath(top); x.closePath(); x.fillStyle = 'rgba(165,195,215,.4)'; x.fill(); x.fillStyle = rgba(col); x.fill(); x.clip();
-    var pc = C.color(ind, tpH), W = hw(top);
-    puffs.forEach(function (p) { p.t += dt; var u = p.t / p.life; if (u >= 1) return; var R = (10 + 34 * u) * p.z, a = p.a + w * 3, px = CX + Math.cos(a) * 14 * u, py = top + 8 + 34 * u, q = x.createRadialGradient(px, py, 0, px, py, R); q.addColorStop(0, rgba(pc, (1 - u) * 1.1)); q.addColorStop(1, rgba(pc, 0)); x.fillStyle = q; x.fillRect(px - R, py - R, 2 * R, 2 * R); });
+    g = x.createLinearGradient(0, top, 0, 618); g.addColorStop(0, 'rgba(255,255,255,.28)'); g.addColorStop(.35, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(50,15,60,.2)'); x.fillStyle = g; x.fillRect(CX - 90, top, 180, 150); x.fillStyle = tube(CX - 88, CX + 88, [[0, 'rgba(40,20,60,.3)'], [.2, 'rgba(255,255,255,.1)'], [.75, 'rgba(255,255,255,0)'], [1, 'rgba(40,20,60,.34)']]); x.fillRect(CX - 90, top, 180, 150);
+    var pc = C.color(ind, tpH);
+    puffs.forEach(function (p) { p.t += dt; var u = p.t / p.life; if (u >= 1) return; for (var k = 0; k < 3; k++) { var R = (8 + 30 * u) * p.z * (1 - k * .22), a = p.a + w * 3 + k * 2.1, px = CX + Math.cos(a) * (16 + k * 7) * u, py = top + 8 + 34 * u + Math.sin(a) * 7 * k * u, q = x.createRadialGradient(px, py, 0, px, py, R); q.addColorStop(0, rgba(pc, (1 - u) * (k ? .6 : 1.05))); q.addColorStop(1, rgba(pc, 0)); x.fillStyle = q; x.fillRect(px - R, py - R, 2 * R, 2 * R); } }); // 떨어진 자리에서 소용돌이치며 퍼지는 색
     puffs = puffs.filter(function (p) { return p.t < p.life; });
-    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; for (i = 0; i < 3; i++) { var yy = top + 14 + i * (600 - top) / 3, a0 = w * 5 + i * 2; x.beginPath(); x.ellipse(CX, yy, hw(yy) * .62, 5, 0, a0, a0 + 2.1); x.stroke(); }
+    x.lineWidth = 1.8; for (i = 0; i < 4; i++) { var yy = top + 12 + i * (600 - top) / 4, a0 = w * 5 + i * 1.7; x.strokeStyle = 'rgba(255,255,255,' + (.16 + .2 * (i % 2)) + ')'; x.beginPath(); x.ellipse(CX, yy, hw(yy) * (.72 - .12 * i), 5.5, 0, a0, a0 + 2.1); x.stroke(); }
+    for (i = 0; i < 9; i++) { var bu = (w * .22 + i * .37) % 1, by = 612 - bu * (612 - top), bx = CX + Math.sin(i * 2.4 + w * .8) * hw(by) * .6; x.strokeStyle = 'rgba(255,255,255,' + .5 * (1 - bu) + ')'; x.lineWidth = .9; x.beginPath(); x.arc(bx, by, 1.2 + i % 3 * .6, 0, 7); x.stroke(); }
     x.restore();
-    x.fillStyle = col[3] > .05 ? rgba(col, .9) : 'rgba(150,185,210,.5)'; x.beginPath(); x.ellipse(CX, top, W - 1, Math.max(3, W * .09), 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 1.2; x.stroke();
-    x.save(); x.translate(CX, 614); x.scale(Math.max(.25, Math.abs(Math.cos(w * 11))), 1); x.fillStyle = '#fff'; rr(-20, -4, 40, 8, 4); x.fill(); x.strokeStyle = '#a597a2'; x.lineWidth = 1; x.stroke(); x.restore();
+    g = x.createLinearGradient(CX - W, 0, CX + W, 0); g.addColorStop(0, tint ? rgba(col, .75) : 'rgba(125,165,195,.55)'); g.addColorStop(.35, 'rgba(255,255,255,.75)'); g.addColorStop(1, tint ? rgba(col, .95) : 'rgba(130,170,200,.6)'); x.fillStyle = g; x.beginPath(); x.ellipse(CX, top, W - 1, Math.max(3, W * .09), 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 1.1; x.stroke();
+    x.save(); x.translate(CX, 614); x.scale(Math.max(.25, Math.abs(Math.cos(w * 11))), 1); g = x.createLinearGradient(0, -4, 0, 4); g.addColorStop(0, '#fff'); g.addColorStop(1, '#b9adb7'); x.fillStyle = g; rr(-20, -4, 40, 8, 4); x.fill(); x.restore();
     // pH 전극과 미터
-    x.strokeStyle = '#3a2f3b'; x.lineWidth = 3; x.beginPath(); x.moveTo(256, 424); x.bezierCurveTo(262, 380, 420, 400, 424, 596); x.stroke();
-    x.strokeStyle = 'rgba(80,68,82,.9)'; x.lineWidth = 7; x.beginPath(); x.moveTo(256, 428); x.lineTo(270, 588); x.stroke(); x.strokeStyle = 'rgba(210,225,235,.95)'; x.lineWidth = 4; x.beginPath(); x.moveTo(259, 470); x.lineTo(270, 588); x.stroke(); x.fillStyle = '#e9f2f7'; x.beginPath(); x.arc(270.5, 593, 5, 0, 7); x.fill();
-    x.fillStyle = '#3a2f3b'; rr(380, 596, 90, 72, 8); x.fill(); x.fillStyle = '#cfe3cf'; rr(388, 604, 74, 36, 4); x.fill(); x.fillStyle = '#1b2a1e'; x.textAlign = 'center'; x.font = '600 23px "IBM Plex Sans KR",sans-serif'; x.fillText(f2(S.pH), 425, 630); x.fillStyle = '#e9dfe7'; x.font = '12px "IBM Plex Sans KR",sans-serif'; x.fillText(X('pH 미터', 'pH meter'), 425, 657);
-    // 플라스크 유리
-    flaskPath(462); x.strokeStyle = 'rgba(90,74,88,.8)'; x.lineWidth = 2.4; x.stroke(); x.beginPath(); x.ellipse(CX, 462, 28, 4.5, 0, 0, 7); x.stroke();
-    x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 4; x.beginPath(); x.moveTo(CX - 34, 520); x.lineTo(CX - 68, 592); x.stroke();
+    x.strokeStyle = '#241b25'; x.lineWidth = 3.6; x.beginPath(); x.moveTo(256, 424); x.bezierCurveTo(262, 380, 420, 400, 424, 596); x.stroke(); x.strokeStyle = 'rgba(255,255,255,.28)'; x.lineWidth = 1; x.stroke();
+    x.strokeStyle = '#3b303c'; x.lineWidth = 8; x.beginPath(); x.moveTo(256, 428); x.lineTo(260.5, 476); x.stroke(); x.strokeStyle = 'rgba(95,110,130,.75)'; x.lineWidth = 7; x.beginPath(); x.moveTo(260.5, 478); x.lineTo(270, 588); x.stroke(); x.strokeStyle = 'rgba(222,236,246,.9)'; x.lineWidth = 4.6; x.stroke(); x.strokeStyle = 'rgba(190,150,90,.9)'; x.lineWidth = 1.2; x.stroke(); g = x.createRadialGradient(269, 591, 0, 270.5, 593, 5.5); g.addColorStop(0, '#fff'); g.addColorStop(1, '#9fb9c9'); x.fillStyle = g; x.beginPath(); x.arc(270.5, 593, 5.2, 0, 7); x.fill();
+    g = x.createLinearGradient(0, 596, 0, 668); g.addColorStop(0, '#5a4b5a'); g.addColorStop(.1, '#3d313d'); g.addColorStop(1, '#1f171f'); x.fillStyle = g; rr(380, 596, 90, 72, 9); x.fill(); x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 1; x.stroke(); g = x.createLinearGradient(0, 604, 0, 640); g.addColorStop(0, '#a9d9b4'); g.addColorStop(1, '#dff6df'); x.fillStyle = g; rr(388, 604, 74, 36, 4); x.fill(); x.fillStyle = 'rgba(0,30,10,.22)'; x.fillRect(388, 604, 74, 2.5); x.fillStyle = '#12251a'; x.textAlign = 'center'; x.font = '600 23px ' + F; x.fillText(f2(S.pH), 425, 630); x.fillStyle = '#e9dfe7'; x.font = '12px ' + F; x.fillText(X('pH 미터', 'pH meter'), 425, 657); x.fillStyle = 'rgba(255,255,255,.18)'; x.beginPath(); x.moveTo(440, 604); x.lineTo(462, 604); x.lineTo(462, 622); x.closePath(); x.fill();
+    // 플라스크 앞쪽 유리
+    flaskPath(462); x.strokeStyle = 'rgba(86,74,96,.85)'; x.lineWidth = 2.6; x.stroke(); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1; x.stroke(); x.fillStyle = 'rgba(255,255,255,.35)'; x.strokeStyle = 'rgba(86,74,96,.85)'; x.lineWidth = 2; x.beginPath(); x.ellipse(CX, 462, 29, 4.8, 0, 0, 7); x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = 1.4; x.beginPath(); x.ellipse(CX, 462.6, 27, 3.8, 0, .3, 2.4); x.stroke();
+    x.save(); x.globalAlpha = .85; x.strokeStyle = '#fff'; x.lineWidth = 5; x.beginPath(); x.moveTo(CX - 35, 522); x.lineTo(CX - 69, 594); x.stroke(); x.lineWidth = 2; x.beginPath(); x.moveTo(CX - 20, 470); x.lineTo(CX - 20, 492); x.moveTo(CX + 42, 540); x.lineTo(CX + 66, 590); x.stroke(); x.globalAlpha = .3; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(CX - 18, 524); x.lineTo(CX - 4, 524); x.lineTo(CX - 22, 600); x.lineTo(CX - 48, 600); x.closePath(); x.fill(); x.restore();
+    x.strokeStyle = 'rgba(86,74,96,.5)'; x.fillStyle = 'rgba(70,58,80,.75)'; x.font = '10px ' + F; x.textAlign = 'left'; x.lineWidth = 1; [[50, 0], [100, 1]].forEach(function (q) { y = level(q[0]); if (y < 480) return; x.beginPath(); x.moveTo(CX + 6, y); x.lineTo(CX + 18, y); x.stroke(); });
+    // 상판에 비친 모습과 용액의 빛깔
+    if (tint) { x.save(); x.translate(CX, 682); x.scale(1, .16); g = x.createRadialGradient(0, 0, 0, 0, 0, 120); g.addColorStop(0, rgba(col, .6)); g.addColorStop(1, rgba(col, 0)); x.fillStyle = g; x.fillRect(-120, -120, 240, 240); x.restore(); }
+    var cv = $('lab'), T = Math.round((oy + 668 * s) * z.d), n = Math.min(cv.height - T, T); if (n > 4) { x.setTransform(1, 0, 0, -1, 0, 2 * T); x.globalAlpha = .17; x.drawImage(cv, 0, T - n, cv.width, n, 0, T - n, cv.width, n); x.globalAlpha = 1; x.setTransform(1, 0, 0, 1, 0, 0); }
   }
 
   /* ───────── 갱신과 시간 ───────── */

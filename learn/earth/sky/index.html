@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>천구 계산기 · 종합 학습용 시뮬레이션</title>
+<meta name="description" content="위도와 날짜, 시각을 넣으면 해·달·행성·별의 고도와 방위각, 남중 고도, 뜨고 지는 시각을 계산하고 천구에 그려 주는 계산기">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../lab.css?v=20270102a">
+<style>:root{--bg:#090d1a;--pan:#131a2c;--in:#1f2840;--ln:rgba(205,218,250,.17);--ink:#f0f4ff;--soft:#b3bfd9;--c:#ffcf5c}
+.read{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6);max-width:none}.lv b{color:#8ba2b4}.seg button[aria-pressed=true]{background:#3b566c}
+.lab{touch-action:pan-y;cursor:grab}.lab:active{cursor:grabbing}.seg button[aria-pressed=true]{background:#3c4c78}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.fld{width:100%;min-height:42px;text-align:left;font-size:15px}select.fld option,select.fld optgroup{background:#131a2c}
+.fl{display:block;font-size:14px;margin-bottom:8px}.fl span{display:block;margin-bottom:3px}.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:2px 0 6px}.chips button{min-height:40px;border:1px solid var(--ln);border-radius:9px;background:var(--in);font-size:13.5px}.chips button:hover{border-color:var(--ink)}
+.date{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;margin-bottom:6px}.date button{border:1px solid var(--ln);border-radius:8px;background:var(--in)}.date .fld{text-align:center}
+.time{display:grid;grid-template-columns:5.2em 1fr 4.6em;gap:4px 10px;align-items:center;font-size:14px}.time output{text-align:right;font-weight:500}</style>
+</head>
+<body>
+<header><a class="pill" id="home" href="../../">← 지구과학</a><h1><span id="ttl">천구 계산기</span> <i class="beta" id="beta">베타</i></h1><button type="button" class="pill" id="lang">English</button></header>
+<main class="see" id="sk"></main>
+<script src="../../kit.js?v=20270102a"></script>
+<script src="../../scene.js?v=20270102a"></script>
+<script src="data.js?v=20270102a"></script>
+<script src="calc.js?v=20270102a"></script>
+<script src="app.js?v=20270102a"></script>
+</body>
+</html>
