@@ -24,15 +24,16 @@
     <div class="seg" id="inds"></div>
     <p id="verdict" aria-live="polite"></p>
     <h2 data-t="conc">농도와 부피</h2>
-    <label class="sl"><span id="nCx"></span><output id="oCx"></output><input type="range" id="iCx" min="0.05" max="0.2" step="0.01"></label>
-    <label class="sl"><span id="nVx"></span><output id="oVx"></output><input type="range" id="iVx" min="10" max="30" step="1"></label>
-    <label class="sl"><span id="nCt"></span><output id="oCt"></output><input type="range" id="iCt" min="0.05" max="0.2" step="0.01"></label>
+    <div class="num"><label for="vCx" id="nCx"></label><span><input type="number" inputmode="decimal" id="vCx" min="0.005" max="2" step="any"><i>M</i></span><input type="range" id="iCx" min="0" max="1000" step="1"></div>
+    <div class="num"><label for="vVx" id="nVx"></label><span><input type="number" inputmode="decimal" id="vVx" min="1" max="300" step="any"><i>mL</i></span><input type="range" id="iVx" min="0" max="1000" step="1"></div>
+    <div class="num"><label for="vCt" id="nCt"></label><span><input type="number" inputmode="decimal" id="vCt" min="0.005" max="2" step="any"><i>M</i></span><input type="range" id="iCt" min="0" max="1000" step="1"></div>
+    <p class="hint" data-t="span" style="margin:4px 0 0">막대는 로그 눈금이라 같은 거리를 움직이면 같은 배율로 변해요. 숫자를 직접 적어도 돼요.</p>
   </section>
   <div class="mid" id="mid">
     <div class="stage" id="stage"><canvas class="lab" id="lab" role="img"></canvas><div class="read" id="read"><b id="rP"></b><span id="rV"></span><span id="rT"></span></div></div>
     <div class="flow" id="flow">
       <label id="cock"><span data-t="cock">뷰렛 콕 레버</span><input type="range" id="valve" min="0" max="100" value="0"><span id="vtxt"></span></label>
-      <div class="row"><button type="button" id="b1" data-t="b1">한 방울 0.05 mL</button><button type="button" id="b2">+1 mL</button><button type="button" id="bAuto" data-t="auto">당량점까지 자동</button><button type="button" id="bR" data-t="reset">처음부터</button></div>
+      <div class="row"><button type="button" id="b1"></button><button type="button" id="b2"></button><button type="button" id="bAuto" data-t="auto">당량점까지 자동</button><button type="button" id="bR" data-t="reset">처음부터</button></div>
       <p id="warn" role="status"></p>
     </div>
   </div>
@@ -47,11 +48,11 @@
     <canvas id="ions" role="img"></canvas>
     <div id="leg"></div>
     <details id="dl"><summary data-t="log">측정 기록표</summary><div id="log"></div></details>
-    <details><summary data-t="how">계산 방법과 한계</summary><p data-t="how1">pH는 근사식이 아니라 전하 균형식(양전하의 합 = 음전하의 합)을 풀어 구합니다. 25 °C, Kw = 1.0×10⁻¹⁴, Ka(CH₃COOH) = 1.75×10⁻⁵, Kb(NH₃) = 1.76×10⁻⁵를 씁니다.</p><p data-t="how2">이온끼리 끌어당기는 효과(활동도), 공기 중 CO₂, 온도 변화는 넣지 않아 실제 실험값과 0.1 정도 다를 수 있습니다. 지시약 색은 변색 범위에 맞춘 대표색이고, 떨어뜨리는 속도는 보기 좋게 빠르게 했습니다.</p></details>
+    <details><summary data-t="how">계산 방법과 한계</summary><p data-t="how1">pH는 근사식이 아니라 전하 균형식(양전하의 합 = 음전하의 합)을 풀어 구합니다. 25 °C, Kw = 1.0×10⁻¹⁴, Ka(CH₃COOH) = 1.75×10⁻⁵, Kb(NH₃) = 1.76×10⁻⁵를 씁니다.</p><p data-t="how2">이온끼리 끌어당기는 효과(활동도), 공기 중 CO₂, 온도 변화는 넣지 않아 실제 실험값과 0.1 정도 다를 수 있고, 1 M 안팎의 진한 용액에서는 차이가 더 커집니다(중화열도 무시했습니다). 지시약 색은 변색 범위에 맞춘 대표색이고, 떨어뜨리는 속도는 보기 좋게 빠르게 했습니다.</p></details>
   </section>
 </main>
 <script src="../../scene.js?v=20270102a"></script>
 <script src="chem.js?v=20261227a"></script>
-<script src="app.js?v=20270102a"></script>
+<script src="app.js?v=20270102b"></script>
 </body>
 </html>
